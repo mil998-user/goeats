@@ -489,6 +489,31 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.8.5 — 2026-11-30 (Paneles con más presencia de marca)
+Solo pantallas. Sin migraciones ni dependencias nuevas. Nueva hoja `frontend/src/styles/panel.css`, cargada al final en `main.tsx`.
+- **Títulos:** `index.css` forzaba todos los títulos a letra delgada (`font-weight: 400 !important`). En los paneles ahora van gruesos, y el título de cada pantalla lleva la pastilla amarilla de la marca (la misma de la carta). Ya no van subrayados como un enlace, el admin ya no tiene el título en degradado y se quitaron los iconos sueltos junto al título.
+- **Barra lateral:** debajo del nombre sale el rol en español ("Dueño del local", "Caja", "Mesero", "Cocina", "Motorizado", "Administrador GoEats", "Cliente") en vez de `RESTAURANT_OWNER`.
+- **Campanita del local:** en la computadora va dentro de la barra lateral, junto a "Salir"; en el celular, en la barra de arriba junto a la inicial. Antes tapaba pedidos, "Cobrar" y "Confirmar y Cerrar Caja".
+- **Mesas (caja y mesero):** los colores pasan a la hoja de estilos con un estado por mesa (`data-state`).
+  - Libre: blanca con "Libre" en verde.
+  - Ocupada: rojo suave con "Ocupada" en rojo. Antes era gris y parecía desactivada.
+  - Casi lista: naranja. Lista: verde.
+  - Elegida: negra con el número en amarillo.
+- **Botones:**
+  - Un botón desactivado ahora es crema con letra gris, no un rojo desteñido que parecía un error.
+  - El "Enviar a Cocina" de caja va en blanco con borde negro.
+  - Mesa / Llevar: la opción elegida va en blanco.
+  - Los campos activos llevan borde negro con halo amarillo, como en el ingreso.
+- **Pedidos:** los filtros (Todos, Mesas, Recoger en local, Domicilio) son pastillas, y la elegida va en negro con letra amarilla. En celular se deslizan en una fila.
+- **Caja:** "Saldo estimado en caja" en negro con el monto en amarillo, en vez del degradado rojo.
+- **Menú:** los precios en negro. El verde queda solo para "listo o entregado".
+- **Cliente:**
+  - La tarjeta de Mi Perfil pasa de negra a blanca con un borde amarillo arriba.
+  - "Hazte Plus" en amarillo con letra negra. Antes era blanco sobre naranja y se leía mal.
+  - Las pestañas van en una sola fila que se desliza.
+- Probado en la copia aislada con capturas de los 7 roles en 1366 y 390 px: 38 pantallas, sin desbordes ni errores. Errores del editor iguales que antes (119).
+- Pendiente: las fuentes del manual (TAN St Canard, More Sugar, Cocomat Pro) siguen sin archivos `.woff2`; mientras tanto se usa la letra del sistema.
+
 ### v0.8.4 — 2026-11-30 (Domicilio: lo que se quita del plato, pedidos olvidados y cobro en efectivo)
 Sin migraciones. Salió de probar el flujo a domicilio en la página publicada.
 - **Quitar ingredientes:** en Menú, cada plato tiene "Lo que el cliente puede quitar" (con "Sacar de la descripción") y "El cliente puede escribir una nota". Se guarda en las opciones de todas sus porciones (`utils/dishOptions.ts`; hasta 12 ingredientes). En el carrito el cliente ve botones "Sin cebolla"; la bebida sin nota no muestra el campo. A cocina llega "Sin cebolla, bien cocido".

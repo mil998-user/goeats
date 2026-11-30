@@ -140,6 +140,17 @@ Referencia: la plantilla de los jefes (Good Pair Days). Regla del usuario: nada 
   - Para que algo aparezca al bajar: `data-reveal` y el hook `utils/useReveal.ts`.
   - Regla: ningún bloque grande de rojo, naranja, amarillo o negro entero.
 
+## Paneles con sesión (30/11)
+
+Hoja `frontend/src/styles/panel.css`, cargada al final:
+
+- **Título de pantalla:** grueso (800), negro y con la pastilla amarilla a la izquierda. Es el mismo distintivo que la carta y la landing, sin subrayado ni iconos sueltos.
+- **Etiquetas de sección:** clase `panel-eyebrow`, en mayúsculas pequeñas y gris oscuro.
+- **Filtros:** clase `panel-chips` / `panel-chip` con `aria-pressed`. El elegido va negro con letra amarilla.
+- **Mesas:** `data-state` = `free`, `occupied`, `almost`, `ready` o `selected`. Ocupada en rojo suave, nunca en gris.
+- **Desactivado:** crema con letra gris.
+- **Campanita:** dentro de la barra lateral en computadora y en la barra de arriba en celular. Nunca encima del contenido.
+
 ## Ingreso y registro (16/11)
 
 - Una sola pantalla para todos los roles. Web: panel amarillo con "Pide, cocina y reparte en un solo lugar" y la ilustracion del repartidor en tarjeta blanca; a la derecha la tarjeta blanca del formulario. Celular: sin panel, formulario a pantalla completa sobre blanco con el logo arriba.
