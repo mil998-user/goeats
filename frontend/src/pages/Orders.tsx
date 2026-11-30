@@ -340,7 +340,7 @@ export const Orders: React.FC = () => {
         </div>
 
         {/* Tab Filters */}
-        <div className="scrollable-tabs" style={{ display: "flex", gap: "10px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px", overflowX: "auto" }}>
+        <div className="panel-chips" role="group" aria-label="Tipo de pedido">
           {[
             { id: "ALL", label: "Todos" },
             { id: "DINE_IN", label: "Mesas" },
@@ -349,18 +349,10 @@ export const Orders: React.FC = () => {
           ].map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              className="panel-chip"
+              aria-pressed={activeFilter === tab.id}
               onClick={() => setActiveFilter(tab.id as any)}
-              style={{
-                padding: "8px 16px",
-                fontSize: "13px",
-                fontWeight: 600,
-                border: "none",
-                background: "none",
-                borderBottom: activeFilter === tab.id ? "2px solid var(--accent-primary)" : "2px solid transparent",
-                color: activeFilter === tab.id ? "var(--accent-primary)" : "var(--text-secondary)",
-                cursor: "pointer",
-                transition: "all var(--transition-fast)"
-              }}
             >
               {tab.label}
             </button>

@@ -241,17 +241,19 @@ export const CustomerProfileView: React.FC = () => {
       <div
         className="customer-profile-hero"
         style={{
-          background: "linear-gradient(135deg, var(--brand-black) 0%, var(--brand-black) 100%)",
+          // Tarjeta blanca con la pastilla amarilla de la marca: sin bloques negros grandes
+          background: "var(--brand-white)",
           borderRadius: "20px",
           padding: "28px",
-          color: "#ffffff",
+          color: "var(--brand-black)",
+          borderTop: "6px solid var(--brand-yellow)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           flexWrap: "wrap",
           gap: "18px",
           marginBottom: "24px",
-          boxShadow: "0 10px 25px -5px rgba(15, 23, 42, 0.3)",
+          boxShadow: "var(--shadow-md)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
@@ -271,7 +273,7 @@ export const CustomerProfileView: React.FC = () => {
               fontSize: "24px",
               fontWeight: "800",
               boxShadow: "0 6px 16px rgba(0, 0, 0, 0.2)",
-              border: "3px solid rgba(255, 255, 255, 0.2)",
+              border: "3px solid var(--brand-white)",
               flexShrink: 0,
             }}
           >
@@ -279,7 +281,7 @@ export const CustomerProfileView: React.FC = () => {
           </div>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0, color: "#ffffff" }}>
+              <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0, color: "var(--brand-black)" }}>
                 {name || "Comensal"}
               </h2>
               {isPlus && (
@@ -287,7 +289,7 @@ export const CustomerProfileView: React.FC = () => {
                   style={{
                     backgroundColor: "color-mix(in srgb, var(--brand-yellow) 20%, transparent)",
                     border: "1px solid var(--brand-yellow)",
-                    color: "#ffca26",
+                    color: "var(--brand-black)",
                     fontSize: "13px",
                     fontWeight: "700",
                     padding: "3px 10px",
@@ -302,10 +304,10 @@ export const CustomerProfileView: React.FC = () => {
                 </span>
               )}
             </div>
-            <div style={{ color: "#a6a6a6", fontSize: "13px", marginTop: "4px" }}>
+            <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
               @{username || "usuario"} · Comensal
             </div>
-            <div style={{ color: "#737373", fontSize: "13px", marginTop: "4px", display: "flex", alignItems: "center", gap: "5px" }}>
+            <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px", display: "flex", alignItems: "center", gap: "5px" }}>
               <Calendar size={13} />
               <span>Registrado el {formattedDate}</span>
             </div>
@@ -324,17 +326,17 @@ export const CustomerProfileView: React.FC = () => {
                 textAlign: "left",
               }}
             >
-              <div style={{ color: "var(--brand-yellow)", fontWeight: "700", fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
+              <div style={{ color: "var(--brand-black)", fontWeight: "700", fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
                 <Sparkles size={14} /> Envíos Gratis Ilimitados
               </div>
-              <div style={{ color: "#f3e8cc", fontSize: "13px", marginTop: "2px" }}>Membresía activa</div>
+              <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "2px" }}>Membresía activa</div>
             </div>
           ) : (
             <Link
               to="/plus"
               style={{
-                backgroundColor: "var(--brand-orange)",
-                color: "#1e1b4b",
+                backgroundColor: "var(--brand-yellow)",
+                color: "var(--brand-black)",
                 fontWeight: "700",
                 fontSize: "13px",
                 padding: "9px 18px",
@@ -343,7 +345,7 @@ export const CustomerProfileView: React.FC = () => {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
-                boxShadow: "0 4px 12px color-mix(in srgb, var(--brand-orange) 30%, transparent)",
+                boxShadow: "var(--shadow-sm)",
               }}
             >
               <Crown size={15} />

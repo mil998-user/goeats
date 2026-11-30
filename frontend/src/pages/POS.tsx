@@ -1309,7 +1309,7 @@ export const POS: React.FC = () => {
             <div style={{ display: "flex", flexDirection: "column", gap: "25px" }}>
               {diningAreas.map(area => (
                 <div key={area.id} style={{ borderBottom: "1px solid var(--border-light)", paddingBottom: "20px" }}>
-                  <h4 style={{ fontSize: "14px", color: "var(--text-muted)", marginBottom: "12px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  <h4 className="panel-eyebrow" style={{ marginBottom: "12px" }}>
                     {area.name}
                   </h4>
                   <div className="pos-table-grid">
@@ -1327,83 +1327,26 @@ export const POS: React.FC = () => {
                           key={table.id}
                           type="button"
                           className="pos-table-btn"
+                          data-state={isSelected ? "selected" : isAllReady ? "ready" : isAlmostReady ? "almost" : isOccupied ? "occupied" : "free"}
                           onClick={() => handleTapTable(table)}
                           aria-label={`Mesa ${table.number}, ${isOccupied ? "ocupada" : reservedSoon ? "reservada" : "libre"}, ${table.capacity} personas${nextReservation ? `, reserva ${reservationWhen(nextReservation.reservedAt)}` : ""}`}
                           style={{
-                            borderRadius: "var(--radius-md)",
                             display: "flex",
                             flexDirection: "column",
                             alignItems: "center",
                             justifyContent: "center",
                             cursor: "pointer",
                             position: "relative",
-                            transition: "all var(--transition-fast)",
-                            backgroundColor: isSelected
-                              ? "var(--accent-primary)"
-                              : isAllReady
-                              ? "rgba(30, 143, 78, 0.2)"
-                              : isAlmostReady
-                              ? "rgba(248, 96, 21, 0.15)"
-                              : isOccupied
-                              ? "rgba(0, 0, 0, 0.15)"
-                              : "var(--bg-secondary)",
-                            border: `2px solid ${
-                              isSelected
-                                ? "var(--accent-primary)"
-                                : isAllReady
-                                ? "var(--success)"
-                                : isAlmostReady
-                                ? "var(--warning)"
-                                : isOccupied
-                                ? "var(--accent-primary)"
-                                : "var(--border-light)"
-                            }`,
-                            boxShadow: isAllReady
-                              ? "0 0 14px rgba(30, 143, 78, 0.5)"
-                              : isAlmostReady
-                              ? "0 0 10px rgba(248, 96, 21, 0.4)"
-                              : "none",
-                            color: isSelected ? "#ffffff" : isOccupied ? "var(--accent-primary)" : "var(--text-primary)"
                           }}
                         >
                           {/* Readiness badge */}
                           {isAllReady && (
-                            <span style={{
-                              position: "absolute",
-                              top: "-8px",
-                              right: "-8px",
-                              backgroundColor: "var(--success)",
-                              color: "#fff",
-                              fontSize: "13px",
-                              fontWeight: "bold",
-                              borderRadius: "10px",
-                              padding: "2px 6px",
-                              boxShadow: "0 0 8px rgba(30, 143, 78, 0.8)",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "2px",
-                              zIndex: 2
-                            }}>
+                            <span className="pos-table-btn-flag pos-table-btn-flag--ready">
                               <CheckCircle2 size={14} aria-hidden="true" /> ¡Listo!
                             </span>
                           )}
                           {isAlmostReady && (
-                            <span style={{
-                              position: "absolute",
-                              top: "-8px",
-                              right: "-8px",
-                              backgroundColor: "var(--warning)",
-                              color: "#000",
-                              fontSize: "13px",
-                              fontWeight: "bold",
-                              borderRadius: "10px",
-                              padding: "2px 6px",
-                              boxShadow: "0 0 8px rgba(248, 96, 21, 0.6)",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "2px",
-                              zIndex: 2
-                            }}>
+                            <span className="pos-table-btn-flag pos-table-btn-flag--almost">
                               <Clock size={14} aria-hidden="true" /> {readiness.readyItems}/{readiness.totalItems}
                             </span>
                           )}
@@ -1848,7 +1791,7 @@ export const POS: React.FC = () => {
 
             {/* Bottom Active Tables Status Row */}
             <div className="mobile-hide">
-              <h4 style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              <h4 className="panel-eyebrow" style={{ marginBottom: "8px" }}>
                 Mesas Ocupadas en Servicio
               </h4>
               <div className="pos-tables-row">
@@ -2362,9 +2305,10 @@ export const POS: React.FC = () => {
                   padding: "12px",
                   fontSize: "14px",
                   fontWeight: 700,
-                  backgroundColor: user?.role === "MOZO" ? undefined : "rgba(0, 0, 0, 0.08)",
-                  borderColor: "var(--accent-primary)",
-                  color: user?.role === "MOZO" ? "#ffffff" : "var(--accent-primary)"
+                  // Caja: secundario en blanco con borde negro; el principal de caja es "Cobrar"
+                  backgroundColor: user?.role === "MOZO" ? undefined : "var(--brand-white)",
+                  border: user?.role === "MOZO" ? undefined : "2px solid var(--brand-black)",
+                  color: user?.role === "MOZO" ? "#ffffff" : "var(--brand-black)"
                 }}
                 disabled={cart.length === 0 || placingOrder}
               >

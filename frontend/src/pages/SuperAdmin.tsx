@@ -857,15 +857,8 @@ export const SuperAdmin: React.FC = () => {
         borderBottom: "1px solid var(--border-light)"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div style={{
-            padding: "10px",
-            borderRadius: "var(--radius-md)",
-            background: "color-mix(in srgb, var(--brand-red) 10%, transparent)"
-          }}>
-            <Shield size={28} color="var(--accent-primary)" />
-          </div>
           <div>
-            <h1 style={{ fontSize: "24px", margin: 0, background: "var(--accent-gradient)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+            <h1 style={{ fontSize: "24px", margin: 0 }}>
               Administración de GoEats
             </h1>
             <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>

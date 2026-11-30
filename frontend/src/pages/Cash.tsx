@@ -416,12 +416,12 @@ export const Cash: React.FC = () => {
 
               <div style={{
                 padding: "20px",
-                background: "var(--accent-gradient)",
+                background: "var(--brand-black)",
                 borderRadius: "var(--radius-md)",
                 textAlign: "center"
               }}>
-                <div style={{ fontSize: "14px", color: "#ffffff", opacity: 0.9 }}>Saldo Estimado en Caja</div>
-                <div style={{ fontSize: "32px", fontWeight: 800, color: "#ffffff", marginTop: "5px" }}>
+                <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--brand-cream)" }}>Saldo estimado en caja</div>
+                <div style={{ fontSize: "34px", fontWeight: 800, color: "var(--brand-yellow)", marginTop: "4px", fontVariantNumeric: "tabular-nums" }}>
                   ${totals.expected.toFixed(2)}
                 </div>
               </div>
