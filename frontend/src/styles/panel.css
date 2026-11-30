@@ -1,0 +1,300 @@
+/* =====================================================================
+   GOEATS - Paneles con sesion (dueño, caja, mesero, cocina, motorizado,
+   admin y cliente). Se carga al final: corrige lo que se veia debil o
+   desteñido sin tocar la landing ni la carta. Colores solo de brand.css.
+   ===================================================================== */
+
+/* ---------- 1. Titulos fuertes ----------
+   index.css fuerza todos los titulos a 400 con !important; en los paneles
+   eso los dejaba delgados y parecidos a texto normal. */
+.app-content :is(h2, h3, h4, h5, h6) {
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+}
+
+/* Titulo de pantalla: grueso, negro y con la pastilla amarilla de la marca
+   (la misma de la carta y la landing). Ya no va subrayado como un enlace. */
+.app-content h1 {
+  font-family: var(--font-body) !important;
+  font-weight: 800 !important;
+  font-size: clamp(24px, 2.4vw, 30px) !important;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  color: var(--text-primary) !important;
+  text-decoration: none !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  margin: 0;
+}
+/* Un solo distintivo para todas las pantallas: la pastilla, sin iconos sueltos */
+.app-content h1 > svg {
+  display: none;
+}
+.app-content h1::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 0.78em;
+  margin-right: 12px;
+  border-radius: 999px;
+  background: var(--brand-yellow);
+  vertical-align: -0.02em;
+}
+.app-content h1 + p {
+  margin-top: 6px;
+}
+
+/* ---------- 2. Barra lateral ---------- */
+.pos-sidebar-profile-role {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+/* La campanita del local va dentro de la barra lateral, junto a "Salir":
+   así no tapa pedidos, botones ni montos. */
+@media (min-width: 769px) {
+  .floating-kitchen-bell-container {
+    left: 174px !important;
+    bottom: 22px !important;
+  }
+  .floating-kitchen-bell-container > button {
+    width: 46px !important;
+    height: 46px !important;
+  }
+}
+
+/* ---------- 3. Botones ---------- */
+:is(.glow-btn, .secondary-btn, .yellow-btn):focus-visible {
+  outline: 3px solid var(--brand-black);
+  outline-offset: 2px;
+}
+/* Desactivado: crema y gris, no un rojo desteñido que parece error */
+:is(.glow-btn, .yellow-btn):disabled {
+  background: var(--brand-cream-mid) !important;
+  color: var(--brand-black-35) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  cursor: not-allowed;
+}
+.secondary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ---------- 4. Campos ---------- */
+.app-content :is(.input-field, select.input-field, textarea.input-field):focus {
+  background: var(--brand-white);
+  border-color: var(--brand-black);
+  box-shadow: 0 0 0 4px var(--brand-yellow-tint);
+  outline: none;
+}
+
+/* ---------- 5. Tarjetas ----------
+   Una tarjeta que no se toca no se levanta al pasar el mouse. */
+.app-content .glass-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- 6. Pestañas tipo pastilla (Mesa / Llevar, filtros) ---------- */
+.pos-service-tab {
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+  background: transparent;
+  border-radius: 999px;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.pos-service-tab.active {
+  background: var(--brand-white);
+  color: var(--brand-black);
+  box-shadow: var(--shadow-md);
+}
+
+.panel-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+}
+.panel-chips::-webkit-scrollbar {
+  display: none;
+}
+.panel-chip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--brand-white);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.panel-chip:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+.panel-chip[aria-pressed="true"] {
+  background: var(--brand-black);
+  border-color: var(--brand-black);
+  color: var(--brand-yellow);
+}
+.panel-chip:focus-visible {
+  outline: 3px solid var(--brand-yellow);
+  outline-offset: 2px;
+}
+
+/* ---------- 7. Botones de mesa (caja y mesero) ----------
+   Libre: blanca. Ocupada: rojo suave (antes gris, parecía desactivada).
+   Casi lista: naranja suave. Lista: verde. Elegida: negra con número amarillo. */
+.pos-table-btn {
+  border: 2px solid var(--border-light);
+  background: var(--brand-white);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s var(--ease-spring), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.pos-table-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.pos-table-btn:active {
+  transform: scale(0.97);
+}
+.pos-table-btn[data-state="occupied"] {
+  background: var(--brand-red-soft);
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.pos-table-btn[data-state="almost"] {
+  background: var(--brand-orange-soft);
+  border-color: var(--brand-orange);
+  color: var(--brand-black);
+}
+.pos-table-btn[data-state="ready"] {
+  background: color-mix(in srgb, var(--success) 12%, var(--brand-white));
+  border-color: var(--success);
+  color: var(--brand-black);
+}
+.pos-table-btn[data-state="selected"] {
+  background: var(--brand-black);
+  border-color: var(--brand-black);
+  color: var(--brand-white);
+}
+.pos-table-btn[data-state="selected"] .pos-table-btn-number {
+  color: var(--brand-yellow);
+}
+.pos-table-btn[data-state="free"] .pos-table-btn-state:not(.pos-table-btn-state--reserved) {
+  background: color-mix(in srgb, var(--success) 12%, var(--brand-white));
+  color: var(--success);
+}
+.pos-table-btn[data-state="occupied"] .pos-table-btn-state {
+  background: var(--brand-red);
+  color: var(--brand-white);
+}
+.pos-table-btn-flag {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: var(--shadow-md);
+}
+.pos-table-btn-flag--ready {
+  background: var(--success);
+  color: var(--brand-white);
+}
+.pos-table-btn-flag--almost {
+  background: var(--brand-orange);
+  color: var(--brand-black);
+}
+
+/* ---------- 8. Etiquetas de seccion ("SALÓN PRINCIPAL", "CATEGORÍAS") ---------- */
+.panel-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* ---------- 9. Barras de desplazamiento calidas en computadora ---------- */
+@media (hover: hover) {
+  .app-content {
+    scrollbar-color: var(--brand-cream) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* ---------- 10. Movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pos-table-btn,
+  .pos-service-tab,
+  .panel-chip {
+    transition: none;
+  }
+  .pos-table-btn:hover,
+  .pos-table-btn:active {
+    transform: none;
+  }
+}
+
+/* Cocina: la misma pastilla en vez del gorro suelto */
+.kds-title > svg {
+  display: none;
+}
+
+/* ---------- 11. Cliente ----------
+   El saludo ya va en su banda de color: sin pastilla extra. */
+.customer-dashboard-header h1::before {
+  display: none;
+}
+/* Pestañas del cliente en una sola fila que se desliza (antes bajaban a dos filas) */
+@media (max-width: 768px) {
+  .customer-dashboard-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    border-bottom-color: var(--border-light) !important;
+  }
+  .customer-dashboard-tabs > * {
+    flex: none !important;
+  }
+}
+
+/* ---------- 12. Campanita en celular ----------
+   Va en la barra de arriba, al lado de la inicial: abajo tapaba
+   "Cobrar", "Cerrar caja" y los montos. */
+@media (max-width: 768px) {
+  .floating-kitchen-bell-container,
+  body.has-mobile-cart-pill .floating-kitchen-bell-container {
+    top: 8px !important;
+    bottom: auto !important;
+    right: 56px !important;
+  }
+  .floating-kitchen-bell-container > button {
+    width: 40px !important;
+    height: 40px !important;
+    box-shadow: none !important;
+  }
+  .floating-kitchen-bell-container > button:not([style*="--success"]) {
+    border-color: transparent !important;
+  }
+  /* Con campanita, el nombre del local va a la izquierda como en las apps */
+  body:has(.floating-kitchen-bell-container) .app-mobile-header > div:nth-child(2) {
+    max-width: calc(100vw - 190px) !important;
+    margin-right: auto;
+    margin-left: 4px;
+  }
+}

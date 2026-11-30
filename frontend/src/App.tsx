@@ -67,6 +67,17 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
   return <>{children}</>;
 };
 
+// What the sidebar shows under the name, in the words the staff use
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: "Administrador GoEats",
+  RESTAURANT_OWNER: "Dueño del local",
+  CAJERO: "Caja",
+  MOZO: "Mesero",
+  PRODUCCION: "Cocina",
+  MOTORIZADO: "Motorizado",
+  CUSTOMER: "Cliente",
+};
+
 const homeForRole = (role?: string) => {
   if (role === "SUPER_ADMIN") return "/admin/restaurants";
   if (role === "PRODUCCION") return "/kitchen";
@@ -333,7 +344,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <div className="pos-sidebar-avatar">{initials}</div>
             <div className="pos-sidebar-profile-info">
               <span className="pos-sidebar-profile-name" title={user.name}>{user.name}</span>
-              <span className="pos-sidebar-profile-role">{user.role}</span>
+              <span className="pos-sidebar-profile-role">{ROLE_LABELS[user.role] ?? user.role}</span>
             </div>
           </div>
           <button onClick={logout} className="pos-sidebar-logout-btn">
