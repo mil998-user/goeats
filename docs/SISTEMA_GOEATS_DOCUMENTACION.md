@@ -489,6 +489,19 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.8.4 — 2026-11-30 (Domicilio: lo que se quita del plato, pedidos olvidados y cobro en efectivo)
+Sin migraciones. Salió de probar el flujo a domicilio en la página publicada.
+- **Quitar ingredientes:** en Menú, cada plato tiene "Lo que el cliente puede quitar" (con "Sacar de la descripción") y "El cliente puede escribir una nota". Se guarda en las opciones de todas sus porciones (`utils/dishOptions.ts`; hasta 12 ingredientes). En el carrito el cliente ve botones "Sin cebolla"; la bebida sin nota no muestra el campo. A cocina llega "Sin cebolla, bien cocido".
+- **Pedidos olvidados** (`orders/staleOrders.ts`, revisión cada 5 min y una a los 20 s de arrancar):
+  - Domicilio o para llevar aceptado que no está listo en **3 h** se cancela solo: "El local no terminó el pedido a tiempo" (devolución pendiente si estaba pagado).
+  - Mesa abierta más de **4 h**: no se cancela sola (puede ser comida sin cobrar); el local recibe cada hora "Mesa 3 abierta hace 13 días: cóbralo o cancélalo en Pedidos".
+  - Cocina solo muestra los pedidos de las últimas **12 h** y avisa cuántos viejos quedan para la caja. Los atrasos largos se leen en horas.
+  - En Pedidos, un pedido abierto hace más de 4 h lleva la etiqueta roja "Abierto hace 13 días".
+- **Aviso del local:** el pedido que espera la caja y la mesa olvidada ya no salen como "LISTO PARA SERVIR / Ir a Ana": dicen "REVISAR PEDIDO" con "Ir a Pedidos", y no le llegan al mesero.
+- **Motorizado:** con efectivo, al entregar primero le dice "Primero cobra $X en efectivo al cliente" y luego pide el código.
+- **Transferencia (revisado, sin cambio):** el cliente transfiere a la cuenta del local que ve al pagar y sube el comprobante; la caja lo revisa antes de aceptar; el motorizado no cobra nada; GoEats cobra al local comisión, envío y propina en "Por cobrar a los locales".
+- Pruebas en la copia aislada: 29 de 29 (opciones del plato, carta, pedidos olvidados con el vigilante real, aviso por socket y pantallas a 390 y 1366 px) y pedidos del repositorio 7 de 7.
+
 ### v0.8.3 — 2026-11-26 (Recargas: no pagar dos veces y campanita con lista)
 Sin migraciones. En producción se aprobó una solicitud de $10 del 11 nov que ya se había pagado ese mismo día con una recarga manual, así que el motorizado recibió $10 de más.
 - **Freno al aprobar** (`getApprovalWarning` en `saas.controller.ts`): si después de la solicitud ya se le acreditó el mismo monto, o si la solicitud tiene 3 días o más, aprobar devuelve 409 con el motivo. Solo se aprueba si el admin lo confirma a propósito (`confirmWarning: true`).
