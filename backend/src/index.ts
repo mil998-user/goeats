@@ -12,6 +12,7 @@ import { prisma } from "./config/database";
 import { setupSocket } from "./config/socket";
 import { startDispatchWatcher } from "./modules/delivery/dispatch";
 import { startAcceptanceWatcher } from "./modules/orders/acceptanceWatcher";
+import { startStaleOrdersWatcher } from "./modules/orders/staleOrders";
 import { startPlusWatcher } from "./utils/plus";
 import { startRatingReminder } from "./modules/ratings/ratingReminder";
 
@@ -56,6 +57,8 @@ setupSocket(io);
 startDispatchWatcher(io);
 // Warns and cancels the orders that the register never answers
 startAcceptanceWatcher(io);
+// Cancels accepted online orders never finished and reminds tables left open
+startStaleOrdersWatcher(io);
 // Switches off the Plus plans whose time is over
 startPlusWatcher();
 // Asks the customer to rate some minutes after the delivery

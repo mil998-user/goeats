@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { KITCHEN_WINDOW_H, kitchenSince } from "../orders/staleOrders";
 import { prisma } from "../../config/database";
 import { OrderItemStatus, OrderStatus } from "@prisma/client";
 import { canEditOrder } from "../../utils/orderRules";
@@ -16,6 +17,16 @@ export async function getPendingKitchenItems(req: Request, res: Response, next: 
     const areaId = productionAreaId ? parseInt(productionAreaId as string, 10) : undefined;
 
     // Get order items that are not yet served, and their parent orders are not cancelled/delivered
+    // Forgotten orders don't fill the kitchen screen: they are handled in Pedidos
+    const since = kitchenSince();
+    const staleOrders = await prisma.order.count({
+      where: {
+        restaurantId,
+        status: { in: [OrderStatus.PREPARING, OrderStatus.READY] },
+        createdAt: { lt: since },
+        items: { some: { status: { in: [OrderItemStatus.PENDING, OrderItemStatus.PREPARING] } } },
+      },
+    });
     const orderItems = await prisma.orderItem.findMany({
       where: {
         order: {
@@ -23,6 +34,7 @@ export async function getPendingKitchenItems(req: Request, res: Response, next: 
           status: {
             in: [OrderStatus.PREPARING, OrderStatus.READY],
           },
+          createdAt: { gte: since },
         },
         status: {
           in: [OrderItemStatus.PENDING, OrderItemStatus.PREPARING, OrderItemStatus.READY],
@@ -56,7 +68,7 @@ export async function getPendingKitchenItems(req: Request, res: Response, next: 
       orderBy: { createdAt: "asc" },
     });
 
-    return res.status(200).json({ success: true, items: orderItems });
+    return res.status(200).json({ success: true, items: orderItems, staleOrders, kitchenWindowHours: KITCHEN_WINDOW_H });
   } catch (error) {
     next(error);
   }

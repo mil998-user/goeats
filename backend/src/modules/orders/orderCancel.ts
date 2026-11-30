@@ -15,6 +15,7 @@ export const CANCELLED_BY = {
   admin: "Cancelado por GoEats",
   timeout: "El local no respondió a tiempo",
   noDriver: "Ningún motorizado lo tomó a tiempo",
+  unfinished: "El local no terminó el pedido a tiempo",
 } as const;
 
 const REASON_MIN = 5;

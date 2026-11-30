@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { DISH_OPTIONS_MESSAGE, cleanRemovable, mergeDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
 import { parseAmount } from "../../utils/validation";
 import { readPromo, toSaleVariant } from "../../utils/promotions";
@@ -199,13 +200,17 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
   try {
     const id = parseInt(req.params.id, 10);
     const restaurantId = req.restaurantId;
-    const { name, description, image, categoryId, productionAreaId, isActive } = req.body;
+    const { name, description, image, categoryId, productionAreaId, isActive, removable, allowNotes } = req.body;
 
     if (isNaN(id) || !restaurantId) {
       return res.status(400).json({ success: false, message: "Invalid ID or restaurant context missing" });
     }
     if (isActive !== undefined && typeof isActive !== "boolean") {
       return res.status(400).json({ success: false, message: "isActive debe ser verdadero o falso" });
+    }
+    const removableList = removable === undefined ? undefined : cleanRemovable(removable);
+    if (removableList === null || (allowNotes !== undefined && typeof allowNotes !== "boolean")) {
+      return res.status(400).json({ success: false, message: DISH_OPTIONS_MESSAGE });
     }
 
     // Verify item belongs to restaurant
@@ -245,6 +250,17 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
         isActive,
       },
     });
+
+    if (removableList !== undefined || allowNotes !== undefined) {
+      const patch = {
+        ...(removableList !== undefined ? { removable: removableList } : {}),
+        ...(allowNotes !== undefined ? { allowNotes } : {}),
+      };
+      const variants = await prisma.menuItemVariant.findMany({ where: { menuItemId: id }, select: { id: true, options: true } });
+      await prisma.$transaction(
+        variants.map((variant) => prisma.menuItemVariant.update({ where: { id: variant.id }, data: { options: mergeDishOptions(variant.options, patch) } }))
+      );
+    }
 
     return res.status(200).json({ success: true, message: "Menu item updated successfully", menuItem: updatedItem });
   } catch (error) {
@@ -312,6 +328,9 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
       return res.status(404).json({ success: false, message: "Menu item not found" });
     }
 
+    // A new portion keeps what the other portions of the dish allow to remove
+    const sibling = options ? null : await prisma.menuItemVariant.findFirst({ where: { menuItemId: item.id }, select: { options: true } });
+
     const variant = await prisma.menuItemVariant.create({
       data: {
         name,
@@ -320,7 +339,7 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
         promoPrice: promo ? promo.promoPrice : null,
         promoEndsAt: promo ? promo.promoEndsAt : null,
         stockLimit: stockLimit ? parseInt(stockLimit, 10) : null,
-        options: options ? (typeof options === "string" ? options : JSON.stringify(options)) : null,
+        options: options ? (typeof options === "string" ? options : JSON.stringify(options)) : sibling?.options ?? null,
         menuItemId: item.id,
       },
     });

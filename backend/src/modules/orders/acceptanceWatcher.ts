@@ -38,7 +38,7 @@ export async function checkWaitingOrders(io: Server | undefined, now = Date.now(
     if (warned.has(order.id)) continue;
     warned.add(order.id);
     io?.to(`restaurant-${order.restaurantId}`).emit("waiter-order-notification", {
-      type: "CALL_WAITER",
+      type: "ORDER_ATTENTION",
       restaurantId: order.restaurantId,
       orderId: order.id,
       tableName: order.customerName,
