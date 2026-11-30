@@ -1,4 +1,5 @@
 import { appConfirm } from "../components/AppDialogs";
+import { readDishOptions, splitIngredients } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import {
@@ -31,6 +32,7 @@ interface MenuItemVariant {
   id: number;
   name: string;
   price: number;
+  options?: string | null;
   promoPrice?: number | null;
   promoEndsAt?: string | null;
   stockLimit: number | null;
@@ -62,7 +64,8 @@ export const Menu: React.FC = () => {
   // Active view states
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [editingCategory, setEditingCategory] = useState<Partial<MenuCategory> | null>(null);
-  const [editingItem, setEditingItem] = useState<Partial<MenuItem> & { categoryId: number } | null>(null);
+  // removableText / allowNotes: what the customer can change in the dish ("Sin cebolla", free note)
+  const [editingItem, setEditingItem] = useState<(Partial<MenuItem> & { categoryId: number; removableText?: string; allowNotes?: boolean }) | null>(null);
   // Precio y porcion del plato nuevo: se crea con su primera porcion para que aparezca en la carta
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemPortion, setNewItemPortion] = useState("Normal");
@@ -139,12 +142,16 @@ export const Menu: React.FC = () => {
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem?.name || !editingItem.categoryId) return;
+    const { removableText, allowNotes, ...rest } = editingItem;
+    // The portions are saved on their own: only the dish data travels
+    const itemData = { ...rest, variants: undefined };
+    const dishOptions = { removable: splitIngredients(removableText || ""), allowNotes: allowNotes !== false };
 
     try {
       if (editingItem.id) {
         await apiRequest(`/menu/items/${editingItem.id}`, {
           method: "PUT",
-          body: JSON.stringify(editingItem),
+          body: JSON.stringify({ ...itemData, ...dishOptions }),
         });
       } else {
         const price = parseFloat(newItemPrice.replace(",", "."));
@@ -154,7 +161,7 @@ export const Menu: React.FC = () => {
         }
         const res = await apiRequest("/menu/items", {
           method: "POST",
-          body: JSON.stringify(editingItem),
+          body: JSON.stringify(itemData),
         });
         const itemId = res?.menuItem?.id;
         if (itemId) {
@@ -167,6 +174,7 @@ export const Menu: React.FC = () => {
               menuItemId: itemId,
               promoPrice: null,
               promoEndsAt: null,
+              options: dishOptions,
             }),
           });
         }
@@ -407,7 +415,7 @@ export const Menu: React.FC = () => {
                   </p>
                 </div>
                 <button
-                  onClick={() => setEditingItem({ name: "", description: "", categoryId: selectedCategory.id, productionAreaId: 1 })}
+                  onClick={() => setEditingItem({ name: "", description: "", categoryId: selectedCategory.id, productionAreaId: 1, removableText: "", allowNotes: true })}
                   className="secondary-btn"
                   style={{ borderColor: "var(--accent-primary)", color: "var(--accent-primary)", padding: "8px 16px" }}
                 >
@@ -456,7 +464,10 @@ export const Menu: React.FC = () => {
                             + Variación
                           </button>
                           <button
-                            onClick={() => setEditingItem({ ...item, categoryId: selectedCategory.id })}
+                            onClick={() => {
+                              const dish = readDishOptions(item.variants[0]?.options);
+                              setEditingItem({ ...item, categoryId: selectedCategory.id, removableText: dish.removable.join(", "), allowNotes: dish.allowNotes });
+                            }}
                             style={{ color: "var(--text-muted)", cursor: "pointer", padding: "4px" }}
                           >
                             <Edit size={16} />
@@ -603,6 +614,41 @@ export const Menu: React.FC = () => {
                   onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
                 />
               </div>
+              <div className="input-group">
+                <label htmlFor="dish-removable">Lo que el cliente puede quitar</label>
+                <input
+                  id="dish-removable"
+                  type="text"
+                  className="input-field"
+                  maxLength={400}
+                  placeholder="Ej. Cebolla, Tocino, Queso"
+                  value={editingItem.removableText || ""}
+                  onChange={(e) => setEditingItem({ ...editingItem, removableText: e.target.value })}
+                />
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "6px" }}>
+                  <small style={{ fontSize: "13px", color: "var(--text-secondary)", flex: "1 1 200px" }}>
+                    Separados por coma. El cliente verá botones como "Sin cebolla". Déjalo vacío en bebidas.
+                  </small>
+                  {editingItem.description && (
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      style={{ padding: "6px 12px", fontSize: "13px" }}
+                      onClick={() => setEditingItem({ ...editingItem, removableText: splitIngredients(editingItem.description || "").join(", ") })}
+                    >
+                      Sacar de la descripción
+                    </button>
+                  )}
+                </div>
+              </div>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px", fontSize: "14px", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={editingItem.allowNotes !== false}
+                  onChange={(e) => setEditingItem({ ...editingItem, allowNotes: e.target.checked })}
+                />
+                El cliente puede escribir una nota para cocina (apágalo en bebidas)
+              </label>
               {!editingItem.id && (
                 <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div className="input-group">

@@ -42,6 +42,7 @@ const SERVICE_LABEL: Record<OrderItem["order"]["type"], string> = {
 export const Kitchen: React.FC = () => {
   const { socket, isConnected } = useSocket();
   const [items, setItems] = useState<OrderItem[]>([]);
+  const [staleOrders, setStaleOrders] = useState(0);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"live" | "history">("live");
   const [callingWaiterOrderId, setCallingWaiterOrderId] = useState<number | null>(null);
@@ -102,6 +103,7 @@ export const Kitchen: React.FC = () => {
     try {
       const data = await apiRequest("/kitchen/pending");
       setItems(data.items);
+      setStaleOrders(Number(data.staleOrders) || 0);
       setNow(Date.now());
     } catch (error) {
       console.error("Error fetching kitchen items:", error);
@@ -186,6 +188,11 @@ export const Kitchen: React.FC = () => {
             {view === "live" && <><strong>{activeOrders.filter(o => o.pending.length).length}</strong> pedidos por preparar · </>}
             {isConnected ? <span className="kds-online">● En vivo</span> : <span className="kds-offline">● Sin conexión</span>}
           </p>
+          {view === "live" && staleOrders > 0 && (
+            <p role="status" style={{ margin: "8px 0 0", padding: "8px 12px", borderRadius: "var(--radius-sm)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "14px", fontWeight: 700 }}>
+              {staleOrders === 1 ? "1 pedido de hace más de 12 h no se muestra aquí" : `${staleOrders} pedidos de hace más de 12 h no se muestran aquí`}: la caja debe cobrarlo o cancelarlo en Pedidos.
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -233,7 +240,7 @@ export const Kitchen: React.FC = () => {
                       {isAllReady ? (
                         <>Listo</>
                       ) : group.left < 0 ? (
-                        <>Atrasado<strong>{Math.abs(group.left)} min</strong></>
+                        <>Atrasado<strong>{Math.abs(group.left) >= 120 ? `${Math.floor(Math.abs(group.left) / 60)} h` : `${Math.abs(group.left)} min`}</strong></>
                       ) : (
                         <>Listo en<strong>~{Math.max(group.left, 1)} min</strong></>
                       )}

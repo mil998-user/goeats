@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { composeKitchenNote, readDishOptions } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { apiRequest } from "../utils/api";
@@ -98,6 +99,10 @@ interface CartItem {
   price: number;
   quantity: number;
   comments: string;
+  // What the restaurant lets the customer remove, and what the customer removed
+  removable?: string[];
+  removed?: string[];
+  allowNotes?: boolean;
 }
 
 export const PublicCatalog: React.FC = () => {
@@ -456,6 +461,10 @@ export const PublicCatalog: React.FC = () => {
           price: variant.price,
           quantity: 1,
           comments: "",
+          ...(() => {
+            const dish = readDishOptions(variant.options);
+            return { removable: dish.removable, removed: [], allowNotes: dish.allowNotes };
+          })(),
         },
       ]);
     }
@@ -475,6 +484,14 @@ export const PublicCatalog: React.FC = () => {
 
   const updateItemNote = (variantId: number, note: string) => {
     setCart(cart.map((c) => (c.variantId === variantId ? { ...c, comments: note.slice(0, 120) } : c)));
+  };
+
+  const toggleRemoved = (variantId: number, ingredient: string) => {
+    setCart(cart.map((c) => {
+      if (c.variantId !== variantId) return c;
+      const removed = c.removed || [];
+      return { ...c, removed: removed.includes(ingredient) ? removed.filter((x) => x !== ingredient) : [...removed, ingredient] };
+    }));
   };
 
   // Quitar un producto del carrito de una sola vez
@@ -545,7 +562,7 @@ export const PublicCatalog: React.FC = () => {
         items: cart.map((i) => ({
           variantId: i.variantId,
           quantity: i.quantity,
-          comments: i.comments,
+          comments: composeKitchenNote(i.removed, i.allowNotes === false ? "" : i.comments) || null,
         })),
         restaurantId: restaurant?.id,
         paymentMethod,
@@ -702,15 +719,45 @@ export const PublicCatalog: React.FC = () => {
                         </div>
                         <strong className="pc-cart-item-total">${(item.price * item.quantity).toFixed(2)}</strong>
                       </div>
-                      <input
-                        type="text"
-                        className="pc-cart-note"
-                        maxLength={120}
-                        value={item.comments || ""}
-                        onChange={(e) => updateItemNote(item.variantId, e.target.value)}
-                        placeholder="Nota para cocina (opcional): sin cebolla, bien cocido…"
-                        aria-label={`Nota para cocina de ${item.itemName}`}
-                      />
+                      {item.removable && item.removable.length > 0 && (
+                        <div role="group" aria-label={`Quitar ingredientes de ${item.itemName}`} style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
+                          {item.removable.map((ingredient) => {
+                            const on = (item.removed || []).includes(ingredient);
+                            return (
+                              <button
+                                key={ingredient}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => toggleRemoved(item.variantId, ingredient)}
+                                style={{
+                                  padding: "5px 11px",
+                                  borderRadius: "999px",
+                                  fontSize: "13px",
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  border: `1px solid ${on ? "var(--brand-red)" : "var(--border-light)"}`,
+                                  backgroundColor: on ? "var(--brand-red)" : "var(--bg-secondary)",
+                                  color: on ? "#ffffff" : "var(--text-primary)",
+                                  textDecoration: on ? "line-through" : "none",
+                                }}
+                              >
+                                Sin {ingredient.toLowerCase()}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {item.allowNotes !== false && (
+                        <input
+                          type="text"
+                          className="pc-cart-note"
+                          maxLength={120}
+                          value={item.comments || ""}
+                          onChange={(e) => updateItemNote(item.variantId, e.target.value)}
+                          placeholder={item.removable && item.removable.length > 0 ? "Otra indicación (opcional): bien cocido, aparte…" : "Nota para cocina (opcional)"}
+                          aria-label={`Nota para cocina de ${item.itemName}`}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -342,11 +342,13 @@ export const DeliveryDashboard: React.FC = () => {
     }
   };
 
-  const handleCompleteOrder = async (orderId: number, requiresPin?: boolean) => {
+  const handleCompleteOrder = async (orderId: number, requiresPin?: boolean, cashToCollect?: number) => {
     let pinToSend: string | undefined = undefined;
+    // Cash: the money comes first, then the code (the code closes the order)
+    const collectLine = cashToCollect ? `Primero cobra $${cashToCollect.toFixed(2)} en efectivo al cliente.\n` : "";
 
     if (requiresPin) {
-      const enteredPin = await appPrompt("Escribe el código de entrega de 4 dígitos que te da el cliente.\n(El cliente lo ve en Mis pedidos)", { numeric: true, maxLength: 4, placeholder: "0000", confirmLabel: "Entregar" });
+      const enteredPin = await appPrompt(`${collectLine}Escribe el código de entrega de 4 dígitos que te da el cliente.\n(El cliente lo ve en Mis pedidos)`, { numeric: true, maxLength: 4, placeholder: "0000", confirmLabel: "Entregar" });
       if (enteredPin === null) return; // cancelado
       if (!enteredPin.trim()) {
         alert("Debes ingresar el PIN de 4 dígitos proporcionado por el cliente.");
@@ -354,7 +356,7 @@ export const DeliveryDashboard: React.FC = () => {
       }
       pinToSend = enteredPin.trim();
     } else {
-      if (!(await appConfirm("¿Confirmas que has entregado este pedido al cliente?"))) return;
+      if (!(await appConfirm(`${collectLine}¿Confirmas que has entregado este pedido al cliente?`))) return;
     }
 
     setActionLoading(orderId);
@@ -1047,7 +1049,13 @@ export const DeliveryDashboard: React.FC = () => {
                             pickedUpAt={order.pickedUpAt}
                             requiresPin={order.requiresPin}
                             busy={actionLoading === order.id}
-                            onComplete={() => handleCompleteOrder(order.id, order.requiresPin)}
+                            onComplete={() => handleCompleteOrder(
+                              order.id,
+                              order.requiresPin,
+                              order.financialBreakdown && !order.financialBreakdown.prepaid && order.paymentMethodString === "CASH"
+                                ? order.financialBreakdown.customerTotal + (order.financialBreakdown.tip || 0)
+                                : undefined
+                            )}
                             onChanged={(message) => {
                               alert(message);
                               loadData();

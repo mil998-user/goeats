@@ -8,7 +8,7 @@ import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Sparkles, Ute
 
 export interface KitchenNotification {
   id: string;
-  type: "ALMOST_READY" | "ALL_READY" | "CALL_WAITER";
+  type: "ALMOST_READY" | "ALL_READY" | "CALL_WAITER" | "ORDER_ATTENTION";
   orderId: number;
   restaurantId?: number;
   tableId?: number | null;
@@ -74,7 +74,7 @@ export const KitchenNotificationManager: React.FC = () => {
   }, []);
 
   // 2. Audio Chime Synthesizer via HTML5 Web Audio API
-  const playSoundAlert = (type: "ALMOST_READY" | "ALL_READY" | "CALL_WAITER") => {
+  const playSoundAlert = (type: KitchenNotification["type"]) => {
     if (!soundEnabled) return;
     try {
       const AudioCtor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -261,6 +261,9 @@ export const KitchenNotificationManager: React.FC = () => {
       const normalizedTotalItems = Number(payload.totalItems ?? 0);
       const normalizedTableNumber = payload.tableNumber == null ? undefined : String(payload.tableNumber);
 
+      // Waiting orders and forgotten tables are for the register and the owner, not the waiter
+      if (payload.type === "ORDER_ATTENTION" && user?.role === "MOZO") return;
+
       const notif: KitchenNotification = {
         id: `${Date.now()}-${Math.random()}`,
         type: payload.type || "CALL_WAITER",
@@ -307,7 +310,9 @@ export const KitchenNotificationManager: React.FC = () => {
   const handleOpenTable = (notif: KitchenNotification) => {
     setActiveToast(null);
     setShowDrawer(false);
-    if (notif.tableId) {
+    if (notif.type === "ORDER_ATTENTION") {
+      navigate("/orders");
+    } else if (notif.tableId) {
       navigate(`/pos?tableId=${notif.tableId}`);
     } else {
       navigate("/pos");
@@ -464,11 +469,11 @@ export const KitchenNotificationManager: React.FC = () => {
                   fontWeight: "bold",
                   padding: "2px 6px",
                   borderRadius: "4px",
-                  backgroundColor: activeToast.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 20%, transparent)" : "rgba(30, 143, 78, 0.2)",
-                  color: activeToast.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)",
+                  backgroundColor: activeToast.type === "ORDER_ATTENTION" ? "color-mix(in srgb, var(--brand-red) 15%, transparent)" : activeToast.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 20%, transparent)" : "rgba(30, 143, 78, 0.2)",
+                  color: activeToast.type === "ORDER_ATTENTION" ? "var(--brand-red)" : activeToast.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)",
                   letterSpacing: "0.5px"
                 }}>
-                  {activeToast.type === "ALMOST_READY" ? "CASI LISTO" : "LISTO PARA SERVIR"}
+                  {activeToast.type === "ORDER_ATTENTION" ? "REVISAR PEDIDO" : activeToast.type === "ALMOST_READY" ? "CASI LISTO" : "LISTO PARA SERVIR"}
                 </span>
                 <h4 style={{ margin: 0, fontSize: "14px", fontWeight: "bold", color: "var(--text-primary)" }}>
                   {activeToast.title}
@@ -503,7 +508,7 @@ export const KitchenNotificationManager: React.FC = () => {
                   gap: "6px"
                 }}
               >
-                <Utensils size={14} aria-hidden="true" /> Ir a {activeToast.tableName}
+                <Utensils size={14} aria-hidden="true" /> {activeToast.type === "ORDER_ATTENTION" ? "Ir a Pedidos" : `Ir a ${activeToast.tableName}`}
               </button>
               <button
                 type="button"
@@ -703,7 +708,7 @@ export const KitchenNotificationManager: React.FC = () => {
                           backgroundColor: notif.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 15%, transparent)" : "rgba(30, 143, 78, 0.15)",
                           color: notif.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"
                         }}>
-                          {notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para Servir!</>}
+                          {notif.type === "ORDER_ATTENTION" ? <><Clock size={14} aria-hidden="true" /> Revisar pedido</> : notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para Servir!</>}
                         </span>
                         <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                           {new Date(notif.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}

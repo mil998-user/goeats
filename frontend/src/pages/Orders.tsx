@@ -24,6 +24,7 @@ export const Orders: React.FC = () => {
   const { socket } = useSocket();
   const { user } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
+  const [listedAt, setListedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState<"ALL" | "DINE_IN" | "TAKEOUT" | "DELIVERY">("ALL");
@@ -39,6 +40,7 @@ export const Orders: React.FC = () => {
       const res = await apiRequest("/orders");
       if (res.success) {
         setOrders(res.orders || []);
+        setListedAt(Date.now());
       }
     } catch (err) {
       console.error("Error loading orders:", err);
@@ -455,6 +457,14 @@ export const Orders: React.FC = () => {
                   }}>
                     {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : getStatusText(order.status)}
                   </span>
+                  {!["DELIVERED", "CANCELLED"].includes(order.status) && listedAt - new Date(order.createdAt).getTime() >= 4 * 3600000 && (
+                    <span style={{ padding: "6px 12px", borderRadius: "20px", fontSize: "13px", fontWeight: 800, color: "var(--brand-red)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 8%, transparent)" }}>
+                      Abierto hace {(() => {
+                        const hours = Math.floor((listedAt - new Date(order.createdAt).getTime()) / 3600000);
+                        return hours >= 48 ? `${Math.floor(hours / 24)} días` : `${hours} h`;
+                      })()}
+                    </span>
+                  )}
                   {order.status === "CANCELLED" && order.deliveryObservation && (
                     <span style={{ fontSize: "13px", color: "var(--text-secondary)", maxWidth: "260px", overflowWrap: "anywhere" }}>{order.deliveryObservation}</span>
                   )}
