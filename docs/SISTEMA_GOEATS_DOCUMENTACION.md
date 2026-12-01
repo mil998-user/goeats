@@ -489,6 +489,21 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.8.7 — 2026-12-01 (Pedido por QR en el celular)
+Fallos que vio el usuario al probar el QR de la mesa con su celular (Flujo 4 del guion). Solo pantallas, sin migraciones ni dependencias.
+- **Carrito cortado:** en la hoja del celular no se podía bajar hasta "Confirmar Pedido". La tarjeta se encogía y cortaba lo de abajo. Ahora la hoja baja entera, y la lista de platos ya no tiene un scroll aparte.
+- **El carrito ya no se pierde:** antes vivía solo en la pestaña. Al salir a "Pedidos" o volver a escanear el QR (el celular abre otra pestaña), quedaba vacío. Ahora se guarda en el equipo por 4 horas para ese local. Al cerrar sesión se borra.
+- **Mesa repetida:** con el QR, la mesa salía dos veces en el carrito ("Pedido para Mesa" y "Selecciona tu Mesa"). Ahora sale una sola vez; el selector queda solo si no se entró por QR.
+- **Barra de la mesa:**
+  - Recuadro blanco con el número de mesa en negro y amarillo.
+  - Dos botones grandes: "Llamar al mesero" (negro) y "Pedir la cuenta" (blanco con borde).
+  - Respuesta dentro de la misma barra: verde si avisó, amarilla si toca esperar.
+  - Los mismos botones salen después de enviar el pedido.
+- **QR del Wi-Fi:** ya no se sale por la derecha en el celular.
+- **Avisos del personal:** el llamado de la mesa decía "¡Listo para Servir!". Ahora dice "Llamado", y la cuenta "Pide la cuenta", en amarillo.
+- **Espera entre llamados:** en Ajustes se suma la opción **3 minutos**. El dueño la elige; la base guarda 10 por defecto para locales nuevos.
+- Probado en la copia aislada con pantalla de celular (390 px) y de computadora: sin desbordes ni errores. Errores del editor iguales que antes.
+
 ### v0.8.6 — 2026-11-30 (Base limpia para el personal)
 El usuario no notaba el cambio de la v0.8.5 y pidió algo más limpio y fácil de entender, con plantillas "simple" de Figma y kits de apps de delivery como referencia. Solo pantallas, sin migraciones ni dependencias.
 - **Paneles del personal** (dueño, caja, mesero, cocina, motorizado y admin) marcados con `data-panel="staff"` en `App.tsx`. El cliente sigue con el estilo de la landing.
