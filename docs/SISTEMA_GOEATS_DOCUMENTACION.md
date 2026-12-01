@@ -489,6 +489,47 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.0 — 2026-12-01 noche (Ilustraciones animadas por capas)
+El usuario aclaró que pedía mejorar las **ilustraciones animadas**, que se veían muy simples. Se revisaron en el navegador LottieFiles (animaciones de reparto de comida), el Marketplace de Rive y la galería de GSAP. De ahí se tomaron cuatro reglas: volumen con sombra y brillo, movimiento secundario, profundidad por capas, y anticipación y aplaste. Se dibujó todo de nuevo con SVG propio, sin copiar archivos ni agregar librerías.
+- **Nuevo:** `styles/scenes.css`, con todas las animaciones de las escenas. Se apagan con "reducir movimiento".
+- **Moto de reparto** (`RiderScooter`, usada en el ingreso, "Cómo funciona" y la escena de Loja):
+  - Las ruedas giran con rayos en el piso; la carrocería sube y baja con la suspensión.
+  - El repartidor y la caja siguen el movimiento con retraso; la cabeza cabecea y la bufanda roja flamea en dos puntas.
+  - Sale vapor de la caja de comida y humo del escape (crece y se apaga).
+  - El faro alumbra con un haz de luz y un brillo cruza la visera del casco.
+  - La sombra en el piso se achica cuando la moto sube.
+- **Escena del ingreso** (`RiderIllustration`): cruza Loja con capas que pasan a distintas velocidades:
+  - Atrás, cielo, sol con rayos que giran y nubes.
+  - Luego, cerros, y en medio la catedral con dos torres, casas de teja y ventanas que se apagan y prenden.
+  - Adelante, postes y árboles, y la calle con líneas que corren.
+- **Chef** (carta y landing):
+  - La sartén baja, lanza y recibe; cada ingrediente vuela con su altura y su giro, y al caer se aplasta un poco.
+  - Los ojos suben a mirar la comida; el fuego tiene dos capas con brillo que respira.
+  - El vapor se dibuja al subir, las estrellas titilan, el parpadeo es doble y el gorro sigue a la cabeza.
+- **Cliente comiendo:** la hamburguesa, que antes no se movía, va a la boca; muerde, mastica, saltan migas, se inflan los cachetes, suben corazones y la bolsa se mece.
+- **Caja del inicio:** vapor saliendo de la comida.
+- **Cómo funciona:**
+  - Los personajes respiran y tienen sombra en el piso.
+  - Brilla la pantalla del celular y echa vapor la hamburguesa pensada.
+  - El chef lanza la comida con la sartén y sale vapor.
+- Probado en la copia aislada:
+  - Ingreso en computadora y celular, landing y carta, sin desbordes ni errores.
+  - Con "reducir movimiento" no se anima nada.
+  - Errores del editor: 0, igual que antes.
+- **Segunda parte, el mismo día:**
+  - **Sofá:** sombra en el piso, brillo y sombra en la tela, la persona respira, y al morder la pizza saltan migas y sube un corazón.
+  - **Pizza de Loja:** las copas de los árboles se mecen y las ventanas se prenden y apagan.
+  - **Iconos de beneficios:** cada uno tiene su gesto cada pocos segundos, uno tras otro:
+    - el camión de Plus avanza y gira las ruedas;
+    - el billete se levanta;
+    - la bolsa salta y se aplasta;
+    - el pin rebota con su sombra;
+    - el corazón de la casa late;
+    - la flecha de repetir empuja.
+  - **Pantalla vacía** (`EmptyState`): un plato con la boca del logo masticando, cubiertos que golpean la mesa, vapor y destellos. Ya no usa la librería Motion, solo CSS.
+  - **Pantalla de carga** (`components/BrandLoader.tsx`, nueva): la boca mastica y tres bolitas amarillo, naranja y rojo saltan. Se usa al abrir la carta, la cocina y el perfil del cliente.
+  - Probado: landing, carga de la carta con la red lenta y cocina vacía. Errores del editor iguales que antes.
+
 ### v0.8.9 — 2026-12-01 noche (Movimiento en toda la app)
 El usuario pidió mejorar las animaciones en web y celular, con el manual de marca como base y referencias como Codrops, GSAP, Awwwards, Mobbin y LottieFiles. Se tomaron los patrones (entradas escalonadas, rebote al tocar, plato que vuela al carrito, números que cuentan), sin copiar ninguna página. Sin librerías nuevas: CSS y la Web Animations API del navegador.
 - **Nuevo:** `styles/anim.css` (tiempos, curvas y animaciones), `utils/motionFx.ts` (`flyToCart`, `bump`, `prefersReducedMotion`) y `components/CountUp.tsx`.
