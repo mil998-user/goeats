@@ -107,7 +107,17 @@ interface CartItem {
   quantity: number;
   comments: string;
   takeAway: boolean;
+  // How far the dish of a saved order is; new dishes have none
+  status?: ItemStatus;
 }
+
+type ItemStatus = "PENDING" | "PREPARING" | "READY" | "SERVED";
+const ITEM_STATE_LABEL: Record<ItemStatus, string> = {
+  PENDING: "En cocina",
+  PREPARING: "En cocina",
+  READY: "Listo para servir",
+  SERVED: "Servido",
+};
 
 // A dish can be twice in the cart: once to eat at the table and once to take away
 const cartKey = (item: { variantId: number; takeAway?: boolean }) => `${item.variantId}:${item.takeAway ? 1 : 0}`;
@@ -116,6 +126,40 @@ const cartKey = (item: { variantId: number; takeAway?: boolean }) => `${item.var
 const cartNote = (comments?: string | null) => {
   const { takeAway, note } = splitTakeAway(comments);
   return { comments: note, takeAway };
+};
+
+// A dish of an order as the server sends it
+interface SavedOrderItem {
+  variantId: number;
+  price: number;
+  quantity: number;
+  status: ItemStatus;
+  comments?: string | null;
+  variant: { name: string; menuItem: { name: string } };
+}
+
+// Dishes of a saved order shown in the cart, with how far each one is
+const orderItemsToCart = (items: SavedOrderItem[]): CartItem[] =>
+  items.map((item) => ({
+    variantId: item.variantId,
+    name: item.variant.name,
+    menuItemName: item.variant.menuItem.name,
+    price: item.price,
+    quantity: item.quantity,
+    status: item.status,
+    ...cartNote(item.comments)
+  }));
+
+// What changes an order: dishes, amounts, notes and take away (not how far each dish is)
+const cartSignature = (items: CartItem[]) =>
+  JSON.stringify(items.map((i) => [i.variantId, i.quantity, i.comments, !!i.takeAway]));
+
+// The least advanced state of the dishes that share a line in the cart
+const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments">[], line: CartItem): ItemStatus | undefined => {
+  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway }) === cartKey(line));
+  if (same.length === 0) return line.status;
+  const order: ItemStatus[] = ["PENDING", "PREPARING", "READY", "SERVED"];
+  return order.find((st) => same.some((it) => it.status === st));
 };
 
 interface Client {
@@ -205,6 +249,9 @@ export const POS: React.FC = () => {
   const [fiscalEmit, setFiscalEmit] = useState(false);
   // Blocks a second click while the order is being sent, so it is not saved twice
   const [placingOrder, setPlacingOrder] = useState(false);
+  // The order as it came from the server, to know if the cart has something new to send
+  const [loadedCartSig, setLoadedCartSig] = useState("");
+  const [servingOrder, setServingOrder] = useState(false);
   const placingOrderRef = useRef(false);
 
   // Client Search/Register State
@@ -437,15 +484,9 @@ export const POS: React.FC = () => {
             setCustomerName(order.customerName);
             setOrderComments(order.comments || "");
             setOrderType(order.type);
-            const formattedCart = order.items.map((item: any) => ({
-              variantId: item.variantId,
-              name: item.variant.name,
-              menuItemName: item.variant.menuItem.name,
-              price: item.price,
-              quantity: item.quantity,
-              ...cartNote(item.comments)
-            }));
+            const formattedCart = orderItemsToCart(order.items);
             setCart(formattedCart);
+            setLoadedCartSig(cartSignature(formattedCart));
             if (order.tableId && diningAreas.length > 0) {
               for (const area of diningAreas) {
                 const tbl = area.tables?.find((t: any) => t.id === order.tableId);
@@ -595,15 +636,9 @@ export const POS: React.FC = () => {
     setDeliveryReference(order.deliveryObservation || "");
     setDeliveryPhone(order.deliveryPhone || "");
     
-    const formattedCart = order.items.map((item: any) => ({
-      variantId: item.variantId,
-      name: item.variant.name,
-      menuItemName: item.variant.menuItem.name,
-      price: item.price,
-      quantity: item.quantity,
-      ...cartNote(item.comments)
-    }));
+    const formattedCart = orderItemsToCart(order.items);
     setCart(formattedCart);
+    setLoadedCartSig(cartSignature(formattedCart));
     
     if (user?.role === "CAJERO") {
       setSearchParams({ view: "external" });
@@ -644,15 +679,9 @@ export const POS: React.FC = () => {
           setActiveOrderId(tableOrder.id);
           setCustomerName(tableOrder.customerName);
           setOrderComments(tableOrder.comments || "");
-          const formattedCart = tableOrder.items.map((item: any) => ({
-            variantId: item.variantId,
-            name: item.variant.name,
-            menuItemName: item.variant.menuItem.name,
-            price: item.price,
-            quantity: item.quantity,
-            ...cartNote(item.comments)
-          }));
+          const formattedCart = orderItemsToCart(tableOrder.items);
           setCart(formattedCart);
+          setLoadedCartSig(cartSignature(formattedCart));
         }
       } catch (error) {
         console.error("Error loading table order:", error);
@@ -736,6 +765,50 @@ export const POS: React.FC = () => {
     const sub = calculateSubtotal();
     const disc = parseFloat(discount) || 0;
     return Math.max(0, sub - disc);
+  };
+
+  // Nothing new in an order already in the kitchen: no need to send it again
+  const cartUnchanged = !!activeOrderId && cartSignature(cart) === loadedCartSig;
+  // Finished dishes of the open table that the waiter can take to the table
+  const readyToServe = activeOrderId && orderType === "DINE_IN"
+    ? cart.filter((i) => i.status === "READY").reduce((sum, i) => sum + i.quantity, 0)
+    : 0;
+
+  // The kitchen finishes dishes while the table is open: show it without reopening the table
+  useEffect(() => {
+    if (!socket || !activeOrderId) return;
+    const handleItems = (data: any) => {
+      const items = data?.order?.items;
+      if (Number(data?.order?.id) !== Number(activeOrderId) || !Array.isArray(items)) return;
+      setCart((prev) => prev.map((line) => (line.status ? { ...line, status: lineStatus(items, line) } : line)));
+    };
+    socket.on("kitchen-item-status-updated", handleItems);
+    return () => {
+      socket.off("kitchen-item-status-updated", handleItems);
+    };
+  }, [socket, activeOrderId]);
+
+  // The waiter took the finished dishes to the table
+  const handleMarkServed = async () => {
+    if (!activeOrderId || servingOrder) return;
+    setServingOrder(true);
+    try {
+      const res = await apiRequest(`/kitchen/orders/${activeOrderId}/served`, { method: "POST" });
+      const items = res.order?.items || [];
+      setCart((prev) => prev.map((line) => (line.status ? { ...line, status: lineStatus(items, line) } : line)));
+      if (selectedTable) {
+        const tableId = selectedTable.id;
+        setTableReadinessMap((prev) => {
+          const updated = { ...prev };
+          delete updated[tableId];
+          return updated;
+        });
+      }
+    } catch (error: any) {
+      alert(error.message || "No se pudo marcar como servido");
+    } finally {
+      setServingOrder(false);
+    }
   };
 
   const handlePlaceOrder = async () => {
@@ -2161,6 +2234,11 @@ export const POS: React.FC = () => {
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                     {item.name} • ${item.price.toFixed(2)}
                   </div>
+                  {item.status && (
+                    <span className={`pos-item-state pos-item-state--${item.status.toLowerCase()}`}>
+                      {ITEM_STATE_LABEL[item.status]}
+                    </span>
+                  )}
                   {canMarkTakeAway ? (
                     <button
                       type="button"
@@ -2283,6 +2361,12 @@ export const POS: React.FC = () => {
 
           {/* Action buttons */}
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", width: "100%" }}>
+            {readyToServe > 0 && (
+              <button type="button" className="pos-serve-btn" onClick={handleMarkServed} disabled={servingOrder}>
+                <CheckCircle2 size={18} aria-hidden="true" />
+                {servingOrder ? "Guardando..." : `Marcar servido (${readyToServe} ${readyToServe === 1 ? "plato" : "platos"})`}
+              </button>
+            )}
             <div style={{ display: "flex", gap: "10px", width: "100%" }}>
               {/* Imprimir Comanda */}
               <button
@@ -2310,7 +2394,8 @@ export const POS: React.FC = () => {
                   border: user?.role === "MOZO" ? undefined : "2px solid var(--brand-black)",
                   color: user?.role === "MOZO" ? "#ffffff" : "var(--brand-black)"
                 }}
-                disabled={cart.length === 0 || placingOrder}
+                disabled={cart.length === 0 || placingOrder || cartUnchanged}
+                title={cartUnchanged ? "Agrega o cambia platos para enviarlos a cocina" : undefined}
               >
                 <ChefHat size={16} aria-hidden="true" /> {placingOrder ? "Enviando..." : "Enviar a Cocina"}
               </button>

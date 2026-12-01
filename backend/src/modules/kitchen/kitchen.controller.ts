@@ -231,6 +231,54 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
   }
 }
 
+// The waiter (or the register) marks at once the finished dishes of a table as served
+export async function markOrderServed(req: Request, res: Response, next: NextFunction) {
+  try {
+    const orderId = parseInt(req.params.orderId, 10);
+    const restaurantId = req.restaurantId;
+    if (isNaN(orderId) || !restaurantId) {
+      return res.status(400).json({ success: false, message: "Invalid inputs" });
+    }
+
+    const order = await prisma.order.findFirst({
+      where: { id: orderId, restaurantId },
+      select: { id: true, type: true, status: true },
+    });
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Pedido no encontrado" });
+    }
+    if (order.type !== "DINE_IN" || !canEditOrder(order) || order.status === OrderStatus.PENDING) {
+      return res.status(409).json({ success: false, message: "Este pedido no está en servicio de mesa" });
+    }
+
+    // Only finished dishes: what is still in the kitchen can't be served
+    const { count } = await prisma.orderItem.updateMany({
+      where: { orderId, status: OrderItemStatus.READY },
+      data: { status: OrderItemStatus.SERVED },
+    });
+    if (count === 0) {
+      return res.status(409).json({ success: false, message: "No hay platos listos para servir" });
+    }
+
+    const freshOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: { include: { variant: { include: { menuItem: true } } } },
+        table: true,
+      },
+    });
+
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`restaurant-${restaurantId}`).emit("kitchen-item-status-updated", { item: null, order: freshOrder });
+    }
+
+    return res.status(200).json({ success: true, served: count, order: freshOrder });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function callWaiter(req: Request, res: Response, next: NextFunction) {
   try {
     const orderId = parseInt(req.params.orderId, 10);
