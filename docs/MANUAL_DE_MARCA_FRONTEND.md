@@ -168,6 +168,11 @@ Hoja `frontend/src/styles/anim.css`, cargada después de `panel.css`. Efectos co
 - **Cocina:** el pedido atrasado late.
 - **Éxito:** el check entra girando y deja una onda (`.anim-success`).
 - **Números de reportes y caja:** cuentan hasta su valor (`components/CountUp.tsx`).
+- **Escenas ilustradas (anime.js 4.5.0):** coreografías en `src/anim/sceneMotion.ts` y el hook `useAnimeScene`:
+  - Usan resortes para lo que llega, anticipación antes de lanzar y aplaste al caer.
+  - Lo suelto (bufanda, caja, cabeza) sigue con retraso.
+  - El fondo pasa despacio y lo cercano rápido.
+  - Nunca se anima con anime.js un elemento que trae `transform` en el dibujo: se mueve su grupo de afuera.
 - **Regla:** todo va dentro de `@media (prefers-reduced-motion: no-preference)`, y los efectos de JavaScript revisan `prefersReducedMotion()`. Si el celular pide reducir movimiento, nada se mueve.
 
 ## Ingreso y registro (16/11)

@@ -489,6 +489,45 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.1 — 2026-12-01 noche (Escenas con anime.js)
+Al usuario no le gustaron las animaciones hechas solo con CSS, y pidió usar **anime.js** (animejs.com). Es una dependencia nueva aprobada por el usuario: `animejs` **4.5.0** exacta, licencia MIT. No se usó la 5.0.0 porque salió ese mismo día.
+- **Cómo se usa:**
+  - `utils/useAnimeScene.ts` crea un `createScope` por escena (los selectores solo buscan dentro de ella) y lo revierte al desmontar.
+  - Pausa los bucles cuando la escena sale de la pantalla.
+  - Con "reducir movimiento" no arranca.
+  - Pone la clase `anime-on` para apagar las animaciones viejas de CSS de esa escena.
+- **Coreografías** en `anim/sceneMotion.ts`, con líneas de tiempo, resortes (`outElastic`), `stagger`, formas que se transforman (`morphTo`), trazos que se dibujan (`createDrawable`), scroll (`onScroll`) y seguimiento suave del mouse (`createAnimatable`):
+  - **Moto:**
+    - Entra desde la izquierda y frena con rebote.
+    - Baches con ritmo irregular; el repartidor y la caja siguen con retraso.
+    - La bufanda cambia de forma de verdad (morph entre dos dibujos).
+    - Humo que crece y sube, faro, brillo en la visera, y vapor que se dibuja.
+  - **Loja por capas:** cerros, ciudad, postes, calle, sol, nubes y ventanas que se prenden al azar.
+  - **Chef:**
+    - La sartén baja (anticipación), lanza y recibe con resorte.
+    - Cada ingrediente vuela con su altura y giro, y se aplasta al caer.
+    - Los ojos siguen la comida.
+    - Fuego con altura y velocidad distinta por llama, y parpadeo doble.
+  - **Cliente:** muerde, migas al azar, mastica, cachetes inflados y corazones.
+  - **Caja del inicio:**
+    - Se arma al entrar: bolsa, tapa que se abre con resorte, comida que salta y tickets que vuelan.
+    - Después queda viva.
+    - En computadora, las capas siguen al mouse con profundidad.
+  - **Al bajar:**
+    - Los personajes de "Cómo funciona" y los iconos de beneficios entran con resorte.
+    - Cada icono hace su gesto por turno.
+    - En la idea de la chica, las burbujas aparecen una tras otra.
+  - **Sofá:** muerde la pizza con anticipación, y saltan migas y un corazón.
+  - **Pizza de Loja:** gira, los árboles se mecen y las bocas flotan.
+- `styles/scenes.css` queda solo con los puntos de giro de cada pieza, el apagado de lo viejo y la pantalla de carga y vacía, que siguen en CSS.
+- Se corrigió que anime.js no mueva grupos que traen un giro en el dibujo: los tickets se mueven por el grupo de afuera, y un ingrediente del chef de pie va en su propio grupo.
+- Probado en la copia aislada:
+  - Ruedas que giran y bufanda que cambia de forma.
+  - Lo que entra al bajar termina visible y sin errores.
+  - Celular sin desborde.
+  - Con "reducir movimiento" no arranca.
+  - Errores del editor: 0 en los archivos nuevos y en las escenas.
+
 ### v0.9.0 — 2026-12-01 noche (Ilustraciones animadas por capas)
 El usuario aclaró que pedía mejorar las **ilustraciones animadas**, que se veían muy simples. Se revisaron en el navegador LottieFiles (animaciones de reparto de comida), el Marketplace de Rive y la galería de GSAP. De ahí se tomaron cuatro reglas: volumen con sombra y brillo, movimiento secundario, profundidad por capas, y anticipación y aplaste. Se dibujó todo de nuevo con SVG propio, sin copiar archivos ni agregar librerías.
 - **Nuevo:** `styles/scenes.css`, con todas las animaciones de las escenas. Se apagan con "reducir movimiento".
