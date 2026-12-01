@@ -286,7 +286,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <img src="/brand/boca-negra.png" alt="GoEats" width={22} height={22} />
           </div>
           <span className="pos-sidebar-logo-text" title={user.restaurantName || "GoEats"}>
-            {user.restaurantName ? (user.restaurantName.length > 12 ? `${user.restaurantName.slice(0, 12)}...` : user.restaurantName) : "GoEats"}
+            {user.restaurantName || "GoEats"}
           </span>
         </div>
 
@@ -357,7 +357,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   };
 
   return (
-    <div className="app-shell" style={{ display: "flex", width: "100%", overflow: "hidden", backgroundColor: "var(--bg-primary)" }}>
+    <div className="app-shell" data-panel={user.role === "CUSTOMER" ? "customer" : "staff"} style={{ display: "flex", width: "100%", overflow: "hidden", backgroundColor: "var(--bg-primary)" }}>
       <KitchenNotificationManager />
 
       {/* Left Sidebar navigation (Desktop) */}
