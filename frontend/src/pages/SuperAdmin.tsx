@@ -2215,8 +2215,8 @@ export const SuperAdmin: React.FC = () => {
                                 style={{
                                   padding: "6px 12px",
                                   fontSize: "13px",
-                                  backgroundColor: "#2980b9",
-                                  borderColor: "#2980b9",
+                                  backgroundColor: "var(--brand-black)",
+                                  borderColor: "var(--brand-black)",
                                   color: "white"
                                 }}
                                 title="Liquidar corte y registrar transferencia al motorizado"

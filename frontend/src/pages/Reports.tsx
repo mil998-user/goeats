@@ -293,7 +293,7 @@ export const Reports: React.FC = () => {
                       Cant: {item.quantity} unidades
                     </div>
                   </div>
-                  <strong style={{ color: "var(--success)", fontSize: "14px" }}>
+                  <strong style={{ color: "var(--text-primary)", fontSize: "14px" }}>
                     ${item.total.toFixed(2)}
                   </strong>
                 </div>
@@ -340,7 +340,7 @@ export const Reports: React.FC = () => {
                     <tr key={waiter.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
                       <td style={{ padding: "10px", fontWeight: 600 }}>{waiter.name}</td>
                       <td style={{ padding: "10px", textAlign: "center" }}>{waiter.orderCount}</td>
-                      <td style={{ padding: "10px", textAlign: "right", color: "var(--success)", fontWeight: 700 }}>
+                      <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 700 }}>
                         ${waiter.salesTotal.toFixed(2)}
                       </td>
                       <td style={{ padding: "10px", textAlign: "right", fontWeight: 700 }}>
@@ -410,7 +410,7 @@ export const Reports: React.FC = () => {
                     <tr key={prod.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
                       <td style={{ padding: "10px", fontWeight: 600 }}>{prod.name}</td>
                       <td style={{ padding: "10px", textAlign: "center" }}>{prod.quantity}</td>
-                      <td style={{ padding: "10px", textAlign: "right", color: "var(--success)", fontWeight: 700 }}>
+                      <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 700 }}>
                         ${prod.salesTotal.toFixed(2)}
                       </td>
                     </tr>
