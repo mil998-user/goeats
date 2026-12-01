@@ -514,6 +514,10 @@ El usuario pidió dejar las ilustraciones porque "se nota que es IA" y que la la
   - `LandingIllustrations.tsx`, `LandingScenes.tsx`, `anim/sceneMotion.ts` y `utils/useAnimeScene.ts`.
   - Las dependencias `animejs` y `@lottiefiles/dotlottie-react`, que ya no se usan.
   - `motion` sigue instalada hasta que el usuario diga.
+- **Ajuste el mismo día**, porque al usuario el collage le pareció vacío y raro:
+  - Ahora es un mosaico apretado de 3 fotos con el titular grande al lado, sin contorno blanco, con un texto y "Ver restaurantes".
+  - La foto de "Sigue tu pedido" ya muestra a las personas y no la pared.
+  - El celular de los pasos también cambia deslizando: con el dedo o el mouse, o de lado con el panel táctil.
 - Probado en la copia aislada:
   - Landing en 1366 y 390 px, ingreso y carta: sin imágenes rotas, sin desbordes y sin errores.
   - El video se reproduce en pantalla; con "reducir movimiento" no se descarga.
