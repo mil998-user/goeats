@@ -20,6 +20,7 @@ import { ChefIllustration } from "../components/LandingIllustrations";
 import { Drawer } from "vaul";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
+import { flyToCart } from "../utils/motionFx";
 import "../styles/catalog.css";
 
 // Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
@@ -267,6 +268,8 @@ export const PublicCatalog: React.FC = () => {
   const [waiterCallStatus, setWaiterCallStatus] = useState<string | null>(null);
   const [waiterCallLoading, setWaiterCallLoading] = useState<boolean>(false);
   const [waiterCallOk, setWaiterCallOk] = useState<boolean>(true);
+  // Cambia con cada llamado que llega: la campana del boton se mueve
+  const [ringKey, setRingKey] = useState(0);
 
   // Delivery estimation states
   const [deliveryRate, setDeliveryRate] = useState<any>(null);
@@ -526,6 +529,7 @@ export const PublicCatalog: React.FC = () => {
         body: JSON.stringify({ tableId: selectedTable, action }),
       });
       setWaiterCallOk(true);
+      if (action === "CALL") setRingKey((k) => k + 1);
       setWaiterCallStatus(action === "BILL" ? "Listo, pediste la cuenta. Enseguida se acercan a cobrar." : "Listo, avisamos al mesero. Enseguida se acerca a tu mesa.");
       setTimeout(() => setWaiterCallStatus(null), 8000);
     } catch (err: any) {
@@ -727,12 +731,12 @@ export const PublicCatalog: React.FC = () => {
   const cartPanel = (
     <>
           <div className="glass-card pc-cart">
-            <div className="pc-cart-head">
+            <div className="pc-cart-head" data-cart-target>
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <ShoppingCart size={20} />
                 <h2 className="pc-cart-title">Tu pedido</h2>
                 {cart.length > 0 && (
-                  <span className="pc-cart-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
+                  <span key={cart.reduce((sum, item) => sum + item.quantity, 0)} className="pc-cart-count anim-pop">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
                 )}
               </div>
               <button
@@ -1707,7 +1711,7 @@ export const PublicCatalog: React.FC = () => {
                       onClick={() => handleCallWaiter("CALL")}
                       disabled={waiterCallLoading}
                     >
-                      <BellRing size={20} aria-hidden="true" />
+                      <span key={ringKey} className={ringKey ? "anim-ring" : undefined}><BellRing size={20} aria-hidden="true" /></span>
                       <span>{waiterCallLoading ? "Avisando..." : "Llamar al mesero"}</span>
                     </button>
                   )}
@@ -1739,7 +1743,7 @@ export const PublicCatalog: React.FC = () => {
                         {o.items.map((it, idx) => (
                           <li key={idx} className="pc-table-order-item">
                             <span><strong>{it.quantity}×</strong> {it.name} <small>{it.variant}</small></span>
-                            <span className={`pc-dish-state pc-dish-state--${it.status.toLowerCase()}`}>{o.status === "PENDING" ? "Por pagar" : TABLE_ITEM_LABEL[it.status] || it.status}</span>
+                            <span key={`${o.status}-${it.status}`} className={`pc-dish-state pc-dish-state--${it.status.toLowerCase()}`}>{o.status === "PENDING" ? "Por pagar" : TABLE_ITEM_LABEL[it.status] || it.status}</span>
                           </li>
                         ))}
                       </ul>
@@ -1864,7 +1868,9 @@ export const PublicCatalog: React.FC = () => {
             ) : (
               /* CONFIRMACIÓN EN MESA (DINE-IN QR) */
               <div className="glass-card" style={{ padding: "40px", textAlign: "center", background: "rgba(30, 143, 78, 0.05)", borderColor: "var(--success)" }}>
-                <Check size={48} color="var(--success)" style={{ marginBottom: "15px" }} />
+                <span className="anim-success" style={{ color: "var(--success)", marginBottom: "15px" }}>
+                  <Check size={48} aria-hidden="true" />
+                </span>
                 <h2 className="brand-accent-text" style={{ marginBottom: "10px" }}>¡Comanda Enviada a Cocina!</h2>
                 <p style={{ color: "var(--text-secondary)", marginBottom: "25px", fontSize: "1rem" }}>
                   Los platos seleccionados para tu <strong>Mesa</strong> ya se encuentran en la pantalla del cocinero.
@@ -1918,7 +1924,7 @@ export const PublicCatalog: React.FC = () => {
                           {/* Presentaciones y precios: cada una se agrega al pedido */}
                           <div className="pc-dish-prices">
                             {item.variants.map((v) => (
-                              <button key={v.id} className="price-pill" onClick={() => addToCart(v, item)} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
+                              <button key={v.id} className="price-pill" onClick={(e) => { flyToCart(e.currentTarget); addToCart(v, item); }} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
                                 <span className="price-pill-plus"><Plus size={14} color="#ffffff" strokeWidth={3} /></span>
                                 <span>{v.name}: <strong>${v.price.toFixed(2)}</strong></span>
                                 {v.regularPrice && (
@@ -2152,6 +2158,7 @@ export const PublicCatalog: React.FC = () => {
           <button
             onClick={() => setIsCartMobileOpen(true)}
             className="glow-btn"
+            data-cart-target
             style={{
               width: "100%",
               padding: "16px 24px",
@@ -2164,7 +2171,7 @@ export const PublicCatalog: React.FC = () => {
             }}
           >
             <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span className="cart-count">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
+              <span key={cart.reduce((sum, item) => sum + item.quantity, 0)} className="cart-count anim-pop">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
               Ver mi pedido
             </span>
             <strong>${(getCartTotal() + currentShippingCost + currentTip).toFixed(2)}</strong>
