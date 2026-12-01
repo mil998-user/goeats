@@ -105,6 +105,36 @@ interface CartItem {
   allowNotes?: boolean;
 }
 
+// Pedidos en mesa hechos desde este celular, para seguirlos aunque no haya cuenta
+interface TrackedTableOrder {
+  id: number;
+  token: string;
+  tableId: string;
+  savedAt: number;
+}
+interface TableOrderStatus {
+  id: number;
+  status: string;
+  items: { name: string; variant: string; quantity: number; status: string }[];
+}
+const TABLE_ORDER_MAX_AGE_MS = 8 * 60 * 60 * 1000;
+const TABLE_ITEM_LABEL: Record<string, string> = {
+  PENDING: "En cocina",
+  PREPARING: "En cocina",
+  READY: "Listo, ya te lo llevan",
+  SERVED: "Servido",
+};
+
+function readTrackedOrders(key: string): TrackedTableOrder[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((o) => o && Number.isInteger(o.id) && typeof o.token === "string" && Date.now() - Number(o.savedAt) < TABLE_ORDER_MAX_AGE_MS);
+  } catch {
+    return [];
+  }
+}
+
 // Un carrito guardado vale unas horas; despues se descarta para no mezclar visitas distintas
 const CART_MAX_AGE_MS = 4 * 60 * 60 * 1000;
 
@@ -221,6 +251,10 @@ export const PublicCatalog: React.FC = () => {
   // PedidosYa Tracking & Dine-In Table Call states
   const { socket } = useSocket();
   const [activeOrder, setActiveOrder] = useState<any>(null);
+  // Pedidos de esta mesa hechos desde este celular y como van
+  const trackedKey = `goeats_table_orders_${slug}`;
+  const [trackedOrders, setTrackedOrders] = useState<TrackedTableOrder[]>(() => readTrackedOrders(trackedKey));
+  const [tableOrderStatus, setTableOrderStatus] = useState<Record<number, TableOrderStatus>>({});
   const activeOrderKey = `goeats_active_order_${slug}`;
   const rememberActiveOrder = (orderId: number | null) => {
     try {
@@ -439,6 +473,46 @@ export const PublicCatalog: React.FC = () => {
     };
   }, [socket, activeOrder?.id]);
 
+  // Como va el pedido de la mesa: se pregunta cada 15 s mientras la pagina esta a la vista
+  useEffect(() => {
+    if (trackedOrders.length === 0) return;
+    let stopped = false;
+    const check = async () => {
+      if (document.visibilityState === "hidden") return;
+      const results = await Promise.all(
+        trackedOrders.map((o) =>
+          apiRequest(`/restaurants/public/catalog/${slug}/order-status/${o.id}?token=${encodeURIComponent(o.token)}`)
+            .then((res) => res.order as TableOrderStatus)
+            .catch(() => null)
+        )
+      );
+      if (stopped) return;
+      const map: Record<number, TableOrderStatus> = {};
+      results.forEach((r) => {
+        if (r) map[r.id] = r;
+      });
+      setTableOrderStatus(map);
+      // Cobrado, cancelado o que ya no existe: deja de seguirse
+      const still = trackedOrders.filter((o) => map[o.id] && map[o.id].status !== "DELIVERED" && map[o.id].status !== "CANCELLED");
+      if (still.length !== trackedOrders.length) {
+        setTrackedOrders(still);
+        try {
+          localStorage.setItem(trackedKey, JSON.stringify(still));
+        } catch {
+          // nada que guardar
+        }
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 15000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [trackedOrders, slug, trackedKey]);
+
   // Handle Calling Waiter or Requesting Bill from Table
   const handleCallWaiter = async (action: "CALL" | "BILL") => {
     if (!selectedTable) {
@@ -600,6 +674,15 @@ export const PublicCatalog: React.FC = () => {
         throw new Error("El servidor no confirmó el pedido");
       }
       setActiveOrder(data.order);
+      if (data.order.type === "DINE_IN" && data.statusToken) {
+        const next = [...readTrackedOrders(trackedKey), { id: data.order.id, token: data.statusToken, tableId: String(activeTableId || selectedTable || data.order.tableId || ""), savedAt: Date.now() }];
+        setTrackedOrders(next);
+        try {
+          localStorage.setItem(trackedKey, JSON.stringify(next));
+        } catch {
+          // Sin almacenamiento solo se sigue mientras la pagina este abierta
+        }
+      }
       rememberActiveOrder(data.order.type === "DINE_IN" ? null : data.order.id);
 
       setCart([]);
@@ -1640,6 +1723,31 @@ export const PublicCatalog: React.FC = () => {
                 </div>
               )}
 
+              {/* Lo que pidio esta mesa desde este celular y como va cada plato */}
+              {(() => {
+                const mine = trackedOrders
+                  .filter((o) => !selectedTable || o.tableId === String(selectedTable))
+                  .map((o) => tableOrderStatus[o.id])
+                  .filter((o): o is TableOrderStatus => !!o);
+                if (mine.length === 0) return null;
+                return (
+                  <div className="pc-table-orders">
+                    <p className="pc-table-orders-title">Tu pedido</p>
+                    {mine.map((o) => (
+                      <ul key={o.id} className="pc-table-order" aria-label={`Pedido ${o.id}`}>
+                        {o.status === "PENDING" && <li className="pc-table-order-note">Este local cobra antes de preparar: paga en caja para que pase a cocina.</li>}
+                        {o.items.map((it, idx) => (
+                          <li key={idx} className="pc-table-order-item">
+                            <span><strong>{it.quantity}×</strong> {it.name} <small>{it.variant}</small></span>
+                            <span className={`pc-dish-state pc-dish-state--${it.status.toLowerCase()}`}>{o.status === "PENDING" ? "Por pagar" : TABLE_ITEM_LABEL[it.status] || it.status}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ))}
+                  </div>
+                );
+              })()}
+
               {/* Respuesta del llamado: aviso enviado o cuanto falta para volver a llamar */}
               {waiterCallStatus && (
                 <p className={`pc-table-status ${waiterCallOk ? "is-ok" : "is-wait"}`} role="status">
@@ -1843,8 +1951,9 @@ export const PublicCatalog: React.FC = () => {
         {/* Sidebar Cart & Info Section */}
         {/* Sidebar Cart & Info Section */}
         {isMobile ? (
-          // En celular el carrito es una hoja que sube desde abajo y se cierra deslizando hacia abajo
-          <Drawer.Root open={isCartMobileOpen} onOpenChange={setIsCartMobileOpen}>
+          // En celular el carrito es una hoja que sube desde abajo y se cierra deslizando hacia abajo.
+          // repositionInputs apagado: en iPhone, al escribir el nombre o una nota, la hoja se quedaba cortada al cerrar el teclado
+          <Drawer.Root open={isCartMobileOpen} onOpenChange={setIsCartMobileOpen} repositionInputs={false}>
             <Drawer.Portal>
               <Drawer.Overlay className="sheet-overlay" />
               <Drawer.Content className="sheet-content" aria-describedby={undefined}>

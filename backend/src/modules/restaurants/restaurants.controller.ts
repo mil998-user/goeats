@@ -21,6 +21,7 @@ import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/ma
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
 import { readItemComments, readOrderNote } from "../../utils/takeAway";
 import { notifyDeliveryBoard } from "../../config/realtime";
+import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
 
 const MAX_MAP_REDIRECTS = 5;
 const MAP_LOOKUP_TIMEOUT_MS = 8000;
@@ -511,6 +512,47 @@ class PriceChangedError extends Error {
   }
 }
 
+// How a table order is going, for the phone that placed it: only dishes and their state, no names or prices
+export async function getTableOrderStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    const orderId = Number(req.params.orderId);
+    if (!Number.isInteger(orderId) || orderId <= 0 || !isTableOrderToken(orderId, req.query.token)) {
+      return res.status(404).json({ success: false, message: "Pedido no encontrado" });
+    }
+    const order = await prisma.order.findFirst({
+      where: { id: orderId, type: OrderType.DINE_IN, restaurant: { slug: req.params.slug } },
+      select: {
+        id: true,
+        status: true,
+        table: { select: { number: true } },
+        items: {
+          select: { quantity: true, status: true, variant: { select: { name: true, menuItem: { select: { name: true } } } } },
+          orderBy: { id: "asc" },
+        },
+      },
+    });
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Pedido no encontrado" });
+    }
+    return res.status(200).json({
+      success: true,
+      order: {
+        id: order.id,
+        status: order.status,
+        tableNumber: order.table?.number ?? null,
+        items: order.items.map((item) => ({
+          name: item.variant.menuItem.name,
+          variant: item.variant.name,
+          quantity: item.quantity,
+          status: item.status,
+        })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function createPublicOrder(req: Request, res: Response, next: NextFunction) {
   let orderKey: string | null = null;
   try {
@@ -836,7 +878,9 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       }
     })();
 
-    return res.status(201).json({ success: true, message: "Public order created successfully", order });
+    // A table order (QR) gets a key to follow it from the same phone, even without an account
+    const statusToken = order.type === OrderType.DINE_IN ? tableOrderToken(order.id) : undefined;
+    return res.status(201).json({ success: true, message: "Public order created successfully", order, statusToken });
   } catch (error: any) {
     releaseOrderKey(orderKey);
     if (error instanceof PriceChangedError) {

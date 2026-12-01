@@ -31,7 +31,7 @@ import { useSocket } from "../context/SocketContext";
 import { systemIconForEmoji } from "../utils/systemIcons";
 import { ORDER_RATED_EVENT, OrderRatingBox, type OrderRating } from "../components/OrderRatingBox";
 import { MyReservations } from "../components/MyReservations";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Utensils } from "lucide-react";
 import "../styles/customer.css";
 
 // Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
@@ -1201,7 +1201,30 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                       Total: <span style={{ color: "var(--accent-primary)" }}>${(order.total + Number(order.tipAmount || 0)).toFixed(2)}</span>
                     </div>
 
-                    <div style={{ display: "flex", gap: "8px" }}>
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      {/* Pedido en mesa abierto: volver a la carta de esa mesa para pedir más, llamar o pedir la cuenta */}
+                      {active && order.type === "DINE_IN" && order.tableId && order.restaurant?.slug && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/r/${order.restaurant.slug}?tableId=${order.tableId}`)}
+                          style={{
+                            backgroundColor: "var(--brand-black)",
+                            color: "var(--brand-white)",
+                            border: "none",
+                            padding: "6px 14px",
+                            borderRadius: "4px",
+                            fontSize: "13px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "4px"
+                          }}
+                        >
+                          <Utensils size={13} style={{ color: "var(--brand-yellow)" }} aria-hidden="true" />
+                          Volver a mi mesa
+                        </button>
+                      )}
                       {active ? (
                         <button
                           onClick={() => openTrackingModal(order)}

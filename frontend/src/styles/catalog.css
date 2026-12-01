@@ -937,3 +937,51 @@
 .pc-table-status svg { flex: none; }
 .pc-table-status.is-ok { background: #e3f4e9; color: #166b3a; }
 .pc-table-status.is-wait { background: #fff3c4; color: #5a4300; }
+
+/* Como va el pedido de la mesa (cliente del QR) */
+.pc-table-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--brand-black) 10%, transparent);
+}
+.pc-table-orders-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5c5141;
+}
+.pc-table-order {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pc-table-order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--brand-black);
+}
+.pc-table-order-item > span:first-child { min-width: 0; }
+.pc-table-order-item small { color: #6b604f; }
+.pc-table-order-note { font-size: 13px; color: #5a4300; }
+.pc-dish-state {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pc-dish-state--pending,
+.pc-dish-state--preparing { background: #fff3c4; color: #5a4300; }
+.pc-dish-state--ready { background: #e3f4e9; color: #166b3a; }
+.pc-dish-state--served { background: #eeeeee; color: #4a4a4a; }

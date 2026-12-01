@@ -7,6 +7,7 @@ import {
   getPublicRestaurantList,
   createPublicOrder,
   callWaiterFromTable,
+  getTableOrderStatus,
   resolveMapsUrl,
   approveRestaurant,
   rejectRestaurant,
@@ -22,6 +23,7 @@ const router = Router();
 const MINUTE_MS = 60 * 1000;
 const limitPublicOrders = limitRequests(60, 15 * MINUTE_MS, "Demasiados pedidos desde esta conexión. Espera unos minutos.");
 const limitWaiterCalls = limitRequests(30, 5 * MINUTE_MS, "Demasiados llamados desde esta conexión. Espera unos minutos.");
+const limitOrderStatus = limitRequests(120, 5 * MINUTE_MS, "Demasiadas consultas desde esta conexión. Espera unos minutos.");
 const limitMapLookups = limitRequests(30, 15 * MINUTE_MS, "Demasiadas búsquedas de ubicación. Espera unos minutos.");
 
 // Public routes for aggregator and client ordering
@@ -29,6 +31,7 @@ router.get("/public/list", getPublicRestaurantList);
 router.get("/public/catalog/:slug", getPublicRestaurantCatalog);
 router.post("/public/catalog/:slug/order", limitPublicOrders, createPublicOrder);
 router.post("/public/catalog/:slug/call-waiter", limitWaiterCalls, callWaiterFromTable);
+router.get("/public/catalog/:slug/order-status/:orderId", limitOrderStatus, getTableOrderStatus);
 
 // Private routes
 router.post("/resolve-maps-url", authMiddleware, authorize([Role.RESTAURANT_OWNER]), limitMapLookups, resolveMapsUrl);
