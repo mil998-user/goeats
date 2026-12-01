@@ -267,6 +267,26 @@ const TrackDemo: React.FC = () => {
 
   const go = (next: number) => setIdx((next + TRACK_STEPS.length) % TRACK_STEPS.length);
   const step = TRACK_STEPS[idx];
+
+  // Tambien se cambia de paso deslizando: con el dedo o el mouse sobre el celular, o de lado con el panel tactil
+  const startX = useRef<number | null>(null);
+  const lastWheel = useRef(0);
+  const onPointerDown = (e: React.PointerEvent) => {
+    startX.current = e.clientX;
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (startX.current === null) return;
+    const dx = e.clientX - startX.current;
+    startX.current = null;
+    if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1));
+  };
+  const onWheel = (e: React.WheelEvent) => {
+    if (Math.abs(e.deltaX) < 24 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+    const now = Date.now();
+    if (now - lastWheel.current < 600) return;
+    lastWheel.current = now;
+    go(idx + (e.deltaX > 0 ? 1 : -1));
+  };
   const StepIcon = step.Icon;
 
   return (
@@ -282,7 +302,14 @@ const TrackDemo: React.FC = () => {
         <button type="button" className="gl-track-arrow" onClick={() => go(idx - 1)} aria-label="Paso anterior">
           <ArrowLeft size={30} />
         </button>
-        <div className="gl-phone" aria-hidden="true">
+        <div
+          className="gl-phone"
+          aria-hidden="true"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => (startX.current = null)}
+          onWheel={onWheel}
+        >
           <span className="gl-phone-notch" />
           <div className={`gl-phone-screen tone-${step.tone}`} key={idx}>
             <div className="gl-phone-top">
@@ -633,19 +660,27 @@ export const LandingExperience: React.FC = () => {
         </section>
 
         {/* Collage (9.6): fotos reales sueltas con el titulo enorme montado encima, como la plantilla; se mueven distinto al bajar */}
-          <section className="gl-loose" id="antojos">
-            {COLLAGE.map((c, i) => (
-              <div key={c.photo} className={`gl-loose-photo is-${i + 1}`} data-drift={["fast", "slow", undefined][i]}>
-                <Photo name={c.photo} alt={c.alt} />
-              </div>
-            ))}
-            <h2>
-              Un antojo
-              <br />
-              para cada
-              <br />
-              momento
-            </h2>
+          <section className="gl-mosaic" id="antojos">
+            <div className="gl-mosaic-text">
+              <h2>
+                Un antojo
+                <br />
+                para cada
+                <br />
+                momento
+              </h2>
+              <p>Desayunos, almuerzos, cenas y antojos de los restaurantes de Loja, en un solo lugar.</p>
+              <button className="gl-block-btn" onClick={openRestaurants}>
+                Ver restaurantes
+              </button>
+            </div>
+            <div className="gl-mosaic-grid">
+              {COLLAGE.map((c, i) => (
+                <div key={c.photo} className={`gl-mosaic-photo is-${i + 1}`}>
+                  <Photo name={c.photo} alt={c.alt} />
+                </div>
+              ))}
+            </div>
           </section>
 
         {/* Seguimiento en vivo: foto real de un lado y el celular con los pasos del pedido del otro */}

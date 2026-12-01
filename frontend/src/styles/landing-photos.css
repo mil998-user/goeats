@@ -88,3 +88,74 @@
     aspect-ratio: 16 / 10;
   }
 }
+
+/* ---------- Collage (1/12, segunda version): mosaico apretado con el titular al lado, sin huecos ---------- */
+.gl-mosaic {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+  padding: clamp(64px, 8vw, 112px) max(24px, calc((100vw - 1240px) / 2));
+  background: var(--brand-white);
+}
+.gl .gl-mosaic h2 {
+  margin: 0 0 20px;
+  font-size: clamp(54px, 6.6vw, 104px);
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+.gl-mosaic-text p {
+  max-width: 380px;
+  margin: 0 0 28px;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.gl-mosaic-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  height: clamp(420px, 42vw, 620px);
+}
+.gl-mosaic-photo {
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--brand-cream);
+}
+.gl-mosaic-photo.is-1 {
+  grid-row: 1 / span 2;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gl-mosaic-photo .ge-photo {
+    transition: transform 0.9s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .gl-mosaic-photo:hover .ge-photo {
+    transform: scale(1.04);
+  }
+}
+
+/* "Sigue tu pedido": la foto muestra a las personas, no la pared */
+.gl .gl-app-photo .ge-photo {
+  object-position: 50% 72%;
+}
+
+/* El celular se puede deslizar: sin seleccionar texto al arrastrar */
+.gl-phone {
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.gl-phone:active {
+  cursor: grabbing;
+}
+
+@media (max-width: 860px) {
+  .gl-mosaic {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gl-mosaic-grid {
+    height: 110vw;
+    max-height: 560px;
+  }
+}
