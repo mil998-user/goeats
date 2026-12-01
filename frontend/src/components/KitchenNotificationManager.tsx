@@ -3,12 +3,12 @@ import { createPortal } from "react-dom";
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Sparkles, Utensils, XCircle, MousePointerClick } from "lucide-react";
+import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Sparkles, Utensils, XCircle, MousePointerClick, Receipt } from "lucide-react";
 
 
 export interface KitchenNotification {
   id: string;
-  type: "ALMOST_READY" | "ALL_READY" | "CALL_WAITER" | "ORDER_ATTENTION";
+  type: "ALMOST_READY" | "ALL_READY" | "CALL_WAITER" | "BILL" | "ORDER_ATTENTION";
   orderId: number;
   restaurantId?: number;
   tableId?: number | null;
@@ -705,10 +705,14 @@ export const KitchenNotificationManager: React.FC = () => {
                           fontWeight: "bold",
                           padding: "2px 8px",
                           borderRadius: "10px",
-                          backgroundColor: notif.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 15%, transparent)" : "rgba(30, 143, 78, 0.15)",
-                          color: notif.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          // Llamados de la mesa en amarillo, para no confundirlos con "plato listo"
+                          backgroundColor: notif.type === "CALL_WAITER" || notif.type === "BILL" ? "var(--brand-yellow)" : notif.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 15%, transparent)" : "rgba(30, 143, 78, 0.15)",
+                          color: notif.type === "CALL_WAITER" || notif.type === "BILL" ? "var(--brand-black)" : notif.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"
                         }}>
-                          {notif.type === "ORDER_ATTENTION" ? <><Clock size={14} aria-hidden="true" /> Revisar pedido</> : notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para Servir!</>}
+                          {notif.type === "CALL_WAITER" ? <><BellRing size={14} aria-hidden="true" /> Llamado</> : notif.type === "BILL" ? <><Receipt size={14} aria-hidden="true" /> Pide la cuenta</> : notif.type === "ORDER_ATTENTION" ? <><Clock size={14} aria-hidden="true" /> Revisar pedido</> : notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para Servir!</>}
                         </span>
                         <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                           {new Date(notif.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}

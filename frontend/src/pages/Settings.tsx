@@ -1466,7 +1466,7 @@ export const Settings: React.FC = () => {
                 <div className="input-group" style={{ margin: 0, maxWidth: "320px" }}>
                   <label htmlFor="waiter-call-wait">Espera entre dos llamados de la misma mesa</label>
                   <select id="waiter-call-wait" className="input-field" value={waiterCallWaitMin} onChange={(e) => setWaiterCallWaitMin(Number(e.target.value))}>
-                    {[0, 5, 10, 15, 20, 30].map((minutes) => (
+                    {[0, 3, 5, 10, 15, 20, 30].map((minutes) => (
                       <option key={minutes} value={minutes}>{minutes === 0 ? "Sin espera" : `${minutes} minutos`}</option>
                     ))}
                   </select>
