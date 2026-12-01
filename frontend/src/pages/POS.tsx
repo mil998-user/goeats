@@ -2218,6 +2218,7 @@ export const POS: React.FC = () => {
             cart.map(item => (
               <div
                 key={cartKey(item)}
+                className="pos-cart-line"
                 style={{
                   display: "flex",
                   gap: "12px",
@@ -2235,7 +2236,7 @@ export const POS: React.FC = () => {
                     {item.name} • ${item.price.toFixed(2)}
                   </div>
                   {item.status && (
-                    <span className={`pos-item-state pos-item-state--${item.status.toLowerCase()}`}>
+                    <span key={item.status} className={`pos-item-state pos-item-state--${item.status.toLowerCase()}`}>
                       {ITEM_STATE_LABEL[item.status]}
                     </span>
                   )}

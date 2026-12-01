@@ -553,9 +553,10 @@ export const KitchenNotificationManager: React.FC = () => {
             }}
             title="Avisos de Cocina"
           >
-            <Bell size={22} />
+            {/* Con cada aviso nuevo la campana se mueve y el numero salta */}
+            <span key={unreadCount} className={unreadCount > 0 ? "anim-ring" : undefined}><Bell size={22} /></span>
             {unreadCount > 0 && (
-              <span style={{
+              <span key={`n-${unreadCount}`} className="anim-pop" style={{
                 position: "absolute",
                 top: "-4px",
                 right: "-4px",

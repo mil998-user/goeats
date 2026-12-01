@@ -1,4 +1,5 @@
 import { appConfirm } from "../components/AppDialogs";
+import { CountUp } from "../components/CountUp";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
@@ -422,7 +423,7 @@ export const Cash: React.FC = () => {
               }}>
                 <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--brand-cream)" }}>Saldo estimado en caja</div>
                 <div style={{ fontSize: "34px", fontWeight: 800, color: "var(--brand-yellow)", marginTop: "4px", fontVariantNumeric: "tabular-nums" }}>
-                  ${totals.expected.toFixed(2)}
+                  <CountUp value={totals.expected} decimals={2} prefix="$" />
                 </div>
               </div>
             </div>

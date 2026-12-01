@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { CountUp } from "../components/CountUp";
 import { StatTile } from "../components/StatTile";
 import { EmptyState } from "../components/EmptyState";
 import { apiRequest } from "../utils/api";
@@ -195,21 +196,21 @@ export const Reports: React.FC = () => {
         <StatTile
           tone="yellow"
           label="Ventas del Día"
-          value={`$${indicators.todaySales.toFixed(2)}`}
+          value={<CountUp value={indicators.todaySales} decimals={2} prefix="$" />}
           hint="Efectivo + Tarjeta hoy"
           icon={<DollarSign size={20} />}
         />
         <StatTile
           tone="black"
           label="Mesas Ocupadas"
-          value={indicators.activeTables}
+          value={<CountUp value={Number(indicators.activeTables) || 0} />}
           hint="Clientes en mesa activos"
           icon={<Coffee size={20} />}
         />
         <StatTile
           tone="red"
           label="Pedidos Pendientes"
-          value={indicators.pendingOrders}
+          value={<CountUp value={Number(indicators.pendingOrders) || 0} />}
           hint="En espera en el KDS"
           icon={<Clock size={20} />}
         />
