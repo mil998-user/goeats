@@ -1,0 +1,184 @@
+/* =====================================================================
+   Movimiento de GoEats (1 dic 2026)
+   Idea: "sabroso y rapido". Respuestas cortas con un poco de rebote,
+   como algo que se sirve en la mesa. Un solo momento llamativo:
+   el plato que vuela al carrito (utils/motionFx.ts). Lo demas, quieto
+   y preciso. Todo se apaga si el celular pide reducir movimiento.
+   ===================================================================== */
+
+:root {
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur: 240ms;
+  --dur-slow: 420ms;
+}
+
+@keyframes anim-page-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes anim-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes anim-slide-in {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes anim-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes anim-bump {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+}
+@keyframes anim-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(16deg); }
+  30% { transform: rotate(-14deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+@keyframes anim-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-yellow) 0%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-yellow) 55%, transparent); }
+}
+@keyframes anim-late {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes anim-burst {
+  from { transform: scale(0.4); opacity: 0.7; }
+  to { transform: scale(1.9); opacity: 0; }
+}
+@keyframes anim-check-in {
+  0% { transform: scale(0) rotate(-25deg); }
+  70% { transform: scale(1.15) rotate(4deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- 1. Botones: responden al dedo ---------- */
+  :is(.glow-btn, .secondary-btn, .price-pill, .panel-chip, .pc-table-btn, .pos-serve-btn,
+      .pos-category-card, .pos-dish-card-btn, .pos-dish-counter-btn, .pos-table-btn,
+      .kds-item-actions button, .kds-call, .cat-chips button, .pc-cart-remove) {
+    transition:
+      transform var(--dur-fast) var(--ease-soft),
+      box-shadow var(--dur) var(--ease-soft),
+      background-color var(--dur) ease,
+      color var(--dur) ease,
+      border-color var(--dur) ease;
+  }
+  :is(.glow-btn, .secondary-btn, .price-pill, .panel-chip, .pc-table-btn, .pos-serve-btn,
+      .pos-category-card, .pos-dish-card-btn, .pos-dish-counter-btn, .pos-table-btn,
+      .kds-item-actions button, .kds-call, .cat-chips button, .pc-cart-remove):not(:disabled):active {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) {
+    :is(.glow-btn, .pos-serve-btn, .pc-table-btn.is-call):not(:disabled):hover {
+      transform: translate3d(0, -2px, 0);
+    }
+  }
+
+  /* ---------- 2. Cada pantalla del personal entra suave ---------- */
+  .route-enter {
+    animation: anim-page-in 320ms var(--ease-soft) backwards;
+  }
+
+  /* ---------- 3. Listas que llegan una tras otra ---------- */
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > * {
+    animation: anim-rise var(--dur-slow) var(--ease-soft) backwards;
+  }
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > :nth-child(2) { animation-delay: 40ms; }
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > :nth-child(3) { animation-delay: 80ms; }
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > :nth-child(4) { animation-delay: 120ms; }
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > :nth-child(5) { animation-delay: 160ms; }
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > :nth-child(6) { animation-delay: 200ms; }
+  :is(.pos-table-grid, .pos-dishes-grid, .kds-grid, .pc-dishes) > :nth-child(n + 7) { animation-delay: 240ms; }
+
+  /* ---------- 4. Platos de la carta: se levantan al pasar el mouse ---------- */
+  @media (hover: hover) {
+    .pc-dish {
+      transition: transform var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
+    }
+    .pc-dish:hover {
+      transform: translate3d(0, -3px, 0);
+      box-shadow: 0 14px 30px rgba(40, 28, 8, 0.1);
+    }
+    .pc-dish-img { transition: transform var(--dur-slow) var(--ease-soft); }
+    .pc-dish:hover .pc-dish-img { transform: scale(1.04) rotate(-1deg); }
+    .pos-dish-card { transition: transform var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft); }
+    .pos-dish-card:hover { transform: translate3d(0, -2px, 0); }
+  }
+
+  /* ---------- 5. Lo que cambia, salta: contadores, estados, avisos ---------- */
+  .anim-pop { animation: anim-pop 380ms var(--ease-spring) both; }
+  .anim-bump { animation: anim-bump 360ms var(--ease-spring); }
+  .anim-ring { display: inline-flex; animation: anim-ring 0.9s ease-in-out; transform-origin: 50% 10%; }
+
+  /* Platos que entran a la cuenta */
+  .pc-cart-item,
+  .pos-cart-line {
+    animation: anim-slide-in 300ms var(--ease-soft) backwards;
+  }
+
+  /* Estado de cada plato: salta cuando cambia (la clave del elemento cambia con el estado) */
+  .pc-dish-state,
+  .pos-item-state,
+  .kds-item--ready .kds-item-state {
+    animation: anim-pop 380ms var(--ease-spring) backwards;
+  }
+
+  /* Marcar servido: aparece y brilla tres veces para que el mesero lo vea */
+  .pos-serve-btn {
+    animation:
+      anim-rise 360ms var(--ease-spring) backwards,
+      anim-glow 1.8s 0.4s ease-in-out 3;
+  }
+
+  /* Cocina: el pedido atrasado late suave */
+  .kds-timer--late strong { animation: anim-late 1.6s ease-in-out infinite; }
+
+  /* Exito: el check entra girando y deja una onda */
+  .anim-success {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+  }
+  .anim-success > svg { animation: anim-check-in 520ms var(--ease-spring) both; }
+  .anim-success::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 3px solid currentColor;
+    animation: anim-burst 700ms 120ms var(--ease-soft) both;
+    pointer-events: none;
+  }
+
+  /* Barra de la mesa: la respuesta del llamado entra deslizando */
+  .pc-table-status { animation: anim-rise 300ms var(--ease-soft) backwards; }
+}
+
+/* La pieza que vuela al carrito (la crea utils/motionFx.ts) */
+.fly-dot {
+  position: fixed;
+  z-index: 100000;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand-yellow);
+  color: var(--brand-black);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(40, 28, 8, 0.25);
+  pointer-events: none;
+  will-change: transform, opacity;
+}

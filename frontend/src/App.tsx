@@ -444,7 +444,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <MobileTableLabels />
 
         {/* Page Content Viewport */}
-        <div className="app-content" style={{ flex: 1, overflowY: "auto", position: "relative" }}>
+        {/* La clave por ruta hace que cada pantalla entre suave (styles/anim.css) */}
+        <div key={location.pathname} className="app-content route-enter" style={{ flex: 1, overflowY: "auto", position: "relative" }}>
           {children}
         </div>
       </div>
