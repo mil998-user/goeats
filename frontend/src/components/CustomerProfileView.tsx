@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { BrandLoader } from "./BrandLoader";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
 import { 
@@ -230,7 +231,7 @@ export const CustomerProfileView: React.FC = () => {
   if (loading) {
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "80px 0" }}>
-        <Loader2 size={36} className="spinner" style={{ color: "var(--brand-red)", animation: "spin 1s linear infinite" }} />
+        <BrandLoader label="Cargando tu perfil..." />
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { BrandLoader } from "../components/BrandLoader";
 import { composeKitchenNote, readDishOptions } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
@@ -706,7 +707,7 @@ export const PublicCatalog: React.FC = () => {
   if (loading) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-primary)" }}>
-        <div className="skeleton" style={{ width: "300px", height: "100px", borderRadius: "var(--radius-lg)" }} />
+        <BrandLoader label="Preparando la carta..." />
       </div>
     );
   }

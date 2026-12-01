@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { BrandLoader } from "../components/BrandLoader";
 import { EmptyState } from "../components/EmptyState";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
@@ -207,7 +208,7 @@ export const Kitchen: React.FC = () => {
         <KitchenHistory />
       ) : loading ? (
         <div style={{ display: "flex", justifyContent: "center", padding: "100px" }}>
-          <Loader2 size={48} style={{ animation: "spin 1s linear infinite" }} />
+          <BrandLoader label="Cargando la cocina..." />
         </div>
       ) : activeOrders.length === 0 ? (
         <div className="glass-card" style={{ textAlign: "center", padding: "60px 20px", maxWidth: "500px", margin: "40px auto", borderRadius: "var(--radius-lg)" }}>
