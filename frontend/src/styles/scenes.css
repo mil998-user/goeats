@@ -1,97 +1,8 @@
 /* =====================================================================
-   Escenas ilustradas (1 dic 2026)
-   El movimiento lo maneja anime.js (src/anim/sceneMotion.ts, src/utils/useAnimeScene.ts).
-   Aqui solo va lo que el dibujo necesita para girar desde el punto correcto,
-   y se apagan las animaciones viejas de CSS donde anime.js esta activo (.anime-on).
-   Con "reducir movimiento" anime.js no arranca y todo queda quieto.
+   Pantalla de carga y pantalla vacia (1 dic 2026)
+   Solo la boca del logo y bolitas de color: nada de dibujos.
+   Las ilustraciones animadas se quitaron; la landing usa fotos reales (landing-photos.css).
    ===================================================================== */
-
-/* Cada pieza gira y crece desde su propia caja, no desde la esquina del dibujo */
-.sc-food,
-.sc-pan,
-.sc-look,
-.sc-twinkle,
-.sc-glow,
-.sc-bite,
-.sc-mouth,
-.sc-cheek,
-.sc-heart,
-.sc-wobble,
-.sc-spin,
-.sc-body,
-.sc-rider,
-.sc-box,
-.sc-head,
-.sc-ground-shadow,
-.sc-puffs circle,
-.sc-sun-glow,
-.sc-rays,
-.sc-crumbs circle,
-.sc-idle,
-.sc-sway,
-.sc-scooter,
-.sc-chomp,
-.sc-fork,
-.sc-knife,
-.sc-icon-drive,
-.sc-icon-wheel,
-.sc-icon-flap,
-.sc-icon-hop,
-.sc-icon-pin,
-.sc-icon-pin-shadow,
-.sc-icon-beat,
-.sc-icon-nudge,
-.gl-ill-flip > *,
-.gs-thought,
-.gs-thought circle,
-.gs-thought > g,
-.hs-tickets {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.sc-pan { transform-origin: 100% 60%; }
-.sc-pan--left { transform-origin: 0% 40%; }
-.sc-bite { transform-origin: 100% 100%; }
-.sc-wobble,
-.sc-idle,
-.sc-sway,
-.sc-icon-hop,
-.sc-icon-pin { transform-origin: 50% 100%; }
-.sc-body { transform-origin: 30% 100%; }
-.sc-rider { transform-origin: 40% 100%; }
-.sc-box { transform-origin: 100% 100%; }
-.sc-head { transform-origin: 30% 100%; }
-.sc-icon-flap { transform-origin: 0% 50%; }
-.sc-fork,
-.sc-knife { transform-origin: 50% 100%; }
-/* Ojo: la pantalla del celular ya trae su giro en el dibujo; no se le cambia la caja (solo se anima la luz) */
-
-/* Piezas que solo aparecen en movimiento: quietas no se ven */
-.sc-heart,
-.sc-crumbs circle {
-  opacity: 0;
-}
-
-/* Donde anime.js manda, se apagan las animaciones viejas de CSS para que no peleen por el mismo dibujo */
-.anime-on :is(
-  .gl-ill-flame path,
-  .gl-ill-blink,
-  .gl-ill-hat,
-  .gl-ill-flip,
-  .gl-ill-flip > *,
-  .gl-ill-steam path,
-  .gl-ill-speed line,
-  .gs-float image,
-  .gs-bite,
-  .gs-thought,
-  .gs-loja-ground,
-  .hs-lid,
-  .hs-food,
-  .hs-fries
-),
-.anime-on.gs-loja .gs-loja-ground {
-  animation: none !important;
-}
 
 /* ---------- Pantalla de carga (components/BrandLoader.tsx) ---------- */
 .sc-loader {
@@ -121,47 +32,22 @@
   color: var(--text-secondary);
 }
 
-/* Pantalla vacia y de carga: son pequenas, van con CSS */
+/* La boca mastica despacio en la carga y en las pantallas vacias */
 @media (prefers-reduced-motion: no-preference) {
-  .sc-chomp,
+  .ge-chomp,
   .sc-loader-boca {
     transform-origin: 50% 60%;
-    animation: sc-chomp 1.6s ease-in-out infinite;
+    animation: ge-chomp 1.8s ease-in-out infinite;
   }
-  .sc-empty .sc-fork { animation: sc-tap 2.4s ease-in-out infinite; }
-  .sc-empty .sc-knife { animation: sc-tap 2.4s 0.3s ease-in-out infinite; }
-  .sc-empty .sc-twinkle { animation: sc-twinkle 2.4s ease-in-out infinite; }
-  .sc-empty .sc-twinkle--2 { animation-delay: 0.8s; }
-  .sc-empty .sc-steam path {
-    stroke-dasharray: 100;
-    animation: sc-steam 2.6s ease-in-out infinite;
-  }
-  .sc-empty .sc-steam path:nth-child(2) { animation-delay: 0.65s; }
-  .sc-empty .sc-steam path:nth-child(3) { animation-delay: 1.3s; }
   .sc-loader-dots span { animation: sc-dot 0.9s ease-in-out infinite; }
   .sc-loader-dots span:nth-child(2) { animation-delay: 0.15s; }
   .sc-loader-dots span:nth-child(3) { animation-delay: 0.3s; }
 }
 
-@keyframes sc-chomp {
-  0%, 100% { transform: scale(1, 1) rotate(0); }
-  30% { transform: scale(1.04, 0.86) rotate(-3deg); }
-  55% { transform: scale(0.98, 1.06) rotate(2deg); }
-}
-@keyframes sc-tap {
-  0%, 70%, 100% { transform: rotate(0); }
-  78% { transform: rotate(-8deg) translateY(-3px); }
-  86% { transform: rotate(5deg); }
-}
-@keyframes sc-twinkle {
-  0%, 100% { transform: scale(0.6) rotate(0); opacity: 0.5; }
-  50% { transform: scale(1.15) rotate(45deg); opacity: 1; }
-}
-@keyframes sc-steam {
-  0% { stroke-dashoffset: 100; opacity: 0; transform: translateY(8px); }
-  30% { opacity: 1; }
-  65% { stroke-dashoffset: 0; }
-  100% { stroke-dashoffset: -100; opacity: 0; transform: translateY(-16px); }
+@keyframes ge-chomp {
+  0%, 100% { transform: scale(1, 1); }
+  35% { transform: scale(1.03, 0.9); }
+  60% { transform: scale(0.99, 1.04); }
 }
 @keyframes sc-dot {
   0%, 60%, 100% { transform: translateY(0); }
