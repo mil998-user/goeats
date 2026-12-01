@@ -19,7 +19,7 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
-import { RiderIllustration } from "../components/LandingIllustrations";
+import { Photo } from "../components/Photo";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
 import {
@@ -943,8 +943,8 @@ export const Auth: React.FC = () => {
           <h2>Pide, cocina y reparte en <span className="ge-mark">un solo lugar.</span></h2>
           <p>Una sola cuenta de GoEats para clientes, restaurantes y repartidores de Loja.</p>
         </div>
-        <div className="au-side-art">
-          <RiderIllustration />
+        <div className="au-side-art has-photo">
+          <Photo name="repartidor-moto" alt="Repartidor en moto llevando un pedido por la ciudad" priority />
         </div>
       </aside>
 

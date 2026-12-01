@@ -17,7 +17,7 @@ import { StarAverage } from "../components/Stars";
 import { ReserveTable } from "../components/ReserveTable";
 import { WifiQR } from "../components/WifiQR";
 import { BrandLogo } from "../components/BrandLogo";
-import { ChefIllustration } from "../components/LandingIllustrations";
+import { LoopVideo } from "../components/LoopVideo";
 import { Drawer } from "vaul";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
@@ -1313,8 +1313,8 @@ export const PublicCatalog: React.FC = () => {
           {/* Chef animado (como en la landing): acompana el menu mientras se baja */}
           {!isMobile && (
             <div className="pc-chef" aria-hidden="true">
-              <div className="pc-chef-art">
-                <ChefIllustration />
+              <div className="pc-chef-art pc-chef-video">
+                <LoopVideo src="/fotos/chef-flameando.mp4" poster="/fotos/chef-fuego.webp" />
               </div>
               <p className="pc-chef-title">Hecho al momento</p>
               <p className="pc-chef-text">Tu pedido se cocina cuando lo pides, no antes. Elige tranquilo.</p>
