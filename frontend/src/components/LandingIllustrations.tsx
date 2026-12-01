@@ -1,5 +1,7 @@
 import React from "react";
 import "../styles/scenes.css";
+import { useAnimeScene } from "../utils/useAnimeScene";
+import { chefMotion, customerMotion, heroMotion, rideSceneMotion } from "../anim/sceneMotion";
 
 // Ilustraciones propias de la landing (SVG con los colores de la marca y trazo negro como el logo).
 // Las animaciones viven en landing.css (clases gl-ill-*) y se apagan con "reducir movimiento".
@@ -13,8 +15,10 @@ const SKIN_SHADE = "#e8a983";
 const HAIR = "#3a2212";
 const COAT_SHADE = "var(--brand-cream)";
 
-export const ChefIllustration: React.FC = () => (
-  <svg viewBox="0 0 460 520" className="gl-ill-svg" role="img" aria-label="Ilustración de un chef cocinando">
+export const ChefIllustration: React.FC = () => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => chefMotion(scope.root as Element));
+  return (
+  <svg ref={ref} viewBox="0 0 460 520" className="gl-ill-svg" role="img" aria-label="Ilustración de un chef cocinando">
     {/* Fondo */}
     <circle cx="230" cy="240" r="200" fill="var(--brand-yellow)" />
     <circle cx="230" cy="240" r="164" fill="none" stroke="var(--brand-white)" strokeWidth="3" strokeDasharray="2 14" strokeLinecap="round" opacity="0.7" />
@@ -168,15 +172,18 @@ export const ChefIllustration: React.FC = () => (
     <path d="M374 400 L420 392 L422 400 L376 404 Z" fill="#d9d9d9" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
     <rect x="416" y="390" width="26" height="11" rx="4" fill={INK} transform="rotate(-8 429 395)" />
   </svg>
-);
+  );
+};
 
 // Cliente comiendo en la mesa (landing 9.3): da un mordisco a una hamburguesa, la bolsa de GoEats
 // al lado y papas con vapor. Mismo estilo plano con trazo negro.
 const SHIRT_SHADE = "color-mix(in srgb, var(--brand-yellow) 70%, var(--brand-orange))";
 const BUN = "#e0a050";
 
-export const CustomerIllustration: React.FC = () => (
-  <svg viewBox="0 0 460 520" className="gl-ill-svg" role="img" aria-label="Ilustración de una persona comiendo su pedido">
+export const CustomerIllustration: React.FC = () => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => customerMotion(scope.root as Element));
+  return (
+  <svg ref={ref} viewBox="0 0 460 520" className="gl-ill-svg" role="img" aria-label="Ilustración de una persona comiendo su pedido">
     {/* Fondo */}
     <circle cx="230" cy="240" r="200" fill="var(--brand-orange)" />
     <circle cx="230" cy="240" r="164" fill="none" stroke="var(--brand-white)" strokeWidth="3" strokeDasharray="2 14" strokeLinecap="round" opacity="0.6" />
@@ -276,7 +283,8 @@ export const CustomerIllustration: React.FC = () => (
     <image href="/brand/boca-negra.png" x="358" y="368" width="52" height="46" />
     </g>
   </svg>
-);
+  );
+};
 
 // La moto con el repartidor, sola: la usan la escena de abajo, la escena de Loja y "Como funciona".
 // Capas como en Lottie: las ruedas giran en el piso, la carroceria sube y baja con la suspension,
@@ -383,12 +391,11 @@ export const RiderScooter: React.FC = () => {
           <circle cx="386" cy="200" r="11" fill="#2b2b2b" stroke={INK} strokeWidth="4" />
 
           {/* Bufanda roja: dos puntas que flamean */}
-          <g className="sc-scarf">
-            <path d="M262 168 Q236 156 212 168 Q228 172 238 178 Q250 180 262 174 Z" fill="var(--brand-red)" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-          </g>
-          <g className="sc-scarf sc-scarf--2">
-            <path d="M262 172 Q240 172 222 188 Q238 188 248 190 Q258 188 264 178 Z" fill={RED_DARK} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-          </g>
+          <path className="sc-scarf-1" d="M262 168 Q236 156 212 168 Q228 172 238 178 Q250 180 262 174 Z" fill="var(--brand-red)" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+          <path className="sc-scarf-2" d="M262 172 Q240 172 222 188 Q238 188 248 190 Q258 188 264 178 Z" fill={RED_DARK} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+          {/* Formas alternas de la bufanda: anime.js transforma una en otra (no se ven) */}
+          <path className="sc-scarf-alt-1" d="M262 168 Q238 148 208 156 Q226 168 236 174 Q250 178 262 174 Z" fill="none" visibility="hidden" />
+          <path className="sc-scarf-alt-2" d="M262 172 Q236 164 214 176 Q232 184 246 186 Q258 186 264 178 Z" fill="none" visibility="hidden" />
           <path d="M256 160 Q276 172 298 162 L296 174 Q276 182 256 172 Z" fill="var(--brand-red)" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
 
           {/* Casco con visera; un brillo cruza la visera de vez en cuando */}
@@ -423,8 +430,9 @@ const LEAF_LIGHT = "#35b06c";
 // postes y arboles adelante. Cada capa pasa a su velocidad, como en una camara que sigue a la moto.
 export const RiderIllustration: React.FC = () => {
   const id = React.useId().replace(/:/g, "");
+  const ref = useAnimeScene<SVGSVGElement>((scope) => rideSceneMotion(scope.root as Element));
   return (
-    <svg viewBox="0 0 520 520" className="gl-ill-svg sc-ride-scene" role="img" aria-label="Ilustración de un repartidor de GoEats en moto recorriendo Loja">
+    <svg ref={ref} viewBox="0 0 520 520" className="gl-ill-svg sc-ride-scene" role="img" aria-label="Ilustración de un repartidor de GoEats en moto recorriendo Loja">
       <defs>
         <clipPath id={`${id}-clip`}>
           <rect x="6" y="-34" width="508" height="448" rx="40" />
@@ -538,8 +546,10 @@ const HeroLayer: React.FC<{ className?: string; children: React.ReactNode }> = (
   </svg>
 );
 
-export const HeroScene: React.FC = () => (
-  <div className="gl-hero-scene" aria-hidden="true">
+export const HeroScene: React.FC = () => {
+  const ref = useAnimeScene<HTMLDivElement>((scope) => heroMotion(scope.root as Element));
+  return (
+  <div ref={ref} className="gl-hero-scene" aria-hidden="true">
     <HeroLayer>
       {/* Sombras planas, como la luz de la foto de la plantilla */}
       <g className="hs-shadow">
@@ -651,4 +661,5 @@ export const HeroScene: React.FC = () => (
       </g>
     </HeroLayer>
   </div>
-);
+  );
+};

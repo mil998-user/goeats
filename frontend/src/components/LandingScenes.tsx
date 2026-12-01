@@ -1,6 +1,8 @@
 import React from "react";
 import { RiderScooter } from "./LandingIllustrations";
 import "../styles/scenes.css";
+import { useAnimeScene } from "../utils/useAnimeScene";
+import { chooseMotion, cookMotion, iconMotion, lojaMotion, rideArtMotion, sofaMotion } from "../anim/sceneMotion";
 
 // Escenas de la landing con el ritmo de la plantilla de los jefes: dibujos propios, colores del manual
 // y trazo negro como el logo. Las animaciones viven en landing-template.css (clases gs-*).
@@ -12,8 +14,10 @@ const KRAFT = "#c98a4b";
 const LEAF = "#1e8f4e";
 
 // Alguien comiendo en el sofa, apoyado en el borde de abajo de la franja de locales
-export const SofaScene: React.FC = () => (
-  <svg viewBox="0 0 560 310" className="gs-sofa" aria-hidden="true">
+export const SofaScene: React.FC = () => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => sofaMotion(scope.root as Element));
+  return (
+  <svg ref={ref} viewBox="0 0 560 310" className="gs-sofa" aria-hidden="true">
     <g className="gs-float">
       <image href="/brand/boca-roja.png" x="238" y="34" width="34" height="30" />
       <image href="/brand/boca-negra.png" x="286" y="8" width="26" height="23" />
@@ -92,7 +96,8 @@ export const SofaScene: React.FC = () => (
     <path d="M476 204 L548 204 L554 306 L470 306 Z" fill={KRAFT} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
     <image href="/brand/boca-negra.png" x="488" y="234" width="48" height="42" />
   </svg>
-);
+  );
+};
 
 const House: React.FC<{ fill: string; roof: string; tall?: boolean }> = ({ fill, roof, tall }) => {
   const h = tall ? 78 : 54;
@@ -143,8 +148,10 @@ const HILL: React.ReactNode[] = [
 ];
 
 // La moto de GoEats da la vuelta a Loja sobre una pizza que gira despacio debajo de ella
-export const LojaScene: React.FC = () => (
-  <div className="gs-loja" role="img" aria-label="Un motorizado de GoEats recorriendo Loja">
+export const LojaScene: React.FC = () => {
+  const ref = useAnimeScene<HTMLDivElement>((scope) => lojaMotion(scope.root as Element));
+  return (
+  <div ref={ref} className="gs-loja" role="img" aria-label="Un motorizado de GoEats recorriendo Loja">
     {/* El suelo gira entero como una sola imagen: es lo que menos le cuesta al navegador */}
     <svg viewBox="-110 80 860 860" className="gs-loja-ground" aria-hidden="true">
       {HILL.map((item, i) => (
@@ -177,7 +184,8 @@ export const LojaScene: React.FC = () => (
       </g>
     </svg>
   </div>
-);
+  );
+};
 
 // Dibujos de linea a los lados del celular
 export const ChiliDoodle: React.FC = () => (
@@ -198,8 +206,10 @@ export const LemonDoodle: React.FC = () => (
 
 // ---------- Como funciona: personajes de cuerpo entero, sin fondo ----------
 // 1. Elige: mira el celular y piensa en una hamburguesa
-export const ChooseArt: React.FC = () => (
-  <svg viewBox="0 0 220 400" className="gs-step gl-ill-svg" aria-hidden="true">
+export const ChooseArt: React.FC = () => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => chooseMotion(scope.root as Element));
+  return (
+  <svg ref={ref} viewBox="0 0 220 400" className="gs-step gl-ill-svg" aria-hidden="true">
     <ellipse cx="104" cy="384" rx="62" ry="7" fill="#000000" opacity="0.12" />
     <g className="sc-idle" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M60 372 q14 -14 36 -2 v14 H56 Z" fill="var(--brand-red)" />
@@ -239,11 +249,14 @@ export const ChooseArt: React.FC = () => (
       </g>
     </g>
   </svg>
-);
+  );
+};
 
 // 2. Pide: el chef de pie saltea en la hornilla
-export const CookArt: React.FC = () => (
-  <svg viewBox="0 0 400 350" className="gs-step gl-ill-svg" aria-hidden="true">
+export const CookArt: React.FC = () => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => cookMotion(scope.root as Element));
+  return (
+  <svg ref={ref} viewBox="0 0 400 350" className="gs-step gl-ill-svg" aria-hidden="true">
     <ellipse cx="236" cy="342" rx="150" ry="7" fill="#000000" opacity="0.12" />
     <g className="sc-steam" fill="none" stroke="#cfc4ad" strokeWidth="5" strokeLinecap="round">
       <path d="M296 146 q-9 -12 0 -24 q9 -12 0 -24" />
@@ -253,7 +266,9 @@ export const CookArt: React.FC = () => (
     <g className="gl-ill-flip" stroke={INK} strokeWidth="4" strokeLinejoin="round">
       <circle cx="306" cy="96" r="10" fill="var(--brand-red)" />
       <path d="M326 118 q14 -18 28 -4 q-14 14 -28 4 z" fill={LEAF} />
-      <rect x="276" y="120" width="18" height="11" rx="4" fill="var(--brand-yellow)" transform="rotate(-18 285 125)" />
+      <g>
+        <rect x="276" y="120" width="18" height="11" rx="4" fill="var(--brand-yellow)" transform="rotate(-18 285 125)" />
+      </g>
     </g>
     <g stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="252" y="214" width="124" height="126" rx="8" fill="var(--brand-cream)" />
@@ -298,11 +313,14 @@ export const CookArt: React.FC = () => (
       </g>
     </g>
   </svg>
-);
+  );
+};
 
 // 3. Recibe: solo la moto, sin ciudad detras
-export const RideArt: React.FC = () => (
-  <svg viewBox="84 84 366 276" className="gs-step gl-ill-svg" aria-hidden="true">
+export const RideArt: React.FC = () => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => rideArtMotion(scope.root as Element));
+  return (
+  <svg ref={ref} viewBox="84 84 366 276" className="gs-step gl-ill-svg" aria-hidden="true">
     <g className="gl-ill-speed" stroke={INK} strokeWidth="6" strokeLinecap="round" opacity="0.35">
       <line x1="88" y1="200" x2="112" y2="200" />
       <line x1="92" y1="236" x2="132" y2="236" />
@@ -310,18 +328,24 @@ export const RideArt: React.FC = () => (
     <RiderScooter />
     <path d="M100 350 H440" stroke={INK} strokeWidth="6" strokeLinecap="round" />
   </svg>
-);
+  );
+};
 
 // ---------- Beneficios: iconos rellenos, dibujados a mano ----------
-const Solid: React.FC<{ tilt?: number; children: React.ReactNode }> = ({ tilt = 0, children }) => (
-  <svg viewBox="0 0 100 100" className="gs-solid" aria-hidden="true" fill={INK} style={{ rotate: `${tilt}deg` }}>
-    {children}
-  </svg>
-);
+type IconKind = "plus" | "cash" | "pickup" | "track" | "home" | "repeat";
+const Solid: React.FC<{ tilt?: number; kind: IconKind; order: number; children: React.ReactNode }> = ({ tilt = 0, kind, order, children }) => {
+  const ref = useAnimeScene<SVGSVGElement>((scope) => iconMotion(scope.root as Element, kind, order));
+  // La inclinacion va en un grupo: el svg lo mueve anime.js al entrar
+  return (
+    <svg ref={ref} viewBox="0 0 100 100" className="gs-solid" aria-hidden="true" fill={INK}>
+      <g transform={`rotate(${tilt} 50 50)`}>{children}</g>
+    </svg>
+  );
+};
 const CUT = { fill: "none", stroke: "#fff", strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 export const PlusIcon: React.FC = () => (
-  <Solid tilt={-6}>
+  <Solid tilt={-6} kind="plus" order={0}>
     <g className="sc-icon-drive">
     <path d="M6 30 Q8 22 18 24 H58 V66 H14 Q4 64 6 30 Z M62 36 H76 Q84 36 88 46 L96 58 V66 H62 Z" />
     <g className="sc-icon-wheel">
@@ -342,7 +366,7 @@ export const PlusIcon: React.FC = () => (
   </Solid>
 );
 export const CashIcon: React.FC = () => (
-  <Solid tilt={-10}>
+  <Solid tilt={-10} kind="cash" order={1}>
     <path d="M22 18 L94 26 L88 66 L80 65 L84 34 L20 27 Z" />
     <g className="sc-icon-flap">
       <path d="M6 34 Q42 44 80 36 Q84 58 82 78 Q44 88 8 76 Q4 54 6 34 Z" />
@@ -352,7 +376,7 @@ export const CashIcon: React.FC = () => (
   </Solid>
 );
 export const PickupIcon: React.FC = () => (
-  <Solid tilt={4}>
+  <Solid tilt={4} kind="pickup" order={2}>
     <g className="sc-icon-hop">
     <path d="M32 34 Q32 8 50 8 Q68 8 68 34" fill="none" stroke={INK} strokeWidth="8" strokeLinecap="round" />
     <path d="M14 30 Q50 26 86 30 L92 92 Q50 98 8 92 Z" />
@@ -362,7 +386,7 @@ export const PickupIcon: React.FC = () => (
   </Solid>
 );
 export const TrackIcon: React.FC = () => (
-  <Solid>
+  <Solid kind="track" order={3}>
     <path className="sc-icon-pin-shadow" d="M24 84 Q6 88 12 94 Q50 104 88 94 Q94 88 76 84" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
     <g className="sc-icon-pin">
       <path d="M50 4 C76 4 88 24 82 44 C78 60 60 72 52 90 C40 72 22 60 18 44 C12 22 26 4 50 4 Z" />
@@ -371,14 +395,14 @@ export const TrackIcon: React.FC = () => (
   </Solid>
 );
 export const HomeIcon: React.FC = () => (
-  <Solid tilt={-4}>
+  <Solid tilt={-4} kind="home" order={4}>
     <path d="M4 50 L48 8 Q52 6 56 10 L96 48 Q94 56 86 54 L84 90 Q50 96 16 92 L14 56 Q6 58 4 50 Z" />
     <path d="M42 90 V66 Q50 58 58 66 V90 Z" fill="#fff" />
     <path className="sc-icon-beat" d="M50 34 C44 26 34 32 38 40 Q42 48 50 52 Q58 48 62 40 C66 32 56 26 50 34 Z" fill="#fff" />
   </Solid>
 );
 export const RepeatIcon: React.FC = () => (
-  <Solid tilt={5}>
+  <Solid tilt={5} kind="repeat" order={5}>
     <path d="M10 44 Q16 12 50 12 Q84 12 90 44 Z" />
     <path d="M8 52 q10 -6 20 0 q10 6 20 0 q10 -6 20 0 q12 6 24 -2 v10 H8 Z" />
     <path d="M10 66 H90 Q92 88 72 90 H28 Q8 88 10 66 Z" />
