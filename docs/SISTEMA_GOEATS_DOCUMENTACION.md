@@ -489,6 +489,32 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.8.8 — 2026-12-01 tarde (Mesa: el mesero sirve y el cliente ve su pedido)
+Fallos y pedidos del usuario al seguir el Flujo 4 del guion. Sin migraciones ni dependencias.
+- **"Pedir más platos" dejaba la carta invisible:** la animación que hace aparecer las secciones solo vigilaba las que había al cargar. Ahora `useReveal` vigila también las que se crean después, y una sección más alta que la pantalla aparece apenas asoma.
+- **Cocina con un solo paso:** se quita el botón "Preparar". Cada plato pasa directo a **Listo** y el estado se lee "En cocina" o "Listo".
+- **El mesero marca lo servido:**
+  - Nueva ruta `POST /api/kitchen/orders/:orderId/served`, para mesero, caja y dueño. Pasa a SERVED los platos listos de un pedido en mesa; lo que sigue en cocina no se toca.
+  - En el POS, con la mesa abierta, sale **Marcar servido (N platos)** cuando cocina termina.
+  - Cada plato muestra su estado: En cocina, Listo para servir o Servido. Se actualiza solo cuando cocina avanza.
+  - **Enviar a Cocina** queda apagado si no se agregó ni cambió nada.
+  - Cocina conserva su botón "Entregar".
+- **El cliente ve cómo va su pedido en la mesa:**
+  - Al pedir por QR, el servidor entrega una clave firmada solo para ese pedido (`utils/tableOrderToken.ts`, HMAC con el secreto del servidor).
+  - La página de la mesa consulta `GET /api/restaurants/public/catalog/:slug/order-status/:orderId?token=` cada 15 s, solo con la página a la vista y con límite de consultas.
+  - Responde solo platos, cantidades y estado: sin nombres, precios ni otras mesas.
+  - Una clave falsa, o la de otro local, da 404.
+  - El recuadro "Tu pedido" sale en la barra de la mesa y deja de seguirse cuando el pedido se cobra o se cancela, o a las 8 horas.
+- **Mis pedidos:** un pedido en mesa abierto tiene **Volver a mi mesa**, que abre la carta de esa mesa para pedir más, llamar o pedir la cuenta.
+- **Carrito en iPhone:** al escribir el nombre o una nota, la hoja se quedaba cortada al cerrar el teclado. Se apagó el reacomodo de la hoja (`repositionInputs={false}`).
+- **POS:** las categorías ya no se encogen ni quedan cortadas con la ventana baja.
+- Probado en la copia aislada:
+  - El pedido QR llega a cocina, y cocina solo muestra Listo.
+  - Al mesero le sale "Marcar servido (2 platos)" y los platos pasan a Servido.
+  - El cliente ve "Servido".
+  - "Pedir más platos" se ve.
+  - Errores del editor iguales o menos que antes.
+
 ### v0.8.7 — 2026-12-01 (Pedido por QR en el celular)
 Fallos que vio el usuario al probar el QR de la mesa con su celular (Flujo 4 del guion). Solo pantallas, sin migraciones ni dependencias.
 - **Carrito cortado:** en la hoja del celular no se podía bajar hasta "Confirmar Pedido". La tarjeta se encogía y cortaba lo de abajo. Ahora la hoja baja entera, y la lista de platos ya no tiene un scroll aparte.
