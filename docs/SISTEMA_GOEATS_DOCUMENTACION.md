@@ -489,6 +489,25 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.8.6 — 2026-11-30 (Base limpia para el personal)
+El usuario no notaba el cambio de la v0.8.5 y pidió algo más limpio y fácil de entender, con plantillas "simple" de Figma y kits de apps de delivery como referencia. Solo pantallas, sin migraciones ni dependencias.
+- **Paneles del personal** (dueño, caja, mesero, cocina, motorizado y admin) marcados con `data-panel="staff"` en `App.tsx`. El cliente sigue con el estilo de la landing.
+- **Base nueva** (`styles/panel.css`, sección 13): se cambian solo las variables, y todas las pantallas las heredan.
+  - Fondo casi blanco en vez de crema.
+  - Líneas grises finas en vez de bordes crema.
+  - Tarjetas blancas con línea fina y casi sin sombra.
+  - El crema queda solo como acento.
+- **Menú lateral:**
+  - El elegido va en negro con el icono amarillo.
+  - Se ve el nombre completo del local, en dos líneas, sin "...".
+  - Inicial en negro y amarillo.
+- **Botones:** rectángulos con esquina suave (10 px), como la landing, en vez de pastillas. El secundario va blanco con borde.
+- **Campos:** blancos con borde gris, en vez de rellenos de crema.
+- **Reportes:** tarjetas de resumen blancas con número grueso. Precios en negro.
+- **Cocina:** cabecera de la comanda en gris claro.
+- **Admin:** el botón "Liquidar" pasa de azul a negro.
+- Probado en la copia aislada: 7 roles en 1366 y 390 px. Errores del editor iguales que antes.
+
 ### v0.8.5 — 2026-11-30 (Paneles con más presencia de marca)
 Solo pantallas. Sin migraciones ni dependencias nuevas. Nueva hoja `frontend/src/styles/panel.css`, cargada al final en `main.tsx`.
 - **Títulos:** `index.css` forzaba todos los títulos a letra delgada (`font-weight: 400 !important`). En los paneles ahora van gruesos, y el título de cada pantalla lleva la pastilla amarilla de la marca (la misma de la carta). Ya no van subrayados como un enlace, el admin ya no tiene el título en degradado y se quitaron los iconos sueltos junto al título.
