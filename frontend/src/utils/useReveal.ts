@@ -23,10 +23,19 @@ export const useReveal = (rootRef: RefObject<HTMLElement | null>, key: unknown =
           }
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
+      // threshold 0: una seccion mas alta que la pantalla tambien aparece apenas asoma
+      { rootMargin: "0px 0px -8% 0px", threshold: 0 }
     );
-    root.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    const watch = () => root.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => observer.observe(el));
+    watch();
+    // Las secciones que se crean despues (por ejemplo al volver a la carta tras pedir) tambien se vigilan;
+    // si no, se quedan invisibles
+    const added = new MutationObserver(watch);
+    added.observe(root, { childList: true, subtree: true });
+    return () => {
+      added.disconnect();
+      observer.disconnect();
+    };
   }, [rootRef, key]);
 };
 
