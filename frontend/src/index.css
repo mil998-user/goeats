@@ -5245,7 +5245,11 @@ h1, h2, h3 {
   flex-shrink: 0;
 }
 .sheet-body {
+  /* Sin min-height 0 la hoja crece mas que la pantalla y el boton de enviar queda fuera, sin poder bajar */
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px 12px calc(16px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;

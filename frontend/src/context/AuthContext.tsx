@@ -49,6 +49,10 @@ function clearStoredSession() {
     Object.keys(sessionStorage)
       .filter((key) => key.startsWith("goeats_cart_") || key.startsWith("goeats_reorder"))
       .forEach((key) => sessionStorage.removeItem(key));
+    // El carrito tambien queda guardado en el equipo; al salir no debe verlo la siguiente persona
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith("goeats_cart_"))
+      .forEach((key) => localStorage.removeItem(key));
   } catch {
     // Storage can be blocked; nothing was saved then
   }

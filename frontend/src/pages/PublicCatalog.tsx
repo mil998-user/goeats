@@ -105,6 +105,28 @@ interface CartItem {
   allowNotes?: boolean;
 }
 
+// Un carrito guardado vale unas horas; despues se descarta para no mezclar visitas distintas
+const CART_MAX_AGE_MS = 4 * 60 * 60 * 1000;
+
+function readSavedCart(key: string): CartItem[] {
+  try {
+    // "Pedir de nuevo" deja el carrito en esta pestaña; se pasa al guardado normal
+    const fromTab = sessionStorage.getItem(key);
+    if (fromTab) {
+      const items = JSON.parse(fromTab);
+      return Array.isArray(items) ? items : [];
+    }
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (!saved || !Array.isArray(saved.items) || Date.now() - Number(saved.savedAt) > CART_MAX_AGE_MS) {
+      localStorage.removeItem(key);
+      return [];
+    }
+    return saved.items;
+  } catch {
+    return [];
+  }
+}
+
 export const PublicCatalog: React.FC = () => {
   const { slug, tableId: urlTableId } = useParams();
   const [searchParams] = useSearchParams();
@@ -171,18 +193,11 @@ export const PublicCatalog: React.FC = () => {
   );
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
-  // The cart survives going to the login page and back, only in this tab and for this restaurant
+  // The cart of this restaurant survives leaving the page or scanning the QR again (new tab), for a few hours
   const cartKey = `goeats_cart_${slug}`;
   // After logging in, come back to this restaurant instead of the general list
   const loginPath = `/login?returnTo=${encodeURIComponent(urlTableId ? `/r/${slug}/mesa/${urlTableId}` : `/r/${slug}`)}`;
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(cartKey) || "[]");
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
   // Logging out on this page also empties the cart shown on screen
   const wasAuthenticated = React.useRef(isAuthenticated);
   useEffect(() => {
@@ -191,8 +206,9 @@ export const PublicCatalog: React.FC = () => {
   }, [isAuthenticated]);
   useEffect(() => {
     try {
-      if (cart.length) sessionStorage.setItem(cartKey, JSON.stringify(cart));
-      else sessionStorage.removeItem(cartKey);
+      if (cart.length) localStorage.setItem(cartKey, JSON.stringify({ savedAt: Date.now(), items: cart }));
+      else localStorage.removeItem(cartKey);
+      sessionStorage.removeItem(cartKey);
     } catch {
       // Storage can be blocked; the cart still works in memory
     }
@@ -216,6 +232,7 @@ export const PublicCatalog: React.FC = () => {
   };
   const [waiterCallStatus, setWaiterCallStatus] = useState<string | null>(null);
   const [waiterCallLoading, setWaiterCallLoading] = useState<boolean>(false);
+  const [waiterCallOk, setWaiterCallOk] = useState<boolean>(true);
 
   // Delivery estimation states
   const [deliveryRate, setDeliveryRate] = useState<any>(null);
@@ -434,10 +451,12 @@ export const PublicCatalog: React.FC = () => {
         method: "POST",
         body: JSON.stringify({ tableId: selectedTable, action }),
       });
-      setWaiterCallStatus(action === "BILL" ? "¡Cuenta solicitada a caja! Enseguida se acercan a cobrar." : "¡Mesero notificado! Enseguida se acerca a tu mesa.");
+      setWaiterCallOk(true);
+      setWaiterCallStatus(action === "BILL" ? "Listo, pediste la cuenta. Enseguida se acercan a cobrar." : "Listo, avisamos al mesero. Enseguida se acerca a tu mesa.");
       setTimeout(() => setWaiterCallStatus(null), 8000);
     } catch (err: any) {
       // A repeated call answers with how long to wait; show it in the same banner
+      setWaiterCallOk(false);
       setWaiterCallStatus(err.message || "No se pudo avisar. Intenta de nuevo.");
       setTimeout(() => setWaiterCallStatus(null), 8000);
     } finally {
@@ -1162,35 +1181,20 @@ export const PublicCatalog: React.FC = () => {
                       </div>
                     )}
 
-                    {orderType === "DINE_IN" && (
+                    {/* Con el QR la mesa ya viene elegida y se muestra arriba; sin QR se elige aqui */}
+                    {orderType === "DINE_IN" && !activeTableId && (
                       <div className="input-group">
-                        <label>Selecciona tu Mesa</label>
-                        {activeTableId ? (
-                          <input
-                            type="text"
-                            className="input-field"
-                            readOnly
-                            value={`Mesa ${(() => {
-                              for (const area of diningAreas) {
-                                const found = area.tables.find(t => t.id.toString() === activeTableId.toString());
-                                if (found) return found.number;
-                              }
-                              return activeTableId;
-                            })()}`}
-                            style={{ background: "var(--success-glow)", borderColor: "var(--success)", fontWeight: "bold" }}
-                          />
-                        ) : (
-                          <select className="input-field" required={orderType === "DINE_IN"} value={selectedTable} onChange={(e) => setSelectedTable(e.target.value)}>
-                            <option value="">-- Selecciona --</option>
-                            {diningAreas.map((area) => (
-                              <optgroup key={area.id} label={area.name}>
-                                {area.tables.map((t) => (
-                                  <option key={t.id} value={t.id}>Mesa {t.number}</option>
-                                ))}
-                              </optgroup>
-                            ))}
-                          </select>
-                        )}
+                        <label htmlFor="pc-table-select">Selecciona tu Mesa</label>
+                        <select id="pc-table-select" className="input-field" required value={selectedTable} onChange={(e) => setSelectedTable(e.target.value)}>
+                          <option value="">-- Selecciona --</option>
+                          {diningAreas.map((area) => (
+                            <optgroup key={area.id} label={area.name}>
+                              {area.tables.map((t) => (
+                                <option key={t.id} value={t.id}>Mesa {t.number}</option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
                       </div>
                     )}
 
@@ -1587,111 +1591,63 @@ export const PublicCatalog: React.FC = () => {
         
         {/* Menu Catalog Section */}
         <main>
-          {/* Bar de Servicio en Mesa (Salón QR) */}
+          {/* Barra de la mesa: en que mesa esta el cliente y los botones para llamar o pedir la cuenta */}
           {orderType === "DINE_IN" && (
-            <div style={{
-              background: "linear-gradient(135deg, color-mix(in srgb, var(--brand-orange) 8%, transparent), rgba(30, 143, 78, 0.08))",
-              border: "1px solid color-mix(in srgb, var(--brand-orange) 30%, transparent)",
-              borderRadius: "14px",
-              padding: "16px 20px",
-              marginBottom: "24px",
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: "14px",
-              boxShadow: "0 4px 15px rgba(0,0,0,0.03)"
-            }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: "var(--brand-orange)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: "1.4rem" }}>
-                  {systemIconForEmoji("🪑")}
-                </div>
-                <div>
-                  <div style={{ fontWeight: "800", fontSize: "1.05rem", color: "var(--text-primary)" }}>
-                    {selectedTable 
-                      ? `Mesa ${diningAreas.flatMap(a => a.tables).find(t => String(t.id) === String(selectedTable))?.number || selectedTable} • En Servicio`
-                      : "Servicio en Mesa (Autoservicio QR)"}
-                  </div>
-                  <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+            <section className="pc-table-bar" aria-label="Servicio en tu mesa">
+              <div className="pc-table-bar-head">
+                <span className="pc-table-chip" aria-hidden="true">
+                  <small>Mesa</small>
+                  {selectedTable ? (diningAreas.flatMap(a => a.tables).find(t => String(t.id) === String(selectedTable))?.number || "–") : "–"}
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <p className="pc-table-bar-title">
+                    {selectedTable
+                      ? `Estás en la Mesa ${diningAreas.flatMap(a => a.tables).find(t => String(t.id) === String(selectedTable))?.number || ""}`
+                      : "Pedido en el local"}
+                  </p>
+                  <p className="pc-table-bar-text">
                     {!selectedTable
-                      ? "Elige tu mesa en el carrito para ordenar"
+                      ? "Escanea el QR de tu mesa para pedir desde aquí."
                       : restaurant.payBeforeEating
-                        ? "Este local cobra antes de preparar: tu pedido pasa a cocina cuando pagas en caja"
-                        : "Tus comandas van directo a la pantalla de cocina"}
-                  </div>
+                        ? "Este local cobra antes de preparar: tu pedido pasa a cocina cuando pagas en caja."
+                        : "Elige tus platos y envíalos: llegan directo a cocina."}
+                  </p>
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                {restaurant.waiterCallEnabled !== false && (
-                <button
-                  type="button"
-                  onClick={() => handleCallWaiter("CALL")}
-                  disabled={waiterCallLoading || !selectedTable}
-                  style={{
-                    background: "var(--brand-orange)",
-                    color: "#fff",
-                    border: "none",
-                    padding: "9px 16px",
-                    borderRadius: "10px",
-                    fontWeight: "700",
-                    fontSize: "0.88rem",
-                    cursor: selectedTable ? "pointer" : "not-allowed",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    boxShadow: "0 2px 8px color-mix(in srgb, var(--brand-orange) 30%, transparent)",
-                    opacity: selectedTable ? 1 : 0.6
-                  }}
-                >
-                  <BellRing size={16} />
-                  <span>{waiterCallLoading ? "Avisando..." : "Llamar Mesero"}</span>
-                </button>
-                )}
+              {selectedTable && (
+                <div className="pc-table-actions">
+                  {restaurant.waiterCallEnabled !== false && (
+                    <button
+                      type="button"
+                      className="pc-table-btn is-call"
+                      onClick={() => handleCallWaiter("CALL")}
+                      disabled={waiterCallLoading}
+                    >
+                      <BellRing size={20} aria-hidden="true" />
+                      <span>{waiterCallLoading ? "Avisando..." : "Llamar al mesero"}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="pc-table-btn is-bill"
+                    onClick={() => handleCallWaiter("BILL")}
+                    disabled={waiterCallLoading}
+                  >
+                    <Receipt size={20} aria-hidden="true" />
+                    <span>{waiterCallLoading ? "Avisando..." : "Pedir la cuenta"}</span>
+                  </button>
+                </div>
+              )}
 
-                <button
-                  type="button"
-                  onClick={() => handleCallWaiter("BILL")}
-                  disabled={waiterCallLoading || !selectedTable}
-                  style={{
-                    background: "#1e8f4e",
-                    color: "#fff",
-                    border: "none",
-                    padding: "9px 16px",
-                    borderRadius: "10px",
-                    fontWeight: "700",
-                    fontSize: "0.88rem",
-                    cursor: selectedTable ? "pointer" : "not-allowed",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    boxShadow: "0 2px 8px rgba(46,213,115,0.3)",
-                    opacity: selectedTable ? 1 : 0.6
-                  }}
-                >
-                  <Receipt size={16} />
-                  <span>{waiterCallLoading ? "Avisando..." : "Pedir Cuenta"}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Banner de confirmación de llamado a mesero */}
-          {waiterCallStatus && (
-            <div style={{
-              background: "rgba(30, 143, 78, 0.15)",
-              border: "1px solid #1e8f4e",
-              color: "#1e8f4e",
-              padding: "14px 20px",
-              borderRadius: "12px",
-              marginBottom: "20px",
-              fontWeight: "700",
-              display: "flex",
-              alignItems: "center",
-              gap: "10px"
-            }}>
-              <span>{waiterCallStatus}</span>
-            </div>
+              {/* Respuesta del llamado: aviso enviado o cuanto falta para volver a llamar */}
+              {waiterCallStatus && (
+                <p className={`pc-table-status ${waiterCallOk ? "is-ok" : "is-wait"}`} role="status">
+                  {waiterCallOk ? <Check size={18} aria-hidden="true" /> : <Clock size={18} aria-hidden="true" />}
+                  <span>{waiterCallStatus}</span>
+                </p>
+              )}
+            </section>
           )}
 
           {orderSuccess ? (
@@ -1806,14 +1762,18 @@ export const PublicCatalog: React.FC = () => {
                   Los platos seleccionados para tu <strong>Mesa</strong> ya se encuentran en la pantalla del cocinero.
                 </p>
 
-                <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap", marginBottom: "20px" }}>
-                  <button className="secondary-btn" onClick={() => handleCallWaiter("CALL")} style={{ padding: "10px 20px" }}>
-                    {systemIconForEmoji("🛎️")} Llamar al Mesero
+                <div className="pc-table-actions" style={{ maxWidth: "460px", margin: "0 auto 20px" }}>
+                  {restaurant.waiterCallEnabled !== false && (
+                    <button type="button" className="pc-table-btn is-call" onClick={() => handleCallWaiter("CALL")} disabled={waiterCallLoading}>
+                      <BellRing size={20} aria-hidden="true" />
+                      <span>Llamar al mesero</span>
+                    </button>
+                  )}
+                  <button type="button" className="pc-table-btn is-bill" onClick={() => handleCallWaiter("BILL")} disabled={waiterCallLoading}>
+                    <Receipt size={20} aria-hidden="true" />
+                    <span>Pedir la cuenta</span>
                   </button>
-                  <button className="secondary-btn" onClick={() => handleCallWaiter("BILL")} style={{ padding: "10px 20px" }}>
-                    {systemIconForEmoji("🧾")} Solicitar Cuenta
-                  </button>
-                  <button className="glow-btn" onClick={() => setOrderSuccess(false)} style={{ padding: "10px 20px" }}>
+                  <button type="button" className="glow-btn" onClick={() => setOrderSuccess(false)} style={{ gridColumn: "1 / -1", padding: "14px 20px" }}>
                     {systemIconForEmoji("🍽️")} Pedir más platos
                   </button>
                 </div>

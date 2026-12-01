@@ -261,6 +261,10 @@
 }
 
 /* Carrito con cabecera amarilla */
+/* En la hoja del celular el carrito no se encoge: si se encoge, corta el boton de confirmar */
+.sheet-body > * { flex-shrink: 0; }
+/* Dentro de la hoja ya se baja con el dedo: la lista de platos no necesita su propio scroll */
+.sheet-body .pc-cart-items { max-height: none; overflow: visible; }
 .pc-page .pc-cart,
 .sheet-body .pc-cart {
   padding: 0 22px 22px !important;
@@ -479,7 +483,9 @@
   padding: 8px;
   border-radius: 14px;
   background: var(--brand-white);
-  width: max-content;
+  /* En celular no debe salirse por la derecha */
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .pc-info-status {
   width: max-content;
@@ -830,3 +836,104 @@
   .pc-chef .gl-ill-flip, .pc-chef .gl-ill-steam path, .pc-chef .gl-ill-hat,
   .pc-chef .gl-ill-flame path, .pc-chef .gl-ill-blink { animation: none; }
 }
+
+/* ---------- Barra de la mesa (cliente que pidió por QR) ---------- */
+.pc-table-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--brand-white);
+  border: 1px solid color-mix(in srgb, var(--brand-black) 10%, transparent);
+  box-shadow: 0 8px 24px rgba(40, 28, 8, 0.06);
+}
+.pc-table-bar-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pc-table-chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--brand-black);
+  color: var(--brand-yellow);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+.pc-table-chip small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-white);
+  margin-bottom: 4px;
+}
+.pc-table-bar-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--brand-black);
+  letter-spacing: -0.01em;
+}
+.pc-table-bar-text {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #5c5141;
+}
+.pc-table-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+.pc-table-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.pc-table-btn:active { transform: scale(0.97); }
+.pc-table-btn:disabled { opacity: 0.6; cursor: wait; }
+.pc-table-btn.is-call {
+  border: none;
+  background: var(--brand-black);
+  color: var(--brand-white);
+}
+.pc-table-btn.is-call svg { color: var(--brand-yellow); }
+.pc-table-btn.is-bill {
+  border: 2px solid var(--brand-black);
+  background: var(--brand-white);
+  color: var(--brand-black);
+}
+.pc-table-btn:focus-visible {
+  outline: 3px solid var(--brand-yellow);
+  outline-offset: 2px;
+}
+.pc-table-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pc-table-status svg { flex: none; }
+.pc-table-status.is-ok { background: #e3f4e9; color: #166b3a; }
+.pc-table-status.is-wait { background: #fff3c4; color: #5a4300; }
