@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
-import { Play, CheckCircle, Loader2, ChefHat, BellRing, CheckCircle2, Timer, History, ArrowLeft } from "lucide-react";
+import { CheckCircle, Loader2, ChefHat, BellRing, CheckCircle2, Timer, History, ArrowLeft } from "lucide-react";
 import { systemIconForEmoji } from "../utils/systemIcons";
 import { splitTakeAway } from "../utils/takeAway";
 import { KitchenHistory } from "../components/KitchenHistory";
@@ -261,17 +261,13 @@ export const Kitchen: React.FC = () => {
                               <span>{item.variant.name}</span>
                             </div>
                             <span className="kds-item-state">
-                              {item.status === "PENDING" ? "Pendiente" : item.status === "PREPARING" ? "Preparando" : "Listo"}
+                              {item.status === "PENDING" || item.status === "PREPARING" ? "En cocina" : "Listo"}
                             </span>
                           </div>
                           {takeAway && order.type === "DINE_IN" && <span className="pos-takeaway-chip active kds-item-takeaway">PARA LLEVAR</span>}
                           {note && <p className="kds-item-note">* {note}</p>}
                           <div className="kds-item-actions">
-                            {item.status === "PENDING" && (
-                              <button type="button" className="secondary-btn kds-btn-prepare" onClick={() => handleUpdateStatus(item.id, "PREPARING")}>
-                                <Play size={14} /> Preparar
-                              </button>
-                            )}
+                            {/* Un solo paso en cocina: el plato pasa directo a Listo */}
                             {(item.status === "PENDING" || item.status === "PREPARING") && (
                               <button type="button" className="glow-btn kds-btn-ready" onClick={() => handleUpdateStatus(item.id, "READY")}>
                                 <CheckCircle size={14} /> Listo
