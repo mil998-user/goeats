@@ -489,6 +489,36 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.2 — 2026-12-01 noche (Landing con fotos reales, como la plantilla)
+El usuario pidió dejar las ilustraciones porque "se nota que es IA" y que la landing sea como la plantilla de los jefes (Good Pair Days), con el manual de marca. La plantilla no abría; se revisó la copia del Internet Archive de agosto de 2025. Su clave es la fotografía real: producto en el inicio, gente comiendo, comida desde arriba y la app en el celular, con titulares enormes y fondos suaves.
+- **Fotos y video reales de Pexels:**
+  - Uso gratis y comercial, sin atribución. Aprobadas por el usuario, sin logos de otras marcas.
+  - Están en `frontend/public/fotos/`, con la fuente de cada una en `CREDITOS.md`.
+  - 10 fotos en WebP, de 1 MB en total (antes 3 MB), y 1 video de 640x360 (2.1 MB).
+- **Componentes nuevos:**
+  - `Photo.tsx`: foto que llena su caja; la del inicio carga primero y las demás al acercarse.
+  - `LoopVideo.tsx`: video sin sonido que solo se descarga y reproduce en pantalla; con "reducir movimiento" queda la foto quieta.
+- **Landing**, sección por sección como la plantilla:
+  - Inicio: foto de producto a la izquierda, fundida con el coral, y se acerca muy despacio.
+  - "Cómo funciona": 3 fotos en zigzag (pedir en el celular, sartén con llamas, caja para llevar).
+  - Locales: sin el dibujo del sofá.
+  - Beneficios: solo título y texto, sin iconos.
+  - Collage: fotos propias, que ya no dependen de que los locales tengan portada.
+  - "Sigue tu pedido": foto de gente comiendo.
+  - Repartidores: foto de un motorizado en vez de la moto sobre la pizza.
+  - Restaurantes: foto de un chef.
+  - Estilos en `styles/landing-photos.css`.
+- **Ingreso:** foto del motorizado en movimiento. **Carta ("Hecho al momento"):** video de un chef flameando.
+- **Pantalla vacía:** solo la boca del logo y el texto, sin plato dibujado.
+- **Se quitaron:**
+  - `LandingIllustrations.tsx`, `LandingScenes.tsx`, `anim/sceneMotion.ts` y `utils/useAnimeScene.ts`.
+  - Las dependencias `animejs` y `@lottiefiles/dotlottie-react`, que ya no se usan.
+  - `motion` sigue instalada hasta que el usuario diga.
+- Probado en la copia aislada:
+  - Landing en 1366 y 390 px, ingreso y carta: sin imágenes rotas, sin desbordes y sin errores.
+  - El video se reproduce en pantalla; con "reducir movimiento" no se descarga.
+  - Errores del editor iguales que antes.
+
 ### v0.9.1 — 2026-12-01 noche (Escenas con anime.js)
 Al usuario no le gustaron las animaciones hechas solo con CSS, y pidió usar **anime.js** (animejs.com). Es una dependencia nueva aprobada por el usuario: `animejs` **4.5.0** exacta, licencia MIT. No se usó la 5.0.0 porque salió ese mismo día.
 - **Cómo se usa:**

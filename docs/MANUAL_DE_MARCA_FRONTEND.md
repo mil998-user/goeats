@@ -140,6 +140,16 @@ Referencia: la plantilla de los jefes (Good Pair Days). Regla del usuario: nada 
   - Para que algo aparezca al bajar: `data-reveal` y el hook `utils/useReveal.ts`.
   - Regla: ningún bloque grande de rojo, naranja, amarillo o negro entero.
 
+## Fotografía en lugar de ilustraciones (1/12)
+
+Pedido del usuario: nada de "dibujitos". Se sigue a la plantilla de los jefes, que usa solo fotografía real.
+
+- Fotos reales de comida, cocina y reparto (Pexels, en `frontend/public/fotos/`, con su fuente en `CREDITOS.md`). Ninguna muestra logos de otras marcas.
+- Formato WebP a 1200 px (la del inicio a 1600 px); se usa el componente `Photo`.
+- Video solo donde suma, como el chef en la carta: corto, sin sonido, con `LoopVideo`. Se reproduce solo en pantalla.
+- Movimiento discreto: la foto del inicio se acerca muy despacio y las secciones aparecen al bajar. Sin personajes que se muevan.
+- Pantallas vacías y de carga: la boca del logo y texto; nada de escenas dibujadas.
+
 ## Paneles con sesión (30/11)
 
 Hoja `frontend/src/styles/panel.css`, cargada al final:
@@ -168,11 +178,6 @@ Hoja `frontend/src/styles/anim.css`, cargada después de `panel.css`. Efectos co
 - **Cocina:** el pedido atrasado late.
 - **Éxito:** el check entra girando y deja una onda (`.anim-success`).
 - **Números de reportes y caja:** cuentan hasta su valor (`components/CountUp.tsx`).
-- **Escenas ilustradas (anime.js 4.5.0):** coreografías en `src/anim/sceneMotion.ts` y el hook `useAnimeScene`:
-  - Usan resortes para lo que llega, anticipación antes de lanzar y aplaste al caer.
-  - Lo suelto (bufanda, caja, cabeza) sigue con retraso.
-  - El fondo pasa despacio y lo cercano rápido.
-  - Nunca se anima con anime.js un elemento que trae `transform` en el dibujo: se mueve su grupo de afuera.
 - **Regla:** todo va dentro de `@media (prefers-reduced-motion: no-preference)`, y los efectos de JavaScript revisan `prefersReducedMotion()`. Si el celular pide reducir movimiento, nada se mueve.
 
 ## Ingreso y registro (16/11)
