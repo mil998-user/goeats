@@ -1,0 +1,512 @@
+/* =====================================================================
+   Escenas ilustradas con movimiento por capas (1 dic 2026)
+   Referencias: LottieFiles, Rive y GSAP. De ahi salen estas reglas:
+   - Volumen: cada pieza con sombra y brillo, no un solo color plano.
+   - Movimiento secundario: lo que cuelga o va suelto (bufanda, caja,
+     cabeza) sigue al cuerpo con un poco de retraso.
+   - Profundidad: el fondo pasa despacio, lo cercano rapido.
+   - Anticipacion y aplaste: antes de lanzar se baja, al caer se aplasta.
+   Todo se apaga si el equipo pide reducir movimiento.
+   ===================================================================== */
+
+.sc-food,
+.sc-pan,
+.sc-look,
+.sc-twinkle,
+.sc-glow,
+.sc-bite,
+.sc-mouth,
+.sc-cheek,
+.sc-heart,
+.sc-wobble,
+.sc-spin,
+.sc-body,
+.sc-rider,
+.sc-box,
+.sc-head,
+.sc-scarf,
+.sc-ground-shadow,
+.sc-puffs circle,
+.sc-sun-glow,
+.sc-rays,
+.sc-crumbs circle,
+.sc-idle {
+  transform-box: fill-box;
+}
+/* Ojo: la pantalla del celular ya trae su giro en el dibujo; no se le cambia la caja (solo se anima la luz) */
+
+/* Pieza quieta mientras no hay movimiento: corazones y migas aparecen solo animados */
+.sc-heart,
+.sc-crumbs circle {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-heart,
+  .sc-crumbs circle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Moto: ruedas, suspension y lo que va suelto ---------- */
+  .sc-spin {
+    transform-origin: center;
+    animation: sc-spin 0.5s linear infinite;
+  }
+  .sc-blur {
+    animation: sc-blur 0.25s ease-in-out infinite alternate;
+  }
+  .sc-body {
+    transform-origin: 30% 100%;
+    animation: sc-suspension 0.36s ease-in-out infinite alternate;
+  }
+  .sc-rider {
+    transform-origin: 40% 100%;
+    animation: sc-rider 0.36s 0.09s ease-in-out infinite alternate;
+  }
+  .sc-box {
+    transform-origin: 100% 100%;
+    animation: sc-box 0.36s 0.16s ease-in-out infinite alternate;
+  }
+  .sc-head {
+    transform-origin: 30% 100%;
+    animation: sc-nod 2.4s ease-in-out infinite;
+  }
+  .sc-scarf {
+    transform-origin: 100% 30%;
+    animation: sc-flutter 0.24s ease-in-out infinite alternate;
+  }
+  .sc-scarf--2 {
+    animation-duration: 0.3s;
+    animation-delay: 0.1s;
+  }
+  .sc-ground-shadow {
+    transform-origin: center;
+    animation: sc-shadow 0.36s ease-in-out infinite alternate;
+  }
+  .sc-puffs circle {
+    transform-origin: center;
+    animation: sc-puff 1.3s ease-out infinite;
+  }
+  .sc-puffs circle:nth-child(2) { animation-delay: 0.43s; }
+  .sc-puffs circle:nth-child(3) { animation-delay: 0.86s; }
+  .sc-beam {
+    animation: sc-beam 1.6s ease-in-out infinite alternate;
+  }
+  .sc-glint {
+    animation: sc-glint 3.6s ease-in-out infinite;
+  }
+
+  /* ---------- Ciudad por capas ---------- */
+  .sc-loop { will-change: transform; }
+  .sc-loop--far { animation: sc-loop 60s linear infinite; }
+  .sc-loop--mid { animation: sc-loop 16s linear infinite; }
+  .sc-loop--near { animation: sc-loop 4.5s linear infinite; }
+  .sc-road { animation: sc-road 0.52s linear infinite; }
+  .sc-speed line { animation: sc-speed 0.8s linear infinite; }
+  .sc-speed line:nth-child(2) { animation-delay: 0.27s; }
+  .sc-speed line:nth-child(3) { animation-delay: 0.54s; }
+  .sc-sun-glow {
+    transform-origin: center;
+    animation: sc-breathe 3s ease-in-out infinite alternate;
+  }
+  .sc-rays {
+    transform-origin: center;
+    animation: sc-spin 24s linear infinite;
+  }
+  .sc-clouds { animation: sc-clouds 9s ease-in-out infinite alternate; }
+  .sc-window { animation: sc-window 7s steps(1) infinite; }
+  .sc-window--2 { animation-delay: 3.2s; }
+
+  /* ---------- Vapor que se dibuja al subir ---------- */
+  .sc-steam path {
+    stroke-dasharray: 100;
+    animation: sc-steam 2.6s ease-in-out infinite;
+  }
+  .sc-steam path:nth-child(2) { animation-delay: 0.65s; }
+  .sc-steam path:nth-child(3) { animation-delay: 1.3s; }
+
+  /* ---------- Destellos ---------- */
+  .sc-twinkle {
+    transform-origin: center;
+    animation: sc-twinkle 2.4s ease-in-out infinite;
+  }
+  .sc-twinkle--2 { animation-delay: 0.8s; }
+  .sc-twinkle--3 { animation-delay: 1.6s; }
+
+  /* ---------- Chef: salteo con anticipacion y aplaste ---------- */
+  .sc-pan {
+    transform-origin: 100% 60%;
+    animation: sc-pan 1.8s ease-in-out infinite;
+  }
+  .sc-food {
+    transform-origin: center;
+    animation: sc-toss 1.8s infinite;
+  }
+  .sc-food--1 { --h: -112px; --x: 8px; --r: 360deg; }
+  .sc-food--2 { --h: -146px; --x: -6px; --r: -360deg; animation-delay: 0.03s; }
+  .sc-food--3 { --h: -96px; --x: 14px; --r: 720deg; animation-delay: 0.05s; }
+  .sc-food--4 { --h: -128px; --x: 2px; --r: 360deg; animation-delay: 0.02s; }
+  .sc-look { animation: sc-look 1.8s ease-in-out infinite; }
+  .sc-glow {
+    transform-origin: center;
+    animation: sc-glow 0.5s ease-in-out infinite alternate;
+  }
+  /* Fuego mas vivo para todas las hornillas (chef grande y "Como funciona") */
+  .gl-ill-svg .gl-ill-flame path {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: sc-flame 0.5s linear infinite;
+  }
+  .gl-ill-svg .gl-ill-flame path:nth-child(2) { animation-delay: -0.17s; }
+  .gl-ill-svg .gl-ill-flame path:nth-child(3) { animation-delay: -0.33s; }
+  .gl-ill-svg .sc-flame-core path { animation-duration: 0.34s; }
+  /* Parpadeo doble, mas natural */
+  .gl-ill-svg .gl-ill-blink { animation: sc-blink 5s ease-in-out infinite; }
+  /* El gorro sigue la cabeza con retraso */
+  .gl-ill-svg .gl-ill-hat { animation: sc-hat 3s ease-in-out infinite; }
+  /* La comida de "Como funciona" tambien vuela con giro (cada pieza por su cuenta, no el grupo) */
+  .gl-ill-svg .gl-ill-flip { animation: none; }
+  .gl-ill-svg .gl-ill-flip > * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sc-toss 1.8s infinite;
+    --h: -60px;
+    --x: 4px;
+    --r: 360deg;
+  }
+  .gl-ill-svg .gl-ill-flip > :nth-child(2) { --h: -78px; --r: -360deg; animation-delay: 0.04s; }
+  .gl-ill-svg .gl-ill-flip > :nth-child(3) { --h: -50px; --x: 10px; --r: 720deg; animation-delay: 0.06s; }
+
+  /* Sarten con el mango a la izquierda: gira al reves */
+  .sc-pan--left {
+    transform-origin: 0% 40%;
+    animation-name: sc-pan-left;
+  }
+  /* Personaje de pie que respira */
+  .sc-idle {
+    transform-origin: 50% 100%;
+    animation: sc-idle 3.2s ease-in-out infinite;
+  }
+  /* Pantalla del celular que se enciende al buscar */
+  .sc-screen { animation: sc-screen 2.4s ease-in-out infinite; }
+
+  /* ---------- Cliente: mordisco, migas, cachetes y corazones ---------- */
+  .sc-bite {
+    transform-origin: 100% 100%;
+    animation: sc-bite 3.2s ease-in-out infinite;
+  }
+  .sc-mouth {
+    transform-origin: center;
+    animation: sc-chew 3.2s ease-in-out infinite;
+  }
+  .sc-cheek {
+    transform-origin: center;
+    animation: sc-cheek 3.2s ease-in-out infinite;
+  }
+  .sc-crumbs circle {
+    transform-origin: center;
+    animation: sc-crumb 3.2s ease-out infinite;
+  }
+  .sc-crumbs circle:nth-child(1) { --cx: 34px; --cy: 26px; }
+  .sc-crumbs circle:nth-child(2) { --cx: 42px; --cy: -10px; }
+  .sc-crumbs circle:nth-child(3) { --cx: 20px; --cy: 44px; }
+  .sc-heart {
+    transform-origin: center;
+    animation: sc-heart 3.2s ease-out infinite;
+  }
+  .sc-heart--2 { animation-delay: 0.25s; }
+  .sc-wobble {
+    transform-origin: 50% 100%;
+    animation: sc-wobble 2.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+@keyframes sc-blur { from { opacity: 0.15; } to { opacity: 0.55; } }
+@keyframes sc-suspension {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translateY(-3px) rotate(-0.8deg); }
+}
+@keyframes sc-rider { to { transform: translateY(-2.5px); } }
+@keyframes sc-box { to { transform: translateY(-4px) rotate(-1.5deg); } }
+@keyframes sc-nod {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-3deg); }
+}
+@keyframes sc-flutter {
+  from { transform: rotate(-6deg) scaleX(0.94); }
+  to { transform: rotate(8deg) scaleX(1.06); }
+}
+@keyframes sc-shadow { to { transform: scaleX(0.92); opacity: 0.1; } }
+@keyframes sc-puff {
+  0% { transform: translate(0, 0) scale(0.35); opacity: 0; }
+  15% { opacity: 0.95; }
+  100% { transform: translate(-80px, -30px) scale(2); opacity: 0; }
+}
+@keyframes sc-beam { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes sc-glint {
+  0%, 70% { transform: translateX(-10px); opacity: 0; }
+  78% { opacity: 1; }
+  90%, 100% { transform: translateX(14px); opacity: 0; }
+}
+@keyframes sc-loop { to { transform: translateX(-520px); } }
+@keyframes sc-road { to { stroke-dashoffset: 60; } }
+@keyframes sc-speed {
+  0% { opacity: 0; transform: translateX(34px); }
+  50% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-34px); }
+}
+@keyframes sc-breathe {
+  from { transform: scale(0.9); opacity: 0.18; }
+  to { transform: scale(1.08); opacity: 0.32; }
+}
+@keyframes sc-clouds { to { transform: translateX(26px); } }
+@keyframes sc-window {
+  0%, 100% { opacity: 1; }
+  62% { opacity: 0.25; }
+  70% { opacity: 1; }
+}
+@keyframes sc-steam {
+  0% { stroke-dashoffset: 100; opacity: 0; transform: translateY(8px); }
+  30% { opacity: 1; }
+  65% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; opacity: 0; transform: translateY(-16px); }
+}
+@keyframes sc-twinkle {
+  0%, 100% { transform: scale(0.6) rotate(0); opacity: 0.5; }
+  50% { transform: scale(1.15) rotate(45deg); opacity: 1; }
+}
+@keyframes sc-pan {
+  0%, 8% { transform: rotate(0); }
+  16% { transform: rotate(-5deg); }
+  24% { transform: rotate(12deg); }
+  40%, 66% { transform: rotate(0); }
+  74% { transform: rotate(-4deg); }
+  84%, 100% { transform: rotate(0); }
+}
+@keyframes sc-toss {
+  0%, 20% { transform: translate(0, 0) rotate(0) scale(1); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  46% { transform: translate(var(--x), var(--h)) rotate(calc(var(--r) / 2)) scale(1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  72% { transform: translate(0, 0) rotate(var(--r)) scale(1); }
+  77% { transform: translate(0, 2px) rotate(var(--r)) scale(1.14, 0.8); }
+  86%, 100% { transform: translate(0, 0) rotate(var(--r)) scale(1); }
+}
+@keyframes sc-look {
+  0%, 22%, 74%, 100% { transform: translateY(0); }
+  40%, 52% { transform: translateY(-3px); }
+}
+@keyframes sc-glow {
+  from { transform: scale(0.94); opacity: 0.25; }
+  to { transform: scale(1.06); opacity: 0.45; }
+}
+@keyframes sc-flame {
+  0%, 100% { transform: scale(1, 0.86) skewX(-3deg); }
+  33% { transform: scale(0.94, 1.12) skewX(4deg); }
+  66% { transform: scale(1.04, 0.95) skewX(-2deg); }
+}
+@keyframes sc-blink {
+  0%, 86%, 100% { transform: scaleY(1); }
+  88% { transform: scaleY(0.1); }
+  90% { transform: scaleY(1); }
+  92% { transform: scaleY(0.1); }
+  94% { transform: scaleY(1); }
+}
+@keyframes sc-hat {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  45% { transform: rotate(3deg) translateY(-2px); }
+  55% { transform: rotate(2.4deg) translateY(-1px); }
+}
+@keyframes sc-bite {
+  0%, 14% { transform: translate(0, 0) rotate(0); }
+  30% { transform: translate(-24px, -4px) rotate(-8deg); }
+  36% { transform: translate(-19px, -2px) rotate(-6deg); }
+  56%, 100% { transform: translate(0, 0) rotate(0); }
+}
+@keyframes sc-chew {
+  0%, 22% { transform: scaleY(1); }
+  30% { transform: scaleY(1.25); }
+  36% { transform: scaleY(0.15); }
+  44% { transform: scaleY(0.6); }
+  52% { transform: scaleY(0.2); }
+  60% { transform: scaleY(0.6); }
+  68% { transform: scaleY(0.2); }
+  80%, 100% { transform: scaleY(1); }
+}
+@keyframes sc-cheek {
+  0%, 34%, 84%, 100% { transform: scale(1); }
+  46%, 70% { transform: scale(1.35); }
+}
+@keyframes sc-crumb {
+  0%, 35% { transform: translate(0, 0) scale(1); opacity: 0; }
+  38% { opacity: 1; }
+  62%, 100% { transform: translate(var(--cx), var(--cy)) scale(0.6); opacity: 0; }
+}
+@keyframes sc-heart {
+  0%, 48% { transform: translateY(10px) scale(0.4); opacity: 0; }
+  60% { transform: translateY(0) scale(1.1); opacity: 1; }
+  100% { transform: translateY(-44px) scale(0.9); opacity: 0; }
+}
+@keyframes sc-wobble {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+@keyframes sc-pan-left {
+  0%, 8% { transform: rotate(0); }
+  16% { transform: rotate(5deg); }
+  24% { transform: rotate(-12deg); }
+  40%, 66% { transform: rotate(0); }
+  74% { transform: rotate(4deg); }
+  84%, 100% { transform: rotate(0); }
+}
+@keyframes sc-idle {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.01, 1.018); }
+}
+@keyframes sc-screen {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* ---------- Pantalla vacia, carga, sofa, arboles e iconos ---------- */
+.sc-chomp,
+.sc-fork,
+.sc-knife,
+.sc-sway,
+.sc-icon-drive,
+.sc-icon-wheel,
+.sc-icon-flap,
+.sc-icon-hop,
+.sc-icon-pin,
+.sc-icon-pin-shadow,
+.sc-icon-beat,
+.sc-icon-nudge {
+  transform-box: fill-box;
+}
+.sc-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+}
+.sc-loader-dots {
+  display: flex;
+  gap: 8px;
+}
+.sc-loader-dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--brand-yellow);
+  border: 2px solid var(--brand-black);
+}
+.sc-loader-dots span:nth-child(2) { background: var(--brand-orange); }
+.sc-loader-dots span:nth-child(3) { background: var(--brand-red); }
+.sc-loader-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc-chomp,
+  .sc-loader-boca {
+    transform-origin: 50% 60%;
+    animation: sc-chomp 1.6s ease-in-out infinite;
+  }
+  .sc-fork {
+    transform-origin: 50% 100%;
+    animation: sc-tap 2.4s ease-in-out infinite;
+  }
+  .sc-knife {
+    transform-origin: 50% 100%;
+    animation: sc-tap 2.4s 0.3s ease-in-out infinite;
+  }
+  .sc-loader-dots span { animation: sc-dot 0.9s ease-in-out infinite; }
+  .sc-loader-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .sc-loader-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+  /* Sofa: migas y corazon al ritmo del mordisco (2.4 s) */
+  .sc-crumbs--sofa circle { animation: sc-crumb-sofa 2.4s ease-out infinite; }
+  .sc-heart--sofa { animation: sc-heart-sofa 2.4s ease-out infinite; }
+
+  /* Arboles de Loja: la copa se mece */
+  .sc-sway {
+    transform-origin: 50% 100%;
+    animation: sc-sway 2.8s ease-in-out infinite alternate;
+  }
+
+  /* Iconos de beneficios: un gesto cada pocos segundos, cada uno a su tiempo */
+  .sc-icon-drive { transform-origin: center; animation: sc-icon-drive 3.2s ease-in-out infinite; }
+  .sc-icon-wheel { transform-origin: center; animation: sc-spin 0.8s linear infinite; }
+  .sc-icon-flap { transform-origin: 0% 50%; animation: sc-icon-flap 3.2s 0.4s ease-in-out infinite; }
+  .sc-icon-hop { transform-origin: 50% 100%; animation: sc-icon-hop 3.2s 0.8s ease-in-out infinite; }
+  .sc-icon-pin { transform-origin: 50% 100%; animation: sc-icon-hop 3.2s 1.2s ease-in-out infinite; }
+  .sc-icon-pin-shadow { transform-origin: center; animation: sc-icon-shadow 3.2s 1.2s ease-in-out infinite; }
+  .sc-icon-beat { transform-origin: center; animation: sc-icon-beat 3.2s 1.6s ease-in-out infinite; }
+  .sc-icon-nudge { transform-origin: center; animation: sc-icon-nudge 3.2s 2s ease-in-out infinite; }
+}
+
+@keyframes sc-chomp {
+  0%, 100% { transform: scale(1, 1) rotate(0); }
+  30% { transform: scale(1.04, 0.86) rotate(-3deg); }
+  55% { transform: scale(0.98, 1.06) rotate(2deg); }
+}
+@keyframes sc-tap {
+  0%, 70%, 100% { transform: rotate(0); }
+  78% { transform: rotate(-8deg) translateY(-3px); }
+  86% { transform: rotate(5deg); }
+}
+@keyframes sc-dot {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-10px); }
+}
+@keyframes sc-crumb-sofa {
+  0%, 66% { transform: translate(0, 0); opacity: 0; }
+  70% { opacity: 1; }
+  92%, 100% { transform: translate(18px, 26px); opacity: 0; }
+}
+@keyframes sc-heart-sofa {
+  0%, 72% { transform: translateY(10px) scale(0.4); opacity: 0; }
+  80% { transform: translateY(0) scale(1.1); opacity: 1; }
+  100% { transform: translateY(-30px) scale(0.9); opacity: 0; }
+}
+@keyframes sc-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+@keyframes sc-icon-drive {
+  0%, 40%, 100% { transform: translateX(0); }
+  10% { transform: translateX(-4px); }
+  22% { transform: translateX(6px) rotate(-3deg); }
+  30% { transform: translateX(0) rotate(0); }
+}
+@keyframes sc-icon-flap {
+  0%, 40%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-10deg); }
+  28% { transform: rotate(4deg); }
+}
+@keyframes sc-icon-hop {
+  0%, 40%, 100% { transform: translateY(0) scale(1, 1); }
+  8% { transform: translateY(0) scale(1.08, 0.9); }
+  20% { transform: translateY(-12px) scale(0.95, 1.06); }
+  32% { transform: translateY(0) scale(1.06, 0.94); }
+}
+@keyframes sc-icon-shadow {
+  0%, 40%, 100% { transform: scaleX(1); opacity: 1; }
+  20% { transform: scaleX(0.7); opacity: 0.5; }
+}
+@keyframes sc-icon-beat {
+  0%, 40%, 100% { transform: scale(1); }
+  10% { transform: scale(1.3); }
+  18% { transform: scale(0.95); }
+  26% { transform: scale(1.18); }
+}
+@keyframes sc-icon-nudge {
+  0%, 40%, 100% { transform: translateX(0); }
+  15% { transform: translateX(6px); }
+  25% { transform: translateX(-2px); }
+}
