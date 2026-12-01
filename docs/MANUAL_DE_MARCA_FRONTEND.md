@@ -151,6 +151,25 @@ Hoja `frontend/src/styles/panel.css`, cargada al final:
 - **Desactivado:** crema con letra gris.
 - **Campanita:** dentro de la barra lateral en computadora y en la barra de arriba en celular. Nunca encima del contenido.
 
+## Movimiento (1/12)
+
+Hoja `frontend/src/styles/anim.css`, cargada después de `panel.css`. Efectos con JavaScript en `utils/motionFx.ts`. Sin librerías nuevas.
+
+- **Idea:** "sabroso y rápido". Respuestas cortas con un poco de rebote, como algo que se sirve en la mesa.
+- **Momento llamativo, uno solo:** el "+1" amarillo que vuela del botón al carrito (`flyToCart`). Lo demás, quieto y preciso.
+- **Tiempos:** `--dur-fast` 140 ms (tocar), `--dur` 240 ms (cambios), `--dur-slow` 420 ms (entradas).
+- **Curvas:** `--ease-soft` para entrar y `--ease-spring` para lo que salta.
+- **Botones:** se hunden un poco al tocarlos (`scale(0.96)`). Con mouse, el principal sube 2 px.
+- **Pantallas del personal:** entran suaves al cambiar de ruta (`.route-enter`).
+- **Listas:** mesas, platos y comandas de cocina llegan una tras otra, máximo 240 ms de espera.
+- **Lo que cambia, salta (`.anim-pop`):** contadores, estado de cada plato, número de avisos.
+- **Avisos:** la campana se mueve con cada aviso nuevo (`.anim-ring`).
+- **Marcar servido:** brilla tres veces para que el mesero lo vea.
+- **Cocina:** el pedido atrasado late.
+- **Éxito:** el check entra girando y deja una onda (`.anim-success`).
+- **Números de reportes y caja:** cuentan hasta su valor (`components/CountUp.tsx`).
+- **Regla:** todo va dentro de `@media (prefers-reduced-motion: no-preference)`, y los efectos de JavaScript revisan `prefersReducedMotion()`. Si el celular pide reducir movimiento, nada se mueve.
+
 ## Ingreso y registro (16/11)
 
 - Una sola pantalla para todos los roles. Web: panel amarillo con "Pide, cocina y reparte en un solo lugar" y la ilustracion del repartidor en tarjeta blanca; a la derecha la tarjeta blanca del formulario. Celular: sin panel, formulario a pantalla completa sobre blanco con el logo arriba.

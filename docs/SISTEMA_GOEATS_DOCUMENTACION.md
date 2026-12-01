@@ -489,6 +489,32 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.8.9 — 2026-12-01 noche (Movimiento en toda la app)
+El usuario pidió mejorar las animaciones en web y celular, con el manual de marca como base y referencias como Codrops, GSAP, Awwwards, Mobbin y LottieFiles. Se tomaron los patrones (entradas escalonadas, rebote al tocar, plato que vuela al carrito, números que cuentan), sin copiar ninguna página. Sin librerías nuevas: CSS y la Web Animations API del navegador.
+- **Nuevo:** `styles/anim.css` (tiempos, curvas y animaciones), `utils/motionFx.ts` (`flyToCart`, `bump`, `prefersReducedMotion`) y `components/CountUp.tsx`.
+- **Carta del cliente:**
+  - Al agregar un plato, un "+1" amarillo vuela al carrito y el carrito salta.
+  - El número del carrito salta al cambiar.
+  - Con mouse, los platos se levantan.
+  - Las líneas del carrito entran deslizando.
+  - El estado de cada plato salta al cambiar.
+  - La campana de "Llamar al mesero" se mueve al avisar.
+  - El check de "Comanda enviada" entra girando con una onda.
+- **Personal:**
+  - Cada pantalla entra suave.
+  - Mesas, platos y comandas llegan una tras otra.
+  - Todos los botones se hunden al tocarlos.
+  - El estado de cada plato salta al cambiar.
+  - "Marcar servido" brilla tres veces.
+  - En cocina, el pedido atrasado late.
+  - La campana de avisos se mueve y su número salta.
+  - Los números de Reportes y el saldo de Caja cuentan hasta su valor.
+- **Accesibilidad:** con "reducir movimiento" del celular o la computadora no se mueve nada; se comprobó que no vuela nada y que no hay animaciones.
+- Probado en la copia aislada:
+  - 7 roles en 1366 y 390 px, con movimiento: sin desbordes ni errores.
+  - El "+1" llega al carrito y se borra.
+  - Errores del editor iguales que antes.
+
 ### v0.8.8 — 2026-12-01 tarde (Mesa: el mesero sirve y el cliente ve su pedido)
 Fallos y pedidos del usuario al seguir el Flujo 4 del guion. Sin migraciones ni dependencias.
 - **"Pedir más platos" dejaba la carta invisible:** la animación que hace aparecer las secciones solo vigilaba las que había al cargar. Ahora `useReveal` vigila también las que se crean después, y una sección más alta que la pantalla aparece apenas asoma.
