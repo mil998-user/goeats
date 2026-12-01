@@ -1,0 +1,90 @@
+/* =====================================================================
+   Landing con fotos reales, como la plantilla de los jefes (Good Pair Days):
+   foto de producto en el inicio, fotos en "Como funciona" y en cada bloque partido.
+   Movimiento discreto: la foto del inicio se acerca muy despacio; nada de personajes.
+   Fotos en public/fotos (Pexels, ver CREDITOS.md).
+   ===================================================================== */
+
+.ge-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Inicio: la foto ocupa el lado izquierdo de borde a borde, como la caja de la plantilla ---------- */
+.gl .gl-hero-photo {
+  align-self: stretch;
+  margin: calc(-1 * var(--gl-header-h)) 0 0;
+  overflow: hidden;
+  /* La foto se funde con el coral hacia el titular */
+  -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 72%, transparent 100%);
+}
+.gl .gl-hero-photo .ge-photo {
+  object-position: 50% 30%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gl .gl-hero-photo .ge-photo {
+    animation: ge-photo-in 1.4s cubic-bezier(0.32, 0.72, 0, 1) both, ge-ken 22s 1.4s ease-out both;
+  }
+}
+@keyframes ge-photo-in {
+  from { opacity: 0; transform: scale(1.08); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+@keyframes ge-ken {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+}
+
+/* ---------- Como funciona: fotos verticales en lugar de personajes ---------- */
+.gl .gl-how-photo {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--brand-cream);
+}
+.gl .gl-how-step:nth-child(2) .gl-how-photo {
+  margin-top: 0;
+}
+.gl .gl-how-step:nth-child(2) .gl-how-text {
+  margin-top: 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gl .gl-how-photo .ge-photo {
+    transition: transform 0.9s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .gl .gl-how-step:hover .gl-how-photo .ge-photo {
+    transform: scale(1.04);
+  }
+}
+
+/* ---------- Beneficios: solo titulo y texto, como la plantilla ---------- */
+#beneficios .gl-benefits li {
+  text-align: center;
+}
+
+/* ---------- Repartidores: foto real apoyada abajo del bloque ---------- */
+.gl .gl-fleet {
+  align-items: stretch;
+}
+.gl .gl-fleet-photo {
+  min-height: 420px;
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 860px) {
+  .gl .gl-hero-photo {
+    margin: 0;
+    height: min(78vw, 420px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+  }
+  .gl .gl-fleet-photo {
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+}

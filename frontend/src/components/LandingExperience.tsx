@@ -15,22 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
-import { ChefIllustration, HeroScene, RiderIllustration } from "./LandingIllustrations";
-import {
-  CashIcon,
-  ChiliDoodle,
-  ChooseArt,
-  CookArt,
-  HomeIcon,
-  LemonDoodle,
-  LojaScene,
-  PickupIcon,
-  PlusIcon,
-  RepeatIcon,
-  RideArt,
-  SofaScene,
-  TrackIcon,
-} from "./LandingScenes";
+import { Photo } from "./Photo";
 import { OpenBadge } from "./OpenBadge";
 import { apiRequest } from "../utils/api";
 import { useCalmScroll } from "../utils/useCalmScroll";
@@ -39,6 +24,7 @@ import "../styles/landing.css";
 import "../styles/landing-sections.css";
 import "../styles/landing-template.css";
 import "../styles/footer-bottom.css";
+import "../styles/landing-photos.css";
 
 // Landing con la plantilla de los jefes (plan 9), con el ritmo de Good Pair Days:
 // fondos suaves que cambian en cada seccion, acentos de toda la paleta y movimiento al bajar
@@ -208,19 +194,26 @@ const PressStrip: React.FC<{ restaurants: PublicRestaurant[] }> = ({ restaurants
 
 // Como funciona (9.3): es una secuencia real, por eso lleva numeros
 const HOW_STEPS = [
-  { n: 1, title: "Elige", text: "Busca por antojo o por restaurante y arma tu pedido.", Art: ChooseArt, tone: "yellow" },
-  { n: 2, title: "Pide", text: "Paga en efectivo o con transferencia. El local lo recibe y lo cocina.", Art: CookArt, tone: "orange" },
-  { n: 3, title: "Recibe", text: "Sigue al motorizado en el mapa hasta tu puerta, o retíralo en el local.", Art: RideArt, tone: "red" },
+  { n: 1, title: "Elige", text: "Busca por antojo o por restaurante y arma tu pedido.", photo: "pedir-celular", alt: "Mano eligiendo platos en la app desde el celular", tone: "yellow" },
+  { n: 2, title: "Pide", text: "Paga en efectivo o con transferencia. El local lo recibe y lo cocina.", photo: "sarten-llamas", alt: "Sartén con llamas en la cocina de un restaurante", tone: "orange" },
+  { n: 3, title: "Recibe", text: "Sigue al motorizado en el mapa hasta tu puerta, o retíralo en el local.", photo: "caja-para-llevar", alt: "Caja para llevar con hamburguesa y papas", tone: "red" },
 ];
 
-// Beneficios (9.5): lo que la cuenta y el plan Plus dan de verdad. Iconos negros y grandes, como la plantilla
+// Collage (9.6): fotos reales de mesa y comida, como el collage de la plantilla
+const COLLAGE = [
+  { photo: "mesa-compartida", alt: "Amigos compartiendo pizza y hamburguesas" },
+  { photo: "mesa-desde-arriba", alt: "Mesa servida vista desde arriba" },
+  { photo: "sopa-ecuatoriana", alt: "Sopa de mariscos con limón" },
+];
+
+// Beneficios (9.5): lo que la cuenta y el plan Plus dan de verdad. Solo titulo y texto, como la plantilla
 const BENEFITS = [
-  { Icon: PlusIcon, title: "Envío $0 con Plus", text: "Con GoEats Plus no pagas envío a domicilio." },
-  { Icon: CashIcon, title: "Pago en efectivo", text: "Paga al recibir o con transferencia." },
-  { Icon: PickupIcon, title: "Retiro en el local", text: "Pide para llevar y pasa a retirarlo." },
-  { Icon: TrackIcon, title: "Seguimiento en vivo", text: "Mira cada paso y al motorizado en el mapa." },
-  { Icon: HomeIcon, title: "Direcciones guardadas", text: "Tu casa y tu trabajo, listos para el próximo pedido." },
-  { Icon: RepeatIcon, title: "Repite un pedido", text: "Tu favorito otra vez, con un toque." },
+  { title: "Envío $0 con Plus", text: "Con GoEats Plus no pagas envío a domicilio." },
+  { title: "Pago en efectivo", text: "Paga al recibir o con transferencia." },
+  { title: "Retiro en el local", text: "Pide para llevar y pasa a retirarlo." },
+  { title: "Seguimiento en vivo", text: "Mira cada paso y al motorizado en el mapa." },
+  { title: "Direcciones guardadas", text: "Tu casa y tu trabajo, listos para el próximo pedido." },
+  { title: "Repite un pedido", text: "Tu favorito otra vez, con un toque." },
 ];
 
 // En el celular los beneficios se deslizan de lado, con una barra que dice por donde vas
@@ -236,11 +229,8 @@ const BenefitsGrid: React.FC = () => {
   return (
     <>
       <ul className="gl-benefits" ref={listRef} onScroll={onScroll}>
-        {BENEFITS.map(({ Icon, title, text }) => (
+        {BENEFITS.map(({ title, text }) => (
           <li key={title}>
-            <span className="gl-benefit-ico" aria-hidden="true">
-              <Icon />
-            </span>
             <h3>{title}</h3>
             <p>{text}</p>
           </li>
@@ -292,9 +282,6 @@ const TrackDemo: React.FC = () => {
         <button type="button" className="gl-track-arrow" onClick={() => go(idx - 1)} aria-label="Paso anterior">
           <ArrowLeft size={30} />
         </button>
-        <span className="gl-doodle-left">
-          <ChiliDoodle />
-        </span>
         <div className="gl-phone" aria-hidden="true">
           <span className="gl-phone-notch" />
           <div className={`gl-phone-screen tone-${step.tone}`} key={idx}>
@@ -325,9 +312,6 @@ const TrackDemo: React.FC = () => {
             </ol>
           </div>
         </div>
-        <span className="gl-doodle-right">
-          <LemonDoodle />
-        </span>
         <button type="button" className="gl-track-arrow" onClick={() => go(idx + 1)} aria-label="Paso siguiente">
           <ArrowRight size={30} />
         </button>
@@ -549,18 +533,6 @@ export const LandingExperience: React.FC = () => {
   const listed = restaurants.filter((r) => r.slug);
   useCalmScroll(rootRef, listed.length);
 
-  // Portadas reales sin repetir: 3 para el collage suelto, una para el seguimiento y otra para los locales
-  const photos = Array.from(
-    new Map(
-      listed
-        .filter((r) => safeImage(r.coverImage))
-        .map((r) => [(r.coverImage || "").split("?")[0], r] as const)
-    ).values()
-  );
-  const collage = photos.slice(0, 3);
-  const trackPhoto = photos[3];
-  const guidesPhoto = photos[4];
-
   const openRestaurants = () => navigate("/restaurants");
   const openRegistration = (role: "customer" | "restaurant" | "driver") => navigate(`/login?role=${role}&mode=register`);
 
@@ -572,8 +544,8 @@ export const LandingExperience: React.FC = () => {
         {/* Inicio (9.1), igual que la plantilla: un solo campo coral de borde a borde (con la cabecera),
             la escena de la caja abierta saliendo por la esquina de abajo a la izquierda y el titular a la derecha */}
         <section className="gl-hero" id="inicio">
-          <div className="gl-hero-art">
-            <HeroScene />
+          <div className="gl-hero-art gl-hero-photo">
+            <Photo name="inicio-hamburguesa" alt="Manos sosteniendo una hamburguesa sobre una bandeja con papas" priority />
           </div>
           <div className="gl-hero-center">
             <h1 className="gl-hero-title">
@@ -605,10 +577,10 @@ export const LandingExperience: React.FC = () => {
             Cómo funciona
           </h2>
           <ol className="gl-how-grid">
-            {HOW_STEPS.map(({ n, title, text, Art, tone }) => (
+            {HOW_STEPS.map(({ n, title, text, photo, alt, tone }) => (
               <li key={n} className={`gl-how-step tone-${tone}`}>
-                <div className="gl-how-art">
-                  <Art />
+                <div className="gl-how-art gl-how-photo">
+                  <Photo name={photo} alt={alt} />
                 </div>
                 <div className="gl-how-text">
                   <span className="gl-how-num" aria-hidden="true">
@@ -641,7 +613,6 @@ export const LandingExperience: React.FC = () => {
                 <Link to="/restaurants" className="gl-outline-btn">
                   Ver todos
                 </Link>
-                <SofaScene />
               </div>
               <div className="gl-locales-list">
                 <RestaurantCarousel restaurants={listed} />
@@ -661,12 +632,11 @@ export const LandingExperience: React.FC = () => {
           </div>
         </section>
 
-        {/* Collage (9.6): fotos reales sueltas con el titulo enorme montado encima; se mueven distinto al bajar */}
-        {collage.length === 3 && (
+        {/* Collage (9.6): fotos reales sueltas con el titulo enorme montado encima, como la plantilla; se mueven distinto al bajar */}
           <section className="gl-loose" id="antojos">
-            {collage.map((r, i) => (
-              <div key={r.id} className={`gl-loose-photo is-${i + 1}`} data-drift={["fast", "slow", undefined][i]}>
-                <img src={safeImage(r.coverImage) || ""} alt="" loading="lazy" decoding="async" />
+            {COLLAGE.map((c, i) => (
+              <div key={c.photo} className={`gl-loose-photo is-${i + 1}`} data-drift={["fast", "slow", undefined][i]}>
+                <Photo name={c.photo} alt={c.alt} />
               </div>
             ))}
             <h2>
@@ -677,16 +647,11 @@ export const LandingExperience: React.FC = () => {
               momento
             </h2>
           </section>
-        )}
 
         {/* Seguimiento en vivo: foto real de un lado y el celular con los pasos del pedido del otro */}
         <section className="gl-app" id="seguimiento">
-          <div className={`gl-app-photo${trackPhoto ? "" : " is-empty"}`}>
-            {trackPhoto ? (
-              <img src={safeImage(trackPhoto.coverImage) || ""} alt="" loading="lazy" decoding="async" />
-            ) : (
-              <RiderIllustration />
-            )}
+          <div className="gl-app-photo">
+            <Photo name="amigos-comiendo" alt="Dos personas disfrutando hamburguesas" />
           </div>
           <div className="gl-app-side">
             <h2>Sigue tu pedido paso a paso, desde la cocina hasta tu puerta.</h2>
@@ -712,17 +677,15 @@ export const LandingExperience: React.FC = () => {
               Quiero repartir
             </button>
           </div>
-          <LojaScene />
+          <div className="gl-fleet-photo">
+            <Photo name="repartidor-moto" alt="Repartidor en moto con la caja de pedidos" />
+          </div>
         </section>
 
         {/* Para restaurantes (9.7): foto de borde a borde, titulo montado y tres hojas con lo que recibe el local */}
         <section className="gl-guides" id="restaurantes">
           <div className="gl-guides-photo">
-            {guidesPhoto ? (
-              <img src={safeImage(guidesPhoto.coverImage) || ""} alt="" loading="lazy" decoding="async" />
-            ) : (
-              <ChefIllustration />
-            )}
+            <Photo name="chef-fuego" alt="Chef cocinando con fuego en la cocina del restaurante" />
           </div>
           <div className="gl-guides-text">
             <h2>
