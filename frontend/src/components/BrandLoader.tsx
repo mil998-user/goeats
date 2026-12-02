@@ -1,16 +1,11 @@
 import React from "react";
 import "../styles/scenes.css";
 
-// Pantalla de carga de marca: la boca del logo mastica mientras tres bolitas de colores saltan una tras otra.
-// Con "reducir movimiento" se queda quieta (styles/scenes.css).
+// Pantalla de carga sobria: un anillo fino con el rojo de la marca y una linea de texto.
+// Con "reducir movimiento" el anillo queda quieto.
 export const BrandLoader: React.FC<{ label?: string }> = ({ label = "Cargando..." }) => (
   <div role="status" aria-live="polite" className="sc-loader">
-    <img className="sc-loader-boca" src="/brand/boca-roja.png" alt="" width={70} height={60} />
-    <div className="sc-loader-dots" aria-hidden="true">
-      <span />
-      <span />
-      <span />
-    </div>
+    <span className="ge-spinner" aria-hidden="true" />
     <p className="sc-loader-label">{label}</p>
   </div>
 );
