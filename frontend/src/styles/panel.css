@@ -85,7 +85,7 @@
 
 /* ---------- 4. Campos ---------- */
 .app-content :is(.input-field, select.input-field, textarea.input-field):focus {
-  background: var(--brand-white);
+  background: var(--surface);
   border-color: var(--brand-black);
   box-shadow: 0 0 0 4px var(--brand-yellow-tint);
   outline: none;
@@ -107,8 +107,8 @@
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 .pos-service-tab.active {
-  background: var(--brand-white);
-  color: var(--brand-black);
+  background: var(--surface);
+  color: var(--text-primary);
   box-shadow: var(--shadow-md);
 }
 
@@ -128,7 +128,7 @@
   padding: 0 16px;
   border-radius: var(--r-ctl);
   border: 1px solid var(--border-light);
-  background: var(--brand-white);
+  background: var(--surface);
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 700;
@@ -141,7 +141,7 @@
   color: var(--text-primary);
 }
 .panel-chip[aria-pressed="true"] {
-  background: var(--brand-black);
+  background: var(--ink-block);
   border-color: var(--brand-black);
   color: var(--brand-yellow);
 }
@@ -155,7 +155,7 @@
    Casi lista: naranja suave. Lista: verde. Elegida: negra con número amarillo. */
 .pos-table-btn {
   border: 2px solid var(--border-light);
-  background: var(--brand-white);
+  background: var(--surface);
   color: var(--text-primary);
   box-shadow: var(--shadow-sm);
   transition: transform 0.2s var(--ease-spring), box-shadow 0.2s ease, border-color 0.2s ease;
@@ -175,15 +175,15 @@
 .pos-table-btn[data-state="almost"] {
   background: var(--brand-orange-soft);
   border-color: var(--brand-orange);
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .pos-table-btn[data-state="ready"] {
-  background: color-mix(in srgb, var(--success) 12%, var(--brand-white));
+  background: color-mix(in srgb, var(--success) 12%, var(--surface));
   border-color: var(--success);
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .pos-table-btn[data-state="selected"] {
-  background: var(--brand-black);
+  background: var(--ink-block);
   border-color: var(--brand-black);
   color: var(--brand-white);
 }
@@ -191,7 +191,7 @@
   color: var(--brand-yellow);
 }
 .pos-table-btn[data-state="free"] .pos-table-btn-state:not(.pos-table-btn-state--reserved) {
-  background: color-mix(in srgb, var(--success) 12%, var(--brand-white));
+  background: color-mix(in srgb, var(--success) 12%, var(--surface));
   color: var(--success);
 }
 .pos-table-btn[data-state="occupied"] .pos-table-btn-state {
@@ -218,7 +218,7 @@
 }
 .pos-table-btn-flag--almost {
   background: var(--brand-orange);
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 
 /* ---------- 8. Etiquetas de seccion ("SALÓN PRINCIPAL", "CATEGORÍAS") ---------- */
@@ -307,10 +307,10 @@
    Solo cambia variables y piezas compartidas: cada pantalla las hereda.
    ===================================================================== */
 .app-shell[data-panel="staff"] {
-  --panel-bg: color-mix(in srgb, var(--brand-cream) 10%, color-mix(in srgb, var(--brand-black) 3%, var(--brand-white)));
-  --panel-sunken: color-mix(in srgb, var(--brand-black) 5%, var(--brand-white));
-  --panel-line: color-mix(in srgb, var(--brand-black) 10%, var(--brand-white));
-  --panel-line-strong: color-mix(in srgb, var(--brand-black) 18%, var(--brand-white));
+  --panel-bg: color-mix(in srgb, var(--brand-cream) 10%, color-mix(in srgb, var(--brand-black) 3%, var(--surface)));
+  --panel-sunken: color-mix(in srgb, var(--brand-black) 5%, var(--surface));
+  --panel-line: color-mix(in srgb, var(--brand-black) 10%, var(--surface));
+  --panel-line-strong: color-mix(in srgb, var(--brand-black) 18%, var(--surface));
   --panel-radius: 14px;
 
   /* Las pantallas usan estas variables: al cambiarlas cambia todo */
@@ -318,8 +318,8 @@
   --bg-tertiary: var(--panel-sunken);
   --border-light: var(--panel-line);
   --border-hover: var(--panel-line-strong);
-  --text-secondary: color-mix(in srgb, var(--brand-black) 62%, var(--brand-white));
-  --text-muted: color-mix(in srgb, var(--brand-black) 45%, var(--brand-white));
+  --text-secondary: color-mix(in srgb, var(--brand-black) 62%, var(--surface));
+  --text-muted: color-mix(in srgb, var(--brand-black) 45%, var(--surface));
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.08);
@@ -330,7 +330,7 @@
 
 /* ---- Barra lateral: blanca, con grupos claros y el elegido en negro ---- */
 .app-shell[data-panel="staff"] .pos-sidebar {
-  background: var(--brand-white);
+  background: var(--surface);
   border-right: 1px solid var(--panel-line);
   padding: 22px 14px 18px;
 }
@@ -373,10 +373,10 @@
 }
 .app-shell[data-panel="staff"] .pos-sidebar-link:hover {
   background: var(--panel-sunken);
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .app-shell[data-panel="staff"] .pos-sidebar-link.active {
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-white);
   font-weight: 700;
 }
@@ -397,7 +397,7 @@
   border-radius: 10px;
 }
 .app-shell[data-panel="staff"] .pos-sidebar-avatar {
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-yellow);
   font-weight: 800;
 }
@@ -409,7 +409,7 @@
 
 /* ---- Tarjetas: blancas con línea fina; sin sombras pesadas ---- */
 .app-shell[data-panel="staff"] .glass-card {
-  background: var(--brand-white);
+  background: var(--surface);
   border: 1px solid var(--panel-line) !important;
   border-radius: var(--panel-radius);
   box-shadow: var(--shadow-sm);
@@ -434,9 +434,9 @@
   transform: none;
 }
 .app-shell[data-panel="staff"] .secondary-btn {
-  background: var(--brand-white);
+  background: var(--surface);
   border: 1px solid var(--panel-line-strong);
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .app-shell[data-panel="staff"] .secondary-btn:hover {
   background: var(--panel-sunken);
@@ -445,14 +445,14 @@
 
 /* ---- Campos: blancos con borde, no rellenos de crema ---- */
 .app-shell[data-panel="staff"] :is(.input-field, select.input-field, textarea.input-field) {
-  background: var(--brand-white);
+  background: var(--surface);
   border: 1px solid var(--panel-line-strong);
   border-radius: 10px;
 }
 .app-shell[data-panel="staff"] .input-group label {
   font-size: 13px;
   font-weight: 700;
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 
 /* ---- Pestañas tipo segmento ---- */
@@ -496,7 +496,7 @@
 
 /* ---- Tarjetas de resumen (Reportes): blancas, número grueso, icono de color ---- */
 .app-shell[data-panel="staff"] .stat-tile {
-  background: var(--brand-white) !important;
+  background: var(--surface) !important;
   border: 1px solid var(--panel-line);
   box-shadow: var(--shadow-sm);
 }
@@ -536,7 +536,7 @@
 .pos-item-state--pending,
 .pos-item-state--preparing { background: #fff3c4; color: #5a4300; }
 .pos-item-state--ready { background: #e3f4e9; color: #166b3a; }
-.pos-item-state--served { background: var(--bg-tertiary, #eeeeee); color: #555555; }
+.pos-item-state--served { background: var(--bg-tertiary, #eeeeee); color: var(--text-secondary); }
 
 /* Marcar servido: la accion principal del mesero cuando cocina termino */
 .pos-serve-btn {
@@ -549,7 +549,7 @@
   padding: 12px 16px;
   border: none;
   border-radius: 10px;
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-white);
   font-size: 15px;
   font-weight: 800;

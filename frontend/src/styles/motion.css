@@ -29,8 +29,8 @@
 /* Fondos suaves de la plantilla, hechos solo con los colores del manual */
 :root {
   --ge-peach: color-mix(in srgb, var(--brand-orange) 26%, var(--brand-cream));
-  --ge-sun: color-mix(in srgb, var(--brand-yellow) 30%, var(--brand-white));
-  --ge-blush: color-mix(in srgb, var(--brand-red) 13%, var(--brand-white));
+  --ge-sun: color-mix(in srgb, var(--brand-yellow) 30%, var(--surface));
+  --ge-blush: color-mix(in srgb, var(--brand-red) 13%, var(--surface));
 }
 
 /* Trazo amarillo que se pinta debajo de una palabra del titulo */

@@ -58,7 +58,7 @@
 }
 .cd-stat-ico.tone-red { background: var(--brand-red); color: var(--brand-white); }
 .cd-stat-ico.tone-yellow { background: var(--brand-yellow); color: var(--brand-black); }
-.cd-stat-ico.tone-black { background: var(--brand-black); color: var(--brand-yellow); }
+.cd-stat-ico.tone-black { background: var(--ink-block); color: var(--brand-yellow); }
 
 @media (max-width: 640px) {
   .cd-page .customer-dashboard-header {

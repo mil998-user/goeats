@@ -21,8 +21,8 @@
   --text-secondary: var(--brand-black-55);
   --text-muted: var(--brand-black-35);
   
-  --border-light: var(--brand-cream);     /* Thin clean borders */
-  --border-hover: color-mix(in srgb, var(--brand-cream) 70%, var(--brand-black));     /* Border color on hover */
+  --border-light: var(--border-light);     /* Thin clean borders */
+  --border-hover: color-mix(in srgb, var(--border-light) 70%, var(--brand-black));     /* Border color on hover */
   --glass-bg: #ffffff;
   --glass-blur: none;
 
@@ -188,7 +188,7 @@ button, input, select, textarea {
 
 .input-field:focus {
   border-color: var(--accent-primary);
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: 0 0 0 3px var(--accent-glow);
 }
 
@@ -521,7 +521,7 @@ button, input, select, textarea {
   }
 
   .mobile-pos-nav-tab.active .mobile-tab-badge {
-    background-color: #ffffff;
+    background-color: var(--surface);
     color: var(--accent-primary);
   }
 
@@ -535,7 +535,7 @@ button, input, select, textarea {
   }
 
   .mobile-pos-nav-tab.active .mobile-tab-badge-cart {
-    background-color: #ffffff;
+    background-color: var(--surface);
     color: var(--accent-primary);
   }
 
@@ -669,7 +669,7 @@ button, input, select, textarea {
     padding: 15px !important;
     position: sticky !important;
     top: 0 !important;
-    background-color: #ffffff !important;
+    background-color: var(--surface) !important;
   }
   
   .aggregator-navbar > div {
@@ -723,7 +723,7 @@ button, input, select, textarea {
 .pos-sidebar-logo-icon {
   width: 36px;
   height: 36px;
-  background-color: var(--brand-black);
+  background-color: var(--ink-block);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -2696,7 +2696,7 @@ span.pos-takeaway-chip {
   padding: 32px;
   border: 1px solid #e5ebe3;
   border-radius: var(--r-sheet);
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 15px 45px rgba(34, 57, 39, 0.07);
 }
 
@@ -2825,7 +2825,7 @@ span.pos-takeaway-chip {
   color: #253d2a;
   border: 1px solid #dfe7dd;
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   font-size: 13px;
   outline: none;
   resize: vertical;
@@ -3013,7 +3013,7 @@ span.pos-takeaway-chip {
   padding: 8px 13px;
   color: var(--ge-red-dark);
   border-radius: var(--r-ctl);
-  background: #f7f0de;
+  background: var(--surface-warm);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -3092,7 +3092,7 @@ span.pos-takeaway-chip {
   place-items: center;
   color: var(--ge-red-dark);
   border-radius: 50%;
-  background: white;
+  background: var(--surface);
 }
 
 .ge-text-link,
@@ -3124,7 +3124,7 @@ span.pos-takeaway-chip {
   place-items: center;
   color: var(--ge-red);
   border-radius: 50%;
-  background: #f7f0de;
+  background: var(--surface-warm);
 }
 
 .ge-hero-proof p {
@@ -3160,7 +3160,7 @@ span.pos-takeaway-chip {
   height: 525px;
   overflow: hidden;
   border-radius: 46% 46% 48% 18% / 38% 45% 34% 26%;
-  background: #f7f0de;
+  background: var(--surface-warm);
   transform: rotate(2deg);
 }
 
@@ -3254,7 +3254,7 @@ span.pos-takeaway-chip {
   padding: 6px 8px;
   color: var(--ge-red-dark);
   border-radius: var(--r-ctl);
-  background: #f7f0de;
+  background: var(--surface-warm);
   font-size: 13px;
   font-weight: 800;
 }
@@ -3287,7 +3287,7 @@ span.pos-takeaway-chip {
 .ge-how-section,
 .ge-discover-section {
   padding: 105px 0 115px;
-  background: white;
+  background: var(--surface);
 }
 
 .ge-section-heading {
@@ -3419,7 +3419,7 @@ span.pos-takeaway-chip {
 
 .ge-promo-section {
   padding: 0 0 105px;
-  background: white;
+  background: var(--surface);
 }
 
 .ge-promo-shell {
@@ -3471,7 +3471,7 @@ span.pos-takeaway-chip {
   align-items: flex-start;
   padding: 20px;
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .ge-coupon-2 {
@@ -3479,7 +3479,7 @@ span.pos-takeaway-chip {
 }
 
 .ge-coupon-3 {
-  background: #f7f0de;
+  background: var(--surface-warm);
 }
 
 .ge-coupon-code {
@@ -3492,7 +3492,7 @@ span.pos-takeaway-chip {
   color: var(--ge-red-dark);
   border: 1px dashed #bdbdbd;
   border-radius: 10px;
-  background: white;
+  background: var(--surface);
   font-size: 13px;
   font-weight: 800;
 }
@@ -3529,7 +3529,7 @@ span.pos-takeaway-chip {
 
 .ge-partner-section {
   padding: 110px 0;
-  background: white;
+  background: var(--surface);
 }
 
 .ge-partner-grid,
@@ -3560,7 +3560,7 @@ span.pos-takeaway-chip {
   color: var(--ge-red);
   border: 1px solid #e2e2e2;
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 16px 35px rgba(43, 20, 23, 0.13);
   font-size: 13px;
 }
@@ -3673,7 +3673,7 @@ span.pos-takeaway-chip {
 
 .ge-action-light {
   color: var(--ge-red-dark);
-  background: white;
+  background: var(--surface);
   box-shadow: none;
 }
 
@@ -3684,7 +3684,7 @@ span.pos-takeaway-chip {
 
 .ge-action-light > span {
   color: var(--ge-red);
-  background: #f7f0de;
+  background: var(--surface-warm);
 }
 
 .ge-rider-image img {
@@ -3700,7 +3700,7 @@ span.pos-takeaway-chip {
 
 .ge-explore-section {
   padding: 90px 24px;
-  background: white;
+  background: var(--surface);
 }
 
 .ge-explore-inner {
@@ -4234,7 +4234,7 @@ span.pos-takeaway-chip {
 
 .ge-coupon-2 .ge-coupon-top {
   color: var(--ge-red-dark);
-  background: #f7f0de;
+  background: var(--surface-warm);
 }
 
 .ge-coupon-code {
@@ -4265,7 +4265,7 @@ span.pos-takeaway-chip {
   color: var(--ge-red-dark);
   border: 0;
   border-radius: var(--r-ctl);
-  background: white;
+  background: var(--surface);
   font-size: 13px;
   font-weight: 800;
 }
@@ -4347,7 +4347,7 @@ span.pos-takeaway-chip {
   padding: 16px 19px;
   border: 1px solid #e2e2e2;
   border-radius: 16px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
 }
 
@@ -4376,7 +4376,7 @@ span.pos-takeaway-chip {
   padding: 25px;
   border: 1px solid #e2e2e2;
   border-radius: 21px;
-  background: white;
+  background: var(--surface);
   transition: transform 200ms ease, box-shadow 200ms ease;
 }
 
@@ -4484,7 +4484,7 @@ span.pos-takeaway-chip {
   padding: 16px;
   color: var(--ge-ink);
   border-radius: 15px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
 }
 
@@ -4532,7 +4532,7 @@ span.pos-takeaway-chip {
   overflow: hidden;
   border: 1px solid #e2e2e2;
   border-radius: 19px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
   animation: ge-promo-enter 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -4549,7 +4549,7 @@ span.pos-takeaway-chip {
   color: var(--ge-muted);
   border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
 }
 
 .ge-promo-art {
@@ -4977,7 +4977,7 @@ span.pos-takeaway-chip {
   max-width: 400px;
   padding: 22px;
   border-radius: 16px;
-  background-color: #ffffff;
+  background-color: var(--surface);
   color: #111827;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
@@ -4996,7 +4996,7 @@ span.pos-takeaway-chip {
   padding: 12px 14px;
   border: 1px solid #9ca3af;
   border-radius: 10px;
-  background-color: #ffffff;
+  background-color: var(--surface);
   color: #111827;
   font-size: 16px;
 }
@@ -5037,8 +5037,8 @@ span.pos-takeaway-chip {
 }
 
 .app-dialog-btn.secondary {
-  border: 1px solid #f3e8cc;
-  background-color: #ffffff;
+  border: 1px solid var(--border-light);
+  background-color: var(--surface);
   color: #111827;
 }
 
@@ -5179,7 +5179,7 @@ h1, h2, h3 {
   font-size: 16px; /* 16px evita que el iPhone haga zoom al escribir */
 }
 .input-field:focus {
-  background: #ffffff;
+  background: var(--surface);
   border-color: var(--accent-primary);
 }
 
@@ -5195,7 +5195,7 @@ h1, h2, h3 {
 
 /* Enlace activo del menu: pastilla negra con texto amarillo de marca */
 .pos-sidebar-link.active {
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-yellow);
 }
 
@@ -5275,7 +5275,7 @@ h1, h2, h3 {
 
 /* ---- Menu lateral claro: blanco, activo en amarillo suave ---- */
 .pos-sidebar {
-  background-color: var(--brand-white);
+  background-color: var(--surface);
   border-right: 1px solid var(--border-light);
 }
 .pos-sidebar-logo-icon {
@@ -5404,7 +5404,7 @@ h1, h2, h3 {
   margin-top: 6px;
   opacity: 0.75;
 }
-.stat-tile { background: var(--brand-white); color: var(--brand-black); }
+.stat-tile { background: var(--surface); color: var(--text-primary); }
 .stat-tile.tone-yellow { background: var(--brand-yellow-soft); }
 .stat-tile.tone-yellow .stat-tile-icon { background: var(--brand-yellow); color: var(--brand-black); }
 .stat-tile.tone-red { background: var(--brand-red-soft); }
@@ -5416,7 +5416,7 @@ h1, h2, h3 {
 .stat-tile.tone-cream,
 .stat-tile.tone-black { background: var(--brand-cream-soft); }
 .stat-tile.tone-cream .stat-tile-icon,
-.stat-tile.tone-black .stat-tile-icon { background: var(--brand-black); color: var(--brand-yellow); }
+.stat-tile.tone-black .stat-tile-icon { background: var(--ink-block); color: var(--brand-yellow); }
 
 /* ---- Marcador amarillo para titulos de seccion (usar className="brand-marker") ---- */
 /* Titulo grueso como la landing, con una pastilla amarilla a la izquierda */
@@ -5449,7 +5449,7 @@ h1, h2, h3 {
   padding: 22px 26px;
   border-radius: var(--radius-xl);
   background: var(--brand-cream-mid);
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .brand-hero-band::before {
   /* Toque naranja en la esquina, sin degradados genericos */
@@ -5575,7 +5575,7 @@ h1, h2, h3 {
   color: color-mix(in srgb, var(--brand-white) 85%, transparent);
 }
 .ge-step-card {
-  border-color: var(--brand-cream);
+  border-color: var(--border-light);
 }
 .ge-promo-heading-icon {
   color: var(--brand-black);
@@ -5585,7 +5585,7 @@ h1, h2, h3 {
   color: var(--brand-red) !important;
 }
 .ge-nav-cta {
-  background: var(--brand-black) !important;
+  background: var(--ink-block) !important;
   color: var(--brand-yellow) !important;
 }
 
@@ -5617,7 +5617,7 @@ h1, h2, h3 {
   gap: 4px;
   padding: 6px;
   border-radius: var(--r-sheet);
-  background: var(--brand-white);
+  background: var(--surface);
   box-shadow: 0 2px 6px rgba(40, 25, 5, 0.08), 0 14px 34px rgba(40, 25, 5, 0.16);
   animation: tabbar-in 0.4s var(--ease-spring) both;
 }
@@ -5662,8 +5662,8 @@ h1, h2, h3 {
   overflow-y: auto;
   padding: 16px;
   border-radius: var(--r-sheet);
-  background: var(--brand-white);
-  color: var(--brand-black);
+  background: var(--surface);
+  color: var(--text-primary);
   box-shadow: 0 2px 6px rgba(40, 25, 5, 0.08), 0 14px 34px rgba(40, 25, 5, 0.18);
 }
 .rate-reminder-head {
@@ -5758,7 +5758,7 @@ body.has-tabbar .app-content {
   min-height: 40px;
   padding: 8px 16px;
   border-radius: var(--r-ctl);
-  background: var(--brand-white);
+  background: var(--surface);
   border: 1px solid var(--border-light);
   font-size: 14px;
   font-weight: 600;
@@ -5784,7 +5784,7 @@ body.has-tabbar .app-content {
   padding: 6px 14px 6px 6px;
   border-radius: var(--r-ctl);
   background: var(--brand-cream-mid);
-  color: var(--brand-black);
+  color: var(--text-primary);
   font-size: 0.88rem;
   text-align: left;
   cursor: pointer;
@@ -5814,7 +5814,7 @@ body.has-tabbar .app-content {
   height: 28px;
   padding: 0 8px;
   border-radius: var(--r-ctl);
-  background: var(--brand-white);
+  background: var(--surface);
   color: var(--brand-red);
   font-size: 14px;
   font-weight: 800;
@@ -5829,14 +5829,14 @@ body.has-tabbar .app-content {
     background-size: 100% 170px !important;
     background-repeat: no-repeat !important;
     background-position: top center !important;
-    color: var(--brand-black) !important;
+    color: var(--text-primary) !important;
   }
   .cat-hero-inner {
     gap: 12px !important;
     align-items: flex-start !important;
     padding: 14px;
     border-radius: var(--r-sheet);
-    background: var(--brand-white);
+    background: var(--surface);
     box-shadow: var(--shadow-md);
   }
   .cat-hero-logo,
@@ -5852,7 +5852,7 @@ body.has-tabbar .app-content {
   }
   .cat-hero-info h1 {
     font-size: 1.35rem !important;
-    color: var(--brand-black) !important;
+    color: var(--text-primary) !important;
     line-height: 1.15;
   }
   .cat-hero-info p {

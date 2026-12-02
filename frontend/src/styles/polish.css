@@ -40,7 +40,7 @@
 /* Tarjetas de numeros: blancas, icono neutro, numero grande sin color de fondo ni marca de agua */
 .app-shell .stat-tile,
 .app-shell .stat-tile[class*="tone-"] {
-  background: var(--brand-white) !important;
+  background: var(--surface) !important;
   border: 1px solid var(--po-line);
   border-radius: var(--po-radius);
   box-shadow: none;
@@ -86,7 +86,7 @@
 .cd-page .customer-dashboard-header {
   padding: 24px 26px;
   border-radius: var(--po-radius);
-  background: var(--brand-white);
+  background: var(--surface);
   border: 1px solid var(--po-line);
   box-shadow: var(--po-shadow);
 }
@@ -195,7 +195,7 @@
   margin-inline: 0;
   padding: 26px 22px 10px;
   border-radius: var(--r-card);
-  background: var(--brand-white);
+  background: var(--surface);
   border: 1px solid var(--po-line);
   box-shadow: var(--po-shadow);
 }
@@ -211,7 +211,7 @@
   box-shadow: none;
 }
 .cat-chip.is-on .cat-ico {
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-yellow);
   border-color: var(--brand-black);
   box-shadow: none;
@@ -219,7 +219,7 @@
 
 /* Plan Plus del cliente: tarjeta blanca, precios en negro, sin el circulo negro con la medalla naranja */
 .cd-plus {
-  background: var(--brand-white) !important;
+  background: var(--surface) !important;
   border: 1px solid var(--po-line) !important;
   border-radius: var(--r-card) !important;
   box-shadow: var(--po-shadow);
@@ -235,7 +235,7 @@
 
 /* Barra de abajo del cliente (celular): la pestaña elegida en negro con el icono amarillo */
 .tabbar-item.is-active {
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-white);
 }
 .tabbar-item.is-active svg {

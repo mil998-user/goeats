@@ -52,7 +52,7 @@
   gap: 6px;
   padding: 5px 11px;
   border-radius: var(--r-ctl);
-  background: var(--brand-black);
+  background: var(--ink-block);
   color: var(--brand-yellow);
   font-size: 12px;
   font-weight: 800;
@@ -66,7 +66,7 @@
   font-weight: 800 !important;
   letter-spacing: -0.035em;
   line-height: 1.05;
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .fp-sub {
   position: relative;
@@ -86,11 +86,11 @@
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.7);
-  color: var(--brand-black);
+  color: var(--text-primary);
   cursor: pointer;
   transition: background 0.2s;
 }
-.fp-close:hover { background: var(--brand-white); }
+.fp-close:hover { background: var(--surface); }
 .fp-bar {
   display: flex;
   justify-content: space-between;
@@ -106,8 +106,8 @@
   padding: 0 14px;
   border: 1px solid rgba(0, 0, 0, 0.14);
   border-radius: var(--r-ctl);
-  background: var(--brand-white);
-  color: var(--brand-black);
+  background: var(--surface);
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -132,7 +132,7 @@
   padding: 16px;
   border: 2px solid transparent;
   border-radius: var(--r-sheet);
-  background: var(--brand-white);
+  background: var(--surface);
   text-align: left;
   cursor: pointer;
   user-select: none;
@@ -157,7 +157,7 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: var(--brand-cream);
+  background: var(--brand-cream-mid);
   color: var(--brand-red);
   transition: background 0.2s, color 0.2s;
 }
@@ -172,12 +172,12 @@
   color: var(--brand-white);
   transition: background 0.2s, border-color 0.2s;
 }
-.fp-card.is-on .fp-check { background: var(--brand-black); border-color: var(--brand-black); }
+.fp-card.is-on .fp-check { background: var(--ink-block); border-color: var(--brand-black); }
 .fp-name {
   font-size: 15px;
   font-weight: 800;
   line-height: 1.25;
-  color: var(--brand-black);
+  color: var(--text-primary);
 }
 .fp-desc {
   font-size: 13px;
@@ -198,7 +198,7 @@
   border: none;
   border-radius: var(--r-ctl);
   background: transparent;
-  color: var(--brand-black);
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
