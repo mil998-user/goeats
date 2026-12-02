@@ -838,7 +838,7 @@ export const PublicCatalog: React.FC = () => {
                                 onClick={() => toggleRemoved(item.variantId, ingredient)}
                                 style={{
                                   padding: "5px 11px",
-                                  borderRadius: "999px",
+                                  borderRadius: "var(--r-tag)",
                                   fontSize: "13px",
                                   fontWeight: 700,
                                   cursor: "pointer",
@@ -1488,7 +1488,7 @@ export const PublicCatalog: React.FC = () => {
               fontWeight: "700",
               color: "var(--brand-black)",
               padding: "8px 16px",
-              borderRadius: "30px",
+              borderRadius: "var(--r-ctl)",
               backgroundColor: "var(--brand-yellow)",
               border: "none",
               textDecoration: "none",
@@ -1515,7 +1515,7 @@ export const PublicCatalog: React.FC = () => {
                   fontWeight: "600",
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   border: "1px solid var(--brand-red)",
                   textDecoration: "none",
                   transition: "all 0.2s ease"
@@ -1530,7 +1530,7 @@ export const PublicCatalog: React.FC = () => {
                   fontWeight: "600",
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   border: "1px solid var(--brand-red)",
                   textDecoration: "none",
                   transition: "all 0.2s ease"
@@ -1545,7 +1545,7 @@ export const PublicCatalog: React.FC = () => {
                   fontWeight: "600",
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   border: "1px solid var(--brand-red)",
                   textDecoration: "none",
                   transition: "all 0.2s ease"
@@ -1560,7 +1560,7 @@ export const PublicCatalog: React.FC = () => {
                   fontWeight: "600",
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   border: "1px solid var(--brand-red)",
                   textDecoration: "none",
                   transition: "all 0.2s ease"
@@ -1576,7 +1576,7 @@ export const PublicCatalog: React.FC = () => {
                   alignItems: "center",
                   gap: "4px",
                   padding: isMobile ? "6px 10px" : "8px 12px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)",
                   border: "1px solid color-mix(in srgb, var(--brand-red) 20%, transparent)",
                   color: "var(--accent-primary)",
@@ -1597,7 +1597,7 @@ export const PublicCatalog: React.FC = () => {
                 backgroundColor: "var(--brand-black)",
                 color: "#ffffff",
                 padding: isMobile ? "6px 12px" : "8px 20px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 textDecoration: "none",
                 transition: "all 0.2s ease"
               }}>
@@ -1778,7 +1778,7 @@ export const PublicCatalog: React.FC = () => {
                   </div>
                   <div style={{
                     padding: "6px 14px",
-                    borderRadius: "20px",
+                    borderRadius: "var(--r-tag)",
                     fontWeight: "800",
                     fontSize: "0.85rem",
                     backgroundColor: activeOrder?.status === "DELIVERED" ? "rgba(30, 143, 78, 0.15)" : activeOrder?.status === "DELIVERING" ? "var(--brand-black)" : "color-mix(in srgb, var(--brand-orange) 15%, transparent)",

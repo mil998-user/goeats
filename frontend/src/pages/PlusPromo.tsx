@@ -246,7 +246,7 @@ export const PlusPromo: React.FC = () => {
               color: "var(--bg-primary)", 
               border: "none", 
               padding: "8px 18px", 
-              borderRadius: "20px", 
+              borderRadius: "var(--r-ctl)", 
               fontWeight: "bold", 
               fontSize: "14px", 
               textDecoration: "none"
@@ -259,7 +259,7 @@ export const PlusPromo: React.FC = () => {
               color: "var(--bg-primary)", 
               border: "none", 
               padding: "8px 18px", 
-              borderRadius: "20px", 
+              borderRadius: "var(--r-ctl)", 
               fontWeight: "bold", 
               fontSize: "14px", 
               textDecoration: "none"
@@ -394,7 +394,7 @@ export const PlusPromo: React.FC = () => {
                         fontSize: "13px",
                         fontWeight: 900,
                         padding: "4px 12px",
-                        borderRadius: "50px",
+                        borderRadius: "var(--r-tag)",
                         letterSpacing: "0.5px"
                       }}>
                         {plan.discount.toUpperCase()}

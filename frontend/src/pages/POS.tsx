@@ -1063,7 +1063,7 @@ export const POS: React.FC = () => {
             fontSize: "13px",
             fontWeight: "bold",
             padding: "2px 6px",
-            borderRadius: "10px",
+            borderRadius: "var(--r-tag)",
             lineHeight: 1
           }}>
             {unreadNotifsCount}
@@ -1167,7 +1167,7 @@ export const POS: React.FC = () => {
                       fontSize: "13px",
                       fontWeight: "bold",
                       padding: "2px 8px",
-                      borderRadius: "10px",
+                      borderRadius: "var(--r-tag)",
                       backgroundColor: notif.type === "ALMOST_READY" ? "rgba(248, 96, 21, 0.15)" : "rgba(30, 143, 78, 0.15)",
                       color: notif.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"
                     }}>
@@ -1529,7 +1529,7 @@ export const POS: React.FC = () => {
                           fontWeight: "bold",
                           backgroundColor: isSelected ? "rgba(255,255,255,0.2)" : "var(--bg-tertiary)",
                           padding: "2px 8px",
-                          borderRadius: "10px"
+                          borderRadius: "var(--r-tag)"
                         }}>
                           {order.status}
                         </span>
@@ -1981,7 +1981,7 @@ export const POS: React.FC = () => {
                     color: "var(--success)",
                     backgroundColor: "rgba(30, 143, 78, 0.15)",
                     padding: "3px 8px",
-                    borderRadius: "10px",
+                    borderRadius: "var(--r-tag)",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px"
@@ -1995,7 +1995,7 @@ export const POS: React.FC = () => {
                     color: "var(--warning)",
                     backgroundColor: "rgba(248, 96, 21, 0.15)",
                     padding: "3px 8px",
-                    borderRadius: "10px",
+                    borderRadius: "var(--r-tag)",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px"
@@ -3033,7 +3033,7 @@ export const POS: React.FC = () => {
               background: "#d42518",
               color: "#fff",
               padding: "4px 12px",
-              borderRadius: "20px",
+              borderRadius: "var(--r-tag)",
               fontSize: "0.85rem",
               fontWeight: "800",
               letterSpacing: "1px",

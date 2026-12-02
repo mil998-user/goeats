@@ -266,7 +266,7 @@ export const TablesPage: React.FC = () => {
                   <span style={{
                     fontSize: "13px",
                     padding: "2px 6px",
-                    borderRadius: "10px",
+                    borderRadius: "var(--r-tag)",
                     backgroundColor: isActive ? "var(--brand-yellow)" : "var(--bg-tertiary)",
                     color: isActive ? "var(--brand-black)" : "var(--text-secondary)",
                     fontWeight: 700
@@ -387,7 +387,7 @@ export const TablesPage: React.FC = () => {
                         fontSize: "13px",
                         fontWeight: 700,
                         padding: "2px 8px",
-                        borderRadius: "20px",
+                        borderRadius: "var(--r-tag)",
                         textTransform: "uppercase",
                         backgroundColor: isOccupied ? "rgba(212, 37, 24, 0.1)" : reservedSoon ? "var(--brand-yellow, #ffca26)" : "rgba(30, 143, 78, 0.1)",
                         color: isOccupied ? "var(--danger)" : reservedSoon ? "var(--brand-black, #000)" : "var(--success)"

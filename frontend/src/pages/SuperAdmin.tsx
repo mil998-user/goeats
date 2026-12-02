@@ -928,7 +928,7 @@ export const SuperAdmin: React.FC = () => {
           >
             <Bell size={18} aria-hidden="true" />
             {pendingPayments.length > 0 && (
-              <span style={{ position: "absolute", top: "-7px", right: "-7px", minWidth: "20px", height: "20px", padding: "0 5px", borderRadius: "999px", backgroundColor: "var(--brand-red)", color: "#ffffff", fontSize: "12px", fontWeight: 800, lineHeight: "20px", textAlign: "center" }}>
+              <span style={{ position: "absolute", top: "-7px", right: "-7px", minWidth: "20px", height: "20px", padding: "0 5px", borderRadius: "var(--r-ctl)", backgroundColor: "var(--brand-red)", color: "#ffffff", fontSize: "12px", fontWeight: 800, lineHeight: "20px", textAlign: "center" }}>
                 {pendingPayments.length}
               </span>
             )}
@@ -1072,7 +1072,7 @@ export const SuperAdmin: React.FC = () => {
                 onClick={() => setRestaurantStatusFilter("ALL")}
                 style={{
                   padding: "8px 16px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -1088,7 +1088,7 @@ export const SuperAdmin: React.FC = () => {
                 onClick={() => setRestaurantStatusFilter("PENDING")}
                 style={{
                   padding: "8px 16px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -1108,7 +1108,7 @@ export const SuperAdmin: React.FC = () => {
                 onClick={() => setRestaurantStatusFilter("UNDER_REVIEW")}
                 style={{
                   padding: "8px 16px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -1128,7 +1128,7 @@ export const SuperAdmin: React.FC = () => {
                 onClick={() => setRestaurantStatusFilter("APPROVED")}
                 style={{
                   padding: "8px 16px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -1148,7 +1148,7 @@ export const SuperAdmin: React.FC = () => {
                 onClick={() => setRestaurantStatusFilter("REJECTED")}
                 style={{
                   padding: "8px 16px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -1359,7 +1359,7 @@ export const SuperAdmin: React.FC = () => {
                                 alignItems: "center",
                                 gap: "5px",
                                 padding: "5px 10px",
-                                borderRadius: "12px",
+                                borderRadius: "var(--r-tag)",
                                 backgroundColor: "color-mix(in srgb, var(--brand-orange) 15%, transparent)",
                                 color: "#f86015",
                                 fontSize: "13px",
@@ -1374,7 +1374,7 @@ export const SuperAdmin: React.FC = () => {
                                 alignItems: "center",
                                 gap: "5px",
                                 padding: "5px 10px",
-                                borderRadius: "12px",
+                                borderRadius: "var(--r-tag)",
                                 backgroundColor: "rgba(243, 232, 204, 0.9)",
                                 color: "#000000",
                                 fontSize: "13px",
@@ -1389,7 +1389,7 @@ export const SuperAdmin: React.FC = () => {
                                 alignItems: "center",
                                 gap: "5px",
                                 padding: "5px 10px",
-                                borderRadius: "12px",
+                                borderRadius: "var(--r-tag)",
                                 backgroundColor: "color-mix(in srgb, var(--brand-red) 15%, transparent)",
                                 color: "var(--brand-red)",
                                 fontSize: "13px",
@@ -1404,7 +1404,7 @@ export const SuperAdmin: React.FC = () => {
                                 alignItems: "center",
                                 gap: "5px",
                                 padding: "5px 10px",
-                                borderRadius: "12px",
+                                borderRadius: "var(--r-tag)",
                                 backgroundColor: "rgba(30, 143, 78, 0.15)",
                                 color: "var(--success)",
                                 fontSize: "13px",
@@ -1419,7 +1419,7 @@ export const SuperAdmin: React.FC = () => {
                                 alignItems: "center",
                                 gap: "5px",
                                 padding: "5px 10px",
-                                borderRadius: "12px",
+                                borderRadius: "var(--r-tag)",
                                 backgroundColor: "color-mix(in srgb, var(--brand-red) 15%, transparent)",
                                 color: "var(--accent-primary)",
                                 fontSize: "13px",
@@ -1777,7 +1777,7 @@ export const SuperAdmin: React.FC = () => {
                                   backgroundColor: "#ffffff",
                                   border: "1px solid var(--border-light)",
                                   padding: "4px 10px",
-                                  borderRadius: "20px",
+                                  borderRadius: "var(--r-tag)",
                                   fontSize: "13px"
                                 }}
                               >
@@ -1890,7 +1890,7 @@ export const SuperAdmin: React.FC = () => {
                               backgroundColor: "rgba(30, 143, 78, 0.1)",
                               color: "var(--success)",
                               padding: "2px 6px",
-                              borderRadius: "10px",
+                              borderRadius: "var(--r-tag)",
                               fontWeight: "bold"
                             }}>
                               ACTIVA
@@ -2129,7 +2129,7 @@ export const SuperAdmin: React.FC = () => {
                             {driver.name} (Ref: @{driver.username})
                           </div>
                           {pendingByUser.has(driver.id) && (
-                            <button type="button" onClick={goToPayments} style={{ marginTop: "6px", padding: "3px 10px", borderRadius: "999px", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "12px", fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
+                            <button type="button" onClick={goToPayments} style={{ marginTop: "6px", padding: "3px 10px", borderRadius: "var(--r-ctl)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "12px", fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
                               Recarga por revisar · ${(pendingByUser.get(driver.id) || 0).toFixed(2)}
                             </button>
                           )}
@@ -2145,7 +2145,7 @@ export const SuperAdmin: React.FC = () => {
                         <td style={{ padding: "18px 20px", fontSize: "13px" }}>
                           <span style={{
                             padding: "3px 8px",
-                            borderRadius: "12px",
+                            borderRadius: "var(--r-tag)",
                             backgroundColor: "#f7f0de",
                             fontWeight: 600,
                             fontSize: "13px"
@@ -2176,7 +2176,7 @@ export const SuperAdmin: React.FC = () => {
                             <span style={{
                               display: "inline-block",
                               padding: "4px 10px",
-                              borderRadius: "20px",
+                              borderRadius: "var(--r-tag)",
                               backgroundColor: "rgba(255, 171, 0, 0.12)",
                               color: "#f86015",
                               fontWeight: 700,
@@ -2326,7 +2326,7 @@ export const SuperAdmin: React.FC = () => {
                               alignItems: "center",
                               gap: "4px",
                               padding: "4px 10px",
-                              borderRadius: "20px",
+                              borderRadius: "var(--r-tag)",
                               backgroundColor: "var(--bg-tertiary)",
                               border: "1px solid var(--border-light)",
                               color: "var(--text-muted)",
@@ -2450,7 +2450,7 @@ export const SuperAdmin: React.FC = () => {
                                   backgroundColor: "color-mix(in srgb, var(--brand-red) 5%, transparent)",
                                   color: "var(--accent-primary)",
                                   padding: "2px 6px",
-                                  borderRadius: "10px",
+                                  borderRadius: "var(--r-tag)",
                                   fontWeight: "bold"
                                 }}>
                                   {p.discount}

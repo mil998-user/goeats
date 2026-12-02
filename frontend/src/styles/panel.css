@@ -36,7 +36,7 @@
   width: 7px;
   height: 0.78em;
   margin-right: 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-yellow);
   vertical-align: -0.02em;
 }
@@ -103,7 +103,7 @@
   font-size: 14px;
   font-weight: 700;
   background: transparent;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 .pos-service-tab.active {
@@ -126,7 +126,7 @@
   flex: none;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   border: 1px solid var(--border-light);
   background: var(--brand-white);
   color: var(--text-secondary);
@@ -207,7 +207,7 @@
   align-items: center;
   gap: 3px;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 13px;
   font-weight: 800;
   box-shadow: var(--shadow-md);
@@ -528,7 +528,7 @@
   display: inline-block;
   margin-top: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.5;

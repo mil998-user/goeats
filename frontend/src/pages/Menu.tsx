@@ -446,7 +446,7 @@ export const Menu: React.FC = () => {
                           <h3 style={{ fontSize: "18px", opacity: item.isActive === false ? 0.6 : 1 }}>
                             {item.name}
                             {item.isActive === false && (
-                              <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "12px", border: "1px solid var(--text-muted)", color: "var(--text-secondary)" }}>
+                              <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--r-tag)", border: "1px solid var(--text-muted)", color: "var(--text-secondary)" }}>
                                 Oculto
                               </span>
                             )}

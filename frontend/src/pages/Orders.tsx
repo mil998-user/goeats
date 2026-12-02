@@ -245,19 +245,19 @@ export const Orders: React.FC = () => {
     switch (type) {
       case "DINE_IN":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#000000", backgroundColor: "rgba(243, 232, 204, 0.8)", padding: "3px 8px", borderRadius: "12px" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#000000", backgroundColor: "rgba(243, 232, 204, 0.8)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
             <Utensils size={12} /> Mesa
           </span>
         );
       case "TAKEOUT":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#f86015", backgroundColor: "rgba(248, 96, 21, 0.1)", padding: "3px 8px", borderRadius: "12px" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#f86015", backgroundColor: "rgba(248, 96, 21, 0.1)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
             <ShoppingBag size={12} /> Llevar
           </span>
         );
       case "DELIVERY":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#d42518", backgroundColor: "rgba(212, 37, 24, 0.08)", padding: "3px 8px", borderRadius: "12px" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#d42518", backgroundColor: "rgba(212, 37, 24, 0.08)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
             <Truck size={12} /> Domicilio
           </span>
         );
@@ -289,7 +289,7 @@ export const Orders: React.FC = () => {
             display: "flex",
             alignItems: "center",
             padding: "5px 15px",
-            borderRadius: "var(--radius-xl)",
+            borderRadius: "var(--r-ctl)",
             backgroundColor: "var(--bg-secondary)",
             border: "1px solid var(--border-light)",
             flex: 1,
@@ -442,7 +442,7 @@ export const Orders: React.FC = () => {
                   {/* Status Badge */}
                   <span style={{
                     padding: "6px 12px",
-                    borderRadius: "20px",
+                    borderRadius: "var(--r-tag)",
                     fontSize: "13px",
                     fontWeight: 700,
                     ...badgeStyle
@@ -450,7 +450,7 @@ export const Orders: React.FC = () => {
                     {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : getStatusText(order.status)}
                   </span>
                   {!["DELIVERED", "CANCELLED"].includes(order.status) && listedAt - new Date(order.createdAt).getTime() >= 4 * 3600000 && (
-                    <span style={{ padding: "6px 12px", borderRadius: "20px", fontSize: "13px", fontWeight: 800, color: "var(--brand-red)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 8%, transparent)" }}>
+                    <span style={{ padding: "6px 12px", borderRadius: "var(--r-tag)", fontSize: "13px", fontWeight: 800, color: "var(--brand-red)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 8%, transparent)" }}>
                       Abierto hace {(() => {
                         const hours = Math.floor((listedAt - new Date(order.createdAt).getTime()) / 3600000);
                         return hours >= 48 ? `${Math.floor(hours / 24)} días` : `${hours} h`;

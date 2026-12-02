@@ -78,7 +78,7 @@
 .otk-eta {
   flex: 0 0 auto;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-black);
   color: var(--brand-yellow);
   font-size: 15px;
@@ -100,7 +100,7 @@
   left: 12.5%;
   right: 12.5%;
   height: var(--otk-bar);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-cream);
   overflow: hidden;
 }

@@ -612,7 +612,7 @@ button, input, select, textarea {
     right: 0 !important;
     width: 100vw !important;
     max-height: 85vh !important;
-    border-radius: 20px 20px 0 0 !important;
+    border-radius: var(--r-sheet) 20px 0 0 !important;
     border-top: 1px solid var(--border-light) !important;
     border-left: none !important;
     box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25) !important;
@@ -1182,7 +1182,7 @@ button, input, select, textarea {
   gap: 6px;
   min-height: 44px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
 }
 
 .kds-help {
@@ -1243,7 +1243,7 @@ button, input, select, textarea {
 .kds-service {
   display: inline-block;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -1391,7 +1391,7 @@ button, input, select, textarea {
   gap: 6px;
   min-height: 40px;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   border: 1px solid var(--border-light);
   background: var(--bg-secondary);
   font-size: 13px;
@@ -1435,7 +1435,7 @@ button, input, select, textarea {
 .pos-table-btn-state {
   margin-top: 4px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 12px;
   font-weight: 700;
   background: color-mix(in srgb, currentColor 12%, transparent);
@@ -1466,7 +1466,7 @@ button, input, select, textarea {
   gap: 6px;
   margin: 10px 20px 0;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-cream, #f3e8cc);
 }
 
@@ -1475,7 +1475,7 @@ button, input, select, textarea {
   min-width: 0;
   min-height: 36px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 13px;
   font-weight: 700;
   color: var(--brand-black, #000);
@@ -1500,7 +1500,7 @@ button, input, select, textarea {
   align-items: center;
   margin-top: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   border: 1px solid var(--border-light);
   font-size: 12px;
   font-weight: 700;
@@ -1735,7 +1735,7 @@ span.pos-takeaway-chip {
   justify-content: center !important;
   gap: 8px !important;
   padding: 10px 20px !important;
-  border-radius: 30px !important;
+  border-radius: var(--r-ctl) !important;
   font-size: 14px !important;
   font-weight: 700 !important;
   white-space: nowrap !important;
@@ -1848,7 +1848,7 @@ span.pos-takeaway-chip {
   margin: 26px auto 0;
   padding: 48px 58px;
   overflow: hidden;
-  border-radius: 30px;
+  border-radius: var(--r-ctl);
   color: #fff;
   background:
     radial-gradient(ellipse at 77% 42%, rgba(67, 113, 70, 0.36), transparent 44%),
@@ -2059,7 +2059,7 @@ span.pos-takeaway-chip {
   padding: 8px 12px;
   color: #8b5510;
   border: 1px solid #f3d9a8;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: #fff8e8;
   font-size: 13px;
   font-weight: 700;
@@ -2078,7 +2078,7 @@ span.pos-takeaway-chip {
   align-items: flex-start;
   padding: 20px;
   border: 1px solid #e8ece6;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   background: #f7faf4;
 }
 
@@ -2156,7 +2156,7 @@ span.pos-takeaway-chip {
   padding: 25px 28px;
   overflow: hidden;
   border: 1px solid #e8ece6;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: #f3f8ef;
 }
 
@@ -2293,7 +2293,7 @@ span.pos-takeaway-chip {
   align-items: center;
   padding: 35px 32px 27px;
   border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 24px;
+  border-radius: var(--r-sheet);
   background: #fff;
   box-shadow: 0 25px 80px rgba(0, 0, 0, 0.24);
   text-align: center;
@@ -2320,7 +2320,7 @@ span.pos-takeaway-chip {
   height: 61px;
   margin-bottom: 17px;
   place-items: center;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   background: #eff8e6;
   font-size: 31px;
 }
@@ -2538,7 +2538,7 @@ span.pos-takeaway-chip {
     min-height: unset;
     margin-top: 14px;
     padding: 35px 25px 30px;
-    border-radius: 22px;
+    border-radius: var(--r-sheet);
   }
 
   .landing-hero h2 {
@@ -2695,7 +2695,7 @@ span.pos-takeaway-chip {
   margin: 20px auto 0;
   padding: 32px;
   border: 1px solid #e5ebe3;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: #fff;
   box-shadow: 0 15px 45px rgba(34, 57, 39, 0.07);
 }
@@ -3012,7 +3012,7 @@ span.pos-takeaway-chip {
   gap: 7px;
   padding: 8px 13px;
   color: var(--ge-red-dark);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: #f7f0de;
   font-size: 13px;
   font-weight: 800;
@@ -3072,7 +3072,7 @@ span.pos-takeaway-chip {
   padding: 7px 8px 7px 22px;
   color: white;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--ge-red);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
   font-size: 13px;
@@ -3253,7 +3253,7 @@ span.pos-takeaway-chip {
   margin-left: 8px;
   padding: 6px 8px;
   color: var(--ge-red-dark);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: #f7f0de;
   font-size: 13px;
   font-weight: 800;
@@ -3339,7 +3339,7 @@ span.pos-takeaway-chip {
   min-height: 255px;
   padding: 30px 27px;
   border: 1px solid #e2e2e2;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: var(--ge-cream);
   transition: transform 200ms ease, box-shadow 200ms ease;
 }
@@ -3424,7 +3424,7 @@ span.pos-takeaway-chip {
 
 .ge-promo-shell {
   padding: 54px;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--ge-red-deep);
 }
 
@@ -3709,7 +3709,7 @@ span.pos-takeaway-chip {
   margin: 0 auto;
   padding: 68px 24px;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--ge-red);
   text-align: center;
 }
@@ -3759,7 +3759,7 @@ span.pos-takeaway-chip {
   padding: 11px 15px;
   color: white;
   border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: transparent;
   font-size: 13px;
   font-weight: 800;
@@ -3825,7 +3825,7 @@ span.pos-takeaway-chip {
     padding: 11px 15px;
     color: white;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--r-ctl);
     background: var(--ge-red-dark);
     font-size: 13px;
     font-weight: 800;
@@ -4086,7 +4086,7 @@ span.pos-takeaway-chip {
   .ge-promo-shell {
     width: calc(100% - 20px);
     padding: 32px 16px 18px;
-    border-radius: 22px;
+    border-radius: var(--r-sheet);
   }
 
   .ge-promo-heading {
@@ -4154,7 +4154,7 @@ span.pos-takeaway-chip {
 
   .ge-explore-inner {
     padding: 55px 17px;
-    border-radius: 22px;
+    border-radius: var(--r-sheet);
   }
 
   .ge-explore-actions {
@@ -4190,7 +4190,7 @@ span.pos-takeaway-chip {
   justify-content: space-between;
   padding: 0;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
 }
 
 .ge-coupon-top {
@@ -4202,7 +4202,7 @@ span.pos-takeaway-chip {
   display: inline-block;
   padding: 6px 9px;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -4264,7 +4264,7 @@ span.pos-takeaway-chip {
   padding: 9px 13px;
   color: var(--ge-red-dark);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: white;
   font-size: 13px;
   font-weight: 800;
@@ -4277,14 +4277,14 @@ span.pos-takeaway-chip {
   align-items: flex-start;
   padding: 24px;
   color: var(--ge-ink);
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: var(--ge-cream);
 }
 
 .ge-signup-badge {
   padding: 7px 10px;
   color: var(--ge-red);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--ge-red-light);
   font-size: 13px;
   font-weight: 800;
@@ -4656,7 +4656,7 @@ span.pos-takeaway-chip {
 .ge-promo-copy b {
   padding: 6px 9px;
   color: white;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--ge-red-dark);
   font-size: 13px;
 }
@@ -4936,7 +4936,7 @@ span.pos-takeaway-chip {
   padding: 0 20px;
   color: #ffffff;
   background: #111111;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 14px;
 }
 
@@ -4951,7 +4951,7 @@ span.pos-takeaway-chip {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background-color: #dc2626;
   color: #ffffff;
   font-size: 11.5px;
@@ -5156,7 +5156,7 @@ h1, h2, h3 {
 .glow-btn,
 .secondary-btn {
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   transition: transform 0.25s var(--ease-spring), filter 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 .glow-btn {
@@ -5232,14 +5232,14 @@ h1, h2, h3 {
   max-height: 92vh;
   max-height: 92dvh;
   background: var(--bg-primary);
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--r-sheet) 22px 0 0;
   box-shadow: 0 -10px 40px rgba(60, 40, 10, 0.18);
   outline: none;
 }
 .sheet-handle {
   width: 40px;
   height: 5px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--border-hover);
   margin: 10px auto 4px;
   flex-shrink: 0;
@@ -5340,7 +5340,7 @@ h1, h2, h3 {
   font-weight: 700;
   padding: 12px 24px;
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -5433,7 +5433,7 @@ h1, h2, h3 {
   flex: none;
   width: 6px;
   height: 0.95em;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-yellow);
 }
 
@@ -5596,7 +5596,7 @@ h1, h2, h3 {
 .landing-primary-button {
   color: var(--brand-white);
   background: var(--brand-red);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
 }
 .landing-primary-button:hover {
   background: var(--brand-red-dark);
@@ -5616,7 +5616,7 @@ h1, h2, h3 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 6px;
-  border-radius: 26px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   box-shadow: 0 2px 6px rgba(40, 25, 5, 0.08), 0 14px 34px rgba(40, 25, 5, 0.16);
   animation: tabbar-in 0.4s var(--ease-spring) both;
@@ -5628,7 +5628,7 @@ h1, h2, h3 {
   justify-content: center;
   gap: 2px;
   min-height: 54px;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   color: var(--brand-black-55);
   font-size: 11px;
   font-weight: 700;
@@ -5661,7 +5661,7 @@ h1, h2, h3 {
   max-height: 70vh;
   overflow-y: auto;
   padding: 16px;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   color: var(--brand-black);
   box-shadow: 0 2px 6px rgba(40, 25, 5, 0.08), 0 14px 34px rgba(40, 25, 5, 0.18);
@@ -5757,7 +5757,7 @@ body.has-tabbar .app-content {
   flex-shrink: 0;
   min-height: 40px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   border: 1px solid var(--border-light);
   font-size: 14px;
@@ -5782,7 +5782,7 @@ body.has-tabbar .app-content {
   gap: 8px;
   min-height: 44px;
   padding: 6px 14px 6px 6px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-cream-mid);
   color: var(--brand-black);
   font-size: 0.88rem;
@@ -5813,7 +5813,7 @@ body.has-tabbar .app-content {
   min-width: 28px;
   height: 28px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   color: var(--brand-red);
   font-size: 14px;
@@ -5835,7 +5835,7 @@ body.has-tabbar .app-content {
     gap: 12px !important;
     align-items: flex-start !important;
     padding: 14px;
-    border-radius: 22px;
+    border-radius: var(--r-sheet);
     background: var(--brand-white);
     box-shadow: var(--shadow-md);
   }
@@ -5885,7 +5885,7 @@ body.has-tabbar .app-content {
     gap: 14px !important;
     padding: 14px !important;
     align-items: start !important;
-    border-radius: 22px !important;
+    border-radius: var(--r-sheet) !important;
   }
   .dish-card h3 {
     font-size: 1.02rem !important;

@@ -33,7 +33,7 @@
 #goeats-restaurants .brand-hero-band {
   margin-top: 20px;
   padding: 34px 34px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
   background: var(--ge-peach);
   color: var(--brand-black);
 }
@@ -125,7 +125,7 @@
   height: 66px;
   display: grid;
   place-items: center;
-  border-radius: 24px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   color: var(--brand-red);
   box-shadow: 0 1px 2px rgba(40, 25, 5, 0.06), 0 6px 16px rgba(40, 25, 5, 0.06);
@@ -171,7 +171,7 @@
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   color: var(--brand-black);
   font-size: 13px;
@@ -248,7 +248,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   color: inherit;
   text-decoration: none;
@@ -283,7 +283,7 @@
   align-items: center;
   gap: 5px;
   padding: 6px 11px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
@@ -365,7 +365,7 @@
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-yellow-soft);
   color: var(--brand-black);
   font-size: 13px;
@@ -388,7 +388,7 @@
 .gx-tags:empty { display: none; }
 .gx-tag {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-cream);
   color: var(--brand-black);
   font-size: 11px;
@@ -399,7 +399,7 @@
 .gx-band {
   margin-inline: -20px;
   padding: 30px 20px 22px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
 }
 /* Cada banda con un fondo suave distinto de la paleta (como la plantilla);
    la raya del titulo lleva el color fuerte */
@@ -415,7 +415,7 @@
   align-items: center;
   gap: 22px;
   padding: 24px 26px;
-  border-radius: 24px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   border: 2px dashed color-mix(in srgb, var(--brand-red) 35%, transparent);
 }
@@ -428,7 +428,7 @@
 .gx-soon-eyebrow {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-yellow);
   color: var(--brand-black);
   font-size: 11px;
@@ -459,7 +459,7 @@
 .gx-empty {
   margin: 0;
   padding: 18px 20px;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   color: var(--gx-muted);
   font-size: 14px;
@@ -467,7 +467,7 @@
 .gx-state {
   margin-top: 24px;
   padding: 48px 24px;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   text-align: center;
 }
@@ -477,7 +477,7 @@
   display: inline-grid;
   place-items: center;
   margin-bottom: 14px;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: var(--brand-yellow);
   color: var(--brand-black);
 }
@@ -503,7 +503,7 @@
   position: relative;
   margin-inline: -20px;
   padding: 30px 20px 8px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
   /* Amarillo suave, no entero: el amarillo fuerte queda en las etiquetas */
   background: var(--ge-sun);
   overflow: hidden;
@@ -559,7 +559,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   color: var(--brand-black);
   font-size: 13px;
@@ -595,7 +595,7 @@
   min-height: 44px;
   padding: 0 18px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-red);
   color: var(--brand-white);
   font-size: 14px;
@@ -611,7 +611,7 @@
 
 /* ---------- Celular ---------- */
 @media (max-width: 640px) {
-  #goeats-restaurants .brand-hero-band { padding: 24px 20px; border-radius: 28px; }
+  #goeats-restaurants .brand-hero-band { padding: 24px 20px; border-radius: var(--r-sheet); }
   #goeats-restaurants .brand-hero-band::before { width: 130px; height: 130px; right: -40px; top: -40px; }
   #goeats-restaurants .brand-hero-mouth { width: 64px; align-self: flex-end; }
   .gx-band { padding: 24px 20px 16px; border-radius: 0; }
@@ -623,7 +623,7 @@
   .cat-track { gap: 4px; padding-top: 10px; }
   .cat-chip { width: 86px; gap: 6px; }
   .cat-chip:first-child { width: 70px; }
-  .cat-ico { width: 56px; height: 56px; border-radius: 20px; }
+  .cat-ico { width: 56px; height: 56px; border-radius: var(--r-sheet); }
   .cat-ico svg { width: 23px; height: 23px; }
   .cat-name { font-size: 12px; }
   .cat-nav { display: none; }
@@ -695,7 +695,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   font-size: 13px;
   font-weight: 700;
@@ -767,7 +767,7 @@
   min-height: 44px;
   padding: 0 18px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-black);
   color: var(--brand-white);
   font-size: 14px;
@@ -781,7 +781,7 @@
   .rx-footer-top { grid-template-columns: 1fr; gap: 32px; }
 }
 @media (max-width: 640px) {
-  .rx-footer { margin-top: 64px; padding: 44px 20px 20px; border-radius: 32px 32px 0 0; }
+  .rx-footer { margin-top: 64px; padding: 44px 20px 20px; border-radius: var(--r-sheet) 32px 0 0; }
   .rx-footer-cols { grid-template-columns: 1fr 1fr; row-gap: 20px; }
   .rx-footer-cols > div:last-child { grid-column: 1 / -1; }
   .rx-footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 32px; }

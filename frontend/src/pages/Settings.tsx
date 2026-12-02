@@ -1289,7 +1289,7 @@ export const Settings: React.FC = () => {
                   <img
                     src={logo}
                     alt="Logo actual del restaurante"
-                    style={{ display: "block", width: "72px", height: "72px", objectFit: "contain", borderRadius: "14px", border: "1px solid var(--border-light)", backgroundColor: "#ffffff", padding: "4px", marginBottom: "10px" }}
+                    style={{ display: "block", width: "72px", height: "72px", objectFit: "contain", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", backgroundColor: "#ffffff", padding: "4px", marginBottom: "10px" }}
                   />
                 )}
                 <input
@@ -1652,7 +1652,7 @@ export const Settings: React.FC = () => {
                   color: "#1e8f4e",
                   border: "1px solid rgba(30, 143, 78, 0.3)",
                   padding: "6px 14px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-tag)",
                   fontSize: "13px",
                   fontWeight: "700",
                   cursor: "pointer",
@@ -1700,7 +1700,7 @@ export const Settings: React.FC = () => {
                     color: mapLatitude === city.lat ? "#ffffff" : "var(--text-primary)",
                     border: "1px solid var(--border-light)",
                     padding: "4px 10px",
-                    borderRadius: "14px",
+                    borderRadius: "var(--r-tag)",
                     fontSize: "13px",
                     fontWeight: "600",
                     cursor: "pointer"
@@ -2362,7 +2362,7 @@ export const Settings: React.FC = () => {
                           marginLeft: "10px",
                           backgroundColor: "var(--bg-tertiary)",
                           padding: "3px 8px",
-                          borderRadius: "12px"
+                          borderRadius: "var(--r-tag)"
                         }}>
                           {area.tables?.length || 0} {area.tables?.length === 1 ? "mesa" : "mesas"}
                         </span>
@@ -3152,7 +3152,7 @@ export const Settings: React.FC = () => {
                             fontSize: "13px",
                             fontWeight: 800,
                             padding: "2px 6px",
-                            borderRadius: "10px",
+                            borderRadius: "var(--r-tag)",
                             background: "linear-gradient(135deg, var(--brand-yellow) 0%, #f86015 100%)",
                             color: "#ffffff"
                           }}>
@@ -3185,7 +3185,7 @@ export const Settings: React.FC = () => {
                             fontSize: "13px",
                             fontWeight: 800,
                             padding: "2px 6px",
-                            borderRadius: "10px",
+                            borderRadius: "var(--r-tag)",
                             background: "linear-gradient(135deg, var(--brand-yellow) 0%, #f86015 100%)",
                             color: "#ffffff"
                           }}>
@@ -3220,7 +3220,7 @@ export const Settings: React.FC = () => {
                               fontSize: "13px",
                               fontWeight: 700,
                               padding: "2px 8px",
-                              borderRadius: "10px",
+                              borderRadius: "var(--r-tag)",
                               backgroundColor: order.status === "DELIVERED" ? "rgba(30, 143, 78, 0.1)" : "color-mix(in srgb, var(--brand-red) 10%, transparent)",
                               color: order.status === "DELIVERED" ? "var(--success)" : "var(--accent-primary)"
                             }}>
@@ -3271,7 +3271,7 @@ export const Settings: React.FC = () => {
               onClick={() => setInventorySubTab("supplies")}
               style={{
                 padding: "8px 18px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "supplies" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "supplies" ? "#ffffff" : "var(--text-secondary)",
                 fontWeight: 600,
@@ -3286,7 +3286,7 @@ export const Settings: React.FC = () => {
               onClick={() => setInventorySubTab("suppliers")}
               style={{
                 padding: "8px 18px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "suppliers" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "suppliers" ? "#ffffff" : "var(--text-secondary)",
                 fontWeight: 600,
@@ -3301,7 +3301,7 @@ export const Settings: React.FC = () => {
               onClick={() => setInventorySubTab("record_purchase")}
               style={{
                 padding: "8px 18px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "record_purchase" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "record_purchase" ? "#ffffff" : "var(--text-secondary)",
                 fontWeight: 600,
@@ -3316,7 +3316,7 @@ export const Settings: React.FC = () => {
               onClick={() => setInventorySubTab("kardex")}
               style={{
                 padding: "8px 18px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "kardex" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "kardex" ? "#ffffff" : "var(--text-secondary)",
                 fontWeight: 600,
@@ -3331,7 +3331,7 @@ export const Settings: React.FC = () => {
               onClick={() => setInventorySubTab("credits")}
               style={{
                 padding: "8px 18px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "credits" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "credits" ? "#ffffff" : "var(--text-secondary)",
                 fontWeight: 600,

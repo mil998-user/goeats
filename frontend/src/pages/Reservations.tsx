@@ -258,7 +258,7 @@ export const Reservations: React.FC = () => {
                       </div>
                       {reservation.notes && <p style={{ margin: "6px 0 0 0", fontSize: "14px" }}>Nota: {reservation.notes}</p>}
                     </div>
-                    <span style={{ alignSelf: "flex-start", padding: "4px 10px", borderRadius: "999px", border: "1px solid var(--border-light)", fontSize: "13px", fontWeight: 700, background: reservation.status === "PENDING" ? "var(--text-primary)" : "var(--bg-secondary)", color: reservation.status === "PENDING" ? "var(--bg-primary)" : "var(--text-primary)" }}>
+                    <span style={{ alignSelf: "flex-start", padding: "4px 10px", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", fontSize: "13px", fontWeight: 700, background: reservation.status === "PENDING" ? "var(--text-primary)" : "var(--bg-secondary)", color: reservation.status === "PENDING" ? "var(--bg-primary)" : "var(--text-primary)" }}>
                       {STATUS_LABEL[reservation.status]}
                     </span>
                   </div>

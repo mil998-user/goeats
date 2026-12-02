@@ -361,7 +361,7 @@ export const Cash: React.FC = () => {
                     color: "var(--success)",
                     backgroundColor: "var(--success-glow)",
                     padding: "4px 10px",
-                    borderRadius: "20px"
+                    borderRadius: "var(--r-tag)"
                   }}>
                     Sesión Activa
                   </span>

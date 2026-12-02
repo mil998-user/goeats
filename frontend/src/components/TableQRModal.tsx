@@ -391,7 +391,7 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({
               style={{
                 display: "flex",
                 backgroundColor: "var(--bg-tertiary)",
-                borderRadius: "10px",
+                borderRadius: "var(--r-tag)",
                 padding: "3px",
                 border: "1px solid var(--border-light)"
               }}
@@ -519,7 +519,7 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({
                         onClick={() => setActiveTableId(tbl.id)}
                         style={{
                           padding: "8px 16px",
-                          borderRadius: "10px",
+                          borderRadius: "var(--r-ctl)",
                           fontSize: "13px",
                           fontWeight: 700,
                           cursor: "pointer",
@@ -638,7 +638,7 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({
                             backgroundColor: "#d42518",
                             color: "#ffffff",
                             padding: "6px 18px",
-                            borderRadius: "20px",
+                            borderRadius: "var(--r-tag)",
                             fontSize: "16px",
                             fontWeight: 850,
                             marginTop: "14px",
@@ -1023,7 +1023,7 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({
                           backgroundColor: "#d42518",
                           color: "#ffffff",
                           padding: "4px 14px",
-                          borderRadius: "14px",
+                          borderRadius: "var(--r-tag)",
                           fontSize: "14px",
                           fontWeight: 800,
                           marginTop: "8px"
@@ -1040,7 +1040,7 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({
                           margin: "12px 0",
                           padding: "8px",
                           backgroundColor: "#fdf8ee",
-                          borderRadius: "12px",
+                          borderRadius: "var(--r-ctl)",
                           border: "1px solid #f3e8cc"
                         }}
                       >

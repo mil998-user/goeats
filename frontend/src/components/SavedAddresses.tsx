@@ -109,7 +109,7 @@ export const SavedAddresses: React.FC = () => {
                   <div style={{ fontSize: "16px", fontWeight: 700, color: "var(--brand-black)" }}>
                     {address.label}
                     {address.isDefault && (
-                      <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "12px", background: "var(--brand-black)", color: "#ffffff" }}>
+                      <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--r-tag)", background: "var(--brand-black)", color: "#ffffff" }}>
                         Principal
                       </span>
                     )}

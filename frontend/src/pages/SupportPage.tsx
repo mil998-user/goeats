@@ -34,7 +34,7 @@ export const SupportPage: React.FC = () => {
             alignItems: "center",
             gap: "8px",
             padding: "8px 16px",
-            borderRadius: "20px",
+            borderRadius: "var(--r-ctl)",
             border: "1px solid #f3e8cc",
             backgroundColor: "#ffffff",
             cursor: "pointer",

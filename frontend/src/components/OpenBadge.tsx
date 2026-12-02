@@ -12,7 +12,7 @@ export const OpenBadge: React.FC<{ hours?: string | null }> = ({ hours }) => {
       style={{
         flexShrink: 0,
         padding: "2px 8px",
-        borderRadius: "999px",
+        borderRadius: "var(--r-tag)",
         fontSize: "11px",
         fontWeight: 700,
         whiteSpace: "nowrap",

@@ -641,7 +641,7 @@ export const Aggregator: React.FC = () => {
             boxShadow: "0 1px 2px rgba(40, 25, 5, 0.06), 0 4px 14px rgba(40, 25, 5, 0.06)",
             padding: "0 18px",
             height: "46px",
-            borderRadius: "999px",
+            borderRadius: "var(--r-ctl)",
             flex: 1,
             maxWidth: "480px",
             position: "relative"
@@ -672,7 +672,7 @@ export const Aggregator: React.FC = () => {
               fontWeight: "700",
               color: user?.isPlus ? "#ffca26" : "#000000",
               padding: "8px 16px",
-              borderRadius: "30px",
+              borderRadius: "var(--r-ctl)",
               backgroundColor: user?.isPlus ? "#000000" : "#ffca26",
               border: "none",
               textDecoration: "none",
@@ -697,7 +697,7 @@ export const Aggregator: React.FC = () => {
                   alignItems: "center",
                   gap: "10px",
                   padding: "5px 14px 5px 6px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-tag)",
                   backgroundColor: userDropdownOpen ? "#fdf8ee" : "#ffffff",
                   border: "1px solid #f3e8cc",
                   cursor: "pointer",
@@ -822,7 +822,7 @@ export const Aggregator: React.FC = () => {
                         style={{
                           display: "inline-block",
                           padding: "3px 8px",
-                          borderRadius: "12px",
+                          borderRadius: "var(--r-tag)",
                           fontSize: "13px",
                           fontWeight: "600",
                           backgroundColor: "#fdf8ee",
@@ -837,7 +837,7 @@ export const Aggregator: React.FC = () => {
                           style={{
                             display: "inline-block",
                             padding: "3px 8px",
-                            borderRadius: "12px",
+                            borderRadius: "var(--r-tag)",
                             fontSize: "13px",
                             fontWeight: "600",
                             backgroundColor: "#f7f0de",
@@ -936,7 +936,7 @@ export const Aggregator: React.FC = () => {
                                 backgroundColor: "#f7f0de",
                                 color: "#000000",
                                 padding: "2px 8px",
-                                borderRadius: "10px"
+                                borderRadius: "var(--r-tag)"
                               }}
                             >
                               {userPreferences.length}
@@ -1094,7 +1094,7 @@ export const Aggregator: React.FC = () => {
                   alignItems: "center",
                   gap: "6px",
                   padding: "8px 14px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   backgroundColor: "transparent",
                   border: "1px solid #f3e8cc",
                   color: "#595959",
@@ -1115,7 +1115,7 @@ export const Aggregator: React.FC = () => {
                 backgroundColor: "#000000",
                 color: "#ffffff",
                 padding: "8px 20px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 textDecoration: "none",
                 transition: "all 0.2s ease"
               }}>
@@ -1171,7 +1171,7 @@ export const Aggregator: React.FC = () => {
                   fontWeight: "700",
                   color: "#000000",
                   padding: "12px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   backgroundColor: "rgba(0, 0, 0, 0.06)",
                   border: "1px solid #333333",
                   textDecoration: "none"
@@ -1191,7 +1191,7 @@ export const Aggregator: React.FC = () => {
                   fontWeight: 600,
                   color: "#000000",
                   padding: "12px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   backgroundColor: "rgba(0, 0, 0, 0.08)",
                   border: "1px solid rgba(0, 0, 0, 0.2)",
                   cursor: "pointer"
@@ -1216,7 +1216,7 @@ export const Aggregator: React.FC = () => {
                           fontSize: "14px",
                           fontWeight: 600,
                           padding: "12px 16px",
-                          borderRadius: "30px",
+                          borderRadius: "var(--r-ctl)",
                           color: "#000000",
                           backgroundColor: "rgba(0, 0, 0, 0.05)",
                           border: "1px solid rgba(0, 0, 0, 0.15)",
@@ -1237,7 +1237,7 @@ export const Aggregator: React.FC = () => {
                           fontSize: "14px",
                           fontWeight: 600,
                           padding: "12px 16px",
-                          borderRadius: "30px",
+                          borderRadius: "var(--r-ctl)",
                           color: "#000000",
                           backgroundColor: "#fdf8ee",
                           border: "1px solid #f3e8cc",
@@ -1262,7 +1262,7 @@ export const Aggregator: React.FC = () => {
                         fontSize: "14px",
                         fontWeight: 600,
                         padding: "12px 16px",
-                        borderRadius: "30px",
+                        borderRadius: "var(--r-ctl)",
                         color: "#000000",
                         backgroundColor: "rgba(0, 0, 0, 0.05)",
                         border: "1px solid rgba(0, 0, 0, 0.15)",
@@ -1285,7 +1285,7 @@ export const Aggregator: React.FC = () => {
                         fontSize: "14px",
                         fontWeight: 600,
                         padding: "12px 16px",
-                        borderRadius: "30px",
+                        borderRadius: "var(--r-ctl)",
                         color: "#000000",
                         backgroundColor: "rgba(0, 0, 0, 0.05)",
                         border: "1px solid rgba(0, 0, 0, 0.15)",
@@ -1308,7 +1308,7 @@ export const Aggregator: React.FC = () => {
                         fontSize: "14px",
                         fontWeight: 600,
                         padding: "12px 16px",
-                        borderRadius: "30px",
+                        borderRadius: "var(--r-ctl)",
                         color: "#000000",
                         backgroundColor: "rgba(0, 0, 0, 0.05)",
                         border: "1px solid rgba(0, 0, 0, 0.15)",
@@ -1332,7 +1332,7 @@ export const Aggregator: React.FC = () => {
                     backgroundColor: "#000000",
                     color: "#ffffff",
                     padding: "12px 16px",
-                    borderRadius: "30px",
+                    borderRadius: "var(--r-ctl)",
                     textDecoration: "none",
                     textAlign: "center"
                   }}
@@ -1352,7 +1352,7 @@ export const Aggregator: React.FC = () => {
                   fontWeight: 600,
                   color: "#000000",
                   padding: "12px 16px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   backgroundColor: "rgba(0, 0, 0, 0.05)",
                   border: "1px solid rgba(0, 0, 0, 0.15)",
                   cursor: "pointer"
@@ -1383,7 +1383,7 @@ export const Aggregator: React.FC = () => {
                     alignItems: "center",
                     gap: "6px",
                     padding: "10px 16px",
-                    borderRadius: "30px",
+                    borderRadius: "var(--r-ctl)",
                     backgroundColor: "rgba(0, 0, 0, 0.1)",
                     border: "1px solid rgba(0, 0, 0, 0.2)",
                     color: "#000000",
@@ -1515,8 +1515,8 @@ export const Aggregator: React.FC = () => {
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="gx-skel">
                 <div className="skeleton" style={{ width: "100%", height: "170px", borderRadius: "22px" }} />
-                <div className="skeleton" style={{ width: "60%", height: "18px", borderRadius: "999px" }} />
-                <div className="skeleton" style={{ width: "40%", height: "14px", borderRadius: "999px" }} />
+                <div className="skeleton" style={{ width: "60%", height: "18px", borderRadius: "var(--r-ctl)" }} />
+                <div className="skeleton" style={{ width: "40%", height: "14px", borderRadius: "var(--r-ctl)" }} />
               </div>
             ))}
           </div>

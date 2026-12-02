@@ -294,7 +294,7 @@ export const CustomerProfileView: React.FC = () => {
                     fontSize: "13px",
                     fontWeight: "700",
                     padding: "3px 10px",
-                    borderRadius: "20px",
+                    borderRadius: "var(--r-tag)",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
@@ -323,7 +323,7 @@ export const CustomerProfileView: React.FC = () => {
                 backgroundColor: "color-mix(in srgb, var(--brand-yellow) 15%, transparent)",
                 border: "1px solid color-mix(in srgb, var(--brand-yellow) 40%, transparent)",
                 padding: "8px 16px",
-                borderRadius: "14px",
+                borderRadius: "var(--r-ctl)",
                 textAlign: "left",
               }}
             >
@@ -341,7 +341,7 @@ export const CustomerProfileView: React.FC = () => {
                 fontWeight: "700",
                 fontSize: "13px",
                 padding: "9px 18px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 textDecoration: "none",
                 display: "inline-flex",
                 alignItems: "center",
@@ -702,7 +702,7 @@ export const CustomerProfileView: React.FC = () => {
                 color: "#e11d48",
                 border: "1px solid #fecdd3",
                 padding: "8px 16px",
-                borderRadius: "30px",
+                borderRadius: "var(--r-ctl)",
                 fontSize: "13px",
                 fontWeight: "700",
                 cursor: "pointer",
@@ -731,7 +731,7 @@ export const CustomerProfileView: React.FC = () => {
                       alignItems: "center",
                       gap: "8px",
                       padding: "8px 14px",
-                      borderRadius: "30px",
+                      borderRadius: "var(--r-ctl)",
                       backgroundColor: "#fdf8ee",
                       border: "1px solid var(--brand-cream)",
                       fontSize: "13px",
@@ -789,7 +789,7 @@ export const CustomerProfileView: React.FC = () => {
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", maxWidth: "600px" }}>
-            <div style={{ padding: "8px", borderRadius: "10px", backgroundColor: "#f8dedc", color: "#d42518", marginTop: "2px" }}>
+            <div style={{ padding: "8px", borderRadius: "var(--r-ctl)", backgroundColor: "#f8dedc", color: "#d42518", marginTop: "2px" }}>
               <Trash2 size={20} />
             </div>
             <div>

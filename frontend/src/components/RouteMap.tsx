@@ -534,7 +534,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           backdropFilter: "blur(8px)",
           color: "#ffffff",
           padding: "6px 12px",
-          borderRadius: "30px",
+          borderRadius: "var(--r-tag)",
           border: "1px solid rgba(255,255,255,0.14)",
           boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
           fontSize: "13px",
@@ -560,7 +560,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
               color: "#1e8f4e",
               background: "rgba(30, 143, 78, 0.15)",
               padding: "2px 6px",
-              borderRadius: "10px",
+              borderRadius: "var(--r-tag)",
               border: "1px solid rgba(30, 143, 78, 0.3)"
             }}>
               <Radio size={10} className="animate-pulse" /> GPS en vivo

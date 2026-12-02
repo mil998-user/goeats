@@ -27,7 +27,7 @@
   min-height: 40px;
   padding: 0 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   color: var(--brand-black);
   font-size: 14px;
@@ -48,7 +48,7 @@
 }
 .pc-hero-cover {
   height: 320px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
   background-color: var(--brand-red);
   background-size: cover;
   background-position: center;
@@ -58,7 +58,7 @@
   content: "";
   position: absolute;
   inset: 0 20px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
   background: linear-gradient(180deg, rgba(0, 0, 0, 0) 25%, rgba(20, 10, 0, 0.78) 100%);
   pointer-events: none;
 }
@@ -81,7 +81,7 @@
   place-items: center;
   overflow: hidden;
   padding: 8px;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
@@ -116,7 +116,7 @@
   min-height: 34px;
   padding: 0 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -161,7 +161,7 @@
 /* Cada categoria en su banda de color, como en /restaurants */
 .pc-band {
   padding: 28px 24px 24px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
 }
 /* 22 nov: fondos suaves de la plantilla, uno distinto por categoria; el color fuerte va en la raya del titulo */
 .pc-band--sun { background: var(--ge-sun); }
@@ -198,7 +198,7 @@
   gap: 20px;
   align-items: center;
   padding: 18px;
-  border-radius: 24px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   box-shadow: var(--pc-shadow);
   transition: transform 0.35s var(--pc-ease);
@@ -227,7 +227,7 @@
 .pc-dish-img {
   width: 132px;
   height: 132px;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   object-fit: cover;
 }
 .pc-dish-img--empty {
@@ -270,7 +270,7 @@
   padding: 0 22px 22px !important;
   overflow: hidden;
   border: none !important;
-  border-radius: 28px !important;
+  border-radius: var(--r-sheet) !important;
   background: var(--brand-white) !important;
   box-shadow: var(--pc-shadow) !important;
 }
@@ -295,7 +295,7 @@
   min-width: 26px;
   height: 26px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-black);
   color: var(--brand-yellow);
   font-size: 13px;
@@ -361,7 +361,7 @@
   align-items: center;
   gap: 4px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-white);
   box-shadow: 0 1px 2px rgba(40, 25, 5, 0.08);
 }
@@ -422,7 +422,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px 22px;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--brand-black);
   color: var(--brand-white);
 }
@@ -491,7 +491,7 @@
   width: max-content;
   margin: 2px 0 4px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 12px;
   font-weight: 800;
 }
@@ -516,7 +516,7 @@
   width: 100%;
   min-height: 46px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
@@ -545,7 +545,7 @@
   gap: 28px;
   align-items: stretch;
   padding: 32px;
-  border-radius: 32px;
+  border-radius: var(--r-sheet);
   background: var(--ge-peach);
 }
 /* Dentro de la banda durazno la informacion va en negro, con acentos rojos */
@@ -577,14 +577,14 @@
   flex-direction: column;
   min-height: 100%;
   box-shadow: none;
-  border-radius: 24px;
+  border-radius: var(--r-sheet);
 }
 .pc-visit .pc-map iframe { flex: 1; min-height: 280px; height: auto; }
 
 /* Mapa en su propia tarjeta: de borde a borde y con pie blanco */
 .pc-map {
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   box-shadow: var(--pc-shadow);
 }
@@ -620,7 +620,7 @@
   gap: 6px;
   min-height: 42px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--brand-black);
   color: var(--brand-white);
   font-size: 14px;
@@ -637,7 +637,7 @@
   top: 140px;
   overflow: hidden;
   padding: 18px 22px 24px;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--ge-blush);
   color: var(--brand-black);
   text-align: center;
@@ -716,12 +716,12 @@
 @media (max-width: 768px) {
   .pc-hero { margin-top: 12px; padding: 0 16px; }
   /* Foto y datos son una sola pieza: la foto se funde en negro y los datos siguen debajo */
-  .pc-hero-cover { height: 200px; border-radius: 28px 28px 0 0; }
+  .pc-hero-cover { height: 200px; border-radius: var(--r-sheet) 28px 0 0; }
   .pc-hero-cover::after {
     display: block;
     inset: 0 16px auto;
     height: 200px;
-    border-radius: 28px 28px 0 0;
+    border-radius: var(--r-sheet) 28px 0 0;
     background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.55) 70%, #000 100%);
   }
   /* En celular los datos van en una tarjeta negra montada sobre la foto,
@@ -738,7 +738,7 @@
     row-gap: 10px;
     margin: 0;
     padding: 0 16px 18px;
-    border-radius: 0 0 28px 28px;
+    border-radius: 0 0 var(--r-sheet) var(--r-sheet);
     background: #000;
     color: var(--brand-white);
   }
@@ -812,7 +812,7 @@
     gap: 14px;
     padding: 14px;
     align-items: start;
-    border-radius: 22px;
+    border-radius: var(--r-sheet);
   }
   .pc-dish:hover { transform: none; }
   .pc-dish-name { font-size: 16px; }
@@ -844,7 +844,7 @@
   gap: 16px;
   margin-bottom: 24px;
   padding: 18px;
-  border-radius: 22px;
+  border-radius: var(--r-sheet);
   background: var(--brand-white);
   border: 1px solid color-mix(in srgb, var(--brand-black) 10%, transparent);
   box-shadow: 0 8px 24px rgba(40, 28, 8, 0.06);
@@ -976,7 +976,7 @@
 .pc-dish-state {
   flex: none;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
@@ -989,7 +989,7 @@
 /* "Hecho al momento" con video real de cocina en vez del dibujo (1/12) */
 .pc-chef-video {
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   background: #1f1a14;
 }
 .pc-chef-video .ge-photo {

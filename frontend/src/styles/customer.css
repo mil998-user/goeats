@@ -17,7 +17,7 @@
   position: relative;
   overflow: hidden;
   padding: 28px 28px 30px;
-  border-radius: 28px;
+  border-radius: var(--r-sheet);
   background: var(--ge-peach);
 }
 .cd-page .customer-dashboard-header::after {
