@@ -489,6 +489,19 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.7 — 2026-12-02 (Pantallas más finas)
+- **Letra:** en todas las pantallas de la app se bajó un paso el peso de la letra (800–900 a 700, 700 y "bold" a 600, 600 a 500). Así lo importante destaca y lo demás queda liviano. La landing, el ingreso y Plus no cambian.
+- **Pedidos** (`Orders.tsx`):
+  - Filas dentro de una sola tarjeta, como la tabla de RestroPOS, con columnas fijas: datos del pedido, platos, y estado con acciones. En el celular se apilan.
+  - Se quitó la franja de color de la izquierda.
+  - Estado con etiqueta y punto de color (`.ord-status--*`), igual para todos. "Listo para servir" queda más corto.
+  - El tipo de pedido (Mesa / Llevar / Domicilio) va en una etiqueta discreta con su icono.
+- **Caja** (`Cash.tsx`): el resumen es un estado de cuenta con celdas de línea fina, y el saldo estimado es una fila con tinte amarillo suave en lugar del bloque negro.
+- **Celular:**
+  - Las pestañas del motorizado van en una sola fila, con el icono arriba y el texto abajo.
+  - La pestaña elegida de la barra de abajo del cliente va en rojo suave, como el menú.
+- **Pendiente:** los archivos de la fuente de la marca (Cocomat Pro) no están en `public/fonts/`, así que todo se ve con la letra del sistema.
+
 ### v0.9.6 — 2026-12-02 (Modo claro y oscuro; movimiento liviano en celular)
 - **Tema:** `utils/theme.ts` pone `<html data-theme>` y la preferencia queda en el equipo (`goeats_theme`).
   - Por defecto, "Sistema" sigue al celular o la computadora.
