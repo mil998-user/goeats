@@ -502,14 +502,7 @@ export const DeliveryDashboard: React.FC = () => {
       </div>
 
       {/* Tabs Selector */}
-      <div className="scrollable-tabs delivery-tabs" style={{
-        display: "flex",
-        background: "var(--bg-secondary)",
-        borderRadius: "var(--radius-md)",
-        padding: "4px",
-        marginBottom: "30px",
-        border: "1px solid var(--border-light)"
-      }}>
+      <div className="scrollable-tabs delivery-tabs seg" style={{ marginBottom: "24px" }}>
         {[
           { id: "available", label: `Pedidos (${availableOrders.length})`, icon: Clock },
           { id: "active", label: `Mis Entregas (${activeOrders.length})`, icon: Truck },
@@ -521,22 +514,8 @@ export const DeliveryDashboard: React.FC = () => {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id as any)}
-              style={{
-                flex: 1,
-                padding: "12px",
-                borderRadius: "var(--radius-sm)",
-                backgroundColor: activeTab === t.id ? "var(--brand-black)" : "transparent",
-                color: activeTab === t.id ? "var(--brand-white)" : "var(--text-secondary)",
-                fontWeight: activeTab === t.id ? 700 : 600,
-                fontSize: "14px",
-                cursor: "pointer",
-                transition: "all var(--transition-fast)",
-                border: "none",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px"
-              }}
+              className={`seg-btn${activeTab === t.id ? " is-on" : ""}`}
+              aria-pressed={activeTab === t.id}
             >
               <Icon size={16} />
               {t.label}
@@ -626,7 +605,7 @@ export const DeliveryDashboard: React.FC = () => {
                             color: showMapForOrder[order.id] ? "#1e8f4e" : "var(--text-secondary)",
                             border: "1px solid var(--border-light)",
                             padding: "7px 16px",
-                            borderRadius: "20px",
+                            borderRadius: "var(--r-ctl)",
                             fontSize: "13px",
                             fontWeight: "700",
                             cursor: "pointer",
@@ -790,7 +769,7 @@ export const DeliveryDashboard: React.FC = () => {
                             backgroundColor: "rgba(243, 232, 204, 0.6)",
                             color: "#000000",
                             padding: "3px 8px",
-                            borderRadius: "12px",
+                            borderRadius: "var(--r-tag)",
                             fontWeight: "bold",
                             marginRight: "10px"
                           }}>
@@ -1112,7 +1091,7 @@ export const DeliveryDashboard: React.FC = () => {
                 <div style={{
                   display: "inline-block",
                   padding: "4px 12px",
-                  borderRadius: "20px",
+                  borderRadius: "var(--r-tag)",
                   fontSize: "13px",
                   fontWeight: "bold",
                   backgroundColor: !canTakeOrders ? "rgba(231, 76, 60, 0.15)" : "rgba(46, 204, 113, 0.15)",
@@ -1434,7 +1413,7 @@ export const DeliveryDashboard: React.FC = () => {
                             </div>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-                            <span style={{ padding: "3px 10px", borderRadius: "999px", fontSize: "12px", fontWeight: 700, backgroundColor: st.bg, color: st.color }}>
+                            <span style={{ padding: "3px 10px", borderRadius: "var(--r-tag)", fontSize: "12px", fontWeight: 700, backgroundColor: st.bg, color: st.color }}>
                               {st.text}
                             </span>
                             {r.status === "PENDING" && (

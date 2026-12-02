@@ -599,7 +599,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             padding: "9px 18px",
             backgroundColor: "#ffffff",
             border: "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)",
-            borderRadius: "30px",
+            borderRadius: "var(--r-ctl)",
             color: "var(--brand-red)",
             fontWeight: 700,
             fontSize: "13px",
@@ -619,13 +619,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         <button
           type="button"
           onClick={() => handleTabChange("orders")}
-          className="customer-tab-btn"
-          style={{
-            border: "none",
-            backgroundColor: activeTab === "orders" ? "var(--brand-red)" : "#f7f0de",
-            color: activeTab === "orders" ? "#ffffff" : "#595959",
-            boxShadow: activeTab === "orders" ? "0 4px 12px color-mix(in srgb, var(--brand-red) 25%, transparent)" : "none",
-          }}
+          className={`customer-tab-btn${activeTab === "orders" ? " is-on" : ""}`}
+          aria-pressed={activeTab === "orders"}
         >
           <ShoppingBag size={16} />
           <span>Mis Pedidos ({orders.length})</span>
@@ -634,13 +629,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         <button
           type="button"
           onClick={() => handleTabChange("reservations")}
-          className="customer-tab-btn"
-          style={{
-            border: "none",
-            backgroundColor: activeTab === "reservations" ? "var(--brand-red)" : "#f7f0de",
-            color: activeTab === "reservations" ? "#ffffff" : "#595959",
-            boxShadow: activeTab === "reservations" ? "0 4px 12px color-mix(in srgb, var(--brand-red) 25%, transparent)" : "none",
-          }}
+          className={`customer-tab-btn${activeTab === "reservations" ? " is-on" : ""}`}
+          aria-pressed={activeTab === "reservations"}
         >
           <CalendarDays size={16} />
           <span>Mis Reservas</span>
@@ -649,13 +639,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         <button
           type="button"
           onClick={() => handleTabChange("profile")}
-          className="customer-tab-btn"
-          style={{
-            border: "none",
-            backgroundColor: activeTab === "profile" ? "var(--brand-red)" : "#f7f0de",
-            color: activeTab === "profile" ? "#ffffff" : "#595959",
-            boxShadow: activeTab === "profile" ? "0 4px 12px color-mix(in srgb, var(--brand-red) 25%, transparent)" : "none",
-          }}
+          className={`customer-tab-btn${activeTab === "profile" ? " is-on" : ""}`}
+          aria-pressed={activeTab === "profile"}
         >
           <UserIcon size={16} />
           <span>Mi Perfil</span>
@@ -667,12 +652,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             setSupportOrder(null);
             setIsSupportOpen(true);
           }}
-          className="customer-tab-btn"
-          style={{
-            border: "1px solid #f3e8cc",
-            backgroundColor: "#ffffff",
-            color: "#000000",
-          }}
+          className="customer-tab-btn is-help"
         >
           <HelpCircle size={16} />
           <span>Centro de Ayuda</span>
@@ -713,7 +693,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             fontWeight: 800,
             fontSize: "13px",
             padding: "4px 10px",
-            borderRadius: "50px",
+            borderRadius: "var(--r-tag)",
             letterSpacing: "0.5px"
           }}>
             MIEMBRO PLUS
@@ -723,7 +703,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
               backgroundColor: "#fff4d4",
               color: "var(--brand-yellow)",
               padding: "12px",
-              borderRadius: "50px",
+              borderRadius: "var(--r-ctl)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center"
@@ -745,7 +725,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   color: "#ffffff",
                   border: "none",
                   padding: "10px 20px",
-                  borderRadius: "30px",
+                  borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -784,7 +764,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                 <div style={{
                   backgroundColor: "var(--brand-cream)",
                   padding: "12px",
-                  borderRadius: "50px",
+                  borderRadius: "var(--r-ctl)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center"
@@ -819,7 +799,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   backgroundColor: "var(--brand-black)",
                   color: "var(--brand-yellow)",
                   padding: "12px",
-                  borderRadius: "50px",
+                  borderRadius: "var(--r-ctl)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center"
@@ -845,9 +825,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                       <div
                         key={idx}
                         onClick={() => setSelectedPlan(plan)}
+                        className={`cd-plan${selectedPlan?.name === plan.name ? " is-on" : ""}`}
                         style={{
-                          backgroundColor: "var(--brand-white)",
-                          border: `2px solid ${selectedPlan?.name === plan.name ? "var(--brand-black)" : "transparent"}`,
                           borderRadius: "var(--radius-sm)",
                           padding: "16px",
                           cursor: "pointer",
@@ -880,7 +859,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                       <div style={{ marginBottom: "12px", padding: "8px 12px", backgroundColor: "var(--bg-secondary)", borderRadius: "4px", border: "1px solid var(--border-light)" }}>
                         <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: "bold" }}>PLAN:</div>
                         <div style={{ fontWeight: "bold", fontSize: "13px" }}>{selectedPlan.name}</div>
-                        <div style={{ fontSize: "16px", fontWeight: "bold", color: "#f86015" }}>${selectedPlan.amount.toFixed(2)}</div>
+                        <div style={{ fontSize: "16px", fontWeight: "bold", color: "var(--text-primary)" }}>${selectedPlan.amount.toFixed(2)}</div>
                       </div>
 
                       {/* Payment Method Selector */}
@@ -1152,7 +1131,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                         fontSize: "13px",
                         fontWeight: 700,
                         padding: "4px 10px",
-                        borderRadius: "50px"
+                        borderRadius: "var(--r-tag)"
                       }}>
                         {getStatusLabel(order.status)}
                       </span>

@@ -1,0 +1,525 @@
+/* =====================================================================
+   Paneles modernos (2 dic 2026)
+   Referencia: paneles de gestion actuales (Toast, Square, Linear):
+   - menu lateral oscuro, el elegido con una barra amarilla;
+   - lienzo gris calido muy claro y tarjetas blancas con linea fina;
+   - pestañas tipo segmento (riel gris, la elegida en blanco);
+   - campos con anillo amarillo al escribir;
+   - cifras grandes con icono en un cuadro de color suave.
+   Se carga al final (App.tsx, despues de polish.css). Solo estilo:
+   no cambia que hace cada pantalla.
+   ===================================================================== */
+
+:root {
+  /* Escala de formas: esquinas rectas suaves, nada de pastillas */
+  --r-tag: 6px;   /* etiquetas de estado */
+  --r-ctl: 8px;   /* botones, campos, pestañas */
+  --r-card: 12px; /* tarjetas */
+  --r-sheet: 16px; /* ventanas y hojas */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --md-ink: #141414;
+  --md-muted: #6b6a66;
+  --md-line: #e7e5e0;
+  --md-line-strong: #d9d6cf;
+  --md-canvas: #f5f4f1;
+  --md-rail: #f0efeb;
+  --md-side: #131211;
+  --md-side-2: #1d1b19;
+  --md-side-text: rgba(255, 255, 255, 0.64);
+  --md-side-line: rgba(255, 255, 255, 0.08);
+  --md-ring: 0 0 0 3px color-mix(in srgb, var(--brand-yellow) 45%, transparent);
+  --md-card-shadow: 0 1px 2px rgba(20, 18, 16, 0.04), 0 2px 8px rgba(20, 18, 16, 0.03);
+  --md-lift: 0 1px 2px rgba(20, 18, 16, 0.06), 0 10px 28px rgba(20, 18, 16, 0.07);
+}
+
+/* ---------- Lienzo ---------- */
+.app-shell[data-panel="staff"] {
+  --panel-bg: var(--md-canvas);
+  --bg-primary: var(--md-canvas);
+  --border-light: var(--md-line);
+  --border-hover: var(--md-line-strong);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --panel-radius: 12px;
+  background-color: var(--md-canvas) !important;
+}
+.app-shell[data-panel="customer"] {
+  --bg-primary: var(--md-canvas);
+  background-color: var(--md-canvas) !important;
+}
+
+/* ---------- Menu lateral del personal: oscuro ---------- */
+.app-shell[data-panel="staff"] .pos-sidebar {
+  background: var(--md-side);
+  border-right: 1px solid var(--md-side);
+  color: var(--brand-white);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-logo {
+  padding: 0 8px 18px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--md-side-line);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-logo-text {
+  color: var(--brand-white);
+  font-size: 14.5px;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link {
+  position: relative;
+  min-height: 42px;
+  color: var(--md-side-text);
+  font-weight: 550;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link svg {
+  color: rgba(255, 255, 255, 0.5);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--brand-white);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link:hover svg {
+  color: rgba(255, 255, 255, 0.85);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link.active {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--brand-white);
+  font-weight: 650;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link.active::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-yellow);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link.active svg {
+  color: var(--brand-yellow);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-link:focus-visible {
+  outline: 2px solid var(--brand-yellow);
+  outline-offset: -2px;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-submenu {
+  border-left-color: var(--md-side-line) !important;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-sublink {
+  color: rgba(255, 255, 255, 0.55);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-sublink:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--brand-white);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-sublink.active {
+  background: transparent;
+  color: var(--brand-white);
+  font-weight: 650;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-sublink-dot {
+  background: rgba(255, 255, 255, 0.25);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-sublink.active .pos-sidebar-sublink-dot {
+  background: var(--brand-yellow);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-footer {
+  border-top-color: var(--md-side-line);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-profile {
+  background: var(--md-side-2);
+  border: 1px solid var(--md-side-line);
+  padding: 8px 10px;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-profile-name {
+  color: var(--brand-white);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-profile-role {
+  color: rgba(255, 255, 255, 0.5);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-avatar {
+  background: var(--brand-yellow);
+  color: var(--md-ink);
+}
+.app-shell[data-panel="staff"] .pos-sidebar-logout-btn {
+  color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+}
+.app-shell[data-panel="staff"] .pos-sidebar-logout-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--brand-white);
+}
+
+/* En computadora la campanita va en la fila de "Salir", debajo del perfil */
+@media (min-width: 769px) {
+  body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container {
+    bottom: 12px !important;
+  }
+  body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container > button {
+    width: 40px !important;
+    height: 40px !important;
+  }
+}
+/* Campanita del personal: oscura, a juego con el menu (verde solo cuando hay avisos) */
+body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container > button:not(:has(.anim-pop)) {
+  background: var(--md-side-2) !important;
+  color: var(--brand-white) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- Barra de arriba en celular (personal): oscura como el menu ---------- */
+@media (max-width: 768px) {
+  .app-shell[data-panel="staff"] .app-mobile-header {
+    background: var(--md-side) !important;
+    color: var(--brand-white) !important;
+    border-bottom: 1px solid var(--md-side) !important;
+  }
+  .app-shell[data-panel="staff"] .app-mobile-header > button {
+    color: var(--brand-white) !important;
+  }
+  .app-shell[data-panel="staff"] .app-mobile-header img {
+    filter: brightness(0) invert(1);
+    opacity: 0.9;
+  }
+}
+
+/* ---------- Titulos de pantalla ---------- */
+.app-shell .app-content h1 {
+  letter-spacing: -0.025em !important;
+}
+.app-shell[data-panel="staff"] .app-content h1 {
+  font-size: clamp(22px, 2.1vw, 27px) !important;
+  font-weight: 750 !important;
+}
+
+/* ---------- Tarjetas ---------- */
+.app-shell .glass-card {
+  background: var(--brand-white);
+  border: 1px solid var(--md-line) !important;
+  border-radius: var(--r-card);
+  box-shadow: var(--md-card-shadow);
+}
+.app-shell .app-content .glass-card:hover {
+  box-shadow: var(--md-card-shadow);
+}
+
+/* ---------- Cifras (Reportes, Caja, Admin) ---------- */
+.app-shell .stat-tile,
+.app-shell .stat-tile[class*="tone-"] {
+  border-color: var(--md-line);
+  border-radius: var(--r-card);
+  box-shadow: var(--md-card-shadow);
+}
+.app-shell .stat-tile-icon,
+.app-shell .stat-tile[class*="tone-"] .stat-tile-icon {
+  border: 0 !important;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+.app-shell .stat-tile.tone-yellow .stat-tile-icon,
+.app-shell .stat-tile.tone-cream .stat-tile-icon {
+  background: color-mix(in srgb, var(--brand-yellow) 22%, var(--brand-white)) !important;
+  color: #7a5a00 !important;
+}
+.app-shell .stat-tile.tone-red .stat-tile-icon {
+  background: color-mix(in srgb, var(--brand-red) 11%, var(--brand-white)) !important;
+  color: var(--brand-red) !important;
+}
+.app-shell .stat-tile.tone-orange .stat-tile-icon {
+  background: color-mix(in srgb, var(--brand-orange) 13%, var(--brand-white)) !important;
+  color: #b8440a !important;
+}
+.app-shell .stat-tile.tone-black .stat-tile-icon {
+  background: var(--md-ink) !important;
+  color: var(--brand-yellow) !important;
+}
+.app-shell .stat-tile-value,
+.app-shell .stat-tile[class*="tone-"] .stat-tile-value {
+  font-size: clamp(26px, 2.3vw, 30px);
+  font-weight: 750 !important;
+  letter-spacing: -0.03em;
+}
+.cd-stat-ico.tone-red { background: color-mix(in srgb, var(--brand-red) 11%, var(--brand-white)); color: var(--brand-red); border: 0; }
+.cd-stat-ico.tone-yellow { background: color-mix(in srgb, var(--brand-yellow) 22%, var(--brand-white)); color: #7a5a00; border: 0; }
+.cd-stat-ico.tone-black { background: var(--md-ink); color: var(--brand-yellow); border: 0; }
+
+/* ---------- Pestañas tipo segmento ---------- */
+.seg,
+.app-shell .panel-chips,
+.app-shell .customer-dashboard-tabs {
+  display: flex;
+  gap: 4px !important;
+  padding: 4px !important;
+  background: var(--md-rail) !important;
+  border: 1px solid var(--md-line) !important;
+  border-radius: 10px;
+  width: fit-content !important;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg::-webkit-scrollbar { display: none; }
+.app-shell .customer-dashboard-tabs {
+  margin-bottom: 24px !important;
+}
+.delivery-tabs.seg {
+  width: 100% !important;
+}
+.seg-btn,
+.app-shell .panel-chip,
+.app-shell .customer-tab-btn {
+  flex: 1 0 auto;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--md-muted) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.seg-btn:hover,
+.app-shell .panel-chip:hover,
+.app-shell .customer-tab-btn:hover {
+  color: var(--md-ink) !important;
+}
+.seg-btn.is-on,
+.app-shell .panel-chip[aria-pressed="true"],
+.app-shell .customer-tab-btn.is-on {
+  background: var(--brand-white) !important;
+  color: var(--md-ink) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.08), 0 2px 6px rgba(20, 18, 16, 0.05) !important;
+}
+.seg-btn.is-on svg,
+.app-shell .customer-tab-btn.is-on svg {
+  color: var(--brand-red);
+}
+.app-shell .customer-tab-btn.is-help {
+  flex: 0 0 auto;
+}
+.seg-btn:focus-visible,
+.app-shell .panel-chip:focus-visible,
+.app-shell .customer-tab-btn:focus-visible {
+  outline: 2px solid var(--brand-black);
+  outline-offset: 1px;
+}
+
+/* ---------- Botones ---------- */
+.app-shell :is(.glow-btn, .secondary-btn, .yellow-btn) {
+  border-radius: var(--r-ctl);
+  font-weight: 650;
+}
+.app-shell .glow-btn {
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 1px 2px rgba(212, 37, 24, 0.25);
+}
+.app-shell .secondary-btn {
+  background: var(--brand-white);
+  border: 1px solid var(--md-line-strong);
+  color: var(--md-ink);
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.05);
+}
+.app-shell .secondary-btn:hover {
+  background: #faf9f7;
+  border-color: #c9c5bd;
+}
+
+/* ---------- Campos ---------- */
+.app-shell :is(.input-field, select.input-field, textarea.input-field) {
+  background: var(--brand-white);
+  border: 1px solid var(--md-line-strong);
+  border-radius: var(--r-ctl);
+  box-shadow: 0 1px 1px rgba(20, 18, 16, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.app-shell :is(.input-field, select.input-field, textarea.input-field):focus {
+  border-color: var(--md-ink) !important;
+  box-shadow: var(--md-ring) !important;
+  outline: none;
+}
+
+/* ---------- Tablas ---------- */
+.app-shell[data-panel="staff"] table th {
+  background: transparent;
+  border-bottom: 1px solid var(--md-line) !important;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  color: var(--md-muted);
+}
+.app-shell[data-panel="staff"] table tbody tr {
+  transition: background 0.15s ease;
+}
+.app-shell[data-panel="staff"] table tbody tr:hover {
+  background: #faf9f7;
+}
+
+/* ---------- Cocina: comandas con cabecera limpia ---------- */
+.app-shell[data-panel="staff"] .kds-card {
+  border: 1px solid var(--md-line);
+  border-radius: var(--r-card);
+  box-shadow: var(--md-card-shadow);
+}
+.app-shell[data-panel="staff"] .kds-card-head {
+  background: #faf9f7;
+  border-bottom: 1px solid var(--md-line);
+}
+
+/* ---------- Mesas ---------- */
+.app-shell[data-panel="staff"] .pos-table-btn {
+  border: 1px solid var(--md-line-strong) !important;
+  background: var(--brand-white);
+  box-shadow: var(--md-card-shadow) !important;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.app-shell[data-panel="staff"] .pos-table-btn:hover {
+  border-color: var(--md-ink) !important;
+  box-shadow: var(--md-lift) !important;
+}
+
+/* ---------- Cliente ---------- */
+/* Menu lateral del cliente: blanco y limpio, el elegido en negro */
+.app-shell[data-panel="customer"] .pos-sidebar {
+  background: var(--brand-white);
+  border-right: 1px solid var(--md-line);
+}
+.app-shell[data-panel="customer"] .pos-sidebar-footer {
+  border-top-color: var(--md-line);
+}
+.app-shell[data-panel="customer"] .pos-sidebar-profile {
+  background: var(--md-canvas);
+  border: 1px solid var(--md-line);
+}
+/* Planes Plus: tarjetas elegibles con borde, la elegida marcada */
+.cd-plan {
+  border: 1px solid var(--md-line) !important;
+  border-radius: var(--r-ctl) !important;
+  background: var(--brand-white);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.cd-plan:hover {
+  border-color: var(--md-line-strong) !important;
+  box-shadow: var(--md-card-shadow);
+}
+.cd-plan.is-on {
+  border-color: var(--md-ink) !important;
+  box-shadow: 0 0 0 1px var(--md-ink), var(--md-lift);
+}
+.cd-plus > div:last-child > div:last-child {
+  background: var(--md-canvas) !important;
+  border: 1px solid var(--md-line) !important;
+  border-radius: var(--r-ctl) !important;
+}
+
+@media (max-width: 768px) {
+  .app-shell .customer-dashboard-tabs,
+  .app-shell .panel-chips {
+    width: 100% !important;
+  }
+  .seg-btn,
+  .app-shell .customer-tab-btn {
+    padding: 0 12px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-btn,
+  .app-shell .panel-chip,
+  .app-shell .customer-tab-btn,
+  .cd-plan,
+  .app-shell[data-panel="staff"] .pos-table-btn {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+   Formas y tamaños (2.a pasada): botones con esquina recta suave,
+   misma altura en todos, etiquetas de estado cuadradas y tipografia
+   mas firme. Aplica a todos los roles; la landing tiene sus propios estilos.
+   ===================================================================== */
+:is(.glow-btn, .secondary-btn, .yellow-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: var(--r-ctl) !important;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+:is(.glow-btn, .secondary-btn, .yellow-btn) svg {
+  flex: none;
+}
+:is(.glow-btn, .secondary-btn, .yellow-btn):active:not(:disabled) {
+  transform: translateY(1px);
+}
+:is(.glow-btn, .secondary-btn, .yellow-btn):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.input-field {
+  border-radius: var(--r-ctl) !important;
+  min-height: 42px;
+}
+.glass-card {
+  border-radius: var(--r-card);
+}
+
+/* Menu lateral: esquinas a la misma escala */
+.pos-sidebar-link,
+.pos-sidebar-sublink,
+.pos-sidebar-logout-btn,
+.pos-sidebar-profile {
+  border-radius: var(--r-ctl) !important;
+}
+.pos-sidebar-logo-icon {
+  border-radius: 9px !important;
+}
+
+/* Barra de abajo del cliente en celular */
+.tabbar-item {
+  border-radius: var(--r-ctl) !important;
+}
+
+/* Etiquetas de estado (Pagado, Cancelado, Libre, Ocupada...): cuadradas y compactas */
+.app-shell :is(.status-badge, .badge, [class*="badge"]):not(.pos-sidebar-badge) {
+  border-radius: var(--r-tag) !important;
+}
+
+/* Pestañas Mesa / Llevar del POS */
+.pos-service-tab {
+  border-radius: 6px !important;
+}
+
+/* Ventanas emergentes */
+.app-dialog,
+.kitchen-bell-drawer {
+  border-radius: var(--r-sheet) !important;
+}
+.app-dialog-btn,
+.app-dialog-input {
+  border-radius: var(--r-ctl) !important;
+}
+
+/* Botones de icono sueltos (imprimir, actualizar): cuadrados, no circulos */
+.app-shell .app-content button:not([class]):has(> svg:only-child) {
+  border-radius: var(--r-ctl);
+}

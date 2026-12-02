@@ -31,6 +31,7 @@ import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
 import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, User, HelpCircle, CalendarDays } from "lucide-react";
 import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada pagina
+import "./styles/modern.css"; // Paneles modernos: menu oscuro, segmentos, tarjetas
 
 // Protected Route Guard
 interface ProtectedRouteProps {
