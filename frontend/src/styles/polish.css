@@ -1,0 +1,252 @@
+/* =====================================================================
+   Pulido final (2 dic 2026): que nada se vea "de carton".
+   Referencia: sistemas POS de restaurante profesionales (Behance, "Zillo"):
+   fondo claro y neutro, el rojo solo para la accion principal y estados,
+   letra de peso medio, numeros grandes y limpios, fotos reales, nada de
+   personajes ni circulos de colores con trazo grueso.
+   Se carga al final (main.tsx) y solo afina; no cambia que hace cada pantalla.
+   ===================================================================== */
+
+:root {
+  --po-ink: #141414;
+  --po-muted: #6b6b6b;
+  --po-line: #e9e7e3;
+  --po-soft: #f6f5f2;
+  --po-radius: 14px;
+  --po-shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 8px 24px rgba(20, 20, 20, 0.05);
+}
+
+/* ---------- Paneles del personal ---------- */
+/* Titulo de pantalla: limpio, sin la pastilla amarilla delante */
+.app-shell[data-panel="staff"] .app-content h1 {
+  font-size: clamp(22px, 2.2vw, 28px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--po-ink);
+}
+.app-shell[data-panel="staff"] .app-content h1::before {
+  display: none !important;
+}
+.app-shell[data-panel="staff"] .app-content h1 + p {
+  color: var(--po-muted) !important;
+  font-size: 14px !important;
+}
+.app-shell[data-panel="staff"] .app-content :is(h2, h3) {
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+}
+
+/* Tarjetas de numeros: blancas, icono neutro, numero grande sin color de fondo ni marca de agua */
+.app-shell .stat-tile,
+.app-shell .stat-tile[class*="tone-"] {
+  background: var(--brand-white) !important;
+  border: 1px solid var(--po-line);
+  border-radius: var(--po-radius);
+  box-shadow: none;
+}
+.app-shell .stat-tile::after {
+  display: none !important;
+}
+.app-shell .stat-tile-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--po-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.app-shell .stat-tile-icon,
+.app-shell .stat-tile[class*="tone-"] .stat-tile-icon {
+  background: var(--po-soft) !important;
+  color: var(--po-ink) !important;
+  border: 1px solid var(--po-line);
+  border-radius: 10px;
+}
+.app-shell .stat-tile-value,
+.app-shell .stat-tile[class*="tone-"] .stat-tile-value {
+  color: var(--po-ink) !important;
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .stat-tile-hint {
+  color: var(--po-muted);
+}
+
+/* ---------- Panel del cliente ---------- */
+.cd-page h1,
+.cd-page h2,
+.cd-page h3,
+.cd-page h4 {
+  font-family: inherit;
+  font-weight: 700 !important;
+}
+/* Saludo: tarjeta blanca limpia, sin bloque durazno ni circulo naranja con la boca */
+.cd-page .customer-dashboard-header {
+  padding: 24px 26px;
+  border-radius: var(--po-radius);
+  background: var(--brand-white);
+  border: 1px solid var(--po-line);
+  box-shadow: var(--po-shadow);
+}
+.cd-page .customer-dashboard-header::after {
+  display: none;
+}
+.cd-page .customer-dashboard-header h1 {
+  font-size: clamp(24px, 3.4vw, 32px) !important;
+}
+.cd-page .customer-dashboard-header p {
+  color: var(--po-muted) !important;
+}
+.cd-page .customer-dashboard-pref-btn {
+  margin-right: 0;
+}
+/* Cifras: icono en un cuadro suave, sin el trazo negro grueso */
+.cd-stat-ico,
+.cd-stat-ico[class*="tone-"] {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--po-line);
+  border-radius: 12px;
+  background: var(--po-soft);
+  color: var(--po-ink);
+}
+
+/* ---------- Restaurantes: banner con foto real en vez del bloque durazno con el sello ---------- */
+#goeats-restaurants .brand-hero-band {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(180px, 22vw, 260px);
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 22px;
+  background:
+    linear-gradient(90deg, rgba(14, 10, 8, 0.82) 0%, rgba(14, 10, 8, 0.55) 45%, rgba(14, 10, 8, 0.05) 100%),
+    url("/fotos/mesa-desde-arriba.webp") center 55% / cover no-repeat;
+  color: var(--brand-white);
+}
+#goeats-restaurants .brand-hero-band::before,
+#goeats-restaurants .rx-hero-seal {
+  display: none !important;
+}
+#goeats-restaurants .brand-hero-eyebrow {
+  color: var(--brand-yellow);
+  letter-spacing: 0.14em;
+}
+#goeats-restaurants .brand-hero-title {
+  color: var(--brand-white) !important;
+  font-weight: 700 !important;
+}
+#goeats-restaurants .brand-hero-title * {
+  color: inherit;
+  background: none;
+}
+#goeats-restaurants .brand-hero-text {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+@media (max-width: 640px) {
+  .cd-page .customer-dashboard-header {
+    padding: 20px;
+  }
+  #goeats-restaurants .brand-hero-band {
+    border-radius: 18px;
+    background:
+      linear-gradient(0deg, rgba(14, 10, 8, 0.85) 0%, rgba(14, 10, 8, 0.4) 70%, rgba(14, 10, 8, 0.15) 100%),
+      url("/fotos/mesa-desde-arriba.webp") center / cover no-repeat;
+  }
+}
+
+/* ---------- Pantallas vacias y de carga: icono neutro, sin dibujos ---------- */
+.ge-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--po-soft);
+  border: 1px solid var(--po-line);
+  color: var(--po-ink);
+}
+.ge-empty-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--po-ink);
+}
+.ge-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--po-line);
+  border-top-color: var(--brand-red);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ge-spinner { animation: ge-spin 0.8s linear infinite; }
+}
+@keyframes ge-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Segunda pasada: lo que aun se veia de carton ---------- */
+/* Menu lateral del cliente: el elegido igual que en el personal (negro con el icono amarillo) */
+.app-shell[data-panel="customer"] .pos-sidebar-link.active {
+  background: var(--brand-black);
+  color: var(--brand-white);
+  font-weight: 700;
+}
+.app-shell[data-panel="customer"] .pos-sidebar-link.active svg {
+  color: var(--brand-yellow);
+}
+
+/* Recomendados: tarjeta blanca con linea fina, sin amarillo de fondo ni la boca de marca de agua */
+.rec-box {
+  margin-inline: 0;
+  padding: 26px 22px 10px;
+  border-radius: 18px;
+  background: var(--brand-white);
+  border: 1px solid var(--po-line);
+  box-shadow: var(--po-shadow);
+}
+.rec-box::after {
+  display: none;
+}
+
+/* Categorias: iconos de linea sobre blanco con borde fino; la elegida en negro con el icono amarillo */
+.cat-ico {
+  border-radius: 18px;
+  color: var(--po-ink);
+  border: 1px solid var(--po-line);
+  box-shadow: none;
+}
+.cat-chip.is-on .cat-ico {
+  background: var(--brand-black);
+  color: var(--brand-yellow);
+  border-color: var(--brand-black);
+  box-shadow: none;
+}
+
+/* Plan Plus del cliente: tarjeta blanca, precios en negro, sin el circulo negro con la medalla naranja */
+.cd-plus {
+  background: var(--brand-white) !important;
+  border: 1px solid var(--po-line) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--po-shadow);
+}
+.cd-plus > div:first-child > div:first-child {
+  background: var(--po-soft) !important;
+  border: 1px solid var(--po-line);
+  border-radius: 14px !important;
+}
+.cd-plus > div:first-child > div:first-child svg {
+  color: var(--po-ink) !important;
+}
+
+/* Barra de abajo del cliente (celular): la pestaña elegida en negro con el icono amarillo */
+.tabbar-item.is-active {
+  background: var(--brand-black);
+  color: var(--brand-white);
+}
+.tabbar-item.is-active svg {
+  color: var(--brand-yellow);
+}
