@@ -155,6 +155,12 @@ export const Kitchen: React.FC = () => {
     }
   };
 
+  const KDS_COLUMNS = [
+    { id: "late", label: "Atrasados", empty: "Ningún pedido atrasado." },
+    { id: "doing", label: "En preparación", empty: "Nada por preparar ahora." },
+    { id: "ready", label: "Listos", empty: "Aún no hay platos listos." },
+  ] as const;
+
   // One card per order, oldest first
   const ordersMap = new Map<number, { order: OrderItem["order"]; items: OrderItem[] }>();
   items.forEach(item => {
@@ -176,6 +182,10 @@ export const Kitchen: React.FC = () => {
     })
     // Orders still to make first (oldest on top); finished ones go to the end until they are delivered
     .sort((a, b) => Number(a.pending.length === 0) - Number(b.pending.length === 0) || a.startedAt - b.startedAt);
+
+  // Columna de cada comanda: lista si no queda nada por hacer, atrasada si se paso del tiempo
+  const kdsColumnOf = (g: { pending: unknown[]; left: number }) =>
+    g.pending.length === 0 ? "ready" : g.left < 0 ? "late" : "doing";
 
   return (
     <div className="kds-page">
@@ -219,8 +229,20 @@ export const Kitchen: React.FC = () => {
           <p className="kds-help">
             <Timer size={14} aria-hidden="true" /> Tiempo aproximado: {BASE_MINUTES} min por pedido y {MINUTES_PER_EXTRA_DISH} más por cada plato extra (máximo {MAX_MINUTES}).
           </p>
-          <div className="kds-grid">
-            {activeOrders.map(group => {
+          {/* Tablero por estado, como un KDS de verdad: atrasados, en preparacion y listos */}
+          <div className="kds-board">
+            {KDS_COLUMNS.map(col => {
+              const list = activeOrders.filter(g => kdsColumnOf(g) === col.id);
+              return (
+              <section key={col.id} className={`kds-col kds-col--${col.id}`} aria-label={`${col.label}: ${list.length}`}>
+                <header className="kds-col-head">
+                  <span className="kds-col-dot" aria-hidden="true" />
+                  <span>{col.label}</span>
+                  <span className="kds-col-count">{list.length}</span>
+                </header>
+                <div className="kds-col-list">
+            {list.length === 0 && <p className="kds-col-empty">{col.empty}</p>}
+            {list.map(group => {
               const { order } = group;
               const readyCount = group.items.filter(i => i.status === "READY" || i.status === "SERVED").length;
               const isAllReady = group.pending.length === 0;
@@ -308,6 +330,10 @@ export const Kitchen: React.FC = () => {
                     )}
                   </div>
                 </article>
+              );
+            })}
+                </div>
+              </section>
               );
             })}
           </div>
