@@ -285,7 +285,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* Logo / Restaurant Name */}
         <div className="pos-sidebar-logo">
           <div className="pos-sidebar-logo-icon">
-            <img src="/brand/boca-negra.png" alt="GoEats" width={22} height={22} />
+            <img src="/brand/boca-negra.png" alt="GoEats" width={24} height={24} style={{ objectFit: "contain" }} />
           </div>
           <span className="pos-sidebar-logo-text" title={user.restaurantName || "GoEats"}>
             {user.restaurantName || "GoEats"}
@@ -440,6 +440,26 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             {initials}
           </div>
         </div>
+
+        {/* Barra de arriba en computadora: donde estoy y quien soy (la campanita se ubica aqui por CSS) */}
+        {(() => {
+          const here = visibleLinks.find(l => location.pathname === l.to.split("?")[0]);
+          const sub = here?.subLinks?.find(s => location.pathname + location.search === s.to);
+          return (
+            <header className="app-topbar mobile-hide">
+              <nav className="app-topbar-trail" aria-label="Ubicación">
+                <span>{user.restaurantName || "GoEats"}</span>
+                {here && <><span aria-hidden="true">/</span><strong>{sub?.label ?? here.label}</strong></>}
+              </nav>
+              <div className="app-topbar-user">
+                <span className="app-topbar-date">
+                  {new Date().toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" })}
+                </span>
+                <span className="app-topbar-avatar" title={user.name}>{initials}</span>
+              </div>
+            </header>
+          );
+        })()}
 
         {/* Notices above the page (push permission): they push the page down, never cover it */}
         <div id="layout-notices" style={{ flexShrink: 0 }} />

@@ -1,7 +1,7 @@
 /* =====================================================================
    Paneles modernos (2 dic 2026)
    Referencia: paneles de gestion actuales (Toast, Square, Linear):
-   - menu lateral oscuro, el elegido con una barra amarilla;
+   - menu lateral blanco, lo elegido en tono suave del rojo (como RestroPOS);
    - lienzo gris calido muy claro y tarjetas blancas con linea fina;
    - pestañas tipo segmento (riel gris, la elegida en blanco);
    - campos con anillo amarillo al escribir;
@@ -52,139 +52,200 @@
   background-color: var(--md-canvas) !important;
 }
 
-/* ---------- Menu lateral del personal: oscuro ---------- */
-.app-shell[data-panel="staff"] .pos-sidebar {
-  background: var(--md-side);
-  border-right: 1px solid var(--md-side);
-  color: var(--brand-white);
+/* ---------- Menu lateral (todos los roles): blanco, como RestroPOS ----------
+   Lo elegido va en un tono suave del rojo de la marca con texto rojo,
+   nada de bloques negros. */
+.app-shell .pos-sidebar {
+  background: var(--brand-white);
+  border-right: 1px solid var(--md-line);
+  color: var(--md-ink);
+  padding: 18px 12px 14px;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-logo {
-  padding: 0 8px 18px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--md-side-line);
+.app-shell .pos-sidebar-logo {
+  padding: 0 6px 16px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--md-line);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-logo-text {
-  color: var(--brand-white);
+.app-shell .pos-sidebar-logo-icon {
+  background: var(--brand-yellow) !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 50% !important;
+  display: grid;
+  place-items: center;
+}
+.app-shell .pos-sidebar-logo-text {
+  color: var(--md-ink);
   font-size: 14.5px;
+  font-weight: 750;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-link {
-  position: relative;
-  min-height: 42px;
-  color: var(--md-side-text);
+.app-shell .pos-sidebar-menu {
+  gap: 2px;
+}
+.app-shell .pos-sidebar-link {
+  min-height: 40px;
+  padding: 0 12px;
+  color: #45433f;
+  font-size: 14px;
   font-weight: 550;
+  background: transparent;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-link svg {
-  color: rgba(255, 255, 255, 0.5);
+.app-shell .pos-sidebar-link svg {
+  color: #7a7771;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-link:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--brand-white);
+.app-shell .pos-sidebar-link:hover {
+  background: var(--md-rail);
+  color: var(--md-ink);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-link:hover svg {
-  color: rgba(255, 255, 255, 0.85);
-}
-.app-shell[data-panel="staff"] .pos-sidebar-link.active {
-  background: rgba(255, 255, 255, 0.09);
-  color: var(--brand-white);
+.app-shell .pos-sidebar-link.active,
+.app-shell[data-panel] .pos-sidebar-link.active {
+  background: color-mix(in srgb, var(--brand-red) 9%, var(--brand-white));
+  color: var(--brand-red);
   font-weight: 650;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-link.active::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--brand-yellow);
+.app-shell .pos-sidebar-link.active svg,
+.app-shell[data-panel] .pos-sidebar-link.active svg {
+  color: var(--brand-red);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-link.active svg {
-  color: var(--brand-yellow);
-}
-.app-shell[data-panel="staff"] .pos-sidebar-link:focus-visible {
-  outline: 2px solid var(--brand-yellow);
+.app-shell .pos-sidebar-link:focus-visible {
+  outline: 2px solid var(--brand-red);
   outline-offset: -2px;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-submenu {
-  border-left-color: var(--md-side-line) !important;
-}
-.app-shell[data-panel="staff"] .pos-sidebar-sublink {
-  color: rgba(255, 255, 255, 0.55);
-}
-.app-shell[data-panel="staff"] .pos-sidebar-sublink:hover {
-  background: rgba(255, 255, 255, 0.05);
+.app-shell .pos-sidebar-badge {
+  background: var(--brand-red);
   color: var(--brand-white);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-sublink.active {
+.app-shell .pos-sidebar-submenu {
+  border-left-color: var(--md-line) !important;
+}
+.app-shell .pos-sidebar-sublink {
+  color: var(--md-muted);
+}
+.app-shell .pos-sidebar-sublink:hover {
+  background: var(--md-rail);
+  color: var(--md-ink);
+}
+.app-shell .pos-sidebar-sublink.active {
   background: transparent;
-  color: var(--brand-white);
+  color: var(--brand-red);
   font-weight: 650;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-sublink-dot {
-  background: rgba(255, 255, 255, 0.25);
+.app-shell .pos-sidebar-sublink-dot {
+  background: var(--md-line-strong);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-sublink.active .pos-sidebar-sublink-dot {
-  background: var(--brand-yellow);
+.app-shell .pos-sidebar-sublink.active .pos-sidebar-sublink-dot {
+  background: var(--brand-red);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-footer {
-  border-top-color: var(--md-side-line);
+.app-shell .pos-sidebar-footer {
+  border-top: 1px solid var(--md-line);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-profile {
-  background: var(--md-side-2);
-  border: 1px solid var(--md-side-line);
+.app-shell .pos-sidebar-profile {
+  background: var(--md-canvas);
+  border: 1px solid var(--md-line);
   padding: 8px 10px;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-profile-name {
-  color: var(--brand-white);
+.app-shell .pos-sidebar-profile-name {
+  color: var(--md-ink);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-profile-role {
-  color: rgba(255, 255, 255, 0.5);
+.app-shell .pos-sidebar-profile-role {
+  color: var(--md-muted);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-avatar {
+.app-shell .pos-sidebar-avatar {
   background: var(--brand-yellow);
   color: var(--md-ink);
 }
-.app-shell[data-panel="staff"] .pos-sidebar-logout-btn {
-  color: rgba(255, 255, 255, 0.6);
+.app-shell .pos-sidebar-logout-btn {
+  color: var(--md-muted);
   background: transparent;
 }
-.app-shell[data-panel="staff"] .pos-sidebar-logout-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--brand-white);
+.app-shell .pos-sidebar-logout-btn:hover {
+  background: color-mix(in srgb, var(--brand-red) 7%, var(--brand-white));
+  color: var(--brand-red);
 }
 
-/* En computadora la campanita va en la fila de "Salir", debajo del perfil */
+/* ---------- Barra de arriba en computadora ---------- */
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
+  padding: 0 28px;
+  padding-right: 84px; /* sitio para la campanita */
+  background: var(--brand-white);
+  border-bottom: 1px solid var(--md-line);
+  flex-shrink: 0;
+}
+.app-topbar-trail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--md-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-topbar-trail strong {
+  color: var(--md-ink);
+  font-weight: 650;
+}
+.app-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.app-topbar-date {
+  font-size: 13px;
+  color: var(--md-muted);
+  text-transform: capitalize;
+  padding: 6px 12px;
+  border: 1px solid var(--md-line);
+  border-radius: var(--r-ctl);
+}
+.app-topbar-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand-yellow);
+  color: var(--md-ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+@media (max-width: 1100px) {
+  .app-topbar-date { display: none; }
+}
+
+/* Campanita: en computadora va en la barra de arriba, a la derecha; cuadrada, blanca con linea */
 @media (min-width: 769px) {
-  body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container {
-    bottom: 12px !important;
+  .floating-kitchen-bell-container {
+    top: 11px !important;
+    right: 24px !important;
+    left: auto !important;
+    bottom: auto !important;
   }
-  body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container > button {
-    width: 40px !important;
-    height: 40px !important;
+  .floating-kitchen-bell-container > button {
+    width: 38px !important;
+    height: 38px !important;
+  }
+  .floating-kitchen-bell-container .kitchen-bell-drawer {
+    top: 48px !important;
+    bottom: auto !important;
+    right: 0 !important;
+    left: auto !important;
   }
 }
-/* Campanita del personal: oscura, a juego con el menu (verde solo cuando hay avisos) */
-body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container > button:not(:has(.anim-pop)) {
-  background: var(--md-side-2) !important;
-  color: var(--brand-white) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+.floating-kitchen-bell-container > button {
+  border-radius: var(--r-ctl) !important;
+}
+.floating-kitchen-bell-container > button:not(:has(.anim-pop)) {
+  background: var(--brand-white) !important;
+  color: var(--md-ink) !important;
+  border: 1px solid var(--md-line) !important;
   box-shadow: none !important;
-}
-
-/* ---------- Barra de arriba en celular (personal): oscura como el menu ---------- */
-@media (max-width: 768px) {
-  .app-shell[data-panel="staff"] .app-mobile-header {
-    background: var(--md-side) !important;
-    color: var(--brand-white) !important;
-    border-bottom: 1px solid var(--md-side) !important;
-  }
-  .app-shell[data-panel="staff"] .app-mobile-header > button {
-    color: var(--brand-white) !important;
-  }
-  .app-shell[data-panel="staff"] .app-mobile-header img {
-    filter: brightness(0) invert(1);
-    opacity: 0.9;
-  }
 }
 
 /* ---------- Titulos de pantalla ---------- */
@@ -522,4 +583,159 @@ body:has(.app-shell[data-panel="staff"]) .floating-kitchen-bell-container > butt
 /* Botones de icono sueltos (imprimir, actualizar): cuadrados, no circulos */
 .app-shell .app-content button:not([class]):has(> svg:only-child) {
   border-radius: var(--r-ctl);
+}
+
+/* =====================================================================
+   Cocina: tablero por estado (referencia RestroPOS "Kitchen Display").
+   Cada columna tiene su tono: atrasados rojo, en preparacion naranja,
+   listos verde. Las comandas van blancas dentro.
+   ===================================================================== */
+.kds-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.kds-col {
+  --col: var(--brand-orange);
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--r-sheet);
+  background: color-mix(in srgb, var(--col) 8%, var(--brand-white));
+  border: 1px solid color-mix(in srgb, var(--col) 16%, var(--brand-white));
+}
+.kds-col--late { --col: var(--brand-red); }
+.kds-col--doing { --col: var(--brand-orange); }
+.kds-col--ready { --col: #1e8f4e; }
+.kds-col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--md-ink);
+}
+.kds-col-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--col);
+}
+.kds-col-count {
+  margin-left: auto;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: var(--r-tag);
+  background: var(--brand-white);
+  border: 1px solid color-mix(in srgb, var(--col) 25%, var(--brand-white));
+  color: color-mix(in srgb, var(--col) 80%, black);
+  font-size: 12.5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.kds-col-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kds-col-empty {
+  margin: 0;
+  padding: 22px 10px;
+  border: 1px dashed color-mix(in srgb, var(--col) 30%, var(--brand-white));
+  border-radius: var(--r-card);
+  text-align: center;
+  font-size: 13px;
+  color: var(--md-muted);
+}
+.app-shell .kds-col .kds-card {
+  border-radius: var(--r-card);
+  border: 1px solid var(--md-line);
+  background: var(--brand-white);
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.05);
+}
+@media (max-width: 1100px) {
+  .kds-board { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   Mesas: dibujo con sillas y color por estado (referencia RestroPOS
+   "Floor Plan"). Libre verde, ocupada rojo, reservada amarilla, lista verde fuerte.
+   ===================================================================== */
+.tg {
+  --tg: #1e8f4e;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 2px auto 10px;
+}
+.tg--busy { --tg: var(--brand-red); }
+.tg--reserved { --tg: #c99400; }
+.tg--ready { --tg: #1e8f4e; }
+.tg-row {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.tg-chair {
+  width: 14px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tg) 35%, var(--brand-white));
+}
+.tg-chair--side {
+  width: 5px;
+  height: 18px;
+}
+.tg-mid {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tg-table {
+  width: calc(var(--tg-cols, 1) * 19px + 14px);
+  height: 30px;
+  border-radius: 7px;
+  border: 1.5px solid color-mix(in srgb, var(--tg) 45%, var(--brand-white));
+  background: color-mix(in srgb, var(--tg) 7%, var(--brand-white));
+}
+.tg--busy .tg-table,
+.tg--ready .tg-table {
+  background: color-mix(in srgb, var(--tg) 14%, var(--brand-white));
+}
+
+/* Tarjeta de mesa del POS: blanca, numero firme, estado como etiqueta suave */
+.app-shell .pos-table-btn {
+  min-height: 150px;
+  padding: 14px 10px 12px;
+  background: var(--brand-white) !important;
+  color: var(--md-ink) !important;
+}
+.app-shell .pos-table-btn-number {
+  font-size: 22px;
+  font-weight: 750;
+}
+.app-shell .pos-table-btn-number::before {
+  content: "Mesa ";
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-muted);
+}
+.app-shell .pos-table-btn-state {
+  border-radius: var(--r-tag);
+}
+.app-shell .pos-table-btn[data-state="free"] .pos-table-btn-state { color: #1e8f4e; }
+.app-shell .pos-table-btn[data-state="occupied"] .pos-table-btn-state { color: var(--brand-red); }
+.app-shell .pos-table-btn[data-state="occupied"] { border-color: color-mix(in srgb, var(--brand-red) 30%, var(--brand-white)) !important; }
+.app-shell .pos-table-btn[data-state="ready"] { border-color: color-mix(in srgb, #1e8f4e 45%, var(--brand-white)) !important; }
+.app-shell .pos-table-btn[data-state="selected"] { border: 2px solid var(--md-ink) !important; }
+.app-shell .pos-table-btn .pos-table-btn-state {
+  background: color-mix(in srgb, currentColor 12%, var(--brand-white)) !important;
+}
+.app-shell .pos-table-btn[data-state="occupied"] .pos-table-btn-state { color: var(--brand-red) !important; }
+.app-shell .pos-sidebar-avatar,
+.app-shell[data-panel] .pos-sidebar-avatar {
+  background: var(--brand-yellow);
+  color: var(--md-ink);
 }

@@ -190,15 +190,6 @@
 
 /* ---------- Segunda pasada: lo que aun se veia de carton ---------- */
 /* Menu lateral del cliente: el elegido igual que en el personal (negro con el icono amarillo) */
-.app-shell[data-panel="customer"] .pos-sidebar-link.active {
-  background: var(--brand-black);
-  color: var(--brand-white);
-  font-weight: 700;
-}
-.app-shell[data-panel="customer"] .pos-sidebar-link.active svg {
-  color: var(--brand-yellow);
-}
-
 /* Recomendados: tarjeta blanca con linea fina, sin amarillo de fondo ni la boca de marca de agua */
 .rec-box {
   margin-inline: 0;
