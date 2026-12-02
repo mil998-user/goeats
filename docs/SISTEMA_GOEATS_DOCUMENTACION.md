@@ -489,6 +489,15 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.5 — 2026-12-02 (Estilo RestroPOS en todos los roles)
+- Referencia elegida por el usuario: plantilla **RestroPOS** (shadcn/studio), revisada en su demo en vivo. No se copió código ni imágenes, solo el diseño, adaptado al manual de marca.
+- **Menú lateral blanco en todos los roles** (se quitó el negro): lo elegido va en rojo suave de la marca con texto rojo, el logo va en un círculo amarillo con la boca negra y el perfil en una tarjeta clara.
+- **Barra de arriba en computadora** (`App.tsx`, `.app-topbar`): muestra dónde estás (local / pantalla), la fecha y el avatar. La campanita queda a la derecha de esa barra, cuadrada y blanca.
+- **Cocina** (`Kitchen.tsx`): tablero en 3 columnas de color, Atrasados (rojo), En preparación (naranja) y Listos (verde), cada una con su contador y un aviso cuando está vacía. En pantallas angostas las columnas se apilan.
+- **Mesas**: nuevo `components/TableGlyph.tsx`, una mesa vista desde arriba con sus sillas según la capacidad y coloreada por estado (libre verde, ocupada roja, reservada amarilla). Se usa en el POS del mesero y en Servicios de Mesa; la pestaña del salón ya no es negra.
+- **Reportes**: las ventas de la semana se muestran en barras rojas y la meta como línea verde punteada.
+- **Admin**: el aviso de lista vacía ahora dice qué filtro está puesto (por ejemplo, "No hay restaurantes rechazados ni suspendidos").
+
 ### v0.9.4 — 2026-12-02 (Paneles modernos para todos los roles)
 - Nueva capa `frontend/src/styles/modern.css`, importada en `App.tsx` después de `polish.css`. Solo cambia el estilo; ninguna pantalla cambia lo que hace.
 - **Personal** (dueño, caja, mesero, cocina, motorizado y admin):
