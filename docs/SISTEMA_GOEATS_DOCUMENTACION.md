@@ -518,7 +518,7 @@ El usuario pidió dejar las ilustraciones porque "se nota que es IA" y que la la
   - Ahora es un mosaico apretado de 3 fotos con el titular grande al lado, sin contorno blanco, con un texto y "Ver restaurantes".
   - La foto de "Sigue tu pedido" ya muestra a las personas y no la pared.
   - El celular de los pasos también cambia deslizando: con el dedo o el mouse, o de lado con el panel táctil.
-  - Inicio sin difuminado: la cabecera queda limpia sobre el coral y la foto es un bloque nítido, de borde a borde a la izquierda, con una sola esquina redondeada y un velo cálido muy suave, como la plantilla.
+  - Inicio, versión final: al usuario no le gustaron ni el difuminado básico ni el corte limpio. La foto entra bajo la cabecera y detrás del titular. Se desvanece con un degradado de muchos pasos con curva, así no queda raya aunque el fondo coral sea un degradado, y lleva un tinte coral suave en la unión. En celular se funde desde arriba.
 - Probado en la copia aislada:
   - Landing en 1366 y 390 px, ingreso y carta: sin imágenes rotas, sin desbordes y sin errores.
   - El video se reproduce en pantalla; con "reducir movimiento" no se descarga.
