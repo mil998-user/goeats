@@ -137,7 +137,7 @@ export const UnassignedDeliveries: React.FC = () => {
           </button>
         </div>
         {alertText && (
-          <div role="alert" style={{ padding: "10px 12px", borderRadius: "var(--radius-sm)", border: "1px solid var(--accent-primary)", color: "var(--accent-primary)", fontWeight: 700, marginBottom: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <div role="alert" style={{ padding: "10px 12px", borderRadius: "var(--radius-sm)", border: "1px solid var(--accent-primary)", color: "var(--accent-primary)", fontWeight: 600, marginBottom: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <span>{alertText}</span>
             <button type="button" className="secondary-btn" style={{ minHeight: "36px" }} onClick={() => setAlertText(null)}>
               Entendido
@@ -281,7 +281,7 @@ const RestaurantBalances: React.FC = () => {
               ))}
             </tbody>
           </table>
-          <p style={{ margin: "10px 0 0", fontWeight: 700 }}>Total por cobrar: ${total.toFixed(2)}</p>
+          <p style={{ margin: "10px 0 0", fontWeight: 600 }}>Total por cobrar: ${total.toFixed(2)}</p>
         </div>
       )}
     </div>

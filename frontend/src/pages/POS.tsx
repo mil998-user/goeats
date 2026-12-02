@@ -1056,13 +1056,13 @@ export const POS: React.FC = () => {
         title="Avisos de Cocina"
       >
         <Bell size={16} />
-        <span style={{ fontWeight: 600 }}>Cocina</span>
+        <span style={{ fontWeight: 500 }}>Cocina</span>
         {unreadNotifsCount > 0 && (
           <span style={{
             backgroundColor: "var(--accent-primary)",
             color: "#ffffff",
             fontSize: "13px",
-            fontWeight: "bold",
+            fontWeight: 600,
             padding: "2px 6px",
             borderRadius: "var(--r-tag)",
             lineHeight: 1
@@ -1166,7 +1166,7 @@ export const POS: React.FC = () => {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{
                       fontSize: "13px",
-                      fontWeight: "bold",
+                      fontWeight: 600,
                       padding: "2px 8px",
                       borderRadius: "var(--r-tag)",
                       backgroundColor: notif.type === "ALMOST_READY" ? "rgba(248, 96, 21, 0.15)" : "rgba(30, 143, 78, 0.15)",
@@ -1178,14 +1178,14 @@ export const POS: React.FC = () => {
                       {new Date(notif.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                  <div style={{ fontSize: "13px", fontWeight: "bold", color: "var(--text-primary)", marginTop: "2px" }}>
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginTop: "2px" }}>
                     {notif.title}
                   </div>
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.3 }}>
                     {notif.message}
                   </div>
                   {notif.tableId && (
-                    <div style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: 600, marginTop: "4px" }}>
+                    <div style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: 500, marginTop: "4px" }}>
                       <MousePointerClick size={14} aria-hidden="true" /> Abrir mesa
                     </div>
                   )}
@@ -1248,7 +1248,7 @@ export const POS: React.FC = () => {
             }}>
               <Store size={32} />
             </div>
-            <h2 style={{ fontSize: "20px", fontWeight: "bold", margin: 0, color: "var(--text-primary)" }}>
+            <h2 style={{ fontSize: "20px", fontWeight: 600, margin: 0, color: "var(--text-primary)" }}>
               Abre la caja para empezar
             </h2>
             <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: 0, lineHeight: 1.5 }}>
@@ -1257,7 +1257,7 @@ export const POS: React.FC = () => {
 
             <form onSubmit={handleOpenCashSession} style={{ width: "100%", display: "flex", flexDirection: "column", gap: "15px", marginTop: "10px", textAlign: "left" }}>
               <div className="input-group">
-                <label style={{ fontWeight: 600, fontSize: "13px", color: "var(--text-primary)" }}>Caja Registradora</label>
+                <label style={{ fontWeight: 500, fontSize: "13px", color: "var(--text-primary)" }}>Caja Registradora</label>
                 <select
                   value={selectedRegisterId}
                   onChange={(e) => setSelectedRegisterId(e.target.value)}
@@ -1278,7 +1278,7 @@ export const POS: React.FC = () => {
               </div>
 
               <div className="input-group">
-                <label style={{ fontWeight: 600, fontSize: "13px", color: "var(--text-primary)" }}>¿Con cuánto dinero empiezas? ($)</label>
+                <label style={{ fontWeight: 500, fontSize: "13px", color: "var(--text-primary)" }}>¿Con cuánto dinero empiezas? ($)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -1300,7 +1300,7 @@ export const POS: React.FC = () => {
                   padding: "12px",
                   borderRadius: "var(--radius-md)",
                   marginTop: "10px",
-                  fontWeight: 600
+                  fontWeight: 500
                 }}
               >
                 Abrir caja
@@ -1437,12 +1437,12 @@ export const POS: React.FC = () => {
                             <span className="pos-table-btn-reservation">Reserva: {reservationWhen(nextReservation.reservedAt)}</span>
                           )}
                           {isAllReady && (
-                            <span style={{ fontSize: "13px", color: "var(--success)", fontWeight: 700, marginTop: "2px" }}>
+                            <span style={{ fontSize: "13px", color: "var(--success)", fontWeight: 600, marginTop: "2px" }}>
                               Servir <Bell size={14} aria-hidden="true" />
                             </span>
                           )}
                           {isAlmostReady && (
-                            <span style={{ fontSize: "13px", color: "var(--warning)", fontWeight: 700, marginTop: "2px" }}>
+                            <span style={{ fontSize: "13px", color: "var(--warning)", fontWeight: 600, marginTop: "2px" }}>
                               Casi listo
                             </span>
                           )}
@@ -1506,7 +1506,7 @@ export const POS: React.FC = () => {
                         transition: "all var(--transition-fast)"
                       }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", fontWeight: "bold" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", fontWeight: 600 }}>
                         <span>#{order.id} ({order.type})</span>
                         <span style={{ color: isSelected ? "#ffffff" : "var(--accent-primary)" }}>
                           ${order.total.toFixed(2)}
@@ -1522,13 +1522,13 @@ export const POS: React.FC = () => {
                       )}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", marginTop: "5px" }}>
                         {order.status === "PENDING" && order.paymentMethodString === "TRANSFER" && (
-                          <span style={{ fontSize: "13px", color: isSelected ? "#ffffff" : "var(--accent-primary)", fontWeight: "bold" }}>
+                          <span style={{ fontSize: "13px", color: isSelected ? "#ffffff" : "var(--accent-primary)", fontWeight: 600 }}>
                             TRANSFERENCIA POR CONFIRMAR
                           </span>
                         )}
                         <span style={{
                           fontSize: "13px",
-                          fontWeight: "bold",
+                          fontWeight: 600,
                           backgroundColor: isSelected ? "rgba(255,255,255,0.2)" : "var(--bg-tertiary)",
                           padding: "2px 8px",
                           borderRadius: "var(--r-tag)"
@@ -1573,7 +1573,7 @@ export const POS: React.FC = () => {
                   onClick={() => setActiveMobileTab("tables")}
                   style={{
                     fontSize: "13px",
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color: "var(--accent-primary)",
                     backgroundColor: "var(--bg-secondary)",
                     border: "1px solid var(--border-light)",
@@ -1598,14 +1598,14 @@ export const POS: React.FC = () => {
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <AlertTriangle size={16} aria-hidden="true" />
-                  <span style={{ fontSize: "13px", color: "var(--warning)", fontWeight: 700 }}>Ninguna mesa seleccionada</span>
+                  <span style={{ fontSize: "13px", color: "var(--warning)", fontWeight: 600 }}>Ninguna mesa seleccionada</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveMobileTab("tables")}
                   style={{
                     fontSize: "13px",
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color: "#ffffff",
                     backgroundColor: "var(--warning)",
                     border: "none",
@@ -1925,11 +1925,11 @@ export const POS: React.FC = () => {
                           <span className="pos-table-pill-name">Mesa {table.number}</span>
                           <span className="pos-table-pill-status">{table.areaName}</span>
                           {isAllReady ? (
-                            <span style={{ color: "var(--success)", fontWeight: "bold", fontSize: "13px" }}>
+                            <span style={{ color: "var(--success)", fontWeight: 600, fontSize: "13px" }}>
                               <CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para servir!
                             </span>
                           ) : isAlmostReady ? (
-                            <span style={{ color: "var(--warning)", fontWeight: "bold", fontSize: "13px" }}>
+                            <span style={{ color: "var(--warning)", fontWeight: 600, fontSize: "13px" }}>
                               <Clock size={14} aria-hidden="true" /> Casi listo ({readiness.readyItems}/{readiness.totalItems})
                             </span>
                           ) : (
@@ -1979,7 +1979,7 @@ export const POS: React.FC = () => {
                 {tableReadinessMap[selectedTable.id].status === "ALL_READY" || tableReadinessMap[selectedTable.id].status === "CALL_WAITER" ? (
                   <span style={{
                     fontSize: "13px",
-                    fontWeight: "bold",
+                    fontWeight: 600,
                     color: "var(--success)",
                     backgroundColor: "rgba(30, 143, 78, 0.15)",
                     padding: "3px 8px",
@@ -1993,7 +1993,7 @@ export const POS: React.FC = () => {
                 ) : (
                   <span style={{
                     fontSize: "13px",
-                    fontWeight: "bold",
+                    fontWeight: 600,
                     color: "var(--warning)",
                     backgroundColor: "rgba(248, 96, 21, 0.15)",
                     padding: "3px 8px",
@@ -2018,7 +2018,7 @@ export const POS: React.FC = () => {
                 padding: "6px 12px",
                 fontSize: "13px",
                 borderRadius: "var(--radius-sm)",
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: "pointer"
               }}
             >
@@ -2163,7 +2163,7 @@ export const POS: React.FC = () => {
               flexDirection: "column",
               gap: "6px"
             }}>
-              <div style={{ fontSize: "13px", fontWeight: "bold", color: "var(--accent-primary)", display: "flex", alignItems: "center", gap: "6px" }}>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--accent-primary)", display: "flex", alignItems: "center", gap: "6px" }}>
                 <span><AlertTriangle size={14} aria-hidden="true" /> Comprobante por Verificar</span>
               </div>
               {user?.role === "MOZO" ? (
@@ -2231,7 +2231,7 @@ export const POS: React.FC = () => {
               >
                 {/* Mini details */}
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: "13px", fontWeight: "bold", color: "var(--text-primary)" }}>
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                     {item.menuItemName}
                   </div>
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -2295,7 +2295,7 @@ export const POS: React.FC = () => {
                   >
                     <Minus size={12} />
                   </button>
-                  <span style={{ fontSize: "13px", fontWeight: "bold" }}>{item.quantity}</span>
+                  <span style={{ fontSize: "13px", fontWeight: 600 }}>{item.quantity}</span>
                   <button
                     type="button"
                     onClick={() => handleUpdateQty(cartKey(item), 1)}
@@ -2352,7 +2352,7 @@ export const POS: React.FC = () => {
               display: "flex",
               justifyContent: "space-between",
               fontSize: "18px",
-              fontWeight: "bold",
+              fontWeight: 600,
               color: "var(--text-primary)",
               paddingTop: "8px",
               borderTop: "1px dashed var(--border-light)"
@@ -2391,7 +2391,7 @@ export const POS: React.FC = () => {
                   flex: 1,
                   padding: "12px",
                   fontSize: "14px",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   // Caja: secundario en blanco con borde negro; el principal de caja es "Cobrar"
                   backgroundColor: user?.role === "MOZO" ? undefined : "var(--brand-white)",
                   border: user?.role === "MOZO" ? undefined : "2px solid var(--brand-black)",
@@ -2418,7 +2418,7 @@ export const POS: React.FC = () => {
                         padding: "10px",
                         borderRadius: "var(--radius-sm)",
                         fontSize: "13px",
-                        fontWeight: "bold",
+                        fontWeight: 600,
                         textAlign: "center",
                         display: "flex",
                         alignItems: "center",
@@ -2435,7 +2435,7 @@ export const POS: React.FC = () => {
                         padding: "10px",
                         borderRadius: "var(--radius-sm)",
                         fontSize: "13px",
-                        fontWeight: "bold",
+                        fontWeight: 600,
                         textAlign: "center",
                         display: "flex",
                         alignItems: "center",
@@ -2452,7 +2452,7 @@ export const POS: React.FC = () => {
                         padding: "10px",
                         borderRadius: "var(--radius-sm)",
                         fontSize: "13px",
-                        fontWeight: "bold",
+                        fontWeight: 600,
                         textAlign: "center",
                         display: "flex",
                         alignItems: "center",
@@ -2469,7 +2469,7 @@ export const POS: React.FC = () => {
                         padding: "10px",
                         borderRadius: "var(--radius-sm)",
                         fontSize: "13px",
-                        fontWeight: "bold",
+                        fontWeight: 600,
                         textAlign: "center",
                         display: "flex",
                         alignItems: "center",
@@ -2542,7 +2542,7 @@ export const POS: React.FC = () => {
                       setShowNewClientForm(true);
                       setNewClientTypeId("05");
                     }}
-                    style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: "bold", background: "none", border: "none", cursor: "pointer" }}
+                    style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: 600, background: "none", border: "none", cursor: "pointer" }}
                   >
                     + Registrar Nuevo Cliente
                   </button>
@@ -2598,7 +2598,7 @@ export const POS: React.FC = () => {
                       setSelectedClient(null);
                       setClientSearchIdent("");
                     }}
-                    style={{ fontSize: "13px", color: "var(--danger)", fontWeight: "bold", cursor: "pointer", background: "none", border: "none" }}
+                    style={{ fontSize: "13px", color: "var(--danger)", fontWeight: 600, cursor: "pointer", background: "none", border: "none" }}
                   >
                     [ Quitar ]
                   </button>
@@ -2801,7 +2801,7 @@ export const POS: React.FC = () => {
             }}>
               <div>
                 <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Total a Pagar</div>
-                <div style={{ fontSize: "32px", fontWeight: 800, color: "var(--success)" }}>
+                <div style={{ fontSize: "32px", fontWeight: 700, color: "var(--success)" }}>
                   ${(calculateTotal() + tipValue).toFixed(2)}
                 </div>
               </div>
@@ -2965,13 +2965,13 @@ export const POS: React.FC = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontWeight: "bold",
+                  fontWeight: 600,
                   fontSize: "13px"
                 }}>
                   {cart.reduce((sum, item) => sum + item.quantity, 0)}
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: "14px", lineHeight: 1.1 }}>
+                  <div style={{ fontWeight: 700, fontSize: "14px", lineHeight: 1.1 }}>
                     ${calculateTotal().toFixed(2)}
                   </div>
                   <div style={{ fontSize: "13px", opacity: 0.9 }}>
@@ -2980,7 +2980,7 @@ export const POS: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 700, fontSize: "13px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 600, fontSize: "13px" }}>
                 <span>Ver Pedido</span>
                 <span>➔</span>
               </div>
@@ -3037,7 +3037,7 @@ export const POS: React.FC = () => {
               padding: "4px 12px",
               borderRadius: "var(--r-tag)",
               fontSize: "0.85rem",
-              fontWeight: "800",
+              fontWeight: 700,
               letterSpacing: "1px",
               marginBottom: "8px"
             }}>
@@ -3074,7 +3074,7 @@ export const POS: React.FC = () => {
                 type="button"
                 className="secondary-btn"
                 onClick={() => setIncomingDeliveryOrder(null)}
-                style={{ flex: 1, padding: "12px", borderRadius: "10px", fontWeight: "600" }}
+                style={{ flex: 1, padding: "12px", borderRadius: "10px", fontWeight: 500 }}
               >
                 Cerrar Aviso
               </button>
@@ -3091,7 +3091,7 @@ export const POS: React.FC = () => {
                   borderRadius: "10px",
                   background: "#1e8f4e",
                   color: "#fff",
-                  fontWeight: "800",
+                  fontWeight: 700,
                   fontSize: "1rem",
                   border: "none",
                   cursor: "pointer"

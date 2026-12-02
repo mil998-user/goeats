@@ -187,7 +187,7 @@ export const TablesPage: React.FC = () => {
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "24px", flexShrink: 0 }}>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ fontSize: "24px", fontWeight: 800, letterSpacing: "-0.5px", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "12px" }}>
+            <h1 style={{ fontSize: "24px", fontWeight: 700, letterSpacing: "-0.5px", color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "12px" }}>
               <Utensils size={28} className="text-accent" style={{ color: "var(--accent-primary)" }} />
               Servicios de Mesa
             </h1>
@@ -249,7 +249,7 @@ export const TablesPage: React.FC = () => {
                     padding: "10px 18px",
                     borderRadius: "var(--radius-md)",
                     fontSize: "14px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     fontFamily: "var(--font-body)",
                     cursor: "pointer",
                     transition: "var(--transition-fast)",
@@ -270,7 +270,7 @@ export const TablesPage: React.FC = () => {
                     borderRadius: "var(--r-tag)",
                     backgroundColor: isActive ? "var(--brand-white)" : "var(--bg-tertiary)",
                     color: isActive ? "var(--brand-red)" : "var(--text-secondary)",
-                    fontWeight: 700
+                    fontWeight: 600
                   }}>
                     {occupiedCount}/{totalCount}
                   </span>
@@ -336,7 +336,7 @@ export const TablesPage: React.FC = () => {
                   {/* Top: Table Number & Capacity */}
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
                     <div style={{ minWidth: 0 }}>
-                      <h3 style={{ fontSize: "18px", fontWeight: 850, color: "var(--text-primary)" }}>
+                      <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)" }}>
                         Mesa {table.number}
                       </h3>
                       <span style={{
@@ -351,7 +351,7 @@ export const TablesPage: React.FC = () => {
                         <Users size={12} /> {table.capacity} personas
                       </span>
                       {table.joinedToId && (
-                        <span data-testid={`joined-${table.id}`} style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", display: "block", marginTop: "2px" }}>
+                        <span data-testid={`joined-${table.id}`} style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", display: "block", marginTop: "2px" }}>
                           Unida a Mesa {findTable(table.joinedToId)?.number || "?"}
                         </span>
                       )}
@@ -372,7 +372,7 @@ export const TablesPage: React.FC = () => {
                           borderRadius: "6px",
                           padding: "2px 6px",
                           fontSize: "13px",
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: "pointer",
                           display: "flex",
                           alignItems: "center",
@@ -387,7 +387,7 @@ export const TablesPage: React.FC = () => {
 
                       <span style={{
                         fontSize: "13px",
-                        fontWeight: 700,
+                        fontWeight: 600,
                         padding: "2px 8px",
                         borderRadius: "var(--r-tag)",
                         textTransform: "uppercase",
@@ -403,7 +403,7 @@ export const TablesPage: React.FC = () => {
                   {nextReservation && (
                     <p
                       data-testid={`reservation-${table.id}`}
-                      style={{ margin: "12px 0 0", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", display: "flex", alignItems: "flex-start", gap: "6px", overflowWrap: "anywhere" }}
+                      style={{ margin: "12px 0 0", fontSize: "13px", fontWeight: 500, color: "var(--text-primary)", display: "flex", alignItems: "flex-start", gap: "6px", overflowWrap: "anywhere" }}
                     >
                       <CalendarDays size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: "2px" }} />
                       <span style={{ minWidth: 0 }}>
@@ -419,7 +419,7 @@ export const TablesPage: React.FC = () => {
                         {order.customerName || "Cliente"}
                       </p>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "2px" }}>
-                        <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}>
+                        <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                           ${order.total.toFixed(2)}
                         </span>
                         <span style={{ fontSize: "13px", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "2px" }}>
@@ -437,7 +437,7 @@ export const TablesPage: React.FC = () => {
                     <div style={{ marginTop: "16px", display: "flex", justifyContent: "flex-end" }}>
                       <span className="text-accent" style={{
                         fontSize: "13px",
-                        fontWeight: 600,
+                        fontWeight: 500,
                         color: "var(--text-muted)",
                         display: "flex",
                         alignItems: "center",
@@ -479,7 +479,7 @@ export const TablesPage: React.FC = () => {
             {/* Sidebar Header */}
             <div style={{ padding: "20px", borderBottom: "1px solid var(--border-light)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
-                <h2 style={{ fontSize: "18px", fontWeight: 800 }}>
+                <h2 style={{ fontSize: "18px", fontWeight: 700 }}>
                   Mesa {selectedTable.number}
                 </h2>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px" }}>
@@ -487,7 +487,7 @@ export const TablesPage: React.FC = () => {
                     Pedido #{selectedTableOrder.id}
                   </span>
                   <span style={{ width: "4px", height: "4px", borderRadius: "50%", backgroundColor: "var(--border-hover)" }} />
-                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--accent-primary)" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--accent-primary)" }}>
                     {selectedTableOrder.customerName || "Varios"}
                   </span>
                 </div>
@@ -502,7 +502,7 @@ export const TablesPage: React.FC = () => {
 
             {/* Platos / Items List */}
             <div style={{ flex: 1, overflowY: "auto", padding: "20px" }}>
-              <h3 style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px", letterSpacing: "0.5px" }}>
+              <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px", letterSpacing: "0.5px" }}>
                 Consumos de la Mesa
               </h3>
               
@@ -519,7 +519,7 @@ export const TablesPage: React.FC = () => {
                     }}
                   >
                     <div style={{ flex: 1, marginRight: "10px" }}>
-                      <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                      <p style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
                         {item.variant?.menuItem?.name || "Producto"}
                       </p>
                       <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -535,7 +535,7 @@ export const TablesPage: React.FC = () => {
                       <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                         {item.quantity}x
                       </span>
-                      <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", marginTop: "2px" }}>
+                      <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginTop: "2px" }}>
                         ${(item.price * item.quantity).toFixed(2)}
                       </p>
                     </div>
@@ -548,8 +548,8 @@ export const TablesPage: React.FC = () => {
             <div style={{ padding: "20px", borderTop: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)" }}>
               {/* Total display */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px" }}>
-                <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-secondary)" }}>Total a pagar</span>
-                <span style={{ fontSize: "22px", fontWeight: 850, color: "var(--accent-primary)" }}>
+                <span style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-secondary)" }}>Total a pagar</span>
+                <span style={{ fontSize: "22px", fontWeight: 700, color: "var(--accent-primary)" }}>
                   ${selectedTableOrder.total.toFixed(2)}
                 </span>
               </div>
@@ -567,7 +567,7 @@ export const TablesPage: React.FC = () => {
                 />
               )}
               {tableNotice && (
-                <p role="status" style={{ fontSize: "13px", fontWeight: 700, color: "var(--success)", margin: "0 0 12px" }}>
+                <p role="status" style={{ fontSize: "13px", fontWeight: 600, color: "var(--success)", margin: "0 0 12px" }}>
                   {tableNotice}
                 </p>
               )}
@@ -657,7 +657,7 @@ export const TablesPage: React.FC = () => {
             }}>
               <Utensils size={24} />
             </div>
-            <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--text-primary)" }}>
+            <h3 style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)" }}>
               Detalles de Mesa
             </h3>
             <p style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "8px", maxWidth: "240px" }}>

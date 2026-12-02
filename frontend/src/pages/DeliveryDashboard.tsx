@@ -429,7 +429,7 @@ export const DeliveryDashboard: React.FC = () => {
         gap: "15px"
       }}>
         <div>
-          <h1 style={{ fontSize: "24px", color: "var(--text-primary)", fontWeight: 700 }}>Panel de Motorizado</h1>
+          <h1 style={{ fontSize: "24px", color: "var(--text-primary)", fontWeight: 600 }}>Panel de Motorizado</h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
             Hola, <strong style={{ color: "var(--text-primary)" }}>{user?.name}</strong>. Gestiona tus entregas y billetera virtual.
           </p>
@@ -453,7 +453,7 @@ export const DeliveryDashboard: React.FC = () => {
             <Wallet size={18} color="#d42518" />
             <div>
               <div style={{ fontSize: "12px", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Tu saldo</div>
-              <div style={{ fontSize: "18px", fontWeight: "bold", color: canTakeOrders ? "var(--brand-black)" : "var(--brand-red)" }}>
+              <div style={{ fontSize: "18px", fontWeight: 600, color: canTakeOrders ? "var(--brand-black)" : "var(--brand-red)" }}>
                 ${Math.max(0, walletBalance).toFixed(2)}
               </div>
             </div>
@@ -470,7 +470,7 @@ export const DeliveryDashboard: React.FC = () => {
               backgroundColor: "var(--brand-red)",
               border: "none",
               color: "var(--brand-white)",
-              fontWeight: "700",
+              fontWeight: 600,
               fontSize: "13px",
               cursor: "pointer",
               display: "flex",
@@ -566,14 +566,14 @@ export const DeliveryDashboard: React.FC = () => {
                                 <span>A {order.dispatch.distanceKm.toFixed(1)} km del local</span>
                               )}
                               {order.dispatch.nearby && !order.dispatch.openToAll && (
-                                <span data-testid={`nearby-${order.id}`} style={{ fontWeight: 700, color: "var(--success)" }}>Pedido cercano</span>
+                                <span data-testid={`nearby-${order.id}`} style={{ fontWeight: 600, color: "var(--success)" }}>Pedido cercano</span>
                               )}
                             </div>
                           )}
                         </div>
                         <div style={{ textAlign: "right" }}>
                           <span style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>Ganancia Conductor</span>
-                          <div style={{ fontSize: "20px", fontWeight: "bold", color: "var(--success)" }}>
+                          <div style={{ fontSize: "20px", fontWeight: 600, color: "var(--success)" }}>
                             +${(order.financialBreakdown
                               ? order.financialBreakdown.driverEarnings + (order.financialBreakdown.tip || 0)
                               : order.shippingCost
@@ -587,7 +587,7 @@ export const DeliveryDashboard: React.FC = () => {
                         </div>
                       </div>
                       {order.financialBreakdown?.prepaid && (
-                        <p data-testid="prepaid-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--ink-block)", color: "var(--surface)", fontSize: "14px", fontWeight: 600 }}>
+                        <p data-testid="prepaid-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--ink-block)", color: "var(--surface)", fontSize: "14px", fontWeight: 500 }}>
                           Ya está pagado: no pagas nada en el local ni le cobras al cliente.
                         </p>
                       )}
@@ -607,7 +607,7 @@ export const DeliveryDashboard: React.FC = () => {
                             padding: "7px 16px",
                             borderRadius: "var(--r-ctl)",
                             fontSize: "13px",
-                            fontWeight: "700",
+                            fontWeight: 600,
                             cursor: "pointer",
                             transition: "all 0.2s ease"
                           }}
@@ -675,12 +675,12 @@ export const DeliveryDashboard: React.FC = () => {
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
                               <span>Envío (incluido en el total):</span>
-                              <span style={{ color: "var(--success)", fontWeight: "bold" }}>${order.shippingCost.toFixed(2)}</span>
+                              <span style={{ color: "var(--success)", fontWeight: 600 }}>${order.shippingCost.toFixed(2)}</span>
                             </div>
                             <div style={{
                               display: "flex",
                               justifyContent: "space-between",
-                              fontWeight: "bold",
+                              fontWeight: 600,
                               borderTop: "1px dashed var(--border-light)",
                               paddingTop: "6px",
                               color: "var(--text-primary)",
@@ -711,7 +711,7 @@ export const DeliveryDashboard: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setActiveTab("saas_plans")}
-                              style={{ padding: "10px 20px", minHeight: "44px", borderRadius: "var(--radius-md)", backgroundColor: "var(--ink-block)", color: "var(--surface)", border: "none", fontWeight: "bold", cursor: "pointer" }}
+                              style={{ padding: "10px 20px", minHeight: "44px", borderRadius: "var(--radius-md)", backgroundColor: "var(--ink-block)", color: "var(--surface)", border: "none", fontWeight: 600, cursor: "pointer" }}
                             >
                               Recargar saldo
                             </button>
@@ -727,7 +727,7 @@ export const DeliveryDashboard: React.FC = () => {
                             backgroundColor: canTakeOrders ? "var(--text-primary)" : "var(--border-light)",
                             color: canTakeOrders ? "var(--bg-primary)" : "var(--text-muted)",
                             border: "none",
-                            fontWeight: "bold",
+                            fontWeight: 600,
                             cursor: canTakeOrders ? "pointer" : "not-allowed",
                             transition: "all var(--transition-fast)"
                           }}
@@ -770,7 +770,7 @@ export const DeliveryDashboard: React.FC = () => {
                             color: "var(--text-primary)",
                             padding: "3px 8px",
                             borderRadius: "var(--r-tag)",
-                            fontWeight: "bold",
+                            fontWeight: 600,
                             marginRight: "10px"
                           }}>
                             EN RUTA
@@ -779,7 +779,7 @@ export const DeliveryDashboard: React.FC = () => {
                             #{order.id} - {order.restaurant.name}
                           </h3>
                         </div>
-                        <div style={{ fontSize: "18px", fontWeight: "bold", color: "var(--success)" }}>
+                        <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--success)" }}>
                           Envío: +${order.shippingCost.toFixed(2)}
                         </div>
                       </div>
@@ -835,7 +835,7 @@ export const DeliveryDashboard: React.FC = () => {
                                 <div>
                                   <strong style={{ fontSize: "13px", color: "var(--text-muted)" }}>Entrega final:</strong>
                                   <div style={{ fontSize: "14px" }}>{order.deliveryAddress}</div>
-                                  <div style={{ fontSize: "14px", fontWeight: "bold" }}>{order.customerName}</div>
+                                  <div style={{ fontSize: "14px", fontWeight: 600 }}>{order.customerName}</div>
                                   <a href={`tel:${order.deliveryPhone}`} style={{ fontSize: "13px", color: "var(--accent-primary)", textDecoration: "underline", display: "inline-block", marginTop: "3px" }}>
                                     Llamar cliente: {order.deliveryPhone}
                                   </a>
@@ -875,8 +875,8 @@ export const DeliveryDashboard: React.FC = () => {
                                 gap: "8px",
                               }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                  <span style={{ fontSize: "15px", fontWeight: "bold", color: "var(--text-primary)" }}><DollarSign size={15} aria-hidden="true" /> Pagas en el local:</span>
-                                  <span style={{ fontSize: "20px", fontWeight: "bold", color: "var(--text-primary)" }}>
+                                  <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)" }}><DollarSign size={15} aria-hidden="true" /> Pagas en el local:</span>
+                                  <span style={{ fontSize: "20px", fontWeight: 600, color: "var(--text-primary)" }}>
                                     ${order.financialBreakdown.providerPayAmount.toFixed(2)}
                                   </span>
                                 </div>
@@ -895,7 +895,7 @@ export const DeliveryDashboard: React.FC = () => {
                                   display: "flex",
                                   justifyContent: "space-between",
                                   fontSize: "13px",
-                                  fontWeight: "bold",
+                                  fontWeight: 600,
                                   color: "var(--text-primary)"
                                 }}>
                                   <span>Ganas por esta entrega:</span>
@@ -917,8 +917,8 @@ export const DeliveryDashboard: React.FC = () => {
                                   alignItems: "center",
                                   marginTop: "4px"
                                 }}>
-                                  <span style={{ fontSize: "15px", fontWeight: "bold", color: "#ffffff" }}>Cobras al cliente:</span>
-                                  <span style={{ fontSize: "20px", fontWeight: "bold", color: "#ffffff" }}>
+                                  <span style={{ fontSize: "15px", fontWeight: 600, color: "#ffffff" }}>Cobras al cliente:</span>
+                                  <span style={{ fontSize: "20px", fontWeight: 600, color: "#ffffff" }}>
                                     ${(order.financialBreakdown.customerTotal + (order.paymentMethodString === "CASH" ? order.financialBreakdown.tip || 0 : 0)).toFixed(2)}
                                   </span>
                                 </div>
@@ -1009,7 +1009,7 @@ export const DeliveryDashboard: React.FC = () => {
                                   color: "var(--brand-red)",
                                   cursor: "pointer",
                                   fontSize: "13px",
-                                  fontWeight: "600",
+                                  fontWeight: 500,
                                   display: "flex",
                                   alignItems: "center",
                                   gap: "4px"
@@ -1066,14 +1066,14 @@ export const DeliveryDashboard: React.FC = () => {
                 </h3>
                 <div style={{
                   fontSize: "36px",
-                  fontWeight: "bold",
+                  fontWeight: 600,
                   margin: "10px 0",
                   color: canTakeOrders ? "var(--success)" : "var(--brand-red)"
                 }}>
                   ${Math.max(0, walletBalance).toFixed(2)}
                 </div>
                 {walletBalance < 0 && (
-                  <p style={{ margin: "0 0 12px", fontSize: "13px", color: "var(--brand-red)", fontWeight: 600 }}>
+                  <p style={{ margin: "0 0 12px", fontSize: "13px", color: "var(--brand-red)", fontWeight: 500 }}>
                     Tienes ${Math.abs(walletBalance).toFixed(2)} pendientes con GoEats de antes. Recarga para cubrirlos y volver a tomar pedidos.
                   </p>
                 )}
@@ -1093,7 +1093,7 @@ export const DeliveryDashboard: React.FC = () => {
                   padding: "4px 12px",
                   borderRadius: "var(--r-tag)",
                   fontSize: "13px",
-                  fontWeight: "bold",
+                  fontWeight: 600,
                   backgroundColor: !canTakeOrders ? "rgba(231, 76, 60, 0.15)" : "rgba(46, 204, 113, 0.15)",
                   color: !canTakeOrders ? "var(--brand-red)" : "#2ecc71",
                   marginBottom: "15px"
@@ -1116,7 +1116,7 @@ export const DeliveryDashboard: React.FC = () => {
                   <div>
                     <strong>Cómo funciona tu saldo:</strong> cada pedido que tomas descuenta <strong>${costPerOrder.toFixed(2)}</strong>. Si el cliente paga en efectivo, al entregar también se descuenta la parte de GoEats que cobraste. Tu saldo nunca queda en negativo: para tomar un pedido debe alcanzar para las dos cosas.
                     {!canTakeOrders && takeBlockedMessage && (
-                      <div style={{ color: "var(--brand-red)", marginTop: "6px", fontWeight: "bold" }}>
+                      <div style={{ color: "var(--brand-red)", marginTop: "6px", fontWeight: 600 }}>
                         {takeBlockedMessage}
                       </div>
                     )}
@@ -1154,14 +1154,14 @@ export const DeliveryDashboard: React.FC = () => {
                         border: "1px solid var(--border-light)"
                       }}>
                         <div>
-                          <div style={{ fontSize: "14px", fontWeight: "bold" }}>{tx.description}</div>
+                          <div style={{ fontSize: "14px", fontWeight: 600 }}>{tx.description}</div>
                           <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                             {new Date(tx.createdAt).toLocaleString("es-EC")} - Tipo: {tx.type}
                           </div>
                         </div>
                         <div style={{
                           fontSize: "16px",
-                          fontWeight: "bold",
+                          fontWeight: 600,
                           color: tx.amount > 0 ? "var(--success)" : "var(--accent-primary)"
                         }}>
                           {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
@@ -1196,14 +1196,14 @@ export const DeliveryDashboard: React.FC = () => {
                     {deliveryHistory.map((o) => (
                       <div key={o.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "12px 14px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)" }}>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: "14px", fontWeight: 700 }}>#{o.id} · {o.restaurant?.name}</div>
+                          <div style={{ fontSize: "14px", fontWeight: 600 }}>#{o.id} · {o.restaurant?.name}</div>
                           <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                             {new Date(o.updatedAt).toLocaleString("es-EC")} · {o.paymentMethodString || "—"}
                           </div>
                         </div>
                         {o.status === "DELIVERED" ? (
                           <div style={{ textAlign: "right", flexShrink: 0 }}>
-                            <div style={{ fontSize: "15px", fontWeight: 700, color: "#1e8f4e" }}>
+                            <div style={{ fontSize: "15px", fontWeight: 600, color: "#1e8f4e" }}>
                               +${(Number(o.shippingCost || 0) + Number(o.tipAmount || 0)).toFixed(2)}
                             </div>
                             {Number(o.tipAmount) > 0 && (
@@ -1211,7 +1211,7 @@ export const DeliveryDashboard: React.FC = () => {
                             )}
                           </div>
                         ) : (
-                          <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)", flexShrink: 0 }}>Cancelado</span>
+                          <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-secondary)", flexShrink: 0 }}>Cancelado</span>
                         )}
                       </div>
                     ))}
@@ -1258,8 +1258,8 @@ export const DeliveryDashboard: React.FC = () => {
                         transition: "all 0.2s ease"
                       }}
                     >
-                      <div style={{ fontWeight: "bold", fontSize: "15px" }}>{card.name}</div>
-                      <div style={{ fontSize: "28px", fontWeight: "800", color: "var(--success)" }}>
+                      <div style={{ fontWeight: 600, fontSize: "15px" }}>{card.name}</div>
+                      <div style={{ fontSize: "28px", fontWeight: 700, color: "var(--success)" }}>
                         ${card.amount.toFixed(2)}
                       </div>
                       <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>{card.description}</p>
@@ -1275,12 +1275,12 @@ export const DeliveryDashboard: React.FC = () => {
                   <form onSubmit={handleBuyRecharge}>
                     <div style={{ marginBottom: "15px", padding: "10px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-light)" }}>
                       <div style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>PLAN SELECCIONADO:</div>
-                      <div style={{ fontWeight: "bold", fontSize: "14px" }}>{selectedCard.name}</div>
-                      <div style={{ fontSize: "18px", fontWeight: "bold", color: "var(--success)" }}>${selectedCard.amount.toFixed(2)}</div>
+                      <div style={{ fontWeight: 600, fontSize: "14px" }}>{selectedCard.name}</div>
+                      <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--success)" }}>${selectedCard.amount.toFixed(2)}</div>
                     </div>
 
                     <div className="input-group">
-                      <label style={{ fontSize: "13px", fontWeight: "600", marginBottom: "8px", display: "block" }}>Método de Pago</label>
+                      <label style={{ fontSize: "13px", fontWeight: 500, marginBottom: "8px", display: "block" }}>Método de Pago</label>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "15px" }}>
                         <button
                           type="button"
@@ -1327,7 +1327,7 @@ export const DeliveryDashboard: React.FC = () => {
                           }}>
                             <CheckCircle size={16} />
                             <div>
-                              <div style={{ fontWeight: "bold" }}>Pago Exitoso</div>
+                              <div style={{ fontWeight: 600 }}>Pago Exitoso</div>
                               <div style={{ fontSize: "13px" }}>Transacción: {payphoneTransactionId}</div>
                             </div>
                           </div>
@@ -1350,7 +1350,7 @@ export const DeliveryDashboard: React.FC = () => {
                         <PlatformBankInfo />
 
                         <div className="input-group" style={{ marginBottom: 0 }}>
-                          <label style={{ fontSize: "13px", fontWeight: "600" }}>Subir Foto del Comprobante</label>
+                          <label style={{ fontSize: "13px", fontWeight: 500 }}>Subir Foto del Comprobante</label>
                           <input
                             type="file"
                             accept="image/*"
@@ -1407,17 +1407,17 @@ export const DeliveryDashboard: React.FC = () => {
                       return (
                         <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "12px 14px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)" }}>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: "14px", fontWeight: 700 }}>{r.planName || "Recarga"} · ${Number(r.amount || 0).toFixed(2)}</div>
+                            <div style={{ fontSize: "14px", fontWeight: 600 }}>{r.planName || "Recarga"} · ${Number(r.amount || 0).toFixed(2)}</div>
                             <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                               {new Date(r.createdAt).toLocaleString("es-EC")} · {r.paymentMethod === "TRANSFER" ? "Transferencia" : "Tarjeta"}
                             </div>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-                            <span style={{ padding: "3px 10px", borderRadius: "var(--r-tag)", fontSize: "12px", fontWeight: 700, backgroundColor: st.bg, color: st.color }}>
+                            <span style={{ padding: "3px 10px", borderRadius: "var(--r-tag)", fontSize: "12px", fontWeight: 600, backgroundColor: st.bg, color: st.color }}>
                               {st.text}
                             </span>
                             {r.status === "PENDING" && (
-                              <button type="button" onClick={() => cancelRecharge(r.id)} style={{ background: "none", border: "none", padding: "4px", color: "var(--brand-red)", fontSize: "12px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
+                              <button type="button" onClick={() => cancelRecharge(r.id)} style={{ background: "none", border: "none", padding: "4px", color: "var(--brand-red)", fontSize: "12px", fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}>
                                 Cancelar
                               </button>
                             )}
@@ -1439,8 +1439,8 @@ export const DeliveryDashboard: React.FC = () => {
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 600 }}>P</div>
+                <h3 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button
                 type="button"

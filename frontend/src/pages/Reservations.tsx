@@ -169,7 +169,7 @@ export const Reservations: React.FC = () => {
     <div style={{ padding: "clamp(12px, 3vw, 25px)", display: "flex", flexDirection: "column", gap: "20px", maxWidth: "1000px", margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
         <div style={{ minWidth: 0 }}>
-          <h1 style={{ fontSize: "clamp(20px, 4vw, 24px)", fontWeight: 800, color: "var(--text-primary)", margin: 0 }}>Reservas</h1>
+          <h1 style={{ fontSize: "clamp(20px, 4vw, 24px)", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Reservas</h1>
           <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
             {pendingCount > 0 ? `${pendingCount} por confirmar. ` : ""}Confirma, asigna mesa y marca la llegada.
           </p>
@@ -180,34 +180,34 @@ export const Reservations: React.FC = () => {
       </div>
 
       {message && (
-        <div role="status" className="glass-card" style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, borderLeft: `4px solid ${message.ok ? "var(--text-primary)" : "var(--text-secondary)"}` }}>
+        <div role="status" className="glass-card" style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, borderLeft: `4px solid ${message.ok ? "var(--text-primary)" : "var(--text-secondary)"}` }}>
           {message.text}
         </div>
       )}
 
       {formOpen && (
         <form onSubmit={create} className="glass-card" style={{ padding: "18px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
-          <label style={{ fontSize: "13px", fontWeight: 600 }}>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>
             Nombre
             <input className="input-field" style={field} required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </label>
-          <label style={{ fontSize: "13px", fontWeight: 600 }}>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>
             Teléfono
             <input className="input-field" style={field} required inputMode="tel" maxLength={20} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </label>
-          <label style={{ fontSize: "13px", fontWeight: 600 }}>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>
             Personas
             <input className="input-field" style={field} type="number" min={1} max={30} required value={form.people} onChange={(e) => setForm({ ...form, people: Number(e.target.value) })} />
           </label>
-          <label style={{ fontSize: "13px", fontWeight: 600 }}>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>
             Fecha
             <input className="input-field" style={field} type="date" required min={todayInput()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
           </label>
-          <label style={{ fontSize: "13px", fontWeight: 600 }}>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>
             Hora
             <input className="input-field" style={field} type="time" required value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
           </label>
-          <label style={{ fontSize: "13px", fontWeight: 600 }}>
+          <label style={{ fontSize: "13px", fontWeight: 500 }}>
             Mesa (opcional)
             <select className="input-field" style={field} value={form.tableId} onChange={(e) => setForm({ ...form, tableId: e.target.value })}>
               <option value="">Sin asignar</option>
@@ -216,7 +216,7 @@ export const Reservations: React.FC = () => {
               ))}
             </select>
           </label>
-          <label style={{ fontSize: "13px", fontWeight: 600, gridColumn: "1 / -1" }}>
+          <label style={{ fontSize: "13px", fontWeight: 500, gridColumn: "1 / -1" }}>
             Nota (opcional)
             <input className="input-field" style={field} maxLength={300} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Ej.: cumpleaños, silla para bebé" />
           </label>
@@ -241,7 +241,7 @@ export const Reservations: React.FC = () => {
       ) : (
         byDay.map((day) => (
           <section key={day[0].reservedAt} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: 800, margin: 0, textTransform: "capitalize" }}>{dayLabel(day[0].reservedAt)}</h2>
+            <h2 style={{ fontSize: "16px", fontWeight: 700, margin: 0, textTransform: "capitalize" }}>{dayLabel(day[0].reservedAt)}</h2>
             {day.map((reservation) => {
               const open = reservation.status === "PENDING" || reservation.status === "CONFIRMED";
               const busy = busyId === reservation.id;
@@ -250,7 +250,7 @@ export const Reservations: React.FC = () => {
                   <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
                     <div style={{ minWidth: 0 }}>
                       <strong style={{ fontSize: "18px" }}>{timeLabel(reservation.reservedAt)}</strong>{" "}
-                      <span style={{ fontSize: "16px", fontWeight: 700 }}>{reservation.name}</span>
+                      <span style={{ fontSize: "16px", fontWeight: 600 }}>{reservation.name}</span>
                       <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}><Users size={14} /> {reservation.people} {reservation.people === 1 ? "persona" : "personas"}</span>
                         <a href={`tel:${reservation.phone}`} style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "inherit" }}><Phone size={14} /> {reservation.phone}</a>
@@ -258,7 +258,7 @@ export const Reservations: React.FC = () => {
                       </div>
                       {reservation.notes && <p style={{ margin: "6px 0 0 0", fontSize: "14px" }}>Nota: {reservation.notes}</p>}
                     </div>
-                    <span style={{ alignSelf: "flex-start", padding: "4px 10px", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", fontSize: "13px", fontWeight: 700, background: reservation.status === "PENDING" ? "var(--text-primary)" : "var(--bg-secondary)", color: reservation.status === "PENDING" ? "var(--bg-primary)" : "var(--text-primary)" }}>
+                    <span style={{ alignSelf: "flex-start", padding: "4px 10px", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", fontSize: "13px", fontWeight: 600, background: reservation.status === "PENDING" ? "var(--text-primary)" : "var(--bg-secondary)", color: reservation.status === "PENDING" ? "var(--bg-primary)" : "var(--text-primary)" }}>
                       {STATUS_LABEL[reservation.status]}
                     </span>
                   </div>

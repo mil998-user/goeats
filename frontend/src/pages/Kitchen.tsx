@@ -200,7 +200,7 @@ export const Kitchen: React.FC = () => {
             {isConnected ? <span className="kds-online">● En vivo</span> : <span className="kds-offline">● Sin conexión</span>}
           </p>
           {view === "live" && staleOrders > 0 && (
-            <p role="status" style={{ margin: "8px 0 0", padding: "8px 12px", borderRadius: "var(--radius-sm)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "14px", fontWeight: 700 }}>
+            <p role="status" style={{ margin: "8px 0 0", padding: "8px 12px", borderRadius: "var(--radius-sm)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "14px", fontWeight: 600 }}>
               {staleOrders === 1 ? "1 pedido de hace más de 12 h no se muestra aquí" : `${staleOrders} pedidos de hace más de 12 h no se muestran aquí`}: la caja debe cobrarlo o cancelarlo en Pedidos.
             </p>
           )}

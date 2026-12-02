@@ -1211,7 +1211,7 @@ export const Settings: React.FC = () => {
           alignItems: "center",
           gap: "12px",
           fontSize: "15px",
-          fontWeight: "800",
+          fontWeight: 700,
           border: "1px solid rgba(255,255,255,0.35)",
           animation: "fadeIn 0.25s ease"
         }}>
@@ -1240,7 +1240,7 @@ export const Settings: React.FC = () => {
           borderRadius: "var(--radius-md)",
           marginBottom: "20px",
           fontSize: "14px",
-          fontWeight: 600
+          fontWeight: 500
         }}>
           {successMsg}
         </div>
@@ -1310,7 +1310,7 @@ export const Settings: React.FC = () => {
                     color: "var(--text-primary)",
                     cursor: "pointer",
                     fontSize: "13px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
@@ -1351,7 +1351,7 @@ export const Settings: React.FC = () => {
                         border: "none",
                         cursor: "pointer",
                         padding: 0,
-                        fontWeight: 600
+                        fontWeight: 500
                       }}
                     >
                       Limpiar
@@ -1437,14 +1437,14 @@ export const Settings: React.FC = () => {
                 onChange={(e) => setQrOrderingEnabled(e.target.checked)}
                 style={{ width: "18px", height: "18px", accentColor: "var(--accent-primary)", cursor: "pointer" }}
               />
-              <label htmlFor="qr-ordering" style={{ fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>
+              <label htmlFor="qr-ordering" style={{ fontSize: "14px", fontWeight: 500, cursor: "pointer" }}>
                 Habilitar Autoservicio QR (Los clientes en mesa pueden realizar pedidos directos desde su celular)
               </label>
             </div>
 
             <fieldset style={{ marginTop: "15px", padding: "15px", border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", backgroundColor: "var(--bg-tertiary)", display: "flex", flexDirection: "column", gap: "14px" }}>
-              <legend style={{ fontSize: "14px", fontWeight: 800, padding: "0 6px" }}>Atención en el local</legend>
-              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>
+              <legend style={{ fontSize: "14px", fontWeight: 700, padding: "0 6px" }}>Atención en el local</legend>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 500, cursor: "pointer" }}>
                 <input type="checkbox" checked={payBeforeEating} onChange={(e) => setPayBeforeEating(e.target.checked)} style={{ width: "18px", height: "18px", flexShrink: 0, accentColor: "var(--accent-primary)" }} />
                 <span>
                   Cobrar antes de preparar
@@ -1455,7 +1455,7 @@ export const Settings: React.FC = () => {
                   </small>
                 </span>
               </label>
-              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 500, cursor: "pointer" }}>
                 <input type="checkbox" checked={waiterCallEnabled} onChange={(e) => setWaiterCallEnabled(e.target.checked)} style={{ width: "18px", height: "18px", flexShrink: 0, accentColor: "var(--accent-primary)" }} />
                 <span>
                   Los clientes pueden llamar al mesero desde el QR de la mesa
@@ -1472,7 +1472,7 @@ export const Settings: React.FC = () => {
                   </select>
                 </div>
               )}
-              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 500, cursor: "pointer" }}>
                 <input type="checkbox" checked={reservationsEnabled} onChange={(e) => setReservationsEnabled(e.target.checked)} style={{ width: "18px", height: "18px", flexShrink: 0, accentColor: "var(--accent-primary)" }} />
                 <span>
                   Recibir reservas desde la app
@@ -1493,7 +1493,7 @@ export const Settings: React.FC = () => {
               alignItems: "center",
               marginBottom: "20px",
             }}>
-              <label style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "14px", fontWeight: 600 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "14px", fontWeight: 500 }}>
                 <input
                   type="checkbox"
                   checked={samePriceAsLocal}
@@ -1563,7 +1563,7 @@ export const Settings: React.FC = () => {
                     color: "var(--text-primary)",
                     cursor: "pointer",
                     fontSize: "13px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
@@ -1604,7 +1604,7 @@ export const Settings: React.FC = () => {
                         border: "none",
                         cursor: "pointer",
                         padding: 0,
-                        fontWeight: 600
+                        fontWeight: 500
                       }}
                     >
                       Limpiar
@@ -1654,7 +1654,7 @@ export const Settings: React.FC = () => {
                   padding: "6px 14px",
                   borderRadius: "var(--r-tag)",
                   fontSize: "13px",
-                  fontWeight: "700",
+                  fontWeight: 600,
                   cursor: "pointer",
                   transition: "all 0.2s ease"
                 }}
@@ -1676,7 +1676,7 @@ export const Settings: React.FC = () => {
               borderRadius: "var(--radius-md)",
               border: "1px solid var(--border-light)"
             }}>
-              <span style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-muted)", marginRight: "4px" }}>
+              <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", marginRight: "4px" }}>
                 <Zap size={14} style={{ verticalAlign: "middle", marginRight: "4px" }} aria-hidden="true" />
                 Fijar Ciudad:
               </span>
@@ -1702,7 +1702,7 @@ export const Settings: React.FC = () => {
                     padding: "4px 10px",
                     borderRadius: "var(--r-tag)",
                     fontSize: "13px",
-                    fontWeight: "600",
+                    fontWeight: 500,
                     cursor: "pointer"
                   }}
                 >
@@ -1755,7 +1755,7 @@ export const Settings: React.FC = () => {
                     borderRadius: "var(--radius-sm)",
                     padding: "10px 18px",
                     fontSize: "13px",
-                    fontWeight: "700",
+                    fontWeight: 600,
                     cursor: resolvingMaps || !mapIframe.trim() ? "not-allowed" : "pointer",
                     opacity: resolvingMaps || !mapIframe.trim() ? 0.6 : 1,
                     whiteSpace: "nowrap",
@@ -1783,7 +1783,7 @@ export const Settings: React.FC = () => {
                     padding: "8px 12px",
                     borderRadius: "8px",
                     fontSize: "13px",
-                    fontWeight: "600",
+                    fontWeight: 500,
                     backgroundColor: mapsDetectMsg.type === "success" ? "#ecfdf5" : "#fbe9e8",
                     color: mapsDetectMsg.type === "success" ? "#1e8f4e" : "#b42014",
                     border: `1px solid ${mapsDetectMsg.type === "success" ? "#a7f3d0" : "#f4c9c5"}`,
@@ -1805,7 +1805,7 @@ export const Settings: React.FC = () => {
 
             {/* Interactive Visual Map Picker for Restaurant Only */}
             <div style={{ marginBottom: "20px" }}>
-              <label style={{ fontSize: "13px", fontWeight: "700", marginBottom: "8px", display: "block", color: "var(--text-primary)" }}>
+              <label style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px", display: "block", color: "var(--text-primary)" }}>
                 <MapPinned size={15} style={{ verticalAlign: "middle", marginRight: "6px" }} aria-hidden="true" />
                 Ubicación Oficial de la Puerta de tu Local (Arrastra o Haz Clic)
               </label>
@@ -1882,7 +1882,7 @@ export const Settings: React.FC = () => {
                   border: "none",
                   borderRadius: "12px",
                   padding: "11px 22px",
-                  fontWeight: "800",
+                  fontWeight: 700,
                   fontSize: "13px",
                   cursor: "pointer",
                   display: "inline-flex",
@@ -1933,7 +1933,7 @@ export const Settings: React.FC = () => {
                         setFaqs(newFaqs);
                       }}
                       className="input-field"
-                      style={{ fontWeight: "bold" }}
+                      style={{ fontWeight: 600 }}
                     />
                     <textarea
                       placeholder="Respuesta"
@@ -1981,7 +1981,7 @@ export const Settings: React.FC = () => {
                   backgroundColor: "transparent",
                   color: "var(--text-secondary)",
                   cursor: "pointer",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   transition: "all var(--transition-fast)"
                 }}
               >
@@ -2014,7 +2014,7 @@ export const Settings: React.FC = () => {
                       backgroundColor: "var(--bg-secondary)"
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
                       <input
                         type="checkbox"
                         id={`cat-${cat.id}`}
@@ -2262,7 +2262,7 @@ export const Settings: React.FC = () => {
             alignItems: "center"
           }}>
             <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-              <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 700 }}>Distribución Física de Salones</h3>
+              <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Distribución Física de Salones</h3>
               <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
                 Organiza tu restaurante por áreas (salón, terraza, VIP) y gestiona sus mesas para pedidos rápidos por QR.
               </p>
@@ -2353,7 +2353,7 @@ export const Settings: React.FC = () => {
                   }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                       <Store size={20} style={{ color: "var(--accent-secondary)" }} />
-                      <h3 style={{ fontSize: "18px", margin: 0, fontWeight: 700 }}>
+                      <h3 style={{ fontSize: "18px", margin: 0, fontWeight: 600 }}>
                         {area.name}
                         <span style={{
                           fontSize: "13px",
@@ -2388,7 +2388,7 @@ export const Settings: React.FC = () => {
                             display: "flex",
                             alignItems: "center",
                             gap: "4px",
-                            fontWeight: 600
+                            fontWeight: 500
                           }}
                           title="Ver o imprimir los códigos QR de este salón"
                         >
@@ -2478,7 +2478,7 @@ export const Settings: React.FC = () => {
                           background: "none",
                           border: "none",
                           cursor: "pointer",
-                          fontWeight: 600,
+                          fontWeight: 500,
                           textDecoration: "underline"
                         }}
                       >
@@ -2564,7 +2564,7 @@ export const Settings: React.FC = () => {
                                 display: "flex",
                                 alignItems: "center",
                                 gap: "4px",
-                                fontWeight: 700
+                                fontWeight: 600
                               }}
                               title="Ver, probar o imprimir el código QR de esta mesa"
                             >
@@ -2743,7 +2743,7 @@ export const Settings: React.FC = () => {
                           backgroundColor: "transparent",
                           border: "none",
                           cursor: "pointer",
-                          fontWeight: "bold"
+                          fontWeight: 600
                         }}
                       >
                         Remover Imagen
@@ -2797,7 +2797,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "400px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
                 <Store size={20} style={{ color: "var(--accent-primary)" }} />
                 {editingAreaId ? "Editar Salón" : "Crear Nuevo Salón"}
               </h2>
@@ -2858,7 +2858,7 @@ export const Settings: React.FC = () => {
             alignItems: "center"
           }}>
             <div>
-              <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 700 }}>Gestión de Personal del Local</h3>
+              <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Gestión de Personal del Local</h3>
               <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
                 Administra las cuentas de cajeros, meseros y cocineros que acceden al sistema interno.
               </p>
@@ -2884,12 +2884,12 @@ export const Settings: React.FC = () => {
             <table className="mobile-cards" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
               <thead>
                 <tr style={{ backgroundColor: "var(--bg-tertiary)", borderBottom: "1px solid var(--border-light)" }}>
-                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600 }}>Nombre</th>
-                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600 }}>Usuario</th>
-                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600 }}>Correo</th>
-                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600 }}>Rol</th>
-                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600 }}>Estado</th>
-                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600, textAlign: "right" }}>Acciones</th>
+                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500 }}>Nombre</th>
+                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500 }}>Usuario</th>
+                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500 }}>Correo</th>
+                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500 }}>Rol</th>
+                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500 }}>Estado</th>
+                  <th style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500, textAlign: "right" }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -2902,13 +2902,13 @@ export const Settings: React.FC = () => {
                 ) : (
                   staffList.map((member) => (
                     <tr key={member.id} style={{ borderBottom: "1px solid var(--border-light)", transition: "background-color 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(0,0,0,0.01)"} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}>
-                      <td style={{ padding: "15px 20px", fontSize: "14px", fontWeight: 600 }}>{member.name}</td>
+                      <td style={{ padding: "15px 20px", fontSize: "14px", fontWeight: 500 }}>{member.name}</td>
                       <td style={{ padding: "15px 20px", fontSize: "14px" }}>{member.username}</td>
                       <td style={{ padding: "15px 20px", fontSize: "14px", color: "var(--text-secondary)" }}>{member.email || "—"}</td>
                       <td style={{ padding: "15px 20px", fontSize: "14px" }}>
                         <span style={{
                           fontSize: "13px",
-                          fontWeight: 700,
+                          fontWeight: 600,
                           padding: "3px 8px",
                           borderRadius: "10px",
                           backgroundColor: member.role === "CAJERO" ? "rgba(30, 143, 78, 0.1)" : member.role === "PRODUCCION" ? "rgba(255, 175, 64, 0.1)" : "var(--brand-cream-mid)",
@@ -2918,7 +2918,7 @@ export const Settings: React.FC = () => {
                         </span>
                       </td>
                       <td style={{ padding: "15px 20px", fontSize: "14px" }}>
-                        <span style={{ color: member.isActive ? "var(--success)" : "var(--accent-primary)", fontWeight: 600 }}>
+                        <span style={{ color: member.isActive ? "var(--success)" : "var(--accent-primary)", fontWeight: 500 }}>
                           {member.isActive ? "Activo" : "Inactivo"}
                         </span>
                       </td>
@@ -2974,7 +2974,7 @@ export const Settings: React.FC = () => {
             alignItems: "center"
           }}>
             <div>
-              <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 700 }}>Gestión de Cajas Registradoras</h3>
+              <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Gestión de Cajas Registradoras</h3>
               <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
                 Administra las cajas registradoras de tu local y asigna cajeros responsables.
               </p>
@@ -2997,7 +2997,7 @@ export const Settings: React.FC = () => {
                 border: "none",
                 color: "#ffffff",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: "pointer",
                 boxShadow: "var(--shadow-sm)"
               }}
@@ -3011,10 +3011,10 @@ export const Settings: React.FC = () => {
             <table className="mobile-cards" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
               <thead>
                 <tr style={{ backgroundColor: "var(--bg-secondary)", borderBottom: "1px solid var(--border-light)" }}>
-                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 700 }}>Nombre de Caja</th>
-                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 700 }}>Cajero Asignado</th>
-                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 700 }}>Estado</th>
-                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 700, textAlign: "right" }}>Acciones</th>
+                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 600 }}>Nombre de Caja</th>
+                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 600 }}>Cajero Asignado</th>
+                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 600 }}>Estado</th>
+                  <th style={{ padding: "12px 20px", fontSize: "13px", textTransform: "uppercase", color: "var(--text-secondary)", fontWeight: 600, textAlign: "right" }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -3027,7 +3027,7 @@ export const Settings: React.FC = () => {
                 ) : (
                   registersList.map((reg) => (
                     <tr key={reg.id} style={{ borderBottom: "1px solid var(--border-light)", transition: "background-color 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(0,0,0,0.01)"} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}>
-                      <td style={{ padding: "15px 20px", fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
+                      <td style={{ padding: "15px 20px", fontSize: "14px", fontWeight: 500, color: "var(--text-primary)" }}>
                         {reg.name}
                       </td>
                       <td style={{ padding: "15px 20px", fontSize: "13px", color: "var(--text-primary)" }}>
@@ -3037,7 +3037,7 @@ export const Settings: React.FC = () => {
                             borderRadius: "12px",
                             backgroundColor: "color-mix(in srgb, var(--brand-black) 10%, transparent)",
                             color: "var(--accent-primary)",
-                            fontWeight: 600
+                            fontWeight: 500
                           }}>
                             {reg.assignedUser.name}
                           </span>
@@ -3050,7 +3050,7 @@ export const Settings: React.FC = () => {
                           padding: "3px 8px",
                           borderRadius: "10px",
                           fontSize: "13px",
-                          fontWeight: 700,
+                          fontWeight: 600,
                           backgroundColor: reg.isActive ? "color-mix(in srgb, var(--brand-black) 10%, transparent)" : "color-mix(in srgb, var(--brand-red) 10%, transparent)",
                           color: reg.isActive ? "var(--accent-primary)" : "var(--brand-red)"
                         }}>
@@ -3108,7 +3108,7 @@ export const Settings: React.FC = () => {
       {activeTab === "clientes" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "25px" }} className="animate-fade-in">
           <div className="glass-card" style={{ padding: "25px 30px", borderRadius: "var(--radius-lg)" }}>
-            <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 700 }}>Clientes y Pedidos</h3>
+            <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Clientes y Pedidos</h3>
             <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
               Visualiza los clientes que han realizado compras en tu local y revisa su historial de pedidos en tu establecimiento.
             </p>
@@ -3117,7 +3117,7 @@ export const Settings: React.FC = () => {
           <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1.2fr 1.8fr", gap: "25px", alignItems: "flex-start" }}>
             {/* Clientes List */}
             <div className="glass-card" style={{ padding: "0", borderRadius: "var(--radius-lg)", overflow: "hidden" }}>
-              <div style={{ padding: "15px 20px", borderBottom: "1px solid var(--border-light)", fontWeight: 700, fontSize: "14px" }}>
+              <div style={{ padding: "15px 20px", borderBottom: "1px solid var(--border-light)", fontWeight: 600, fontSize: "14px" }}>
                 Listado de Clientes ({customersList.length})
               </div>
               <div style={{ maxHeight: "500px", overflowY: "auto" }}>
@@ -3146,11 +3146,11 @@ export const Settings: React.FC = () => {
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontWeight: 600, fontSize: "14px" }}>{customer.name}</span>
+                        <span style={{ fontWeight: 500, fontSize: "14px" }}>{customer.name}</span>
                         {customer.isPlus && (
                           <span style={{
                             fontSize: "13px",
-                            fontWeight: 800,
+                            fontWeight: 700,
                             padding: "2px 6px",
                             borderRadius: "var(--r-tag)",
                             background: "linear-gradient(135deg, var(--brand-yellow) 0%, #f86015 100%)",
@@ -3178,12 +3178,12 @@ export const Settings: React.FC = () => {
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid var(--border-light)", paddingBottom: "15px", marginBottom: "20px" }}>
                     <div>
-                      <h4 style={{ fontSize: "18px", margin: 0, fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+                      <h4 style={{ fontSize: "18px", margin: 0, fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
                         {selectedCustomer.name}
                         {selectedCustomer.isPlus && (
                           <span style={{
                             fontSize: "13px",
-                            fontWeight: 800,
+                            fontWeight: 700,
                             padding: "2px 6px",
                             borderRadius: "var(--r-tag)",
                             background: "linear-gradient(135deg, var(--brand-yellow) 0%, #f86015 100%)",
@@ -3199,7 +3199,7 @@ export const Settings: React.FC = () => {
                     </div>
                   </div>
 
-                  <h5 style={{ fontSize: "14px", fontWeight: 700, marginBottom: "15px" }}>Historial de compras en tu local</h5>
+                  <h5 style={{ fontSize: "14px", fontWeight: 600, marginBottom: "15px" }}>Historial de compras en tu local</h5>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "15px", maxHeight: "450px", overflowY: "auto", paddingRight: "5px" }}>
                     {selectedCustomer.customerOrders?.length === 0 ? (
@@ -3215,10 +3215,10 @@ export const Settings: React.FC = () => {
                           border: "1px solid var(--border-light)"
                         }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                            <span style={{ fontSize: "13px", fontWeight: 600 }}>Pedido #{order.id}</span>
+                            <span style={{ fontSize: "13px", fontWeight: 500 }}>Pedido #{order.id}</span>
                             <span style={{
                               fontSize: "13px",
-                              fontWeight: 700,
+                              fontWeight: 600,
                               padding: "2px 8px",
                               borderRadius: "var(--r-tag)",
                               backgroundColor: order.status === "DELIVERED" ? "rgba(30, 143, 78, 0.1)" : "color-mix(in srgb, var(--brand-red) 10%, transparent)",
@@ -3236,12 +3236,12 @@ export const Settings: React.FC = () => {
                             {order.items?.map((item: any) => (
                               <div key={item.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
                                 <span>{item.quantity}x {item.variant?.menuItem?.name} ({item.variant?.name})</span>
-                                <span style={{ fontWeight: 600 }}>${(item.quantity * item.price).toFixed(2)}</span>
+                                <span style={{ fontWeight: 500 }}>${(item.quantity * item.price).toFixed(2)}</span>
                               </div>
                             ))}
                           </div>
 
-                          <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--border-light)", paddingTop: "8px", fontWeight: 700, fontSize: "14px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--border-light)", paddingTop: "8px", fontWeight: 600, fontSize: "14px" }}>
                             <span>Total Facturado:</span>
                             <span style={{ color: "var(--accent-secondary)" }}>${order.total.toFixed(2)}</span>
                           </div>
@@ -3274,7 +3274,7 @@ export const Settings: React.FC = () => {
                 borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "supplies" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "supplies" ? "#ffffff" : "var(--text-secondary)",
-                fontWeight: 600,
+                fontWeight: 500,
                 fontSize: "13px",
                 cursor: "pointer"
               }}
@@ -3289,7 +3289,7 @@ export const Settings: React.FC = () => {
                 borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "suppliers" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "suppliers" ? "#ffffff" : "var(--text-secondary)",
-                fontWeight: 600,
+                fontWeight: 500,
                 fontSize: "13px",
                 cursor: "pointer"
               }}
@@ -3304,7 +3304,7 @@ export const Settings: React.FC = () => {
                 borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "record_purchase" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "record_purchase" ? "#ffffff" : "var(--text-secondary)",
-                fontWeight: 600,
+                fontWeight: 500,
                 fontSize: "13px",
                 cursor: "pointer"
               }}
@@ -3319,7 +3319,7 @@ export const Settings: React.FC = () => {
                 borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "kardex" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "kardex" ? "#ffffff" : "var(--text-secondary)",
-                fontWeight: 600,
+                fontWeight: 500,
                 fontSize: "13px",
                 cursor: "pointer"
               }}
@@ -3334,7 +3334,7 @@ export const Settings: React.FC = () => {
                 borderRadius: "var(--r-ctl)",
                 backgroundColor: inventorySubTab === "credits" ? "var(--text-primary)" : "var(--bg-tertiary)",
                 color: inventorySubTab === "credits" ? "#ffffff" : "var(--text-secondary)",
-                fontWeight: 600,
+                fontWeight: 500,
                 fontSize: "13px",
                 cursor: "pointer"
               }}
@@ -3348,7 +3348,7 @@ export const Settings: React.FC = () => {
             <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-lg)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
                 <div>
-                  <h4 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>Insumos e Ingredientes</h4>
+                  <h4 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>Insumos e Ingredientes</h4>
                   <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>Mapea los insumos que utilizas para las recetas de tu menú.</p>
                 </div>
                 <div style={{ display: "flex", gap: "10px" }}>
@@ -3391,15 +3391,15 @@ export const Settings: React.FC = () => {
                         return (
                           <tr key={sup.id} style={{ borderBottom: "1px solid var(--border-light)" }} className="table-row-hover">
                             <td style={{ padding: "12px 10px", color: "var(--text-muted)", fontFamily: "monospace" }}>{sup.code || `INS-${sup.id}`}</td>
-                            <td style={{ padding: "12px 10px", fontWeight: 600 }}>{sup.name}</td>
+                            <td style={{ padding: "12px 10px", fontWeight: 500 }}>{sup.name}</td>
                             <td style={{ padding: "12px 10px" }}>{sup.category?.name || "Sin Categoría"}</td>
-                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 700, color: isLowStock ? "var(--danger)" : "var(--text-primary)" }}>
+                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 600, color: isLowStock ? "var(--danger)" : "var(--text-primary)" }}>
                               {sup.stock.toFixed(2)} {sup.unit?.name}
                               {isLowStock && <span style={{ fontSize: "13px", display: "block", color: "var(--danger)", fontWeight: "normal" }}><AlertTriangle size={13} style={{ verticalAlign: "middle", marginRight: "4px" }} aria-hidden="true" />Stock Bajo</span>}
                             </td>
                             <td style={{ padding: "12px 10px", textAlign: "right", color: "var(--text-secondary)" }}>{sup.minStock.toFixed(2)} {sup.unit?.name}</td>
                             <td style={{ padding: "12px 10px", textAlign: "right" }}>${sup.cost.toFixed(2)}</td>
-                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 600, color: "var(--accent-secondary)" }}>${valueTotal.toFixed(2)}</td>
+                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 500, color: "var(--accent-secondary)" }}>${valueTotal.toFixed(2)}</td>
                             <td style={{ padding: "12px 10px", textAlign: "center" }}>
                               <div style={{ display: "flex", gap: "8px", justifyContent: "center" }}>
                                 <button type="button" onClick={() => handleOpenEditSupply(sup)} className="secondary-btn" style={{ padding: "6px", borderRadius: "var(--radius-sm)" }} title="Editar">
@@ -3425,7 +3425,7 @@ export const Settings: React.FC = () => {
             <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-lg)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
                 <div>
-                  <h4 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>Proveedores de Insumos</h4>
+                  <h4 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>Proveedores de Insumos</h4>
                   <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>Administra los contactos de los distribuidores de tus insumos.</p>
                 </div>
                 <button type="button" onClick={handleOpenAddSupplier} className="glow-btn" style={{ padding: "8px 16px", fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
@@ -3458,7 +3458,7 @@ export const Settings: React.FC = () => {
                       suppliersList.map((prov) => (
                         <tr key={prov.id} style={{ borderBottom: "1px solid var(--border-light)" }} className="table-row-hover">
                           <td style={{ padding: "12px 10px", fontFamily: "monospace" }}>{prov.ruc}</td>
-                          <td style={{ padding: "12px 10px", fontWeight: 600 }}>{prov.businessName}</td>
+                          <td style={{ padding: "12px 10px", fontWeight: 500 }}>{prov.businessName}</td>
                           <td style={{ padding: "12px 10px" }}>{prov.contactName || "—"}</td>
                           <td style={{ padding: "12px 10px" }}>{prov.phone || "—"}</td>
                           <td style={{ padding: "12px 10px" }}>{prov.email || "—"}</td>
@@ -3487,7 +3487,7 @@ export const Settings: React.FC = () => {
             <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1.2fr 1.8fr", gap: "25px", alignItems: "flex-start" }}>
               {/* Purchase Details Panel */}
               <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-lg)" }}>
-                <h4 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
+                <h4 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
                   <ShoppingBag size={18} style={{ color: "var(--accent-primary)" }} />
                   Datos de Factura de Compra
                 </h4>
@@ -3569,7 +3569,7 @@ export const Settings: React.FC = () => {
 
                   <div style={{ marginTop: "10px", paddingTop: "15px", borderTop: "1px solid var(--border-light)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px" }}>
-                      <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>Total Compra:</span>
+                      <span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Total Compra:</span>
                       <strong style={{ fontSize: "20px", color: "var(--accent-primary)" }}>${getPurchaseTotal().toFixed(2)}</strong>
                     </div>
                     <button type="submit" className="glow-btn" style={{ width: "100%", padding: "12px" }} disabled={purchaseItems.length === 0}>
@@ -3581,7 +3581,7 @@ export const Settings: React.FC = () => {
 
               {/* Purchase Items Drawer / Cart */}
               <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-lg)" }}>
-                <h4 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "15px" }}>Agregar Insumos Adquiridos</h4>
+                <h4 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "15px" }}>Agregar Insumos Adquiridos</h4>
                 
                 {/* Temp Add Form Row */}
                 <div style={{ display: "grid", gridTemplateColumns: "1.8fr 1fr 1fr auto", gap: "10px", alignItems: "flex-end", marginBottom: "20px", backgroundColor: "var(--bg-tertiary)", padding: "15px", borderRadius: "var(--radius-md)" }}>
@@ -3637,7 +3637,7 @@ export const Settings: React.FC = () => {
                 </div>
 
                 {/* Items list */}
-                <h5 style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "12px" }}>Detalle de la Compra</h5>
+                <h5 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-secondary)", marginBottom: "12px" }}>Detalle de la Compra</h5>
                 {purchaseItems.length === 0 ? (
                   <div style={{ border: "2px dashed var(--border-light)", padding: "40px 20px", textAlign: "center", color: "var(--text-muted)", borderRadius: "var(--radius-md)", fontSize: "13px" }}>
                     Agrega los insumos comprados arriba para armar el detalle de la factura.
@@ -3653,7 +3653,7 @@ export const Settings: React.FC = () => {
                           </div>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
-                          <span style={{ fontWeight: 700, fontSize: "14px" }}>${(item.quantity * item.price).toFixed(2)}</span>
+                          <span style={{ fontWeight: 600, fontSize: "14px" }}>${(item.quantity * item.price).toFixed(2)}</span>
                           <button type="button" onClick={() => handleRemovePurchaseItem(item.supplyId)} className="secondary-btn" style={{ padding: "6px", color: "var(--danger)", border: "none" }}>
                             <Trash2 size={14} />
                           </button>
@@ -3671,7 +3671,7 @@ export const Settings: React.FC = () => {
             <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-lg)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
                 <div>
-                  <h4 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>Historial de Movimientos (Kardex)</h4>
+                  <h4 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>Historial de Movimientos (Kardex)</h4>
                   <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>Auditoría completa de entradas y salidas físicas de insumos.</p>
                 </div>
                 <button type="button" onClick={handleOpenAdjustment} className="secondary-btn" style={{ padding: "8px 16px", fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
@@ -3707,11 +3707,11 @@ export const Settings: React.FC = () => {
                         return (
                           <tr key={mov.id} style={{ borderBottom: "1px solid var(--border-light)" }} className="table-row-hover">
                             <td style={{ padding: "12px 10px", color: "var(--text-secondary)" }}>{new Date(mov.createdAt).toLocaleString()}</td>
-                            <td style={{ padding: "12px 10px", fontWeight: 600 }}>{mov.supply?.name || `Insumo ID: ${mov.supplyId}`}</td>
+                            <td style={{ padding: "12px 10px", fontWeight: 500 }}>{mov.supply?.name || `Insumo ID: ${mov.supplyId}`}</td>
                             <td style={{ padding: "12px 10px" }}>
                               <span style={{
                                 fontSize: "13px",
-                                fontWeight: "bold",
+                                fontWeight: 600,
                                 padding: "2px 8px",
                                 borderRadius: "10px",
                                 backgroundColor: isEntry ? "rgba(30, 143, 78, 0.1)" : "color-mix(in srgb, var(--brand-red) 10%, transparent)",
@@ -3720,11 +3720,11 @@ export const Settings: React.FC = () => {
                                 {isEntry ? "ENTRADA" : "SALIDA"}
                               </span>
                             </td>
-                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 700 }}>
+                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 600 }}>
                               {isEntry ? "+" : "-"}{mov.quantity} {mov.supply?.unit?.name}
                             </td>
                             <td style={{ padding: "12px 10px", textAlign: "right", color: "var(--text-muted)" }}>${mov.costUnit.toFixed(2)}</td>
-                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 600 }}>${totalVal.toFixed(2)}</td>
+                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 500 }}>${totalVal.toFixed(2)}</td>
                             <td style={{ padding: "12px 10px", fontWeight: 500, color: "var(--text-secondary)" }}>
                               {mov.reason === "COMPRA" && <><ShoppingCart size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Factura de Compra</>}
                               {mov.reason === "VENTA" && <><ShoppingBag size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Descuento por Venta POS</>}
@@ -3746,7 +3746,7 @@ export const Settings: React.FC = () => {
           {inventorySubTab === "credits" && (
             <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-lg)" }}>
               <div style={{ marginBottom: "20px" }}>
-                <h4 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>Cuentas por Pagar (Compras a Crédito)</h4>
+                <h4 style={{ fontSize: "16px", fontWeight: 600, margin: 0 }}>Cuentas por Pagar (Compras a Crédito)</h4>
                 <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>Monitorea los montos pendientes de pago a proveedores.</p>
               </div>
 
@@ -3779,11 +3779,11 @@ export const Settings: React.FC = () => {
                         return (
                           <tr key={cred.id} style={{ borderBottom: "1px solid var(--border-light)" }} className="table-row-hover">
                             <td style={{ padding: "12px 10px", color: "var(--text-secondary)" }}>{new Date(cred.createdAt).toLocaleDateString()}</td>
-                            <td style={{ padding: "12px 10px", fontWeight: 600 }}>{cred.purchase?.supplier?.businessName}</td>
+                            <td style={{ padding: "12px 10px", fontWeight: 500 }}>{cred.purchase?.supplier?.businessName}</td>
                             <td style={{ padding: "12px 10px", fontFamily: "monospace" }}>{cred.purchase?.docNumber || "S/N"}</td>
-                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 600 }}>${cred.totalAmount.toFixed(2)}</td>
+                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 500 }}>${cred.totalAmount.toFixed(2)}</td>
                             <td style={{ padding: "12px 10px", textAlign: "right", color: "var(--success)" }}>${cred.paidAmount.toFixed(2)}</td>
-                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 700, color: balance > 0 ? "var(--danger)" : "var(--text-primary)" }}>${balance.toFixed(2)}</td>
+                            <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 600, color: balance > 0 ? "var(--danger)" : "var(--text-primary)" }}>${balance.toFixed(2)}</td>
                             <td style={{ padding: "12px 10px", color: isOverdue ? "var(--danger)" : "var(--text-primary)", fontWeight: isOverdue ? "bold" : "normal" }}>
                               {cred.dueDate ? new Date(cred.dueDate).toLocaleDateString() : "—"}
                               {isOverdue && <span style={{ fontSize: "13px", display: "block", color: "var(--danger)" }}><AlertTriangle size={13} style={{ verticalAlign: "middle", marginRight: "4px" }} aria-hidden="true" />Vencido</span>}
@@ -3791,7 +3791,7 @@ export const Settings: React.FC = () => {
                             <td style={{ padding: "12px 10px" }}>
                               <span style={{
                                 fontSize: "13px",
-                                fontWeight: "bold",
+                                fontWeight: 600,
                                 padding: "2px 8px",
                                 borderRadius: "10px",
                                 backgroundColor: cred.status === "PAID" ? "rgba(30, 143, 78, 0.1)" : "color-mix(in srgb, var(--brand-orange) 10%, transparent)",
@@ -3831,7 +3831,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "450px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
                 <Users size={20} style={{ color: "var(--accent-primary)" }} />
                 {editingStaffId ? "Editar Personal" : "Agregar Nuevo Personal"}
               </h2>
@@ -3941,7 +3941,7 @@ export const Settings: React.FC = () => {
                     onChange={(e) => setStaffIsActive(e.target.checked)}
                     style={{ width: "18px", height: "18px", cursor: "pointer", accentColor: "var(--accent-primary)" }}
                   />
-                  <label htmlFor="staff-active" style={{ fontSize: "14px", cursor: "pointer", fontWeight: 600 }}>Usuario Activo (Habilitado para ingresar)</label>
+                  <label htmlFor="staff-active" style={{ fontSize: "14px", cursor: "pointer", fontWeight: 500 }}>Usuario Activo (Habilitado para ingresar)</label>
                 </div>
               )}
 
@@ -3979,7 +3979,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "400px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
                 <Store size={20} style={{ color: "var(--accent-primary)" }} />
                 {editingRegisterId ? "Editar Caja" : "Agregar Nueva Caja"}
               </h2>
@@ -4071,7 +4071,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "400px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, display: "flex", alignItems: "center", gap: "8px", fontWeight: 600 }}>
                 <QrCode size={20} style={{ color: "var(--accent-primary)" }} />
                 {editingTableId ? "Editar Mesa" : "Crear Nueva Mesa"}
               </h2>
@@ -4143,7 +4143,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "450px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, fontWeight: 600 }}>
                 {editingSupplyId ? "Editar Insumo" : "Agregar Nuevo Insumo"}
               </h2>
               <button
@@ -4265,7 +4265,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "450px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, fontWeight: 600 }}>
                 {editingSupplierId ? "Editar Proveedor" : "Agregar Proveedor"}
               </h2>
               <button
@@ -4367,7 +4367,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "450px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", margin: 0, fontWeight: 700 }}>
+              <h2 style={{ fontSize: "20px", margin: 0, fontWeight: 600 }}>
                 Registrar Ajuste Manual / Merma
               </h2>
               <button
@@ -4456,7 +4456,7 @@ export const Settings: React.FC = () => {
         >
           <div className="global-modal-card" style={{ maxWidth: "400px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-              <h2 style={{ fontSize: "18px", margin: 0, fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+              <h2 style={{ fontSize: "18px", margin: 0, fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
                 <DollarSign size={18} style={{ color: "var(--success)" }} />
                 Abonar a Cuenta por Pagar
               </h2>

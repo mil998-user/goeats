@@ -59,7 +59,7 @@ export const KitchenHistory: React.FC = () => {
             </button>
           ))}
         </div>
-        <div style={{ fontSize: "14px", fontWeight: 700 }}>
+        <div style={{ fontSize: "14px", fontWeight: 600 }}>
           Tiempo promedio: {average === null ? "sin datos" : `${average} min`}
         </div>
       </div>

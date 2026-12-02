@@ -50,7 +50,7 @@ const baseButton: React.CSSProperties = {
   padding: "12px 16px",
   borderRadius: "10px",
   fontSize: "15px",
-  fontWeight: 700,
+  fontWeight: 600,
   cursor: "pointer",
   minHeight: "46px",
   flex: "1 1 180px",
@@ -106,7 +106,7 @@ export const DriverOrderActions: React.FC<Props> = ({ orderId, pickedUpAt, requi
       <div data-testid="driver-reason-form" style={{ border: "1px solid var(--border-light)", borderRadius: "12px", padding: "16px", background: "var(--surface-warm)" }}>
         <h4 style={{ margin: "0 0 6px", fontSize: "17px", color: "var(--text-primary)" }}>{copy.title}</h4>
         <p style={{ margin: "0 0 12px", fontSize: "14px", color: "var(--text-secondary)" }}>{copy.help}</p>
-        <label htmlFor={fieldId} style={{ display: "block", fontSize: "14px", fontWeight: 700, color: "var(--text-primary)", marginBottom: "6px" }}>
+        <label htmlFor={fieldId} style={{ display: "block", fontSize: "14px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "6px" }}>
           Motivo
         </label>
         <textarea

@@ -47,7 +47,7 @@ export const OpeningHoursEditor: React.FC<Props> = ({ value, onChange }) => {
             key={day}
             style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", padding: "6px 0", borderBottom: "1px solid var(--border-light)" }}
           >
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", width: "130px", fontWeight: 600, fontSize: "14px", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", width: "130px", fontWeight: 500, fontSize: "14px", cursor: "pointer" }}>
               <input type="checkbox" checked={!info.closed} onChange={(e) => setDay(day, { closed: !e.target.checked })} />
               {DAY_NAMES[day]}
             </label>

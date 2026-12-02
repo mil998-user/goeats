@@ -72,7 +72,7 @@ export const ReserveTable: React.FC<{
 
         {done ? (
           <div>
-            <p style={{ fontWeight: 700, marginBottom: "8px" }}>Reserva enviada.</p>
+            <p style={{ fontWeight: 600, marginBottom: "8px" }}>Reserva enviada.</p>
             <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginBottom: "16px" }}>
               El local la confirmará. Puedes verla o cancelarla en "Mis reservas" de tu cuenta.
             </p>

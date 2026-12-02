@@ -64,7 +64,7 @@ export const TableGroupActions: React.FC<{
     <div data-testid="table-group-actions" style={{ display: "flex", flexDirection: "column", gap: "10px", borderTop: "1px dashed var(--border-light)", paddingTop: "12px", marginBottom: "12px" }}>
       {joined.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 700 }}>Mesas unidas</span>
+          <span style={{ fontSize: "13px", fontWeight: 600 }}>Mesas unidas</span>
           {joined.map((t) => (
             <div key={t.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
               <span style={{ fontSize: "14px" }}>Mesa {t.number}</span>
@@ -78,7 +78,7 @@ export const TableGroupActions: React.FC<{
 
       <div style={{ display: "flex", gap: "8px", alignItems: "flex-end" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <label htmlFor="join-table" style={{ fontSize: "13px", fontWeight: 700, display: "block", marginBottom: "4px" }}>
+          <label htmlFor="join-table" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "4px" }}>
             Unir otra mesa a esta
           </label>
           <select id="join-table" className="input-field" style={{ fontSize: "16px", width: "100%" }} value={joinId} onChange={(e) => setJoinId(e.target.value)}>
@@ -105,7 +105,7 @@ export const TableGroupActions: React.FC<{
 
       <div style={{ display: "flex", gap: "8px", alignItems: "flex-end" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <label htmlFor="move-table" style={{ fontSize: "13px", fontWeight: 700, display: "block", marginBottom: "4px" }}>
+          <label htmlFor="move-table" style={{ fontSize: "13px", fontWeight: 600, display: "block", marginBottom: "4px" }}>
             Cambiar el pedido a otra mesa
           </label>
           <select id="move-table" className="input-field" style={{ fontSize: "16px", width: "100%" }} value={moveTo} onChange={(e) => setMoveTo(e.target.value)} disabled={joined.length > 0}>

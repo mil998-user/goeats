@@ -209,7 +209,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
               <HelpCircle size={22} color="#000000" />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "var(--text-primary)", lineHeight: 1.3 }}>
+              <h2 style={{ margin: 0, fontSize: "17px", fontWeight: 600, color: "var(--text-primary)", lineHeight: 1.3 }}>
                 Centro de Ayuda & Soporte
               </h2>
               <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -265,7 +265,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
               style={{
                 padding: "9px 12px",
                 fontSize: "13px",
-                fontWeight: "700",
+                fontWeight: 600,
                 border: "none",
                 borderRadius: "9px",
                 backgroundColor: activeTab === "direct" ? "var(--surface)" : "transparent",
@@ -289,7 +289,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
               style={{
                 padding: "9px 12px",
                 fontSize: "13px",
-                fontWeight: "700",
+                fontWeight: 600,
                 border: "none",
                 borderRadius: "9px",
                 backgroundColor: activeTab === "ticket" ? "var(--surface)" : "transparent",
@@ -342,7 +342,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       padding: "8px 20px",
                       borderRadius: "var(--r-ctl)",
                       fontSize: "16px",
-                      fontWeight: "700",
+                      fontWeight: 600,
                       color: "var(--brand-red)",
                       margin: "10px 0",
                     }}
@@ -364,7 +364,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       color: "#ffffff",
                       borderRadius: "8px",
                       border: "none",
-                      fontWeight: "600",
+                      fontWeight: 500,
                       cursor: "pointer",
                     }}
                   >
@@ -394,7 +394,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                     <div>
-                      <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                      <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                         Tu Nombre *
                       </label>
                       <input
@@ -414,7 +414,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                      <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                         Correo Electrónico *
                       </label>
                       <input
@@ -437,7 +437,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                     <div>
-                      <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                      <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                         Teléfono / Celular
                       </label>
                       <input
@@ -456,7 +456,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                      <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                         Nº de Pedido (Opcional)
                       </label>
                       <input
@@ -478,7 +478,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                     <div>
-                      <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                      <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                         Tu Perfil
                       </label>
                       <select
@@ -505,7 +505,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     </div>
 
                     <div>
-                      <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                      <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                         Motivo / Categoría
                       </label>
                       <select
@@ -529,7 +529,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   </div>
 
                   <div>
-                    <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                       Asunto / Título (Opcional)
                     </label>
                     <input
@@ -549,7 +549,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   </div>
 
                   <div>
-                    <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)", marginBottom: "4px", display: "block" }}>
                       Detalle de tu problema o consulta *
                     </label>
                     <textarea
@@ -581,7 +581,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       border: "none",
                       borderRadius: "10px",
                       fontSize: "14px",
-                      fontWeight: "700",
+                      fontWeight: 600,
                       cursor: loading ? "not-allowed" : "pointer",
                       display: "flex",
                       alignItems: "center",
@@ -636,7 +636,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <span style={{ fontSize: "14px", fontWeight: "700", color: "var(--text-primary)" }}>
+                      <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                         WhatsApp
                       </span>
                       <span
@@ -647,7 +647,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                           backgroundColor: "var(--tint-green)",
                           color: "#1e8f4e",
                           fontSize: "13px",
-                          fontWeight: "600",
+                          fontWeight: 500,
                           padding: "2px 7px",
                           borderRadius: "var(--r-tag)",
                           border: "1px solid #dcfce7",
@@ -680,7 +680,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     color: "#ffffff",
                     border: "none",
                     borderRadius: "var(--r-ctl)",
-                    fontWeight: "600",
+                    fontWeight: 500,
                     fontSize: "13px",
                     textDecoration: "none",
                     display: "inline-flex",
@@ -732,7 +732,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     <Mail size={20} />
                   </div>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "14px", fontWeight: "700", color: "var(--text-primary)" }}>
+                    <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                       Correo Electrónico
                     </div>
                     <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -748,7 +748,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                     color: "var(--text-primary)",
                     border: "1px solid var(--border-light)",
                     borderRadius: "var(--r-ctl)",
-                    fontWeight: "600",
+                    fontWeight: 500,
                     fontSize: "13px",
                     textDecoration: "none",
                     display: "inline-flex",

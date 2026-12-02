@@ -68,12 +68,12 @@ export const OrderRatingBox: React.FC<{
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px", borderTop: "1px solid var(--border-light)", paddingTop: "12px" }}>
       <div>
-        <div style={{ fontSize: "14px", fontWeight: 700, marginBottom: "6px" }}>¿Qué tal estuvo la comida?</div>
+        <div style={{ fontSize: "14px", fontWeight: 600, marginBottom: "6px" }}>¿Qué tal estuvo la comida?</div>
         <StarPicker value={restaurantStars} onChange={setRestaurantStars} label="Estrellas para el restaurante" />
       </div>
       {hasDriver && (
         <div>
-          <div style={{ fontSize: "14px", fontWeight: 700, marginBottom: "6px" }}>¿Y la entrega? (opcional)</div>
+          <div style={{ fontSize: "14px", fontWeight: 600, marginBottom: "6px" }}>¿Y la entrega? (opcional)</div>
           <StarPicker value={driverStars} onChange={setDriverStars} label="Estrellas para el motorizado" />
         </div>
       )}

@@ -27,7 +27,7 @@ const buttonStyle: React.CSSProperties = {
   background: "var(--surface)",
   color: "var(--text-primary)",
   fontSize: "15px",
-  fontWeight: 600,
+  fontWeight: 500,
   cursor: "pointer",
 };
 
@@ -69,7 +69,7 @@ export const SavedAddresses: React.FC = () => {
     <div data-testid="saved-addresses" style={{ background: "var(--surface)", border: "1px solid var(--brand-cream)", borderRadius: "14px", padding: "20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "14px" }}>
         <div>
-          <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Mis direcciones</h3>
+          <h3 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>Mis direcciones</h3>
           <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0" }}>
             La principal es la que usamos al pedir. Puedes cambiarla cuando quieras.
           </p>
@@ -106,10 +106,10 @@ export const SavedAddresses: React.FC = () => {
               <div style={{ display: "flex", gap: "10px", alignItems: "flex-start", minWidth: 0, flex: "1 1 220px" }}>
                 <MapPin size={18} style={{ flexShrink: 0, marginTop: "2px", color: "var(--text-secondary)" }} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "16px", fontWeight: 700, color: "var(--text-primary)" }}>
+                  <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)" }}>
                     {address.label}
                     {address.isDefault && (
-                      <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--r-tag)", background: "var(--ink-block)", color: "var(--surface)" }}>
+                      <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-tag)", background: "var(--ink-block)", color: "var(--surface)" }}>
                         Principal
                       </span>
                     )}

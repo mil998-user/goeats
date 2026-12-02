@@ -46,7 +46,7 @@ export const StarAverage: React.FC<{ average: number | null | undefined; count?:
   }
   return (
     <span
-      style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "var(--text-primary)" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}
       aria-label={`Calificación ${average.toLocaleString("es-EC")} de 5${count !== undefined ? `, ${count} opiniones` : ""}`}
     >
       <Star size={size} fill="currentColor" />

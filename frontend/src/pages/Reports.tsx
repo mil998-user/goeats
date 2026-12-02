@@ -282,7 +282,7 @@ export const Reports: React.FC = () => {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: "13px", fontWeight: 600 }}>{item.name}</div>
+                    <div style={{ fontSize: "13px", fontWeight: 500 }}>{item.name}</div>
                     <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "2px" }}>
                       Cant: {item.quantity} unidades
                     </div>
@@ -332,12 +332,12 @@ export const Reports: React.FC = () => {
                 ) : (
                   waiters.map(waiter => (
                     <tr key={waiter.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                      <td style={{ padding: "10px", fontWeight: 600 }}>{waiter.name}</td>
+                      <td style={{ padding: "10px", fontWeight: 500 }}>{waiter.name}</td>
                       <td style={{ padding: "10px", textAlign: "center" }}>{waiter.orderCount}</td>
-                      <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 700 }}>
+                      <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 600 }}>
                         ${waiter.salesTotal.toFixed(2)}
                       </td>
-                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 700 }}>
+                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 600 }}>
                         ${(waiter.tipsTotal || 0).toFixed(2)}
                       </td>
                     </tr>
@@ -366,8 +366,8 @@ export const Reports: React.FC = () => {
                 ) : (
                   cooks.map((cook) => (
                     <tr key={cook.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                      <td style={{ padding: "10px", fontWeight: 600 }}>{cook.name}</td>
-                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 700 }}>{cook.dishCount}</td>
+                      <td style={{ padding: "10px", fontWeight: 500 }}>{cook.name}</td>
+                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 600 }}>{cook.dishCount}</td>
                     </tr>
                   ))
                 )}
@@ -402,9 +402,9 @@ export const Reports: React.FC = () => {
                 ) : (
                   products.map(prod => (
                     <tr key={prod.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                      <td style={{ padding: "10px", fontWeight: 600 }}>{prod.name}</td>
+                      <td style={{ padding: "10px", fontWeight: 500 }}>{prod.name}</td>
                       <td style={{ padding: "10px", textAlign: "center" }}>{prod.quantity}</td>
-                      <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 700 }}>
+                      <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 600 }}>
                         ${prod.salesTotal.toFixed(2)}
                       </td>
                     </tr>

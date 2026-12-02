@@ -55,7 +55,7 @@ export const MyReservations: React.FC = () => {
 
   return (
     <div style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-light)", borderRadius: "var(--radius-md)", padding: "20px" }}>
-      <h2 style={{ fontSize: "18px", fontWeight: 800, margin: "0 0 16px 0" }}>Mis reservas</h2>
+      <h2 style={{ fontSize: "18px", fontWeight: 700, margin: "0 0 16px 0" }}>Mis reservas</h2>
       {error && (
         <p role="alert" style={{ color: "var(--accent-primary)", fontSize: "14px" }}>
           {error}
@@ -75,7 +75,7 @@ export const MyReservations: React.FC = () => {
             return (
               <div key={r.id} data-testid={`my-reservation-${r.id}`} style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", padding: "14px", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
                 <div style={{ minWidth: 0 }}>
-                  <Link to={`/r/${r.restaurant.slug}`} style={{ fontWeight: 700, color: "var(--text-primary)" }}>
+                  <Link to={`/r/${r.restaurant.slug}`} style={{ fontWeight: 600, color: "var(--text-primary)" }}>
                     {r.restaurant.name}
                   </Link>
                   <div style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "2px" }}>
@@ -83,7 +83,7 @@ export const MyReservations: React.FC = () => {
                     {r.people === 1 ? "persona" : "personas"}
                     {r.table ? ` · Mesa ${r.table.number}` : ""}
                   </div>
-                  <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "4px" }}>{STATUS_LABEL[r.status] || r.status}</div>
+                  <div style={{ fontSize: "13px", fontWeight: 600, marginTop: "4px" }}>{STATUS_LABEL[r.status] || r.status}</div>
                 </div>
                 {open && (
                   <button type="button" className="secondary-btn" style={{ minHeight: "44px" }} disabled={busyId === r.id} onClick={() => cancel(r.id)}>

@@ -894,7 +894,7 @@ export const SuperAdmin: React.FC = () => {
               color: "#d42518",
               borderRadius: "var(--radius-md)",
               cursor: "pointer",
-              fontWeight: 600,
+              fontWeight: 500,
               fontSize: "13px"
             }}
           >
@@ -928,7 +928,7 @@ export const SuperAdmin: React.FC = () => {
           >
             <Bell size={18} aria-hidden="true" />
             {pendingPayments.length > 0 && (
-              <span style={{ position: "absolute", top: "-7px", right: "-7px", minWidth: "20px", height: "20px", padding: "0 5px", borderRadius: "var(--r-ctl)", backgroundColor: "var(--brand-red)", color: "var(--surface)", fontSize: "12px", fontWeight: 800, lineHeight: "20px", textAlign: "center" }}>
+              <span style={{ position: "absolute", top: "-7px", right: "-7px", minWidth: "20px", height: "20px", padding: "0 5px", borderRadius: "var(--r-ctl)", backgroundColor: "var(--brand-red)", color: "var(--surface)", fontSize: "12px", fontWeight: 700, lineHeight: "20px", textAlign: "center" }}>
                 {pendingPayments.length}
               </span>
             )}
@@ -937,7 +937,7 @@ export const SuperAdmin: React.FC = () => {
             <>
               <div onClick={() => setBellOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} aria-hidden="true" />
               <div role="dialog" aria-label="Notificaciones" style={{ position: "absolute", top: "46px", ...(bellAlignRight ? { right: 0 } : { left: 0 }), zIndex: 41, width: "min(340px, calc(100vw - 32px))", backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-light)", borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-lg, 0 12px 32px rgba(0,0,0,0.18))", overflow: "hidden" }}>
-                <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", fontWeight: 800, fontSize: "14px" }}>
+                <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", fontWeight: 700, fontSize: "14px" }}>
                   Notificaciones
                 </div>
                 {pendingPayments.length === 0 ? (
@@ -951,7 +951,7 @@ export const SuperAdmin: React.FC = () => {
                         onClick={() => { setBellOpen(false); setSelectedReceiptOrder(o); }}
                         style={{ display: "block", width: "100%", textAlign: "left", padding: "12px 16px", background: "none", border: "none", borderBottom: "1px solid var(--border-light)", cursor: "pointer", color: "var(--text-primary)" }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "14px", fontWeight: 700 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "14px", fontWeight: 600 }}>
                           <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {o.type === "RECHARGE" ? "Recarga" : "Plus"} de @{o.user.username}
                           </span>
@@ -961,7 +961,7 @@ export const SuperAdmin: React.FC = () => {
                           {new Date(o.createdAt).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })} · Revisar comprobante
                         </div>
                         {o.warning && (
-                          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start", marginTop: "6px", fontSize: "12px", fontWeight: 700, color: "var(--brand-red)" }}>
+                          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start", marginTop: "6px", fontSize: "12px", fontWeight: 600, color: "var(--brand-red)" }}>
                             <AlertTriangle size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: "1px" }} />
                             Revisa antes de aprobar
                           </div>
@@ -970,7 +970,7 @@ export const SuperAdmin: React.FC = () => {
                     ))}
                   </div>
                 )}
-                <button type="button" onClick={goToPayments} style={{ display: "block", width: "100%", padding: "12px 16px", background: "var(--bg-tertiary)", border: "none", cursor: "pointer", fontWeight: 700, fontSize: "13px", color: "var(--text-primary)" }}>
+                <button type="button" onClick={goToPayments} style={{ display: "block", width: "100%", padding: "12px 16px", background: "var(--bg-tertiary)", border: "none", cursor: "pointer", fontWeight: 600, fontSize: "13px", color: "var(--text-primary)" }}>
                   Ver todos los pagos
                 </button>
               </div>
@@ -990,7 +990,7 @@ export const SuperAdmin: React.FC = () => {
               color: "var(--text-primary)",
               borderRadius: "var(--radius-md)",
               cursor: "pointer",
-              fontWeight: 600,
+              fontWeight: 500,
               fontSize: "13px"
             }}
           >
@@ -1040,7 +1040,7 @@ export const SuperAdmin: React.FC = () => {
                     <Clock size={22} />
                   </div>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: "15px", color: "#b45309" }}>
+                    <div style={{ fontWeight: 600, fontSize: "15px", color: "#b45309" }}>
                       ¡Tienes {pendingRestaurantsCount} {pendingRestaurantsCount === 1 ? "solicitud de restaurante pendiente" : "solicitudes de restaurante pendientes"} de aprobación!
                     </div>
                     <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px" }}>
@@ -1054,7 +1054,7 @@ export const SuperAdmin: React.FC = () => {
                   style={{
                     padding: "9px 18px",
                     fontSize: "13px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     backgroundColor: "var(--brand-orange)",
                     borderColor: "#f86015",
                     color: "#fff"
@@ -1074,7 +1074,7 @@ export const SuperAdmin: React.FC = () => {
                   padding: "8px 16px",
                   borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: "pointer",
                   border: "none",
                   backgroundColor: restaurantStatusFilter === "ALL" ? "var(--accent-primary)" : "var(--bg-tertiary)",
@@ -1090,7 +1090,7 @@ export const SuperAdmin: React.FC = () => {
                   padding: "8px 16px",
                   borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: "pointer",
                   border: "none",
                   backgroundColor: restaurantStatusFilter === "PENDING" ? "var(--brand-orange)" : "color-mix(in srgb, var(--brand-orange) 12%, transparent)",
@@ -1110,7 +1110,7 @@ export const SuperAdmin: React.FC = () => {
                   padding: "8px 16px",
                   borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: "pointer",
                   border: "none",
                   backgroundColor: restaurantStatusFilter === "UNDER_REVIEW" ? "#000000" : "var(--brand-cream-mid)",
@@ -1130,7 +1130,7 @@ export const SuperAdmin: React.FC = () => {
                   padding: "8px 16px",
                   borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: "pointer",
                   border: "none",
                   backgroundColor: restaurantStatusFilter === "APPROVED" ? "#1e8f4e" : "rgba(16, 185, 129, 0.12)",
@@ -1150,7 +1150,7 @@ export const SuperAdmin: React.FC = () => {
                   padding: "8px 16px",
                   borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: "pointer",
                   border: "none",
                   backgroundColor: restaurantStatusFilter === "REJECTED" ? "var(--brand-red)" : "color-mix(in srgb, var(--brand-red) 12%, transparent)",
@@ -1280,14 +1280,14 @@ export const SuperAdmin: React.FC = () => {
                                   display: "flex",
                                   alignItems: "center",
                                   justifyContent: "center",
-                                  fontWeight: "bold",
+                                  fontWeight: 600,
                                   color: "var(--accent-primary)"
                                 }}>
                                   {restaurant.name[0].toUpperCase()}
                                 </div>
                               )}
                               <div>
-                                <div style={{ fontWeight: 600, fontSize: "15px" }}>{restaurant.name}</div>
+                                <div style={{ fontWeight: 500, fontSize: "15px" }}>{restaurant.name}</div>
                                 <div style={{ fontSize: "13px", color: "var(--text-muted)", display: "flex", gap: "12px", marginTop: "2px" }}>
                                   <span>ID: {restaurant.id}</span>
                                   {restaurant.address && <span>{restaurant.address}</span>}
@@ -1319,13 +1319,13 @@ export const SuperAdmin: React.FC = () => {
                           <td style={{ padding: "18px 20px" }}>
                             {ownerUser ? (
                               <div>
-                                <div style={{ fontSize: "13px", fontWeight: 600 }}>{ownerUser.name}</div>
+                                <div style={{ fontSize: "13px", fontWeight: 500 }}>{ownerUser.name}</div>
                                 <div style={{ fontSize: "13px", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "6px", marginTop: "2px" }}>
                                   <span>@{ownerUser.username}</span>
                                   {ownerUser.isActive ? (
-                                    <span style={{ color: "var(--success)", fontWeight: 600, fontSize: "13px" }}>● Activo</span>
+                                    <span style={{ color: "var(--success)", fontWeight: 500, fontSize: "13px" }}>● Activo</span>
                                   ) : (
-                                    <span style={{ color: "var(--brand-orange)", fontWeight: 600, fontSize: "13px" }}>● Inactivo</span>
+                                    <span style={{ color: "var(--brand-orange)", fontWeight: 500, fontSize: "13px" }}>● Inactivo</span>
                                   )}
                                 </div>
                                 {ownerUser.email && (
@@ -1367,7 +1367,7 @@ export const SuperAdmin: React.FC = () => {
                                 backgroundColor: "color-mix(in srgb, var(--brand-orange) 15%, transparent)",
                                 color: "#f86015",
                                 fontSize: "13px",
-                                fontWeight: 700
+                                fontWeight: 600
                               }}>
                                 <Clock size={12} />
                                 Pendiente
@@ -1382,7 +1382,7 @@ export const SuperAdmin: React.FC = () => {
                                 backgroundColor: "var(--brand-cream-mid)",
                                 color: "var(--text-primary)",
                                 fontSize: "13px",
-                                fontWeight: 700
+                                fontWeight: 600
                               }}>
                                 <Search size={12} />
                                 En Revisión
@@ -1397,7 +1397,7 @@ export const SuperAdmin: React.FC = () => {
                                 backgroundColor: "color-mix(in srgb, var(--brand-red) 15%, transparent)",
                                 color: "var(--brand-red)",
                                 fontSize: "13px",
-                                fontWeight: 700
+                                fontWeight: 600
                               }}>
                                 <XCircle size={12} />
                                 Rechazado
@@ -1412,7 +1412,7 @@ export const SuperAdmin: React.FC = () => {
                                 backgroundColor: "rgba(30, 143, 78, 0.15)",
                                 color: "var(--success)",
                                 fontSize: "13px",
-                                fontWeight: 700
+                                fontWeight: 600
                               }}>
                                 <CheckCircle size={12} />
                                 Aprobado
@@ -1427,7 +1427,7 @@ export const SuperAdmin: React.FC = () => {
                                 backgroundColor: "color-mix(in srgb, var(--brand-red) 15%, transparent)",
                                 color: "var(--accent-primary)",
                                 fontSize: "13px",
-                                fontWeight: 700
+                                fontWeight: 600
                               }}>
                                 <XCircle size={12} />
                                 Inactivo
@@ -1446,7 +1446,7 @@ export const SuperAdmin: React.FC = () => {
                                       padding: "7px 14px",
                                       borderRadius: "var(--radius-sm)",
                                       fontSize: "13px",
-                                      fontWeight: 700,
+                                      fontWeight: 600,
                                       cursor: "pointer",
                                       display: "inline-flex",
                                       alignItems: "center",
@@ -1469,7 +1469,7 @@ export const SuperAdmin: React.FC = () => {
                                         padding: "7px 12px",
                                         borderRadius: "var(--radius-sm)",
                                         fontSize: "13px",
-                                        fontWeight: 600,
+                                        fontWeight: 500,
                                         cursor: "pointer",
                                         display: "inline-flex",
                                         alignItems: "center",
@@ -1495,7 +1495,7 @@ export const SuperAdmin: React.FC = () => {
                                       padding: "7px 12px",
                                       borderRadius: "var(--radius-sm)",
                                       fontSize: "13px",
-                                      fontWeight: 600,
+                                      fontWeight: 500,
                                       cursor: "pointer",
                                       display: "inline-flex",
                                       alignItems: "center",
@@ -1519,7 +1519,7 @@ export const SuperAdmin: React.FC = () => {
                                       padding: "6px 12px",
                                       borderRadius: "var(--radius-sm)",
                                       fontSize: "13px",
-                                      fontWeight: 600,
+                                      fontWeight: 500,
                                       cursor: "pointer",
                                       transition: "all var(--transition-fast)",
                                       backgroundColor: restaurant.isActive ? "color-mix(in srgb, var(--brand-red) 10%, transparent)" : "rgba(30, 143, 78, 0.1)",
@@ -1558,7 +1558,7 @@ export const SuperAdmin: React.FC = () => {
                                         padding: "6px 10px",
                                         borderRadius: "var(--radius-sm)",
                                         fontSize: "13px",
-                                        fontWeight: 600,
+                                        fontWeight: 500,
                                         cursor: "pointer",
                                         backgroundColor: "color-mix(in srgb, var(--brand-red) 8%, transparent)",
                                         border: "1px solid color-mix(in srgb, var(--brand-red) 20%, transparent)",
@@ -1720,7 +1720,7 @@ export const SuperAdmin: React.FC = () => {
                       {/* Category Header Info */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "15px" }}>
                         <div>
-                          <div style={{ fontWeight: "bold", fontSize: "16px", display: "flex", alignItems: "center", gap: "8px", color: "var(--text-primary)" }}>
+                          <div style={{ fontWeight: 600, fontSize: "16px", display: "flex", alignItems: "center", gap: "8px", color: "var(--text-primary)" }}>
                             <Tag size={16} color="var(--accent-secondary)" />
                             {cat.name}
                           </div>
@@ -1760,7 +1760,7 @@ export const SuperAdmin: React.FC = () => {
 
                       {/* Subcategories Subsection */}
                       <div style={{ borderTop: "1px solid var(--border-light)", paddingTop: "12px", marginTop: "10px" }}>
-                        <div style={{ fontSize: "13px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                        <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
                           Subcategorías
                         </div>
 
@@ -1886,7 +1886,7 @@ export const SuperAdmin: React.FC = () => {
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: "bold", fontSize: "14px", display: "flex", alignItems: "center", gap: "8px" }}>
+                        <div style={{ fontWeight: 600, fontSize: "14px", display: "flex", alignItems: "center", gap: "8px" }}>
                           {r.name}
                           {r.isActive && (
                             <span style={{
@@ -1895,7 +1895,7 @@ export const SuperAdmin: React.FC = () => {
                               color: "var(--success)",
                               padding: "2px 6px",
                               borderRadius: "var(--r-tag)",
-                              fontWeight: "bold"
+                              fontWeight: 600
                             }}>
                               ACTIVA
                             </span>
@@ -2025,7 +2025,7 @@ export const SuperAdmin: React.FC = () => {
                     onChange={(e) => setRateIsActive(e.target.checked)}
                     style={{ width: "16px", height: "16px", cursor: "pointer" }}
                   />
-                  <label htmlFor="rateIsActive" style={{ marginBottom: 0, cursor: "pointer", fontWeight: 600 }}>
+                  <label htmlFor="rateIsActive" style={{ marginBottom: 0, cursor: "pointer", fontWeight: 500 }}>
                     Establecer como Tarifa Activa del Sistema
                   </label>
                 </div>
@@ -2127,13 +2127,13 @@ export const SuperAdmin: React.FC = () => {
                         onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.02)" }}
                         onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent" }}
                       >
-                        <td style={{ padding: "18px 20px", fontWeight: "bold" }}>
+                        <td style={{ padding: "18px 20px", fontWeight: 600 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                             <Truck size={16} color="var(--text-secondary)" />
                             {driver.name} (Ref: @{driver.username})
                           </div>
                           {pendingByUser.has(driver.id) && (
-                            <button type="button" onClick={goToPayments} style={{ marginTop: "6px", padding: "3px 10px", borderRadius: "var(--r-ctl)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "12px", fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
+                            <button type="button" onClick={goToPayments} style={{ marginTop: "6px", padding: "3px 10px", borderRadius: "var(--r-ctl)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "12px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
                               Recarga por revisar · ${(pendingByUser.get(driver.id) || 0).toFixed(2)}
                             </button>
                           )}
@@ -2151,7 +2151,7 @@ export const SuperAdmin: React.FC = () => {
                             padding: "3px 8px",
                             borderRadius: "var(--r-tag)",
                             backgroundColor: "var(--surface-warm)",
-                            fontWeight: 600,
+                            fontWeight: 500,
                             fontSize: "13px"
                           }}>
                             {driver.vehicleType === "BICI" ? <><Bike size={14} aria-hidden="true" /> Bicicleta</> : driver.vehicleType === "AUTO" ? <><CarFront size={14} aria-hidden="true" /> Automóvil</> : <><Bike size={14} aria-hidden="true" /> Moto</>}
@@ -2170,7 +2170,7 @@ export const SuperAdmin: React.FC = () => {
                               borderRadius: "20px",
                               backgroundColor: "rgba(30, 143, 78, 0.12)",
                               color: "#1e8f4e",
-                              fontWeight: 700,
+                              fontWeight: 600,
                               fontSize: "13px",
                               border: "1px solid rgba(30, 143, 78, 0.3)"
                             }}>
@@ -2183,7 +2183,7 @@ export const SuperAdmin: React.FC = () => {
                               borderRadius: "var(--r-tag)",
                               backgroundColor: "rgba(255, 171, 0, 0.12)",
                               color: "#f86015",
-                              fontWeight: 700,
+                              fontWeight: 600,
                               fontSize: "13px",
                               border: "1px solid rgba(255, 171, 0, 0.3)"
                             }}>
@@ -2191,7 +2191,7 @@ export const SuperAdmin: React.FC = () => {
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: "18px 20px", textAlign: "right", fontWeight: "bold" }}>
+                        <td style={{ padding: "18px 20px", textAlign: "right", fontWeight: 600 }}>
                           <div style={{
                             color: driver.walletBalance > 0 ? "var(--success)" : driver.walletBalance <= -50 ? "var(--brand-red)" : "var(--accent-primary)",
                             fontSize: "15px"
@@ -2199,12 +2199,12 @@ export const SuperAdmin: React.FC = () => {
                             {driver.walletBalance < 0 ? `-$${Math.abs(driver.walletBalance).toFixed(2)}` : `$${driver.walletBalance.toFixed(2)}`}
                           </div>
                           {driver.walletBalance <= -50 && (
-                            <span style={{ fontSize: "13px", color: "var(--brand-red)", fontWeight: "bold" }}>
+                            <span style={{ fontSize: "13px", color: "var(--brand-red)", fontWeight: 600 }}>
                               <AlertTriangle size={14} aria-hidden="true" /> DEUDA &gt; $50 (PAUSADO)
                             </span>
                           )}
                           {driver.walletBalance > 0 && (
-                            <span style={{ fontSize: "13px", color: "var(--success)", fontWeight: "bold" }}>
+                            <span style={{ fontSize: "13px", color: "var(--success)", fontWeight: 600 }}>
                               A FAVOR
                             </span>
                           )}
@@ -2234,7 +2234,7 @@ export const SuperAdmin: React.FC = () => {
                               style={{
                                 padding: "6px 12px",
                                 fontSize: "13px",
-                                fontWeight: 700,
+                                fontWeight: 600,
                                 borderRadius: "8px",
                                 border: "none",
                                 cursor: "pointer",
@@ -2305,7 +2305,7 @@ export const SuperAdmin: React.FC = () => {
                   ) : (
                     saasCustomers.map((customer) => (
                       <tr key={customer.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                        <td style={{ padding: "18px 20px", fontWeight: "bold" }}>{customer.name} (@{customer.username})</td>
+                        <td style={{ padding: "18px 20px", fontWeight: 600 }}>{customer.name} (@{customer.username})</td>
                         <td style={{ padding: "18px 20px", fontSize: "13px" }}>{customer.cedula || "No registrada"}</td>
                         <td style={{ padding: "18px 20px", fontSize: "13px", color: "var(--text-secondary)" }}>{customer.email || "Sin correo"}</td>
                         <td style={{ padding: "18px 20px", textAlign: "center" }}>
@@ -2320,7 +2320,7 @@ export const SuperAdmin: React.FC = () => {
                               border: "1px solid var(--brand-yellow)",
                               color: "#f86015",
                               fontSize: "13px",
-                              fontWeight: "bold"
+                              fontWeight: 600
                             }}>
                               Club Plus <Sparkles size={14} aria-hidden="true" />
                             </span>
@@ -2428,7 +2428,7 @@ export const SuperAdmin: React.FC = () => {
                 <div style={{ display: "flex", flexDirection: "column", gap: "25px" }}>
                   {/* Customer Plans */}
                   <div>
-                    <h3 style={{ fontSize: "14px", fontWeight: "bold", color: "var(--accent-secondary)", marginBottom: "12px", borderBottom: "1px solid var(--border-light)", paddingBottom: "6px" }}>
+                    <h3 style={{ fontSize: "14px", fontWeight: 600, color: "var(--accent-secondary)", marginBottom: "12px", borderBottom: "1px solid var(--border-light)", paddingBottom: "6px" }}>
                       Planes de Suscripción (Clientes Plus)
                     </h3>
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -2446,7 +2446,7 @@ export const SuperAdmin: React.FC = () => {
                           }}
                         >
                           <div style={{ flex: 1, paddingRight: "15px" }}>
-                            <div style={{ fontWeight: "bold", fontSize: "14px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+                            <div style={{ fontWeight: 600, fontSize: "14px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
                               {p.name}
                               {p.discount && (
                                 <span style={{
@@ -2455,13 +2455,13 @@ export const SuperAdmin: React.FC = () => {
                                   color: "var(--accent-primary)",
                                   padding: "2px 6px",
                                   borderRadius: "var(--r-tag)",
-                                  fontWeight: "bold"
+                                  fontWeight: 600
                                 }}>
                                   {p.discount}
                                 </span>
                               )}
                             </div>
-                            <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", fontWeight: 600 }}>
+                            <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", fontWeight: 500 }}>
                               ${p.amount.toFixed(2)} / {p.period || "mes"}
                             </div>
                             <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "4px 0 0 0", lineHeight: "1.3" }}>
@@ -2495,7 +2495,7 @@ export const SuperAdmin: React.FC = () => {
 
                   {/* Driver Plans */}
                   <div>
-                    <h3 style={{ fontSize: "14px", fontWeight: "bold", color: "var(--success)", marginBottom: "12px", borderBottom: "1px solid var(--border-light)", paddingBottom: "6px" }}>
+                    <h3 style={{ fontSize: "14px", fontWeight: 600, color: "var(--success)", marginBottom: "12px", borderBottom: "1px solid var(--border-light)", paddingBottom: "6px" }}>
                       Tarjetas de Recarga (Motorizados)
                     </h3>
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -2513,10 +2513,10 @@ export const SuperAdmin: React.FC = () => {
                           }}
                         >
                           <div style={{ flex: 1, paddingRight: "15px" }}>
-                            <div style={{ fontWeight: "bold", fontSize: "14px" }}>
+                            <div style={{ fontWeight: 600, fontSize: "14px" }}>
                               {p.name}
                             </div>
-                            <div style={{ fontSize: "13px", color: "var(--success)", marginTop: "4px", fontWeight: 600 }}>
+                            <div style={{ fontSize: "13px", color: "var(--success)", marginTop: "4px", fontWeight: 500 }}>
                               Monto: ${p.amount.toFixed(2)}
                             </div>
                             <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "4px 0 0 0", lineHeight: "1.3" }}>
@@ -2717,7 +2717,7 @@ export const SuperAdmin: React.FC = () => {
                       const isPending = order.status === "PENDING";
                       return (
                         <tr key={order.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                          <td style={{ padding: "16px 20px", fontWeight: "bold" }}>
+                          <td style={{ padding: "16px 20px", fontWeight: 600 }}>
                             {order.user.name} (@{order.user.username})
                           </td>
                           <td style={{ padding: "16px 20px", fontSize: "13px" }}>
@@ -2729,7 +2729,7 @@ export const SuperAdmin: React.FC = () => {
                           <td style={{ padding: "16px 20px", fontSize: "13px", color: "var(--text-secondary)" }}>
                             {order.planName}
                           </td>
-                          <td style={{ padding: "16px 20px", textAlign: "right", fontWeight: "bold" }}>
+                          <td style={{ padding: "16px 20px", textAlign: "right", fontWeight: 600 }}>
                             ${order.amount.toFixed(2)}
                           </td>
                           <td style={{ padding: "16px 20px", textAlign: "center", fontSize: "13px" }}>
@@ -2740,7 +2740,7 @@ export const SuperAdmin: React.FC = () => {
                               padding: "4px 8px",
                               borderRadius: "10px",
                               fontSize: "13px",
-                              fontWeight: "bold",
+                              fontWeight: 600,
                               backgroundColor: order.status === "APPROVED" ? "rgba(30, 143, 78, 0.1)" : order.status === "PENDING" ? "color-mix(in srgb, var(--brand-yellow) 10%, transparent)" : "color-mix(in srgb, var(--brand-red) 10%, transparent)",
                               color: order.status === "APPROVED" ? "var(--success)" : order.status === "PENDING" ? "#f86015" : "var(--accent-primary)"
                             }}>
@@ -2986,7 +2986,7 @@ export const SuperAdmin: React.FC = () => {
 
             <form onSubmit={handleRechargeWallet}>
               {pendingByUser.has(selectedDriver.id) && (
-                <div role="alert" style={{ display: "flex", gap: "8px", alignItems: "flex-start", marginBottom: "16px", padding: "12px 14px", borderRadius: "var(--radius-sm)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 700 }}>
+                <div role="alert" style={{ display: "flex", gap: "8px", alignItems: "flex-start", marginBottom: "16px", padding: "12px 14px", borderRadius: "var(--radius-sm)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 600 }}>
                   <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: "1px" }} />
                   <span>
                     Tiene una recarga por transferencia de ${(pendingByUser.get(selectedDriver.id) || 0).toFixed(2)} esperando revisión. Si este dinero es por esa transferencia, apruébala en Pagos en vez de recargar aquí; si no, se le pagaría dos veces.
@@ -3006,7 +3006,7 @@ export const SuperAdmin: React.FC = () => {
 
               <div className="input-group">
                 <label>Saldo Actual</label>
-                <div style={{ fontSize: "18px", fontWeight: "bold", color: "var(--success)" }}>
+                <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--success)" }}>
                   ${selectedDriver.walletBalance.toFixed(2)}
                 </div>
               </div>
@@ -3080,7 +3080,7 @@ export const SuperAdmin: React.FC = () => {
             >
               &times;
             </button>
-            <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "15px" }}>Revisión de Pago por Transferencia</h3>
+            <h3 style={{ fontSize: "18px", fontWeight: 600, marginBottom: "15px" }}>Revisión de Pago por Transferencia</h3>
             <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "20px", display: "flex", flexDirection: "column", gap: "6px" }}>
               <div><strong>Usuario:</strong> {selectedReceiptOrder.user.name} (@{selectedReceiptOrder.user.username})</div>
               <div><strong>Rol:</strong> {selectedReceiptOrder.user.role === "MOTORIZADO" ? "Motorizado" : "Cliente"}</div>
@@ -3091,14 +3091,14 @@ export const SuperAdmin: React.FC = () => {
             </div>
 
             {selectedReceiptOrder.warning && (
-              <div role="alert" style={{ display: "flex", gap: "8px", alignItems: "flex-start", marginBottom: "16px", padding: "12px 14px", borderRadius: "var(--radius-sm)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 700 }}>
+              <div role="alert" style={{ display: "flex", gap: "8px", alignItems: "flex-start", marginBottom: "16px", padding: "12px 14px", borderRadius: "var(--radius-sm)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 600 }}>
                 <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: "1px" }} />
                 <span>{selectedReceiptOrder.warning}</span>
               </div>
             )}
 
             <div style={{ textAlign: "center", marginBottom: "20px", border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", padding: "10px", backgroundColor: "var(--bg-tertiary)" }}>
-              <div style={{ fontSize: "13px", fontWeight: "bold", color: "var(--text-muted)", marginBottom: "8px" }}>COMPROBANTE BANCARIO:</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", marginBottom: "8px" }}>COMPROBANTE BANCARIO:</div>
               {selectedReceiptOrder.paymentReceipt ? (
                 <img
                   src={selectedReceiptOrder.paymentReceipt}
@@ -3156,7 +3156,7 @@ export const SuperAdmin: React.FC = () => {
                 <CheckCircle size={26} />
               </div>
               <div>
-                <h3 style={{ fontSize: "18px", fontWeight: "bold", margin: 0 }}>Aprobar Restaurante</h3>
+                <h3 style={{ fontSize: "18px", fontWeight: 600, margin: 0 }}>Aprobar Restaurante</h3>
                 <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "2px 0 0 0" }}>
                   Habilitar operaciones y activar credenciales de acceso
                 </p>
@@ -3277,7 +3277,7 @@ export const SuperAdmin: React.FC = () => {
                 <AlertTriangle size={26} />
               </div>
               <div>
-                <h3 style={{ fontSize: "18px", fontWeight: "bold", margin: 0 }}>Rechazar Solicitud</h3>
+                <h3 style={{ fontSize: "18px", fontWeight: 600, margin: 0 }}>Rechazar Solicitud</h3>
                 <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "2px 0 0 0" }}>
                   {selectedRejectRestaurant.name}
                 </p>
@@ -3285,7 +3285,7 @@ export const SuperAdmin: React.FC = () => {
             </div>
 
             <div style={{ marginBottom: "20px" }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "8px" }}>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: 500, marginBottom: "8px" }}>
                 Motivo del Rechazo / Observaciones (se enviará por correo al dueño):
               </label>
               <textarea

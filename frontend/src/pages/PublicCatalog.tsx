@@ -840,7 +840,7 @@ export const PublicCatalog: React.FC = () => {
                                   padding: "5px 11px",
                                   borderRadius: "var(--r-tag)",
                                   fontSize: "13px",
-                                  fontWeight: 700,
+                                  fontWeight: 600,
                                   cursor: "pointer",
                                   border: `1px solid ${on ? "var(--brand-red)" : "var(--border-light)"}`,
                                   backgroundColor: on ? "var(--brand-red)" : "var(--bg-secondary)",
@@ -888,7 +888,7 @@ export const PublicCatalog: React.FC = () => {
                       <span>${currentTip.toFixed(2)}</span>
                     </div>
                   )}
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.1rem", fontWeight: "bold", borderTop: "1px solid var(--border-light)", paddingTop: "6px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.1rem", fontWeight: 600, borderTop: "1px solid var(--border-light)", paddingTop: "6px" }}>
                     <span>Total General:</span>
                     <span style={{ color: "var(--accent-primary)" }}>
                       ${(getCartTotal() + currentShippingCost + currentTip).toFixed(2)}
@@ -911,7 +911,7 @@ export const PublicCatalog: React.FC = () => {
                     borderRadius: "var(--radius-sm)",
                     color: "var(--success)",
                     fontSize: "0.9rem",
-                    fontWeight: "bold",
+                    fontWeight: 600,
                     textAlign: "center",
                     marginBottom: "20px",
                     display: "flex",
@@ -950,7 +950,7 @@ export const PublicCatalog: React.FC = () => {
                     textAlign: "center"
                   }}>
                     <AlertCircle size={24} style={{ color: "var(--accent-primary)", margin: "0 auto 8px auto" }} />
-                    <p style={{ fontSize: "13px", color: "var(--text-primary)", marginBottom: "12px", fontWeight: "600" }}>
+                    <p style={{ fontSize: "13px", color: "var(--text-primary)", marginBottom: "12px", fontWeight: 500 }}>
                       Inicia sesión para realizar tu pedido
                     </p>
                     <button
@@ -986,7 +986,7 @@ export const PublicCatalog: React.FC = () => {
                           </div>
                         )}
                         <div style={{ marginBottom: "15px" }}>
-                          <label style={{ fontSize: "13px", fontWeight: "700", marginBottom: "8px", display: "block", color: "var(--text-primary)" }}>
+                          <label style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px", display: "block", color: "var(--text-primary)" }}>
                             {systemIconForEmoji("📍")} Ubicación de Entrega en el Mapa
                           </label>
                           <LocationPickerMap
@@ -1028,8 +1028,8 @@ export const PublicCatalog: React.FC = () => {
                           border: "1px solid var(--border-light)"
                         }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                            <span style={{ fontSize: "13px", fontWeight: "700" }}>Distancia Calculada al Local:</span>
-                            <span style={{ backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", padding: "2px 8px", borderRadius: "12px", fontSize: "13px", fontWeight: "800" }}>
+                            <span style={{ fontSize: "13px", fontWeight: 600 }}>Distancia Calculada al Local:</span>
+                            <span style={{ backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", padding: "2px 8px", borderRadius: "12px", fontSize: "13px", fontWeight: 700 }}>
                               {shippingDistance.toFixed(1)} km
                             </span>
                           </div>
@@ -1042,7 +1042,7 @@ export const PublicCatalog: React.FC = () => {
                               <span>Costo por Kilómetro:</span>
                               <span>${(deliveryRate?.pricePerKm || 0.5).toFixed(2)} / km</span>
                             </div>
-                            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: "bold", borderTop: "1px dashed var(--border-light)", paddingTop: "6px", color: "var(--text-primary)" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, borderTop: "1px dashed var(--border-light)", paddingTop: "6px", color: "var(--text-primary)" }}>
                               <span>Costo de Envío:</span>
                               <span style={{ color: isPlusUser ? "var(--success)" : "inherit" }}>
                                 {isPlusUser ? systemTextWithIcons("Gratis con Plus ✨") : `$${currentShippingCost.toFixed(2)}`}
@@ -1053,7 +1053,7 @@ export const PublicCatalog: React.FC = () => {
 
                         {/* Optional tip for the driver */}
                         <fieldset style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius-md)", padding: "12px 14px", marginBottom: "20px" }}>
-                          <legend style={{ fontSize: "13px", fontWeight: 700, padding: "0 4px" }}>Propina para el motorizado (opcional)</legend>
+                          <legend style={{ fontSize: "13px", fontWeight: 600, padding: "0 4px" }}>Propina para el motorizado (opcional)</legend>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "8px" }}>
                             {TIP_CHOICES.map((value) => (
                               <button
@@ -1105,7 +1105,7 @@ export const PublicCatalog: React.FC = () => {
                         borderRadius: "var(--radius-md)",
                         border: "1px solid var(--border-light)"
                       }}>
-                        <label style={{ fontSize: "13px", fontWeight: "600", marginBottom: "8px", display: "block" }}>
+                        <label style={{ fontSize: "13px", fontWeight: 500, marginBottom: "8px", display: "block" }}>
                           Método de Pago
                         </label>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px", marginBottom: "12px" }}>
@@ -1167,7 +1167,7 @@ export const PublicCatalog: React.FC = () => {
                               }}>
                                 <Check size={16} />
                                 <div>
-                                  <div style={{ fontWeight: "bold" }}>Pago Exitoso</div>
+                                  <div style={{ fontWeight: 600 }}>Pago Exitoso</div>
                                   <div style={{ fontSize: "13px" }}>Transacción: {payphoneTransactionId}</div>
                                 </div>
                               </div>
@@ -1187,7 +1187,7 @@ export const PublicCatalog: React.FC = () => {
                         {/* Bank TRANSFER flow */}
                         {paymentMethod === "TRANSFER" && activeBankAccounts.length > 0 && (
                           <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
-                            <label style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)" }}>
+                            <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
                               Seleccionar Cuenta Bancaria:
                             </label>
                             <select
@@ -1227,7 +1227,7 @@ export const PublicCatalog: React.FC = () => {
                                   
                                   {acc.qrImage && (
                                     <div style={{ marginTop: "8px", textAlign: "center" }}>
-                                      <div style={{ fontWeight: "600", marginBottom: "4px" }}>Código QR de Pago:</div>
+                                      <div style={{ fontWeight: 500, marginBottom: "4px" }}>Código QR de Pago:</div>
                                       <img
                                         src={acc.qrImage}
                                         alt="QR de Pago"
@@ -1241,7 +1241,7 @@ export const PublicCatalog: React.FC = () => {
 
                             {/* File Upload for receipt */}
                             <div className="input-group" style={{ marginBottom: 0 }}>
-                              <label style={{ fontSize: "13px", fontWeight: "600" }}>Subir Comprobante de Pago</label>
+                              <label style={{ fontSize: "13px", fontWeight: 500 }}>Subir Comprobante de Pago</label>
                               <input
                                 type="file"
                                 accept="image/*"
@@ -1295,7 +1295,7 @@ export const PublicCatalog: React.FC = () => {
                     ) : (
                       <>
                         {closedNow && (
-                          <p role="status" style={{ margin: "0 0 10px", padding: "10px 12px", borderRadius: "var(--radius-md)", background: "var(--brand-red-tint)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 600 }}>
+                          <p role="status" style={{ margin: "0 0 10px", padding: "10px 12px", borderRadius: "var(--radius-md)", background: "var(--brand-red-tint)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 500 }}>
                             {openStatus?.label}. Puedes armar tu pedido y enviarlo cuando abra.
                           </p>
                         )}
@@ -1485,7 +1485,7 @@ export const PublicCatalog: React.FC = () => {
           {!isMobile && (
             <Link to="/plus" style={{
               fontSize: "13px",
-              fontWeight: "700",
+              fontWeight: 600,
               color: "var(--brand-black)",
               padding: "8px 16px",
               borderRadius: "var(--r-ctl)",
@@ -1504,7 +1504,7 @@ export const PublicCatalog: React.FC = () => {
             <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "8px" : "15px" }}>
               {!isMobile && (
                 <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>{user.name}</div>
+                  <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>{user.name}</div>
                   <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>{user.role}</div>
                 </div>
               )}
@@ -1512,7 +1512,7 @@ export const PublicCatalog: React.FC = () => {
               {user.role === "CUSTOMER" && (
                 <Link to="/customer/dashboard" style={{
                   fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: "600",
+                  fontWeight: 500,
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
                   borderRadius: "var(--r-ctl)",
@@ -1527,7 +1527,7 @@ export const PublicCatalog: React.FC = () => {
               {user.role === "MOTORIZADO" && (
                 <Link to="/delivery" style={{
                   fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: "600",
+                  fontWeight: 500,
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
                   borderRadius: "var(--r-ctl)",
@@ -1542,7 +1542,7 @@ export const PublicCatalog: React.FC = () => {
               {(user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
                 <Link to="/pos" style={{
                   fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: "600",
+                  fontWeight: 500,
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
                   borderRadius: "var(--r-ctl)",
@@ -1557,7 +1557,7 @@ export const PublicCatalog: React.FC = () => {
               {user.role === "SUPER_ADMIN" && (
                 <Link to="/admin/restaurants" style={{
                   fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: "600",
+                  fontWeight: 500,
                   color: "var(--brand-red)",
                   padding: isMobile ? "6px 12px" : "8px 16px",
                   borderRadius: "var(--r-ctl)",
@@ -1582,7 +1582,7 @@ export const PublicCatalog: React.FC = () => {
                   color: "var(--accent-primary)",
                   cursor: "pointer",
                   fontSize: isMobile ? "12px" : "12px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   transition: "all var(--transition-fast)"
                 }}
               >
@@ -1593,7 +1593,7 @@ export const PublicCatalog: React.FC = () => {
             <>
               <Link to={loginPath} style={{
                 fontSize: isMobile ? "12px" : "13px",
-                fontWeight: "600",
+                fontWeight: 500,
                 backgroundColor: "var(--ink-block)",
                 color: "#ffffff",
                 padding: isMobile ? "6px 12px" : "8px 20px",
@@ -1667,7 +1667,7 @@ export const PublicCatalog: React.FC = () => {
       {/* Table-specific Info bar (SSID) if active */}
       {activeTableId && restaurant.wifiSsid && (
         <div style={{ backgroundColor: "#ffeef0", borderBottom: "1px solid #ffe2e5", padding: "10px 30px" }}>
-          <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", gap: "12px", fontSize: "14px", color: "#d63031", fontWeight: "600" }}>
+          <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", gap: "12px", fontSize: "14px", color: "#d63031", fontWeight: 500 }}>
             <Wifi size={16} />
             <span>Estás en la mesa. WiFi local: <strong>{restaurant.wifiSsid}</strong> {restaurant.wifiPassword ? `(Clave: ${restaurant.wifiPassword})` : "(Red libre)"}</span>
           </div>
@@ -1769,7 +1769,7 @@ export const PublicCatalog: React.FC = () => {
               <div className="glass-card" style={{ padding: "30px", background: "var(--card-bg, #ffffff)", borderColor: "var(--border-light)", borderRadius: "18px", boxShadow: "0 8px 30px rgba(0,0,0,0.06)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-light)", paddingBottom: "16px", marginBottom: "20px" }}>
                   <div>
-                    <span style={{ fontSize: "0.85rem", fontWeight: "800", color: "var(--accent-primary)", textTransform: "uppercase", letterSpacing: "1px" }}>
+                    <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--accent-primary)", textTransform: "uppercase", letterSpacing: "1px" }}>
                       {systemIconForEmoji("🛵")} {activeOrder?.status === "DELIVERED" ? "Pedido entregado con éxito" : activeOrder?.status === "CANCELLED" ? "Pedido cancelado" : "Pedido a Domicilio en Curso"}
                     </span>
                     <h2 style={{ margin: "4px 0 0 0", fontSize: "1.5rem" }}>
@@ -1779,7 +1779,7 @@ export const PublicCatalog: React.FC = () => {
                   <div style={{
                     padding: "6px 14px",
                     borderRadius: "var(--r-tag)",
-                    fontWeight: "800",
+                    fontWeight: 700,
                     fontSize: "0.85rem",
                     backgroundColor: activeOrder?.status === "DELIVERED" ? "rgba(30, 143, 78, 0.15)" : activeOrder?.status === "DELIVERING" ? "var(--brand-black)" : "color-mix(in srgb, var(--brand-orange) 15%, transparent)",
                     color: activeOrder?.status === "DELIVERED" ? "#1e8f4e" : activeOrder?.status === "DELIVERING" ? "var(--brand-yellow)" : "var(--brand-orange)"
@@ -1798,10 +1798,10 @@ export const PublicCatalog: React.FC = () => {
                     margin: "20px 0",
                     textAlign: "center"
                   }}>
-                    <div style={{ fontSize: "0.95rem", fontWeight: "800", color: "var(--text-primary)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
+                    <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
                       {systemIconForEmoji("🔑")} CÓDIGO DE ENTREGA
                     </div>
-                    <div style={{ fontSize: "3.2rem", fontWeight: "900", letterSpacing: "12px", color: "var(--text-primary)", margin: "10px 0", fontFamily: "monospace" }}>
+                    <div style={{ fontSize: "3.2rem", fontWeight: 700, letterSpacing: "12px", color: "var(--text-primary)", margin: "10px 0", fontFamily: "monospace" }}>
                       {activeOrder.deliveryPin}
                     </div>
                     <p style={{ margin: 0, fontSize: "1rem", color: "var(--text-primary)", lineHeight: 1.5 }}>
@@ -1828,7 +1828,7 @@ export const PublicCatalog: React.FC = () => {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontWeight: "bold",
+                        fontWeight: 600,
                         fontSize: "0.9rem",
                         boxShadow: step.active ? "0 3px 10px rgba(46,213,115,0.3)" : "none"
                       }}>
@@ -1999,7 +1999,7 @@ export const PublicCatalog: React.FC = () => {
           <div style={{ maxWidth: "1200px", margin: "40px auto 80px auto", padding: "0 20px" }}>
             <h2 style={{ 
               fontSize: "1.8rem", 
-              fontWeight: "800",
+              fontWeight: 700,
               color: "var(--text-primary)",
               marginBottom: "25px", 
               borderBottom: "1px solid var(--border-light)", 
@@ -2039,7 +2039,7 @@ export const PublicCatalog: React.FC = () => {
                         textAlign: "left",
                         cursor: "pointer",
                         fontSize: "1.05rem",
-                        fontWeight: "700",
+                        fontWeight: 600,
                         color: "var(--text-primary)"
                       }}
                     >
@@ -2079,8 +2079,8 @@ export const PublicCatalog: React.FC = () => {
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 600 }}>P</div>
+                <h3 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button
                 type="button"

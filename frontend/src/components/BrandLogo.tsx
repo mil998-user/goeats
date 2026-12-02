@@ -34,7 +34,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {!iconOnly && (
         <span
           className="brand-wordmark"
-          style={{ color: textColor, fontSize: Math.round(size * 0.72), fontWeight: 800, lineHeight: 1 }}
+          style={{ color: textColor, fontSize: Math.round(size * 0.72), fontWeight: 700, lineHeight: 1 }}
         >
           GOEATS
         </span>

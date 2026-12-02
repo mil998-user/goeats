@@ -356,7 +356,7 @@ export const Cash: React.FC = () => {
                 <div>
                   <span style={{
                     fontSize: "13px",
-                    fontWeight: 700,
+                    fontWeight: 600,
                     textTransform: "uppercase",
                     color: "var(--success)",
                     backgroundColor: "var(--success-glow)",
@@ -376,33 +376,28 @@ export const Cash: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "15px",
-                marginBottom: "25px"
-              }}>
-                <div style={{ padding: "15px", backgroundColor: "var(--bg-tertiary)", borderRadius: "var(--radius-sm)" }}>
+              <div className="cash-grid">
+                <div className="cash-cell">
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Monto Apertura</div>
-                  <div style={{ fontSize: "22px", fontWeight: 700, color: "var(--text-primary)", marginTop: "4px" }}>
+                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--text-primary)", marginTop: "4px" }}>
                     ${activeSession.openAmount.toFixed(2)}
                   </div>
                 </div>
-                <div style={{ padding: "15px", backgroundColor: "var(--bg-tertiary)", borderRadius: "var(--radius-sm)" }}>
+                <div className="cash-cell">
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ventas Efectivo</div>
-                  <div style={{ fontSize: "22px", fontWeight: 700, color: "var(--success)", marginTop: "4px" }}>
+                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--success)", marginTop: "4px" }}>
                     +${totals.cashSales.toFixed(2)}
                   </div>
                 </div>
-                <div style={{ padding: "15px", backgroundColor: "var(--bg-tertiary)", borderRadius: "var(--radius-sm)" }}>
+                <div className="cash-cell">
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Egresos / Gastos</div>
-                  <div style={{ fontSize: "22px", fontWeight: 700, color: "var(--danger)", marginTop: "4px" }}>
+                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--danger)", marginTop: "4px" }}>
                     -${totals.expenses.toFixed(2)}
                   </div>
                 </div>
-                <div style={{ padding: "15px", backgroundColor: "var(--bg-tertiary)", borderRadius: "var(--radius-sm)" }}>
+                <div className="cash-cell">
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ingresos Varios</div>
-                  <div style={{ fontSize: "22px", fontWeight: 700, color: "var(--warning)", marginTop: "4px" }}>
+                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--warning)", marginTop: "4px" }}>
                     +${totals.incomes.toFixed(2)}
                   </div>
                 </div>
@@ -415,14 +410,9 @@ export const Cash: React.FC = () => {
                 </p>
               )}
 
-              <div style={{
-                padding: "20px",
-                background: "var(--ink-block)",
-                borderRadius: "var(--radius-md)",
-                textAlign: "center"
-              }}>
-                <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--brand-cream)" }}>Saldo estimado en caja</div>
-                <div style={{ fontSize: "34px", fontWeight: 800, color: "var(--brand-yellow)", marginTop: "4px", fontVariantNumeric: "tabular-nums" }}>
+              <div className="cash-total">
+                <div className="cash-total-label">Saldo estimado en caja</div>
+                <div className="cash-total-value">
                   <CountUp value={totals.expected} decimals={2} prefix="$" />
                 </div>
               </div>
@@ -489,7 +479,7 @@ export const Cash: React.FC = () => {
                     backgroundColor: transactionType === "expense" ? "var(--accent-primary)" : "transparent",
                     color: transactionType === "expense" ? "#ffffff" : "var(--text-secondary)",
                     fontSize: "13px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     cursor: "pointer"
                   }}
                 >
@@ -505,7 +495,7 @@ export const Cash: React.FC = () => {
                     backgroundColor: transactionType === "income" ? "var(--success)" : "transparent",
                     color: transactionType === "income" ? "#ffffff" : "var(--text-secondary)",
                     fontSize: "13px",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     cursor: "pointer"
                   }}
                 >
@@ -618,7 +608,7 @@ export const Cash: React.FC = () => {
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: "14px", fontWeight: 600 }}>{tx.description}</div>
+                        <div style={{ fontSize: "14px", fontWeight: 500 }}>{tx.description}</div>
                         <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "4px" }}>
                           {tx.type === "SALE" ? "Venta (POS)" : tx.type === "EXPENSE" ? "Gasto" : "Ingreso Extra"} • {" "}
                           {new Date(tx.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -626,7 +616,7 @@ export const Cash: React.FC = () => {
                       </div>
                       <div style={{
                         fontSize: "16px",
-                        fontWeight: 700,
+                        fontWeight: 600,
                         color: tx.type === "EXPENSE" ? "var(--danger)" : "var(--success)"
                       }}>
                         {tx.type === "EXPENSE" ? "-" : "+"}${tx.amount.toFixed(2)}

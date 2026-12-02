@@ -415,7 +415,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <span style={{
               fontSize: "15px",
               fontFamily: "var(--font-body)",
-              fontWeight: 700,
+              fontWeight: 600,
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis"
@@ -435,7 +435,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontWeight: "bold",
+              fontWeight: 600,
               fontSize: "13px",
               cursor: "pointer",
               flexShrink: 0

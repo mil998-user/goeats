@@ -389,7 +389,7 @@ export const Menu: React.FC = () => {
                   transition: "all var(--transition-fast)"
                 }}
               >
-                <span style={{ fontWeight: 600 }}>{cat.name}</span>
+                <span style={{ fontWeight: 500 }}>{cat.name}</span>
                 <div style={{ display: "flex", gap: "8px" }} onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => setEditingCategory(cat)} style={{ color: "var(--text-muted)", cursor: "pointer" }}>
                     <Edit size={14} />
@@ -446,7 +446,7 @@ export const Menu: React.FC = () => {
                           <h3 style={{ fontSize: "18px", opacity: item.isActive === false ? 0.6 : 1 }}>
                             {item.name}
                             {item.isActive === false && (
-                              <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--r-tag)", border: "1px solid var(--text-muted)", color: "var(--text-secondary)" }}>
+                              <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-tag)", border: "1px solid var(--text-muted)", color: "var(--text-secondary)" }}>
                                 Oculto
                               </span>
                             )}
@@ -513,7 +513,7 @@ export const Menu: React.FC = () => {
                             >
                               <span>{variant.name}: <strong style={{ color: "var(--text-primary)" }}>${variant.price.toFixed(2)}</strong></span>
                               {promoIsActive(variant) && (
-                                <span data-testid="menu-promo" style={{ background: "#d42518", color: "var(--surface)", borderRadius: "6px", padding: "2px 8px", fontWeight: 700 }}>
+                                <span data-testid="menu-promo" style={{ background: "#d42518", color: "var(--surface)", borderRadius: "6px", padding: "2px 8px", fontWeight: 600 }}>
                                   Promo ${variant.promoPrice!.toFixed(2)} hasta {new Date(variant.promoEndsAt!).toLocaleDateString("es-EC")}
                                 </span>
                               )}
@@ -739,7 +739,7 @@ export const Menu: React.FC = () => {
                 </div>
               </div>
               <fieldset style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", padding: "12px 14px", marginBottom: "16px" }}>
-                <legend style={{ fontSize: "14px", fontWeight: 700, padding: "0 6px" }}>Promoción (opcional)</legend>
+                <legend style={{ fontSize: "14px", fontWeight: 600, padding: "0 6px" }}>Promoción (opcional)</legend>
                 <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 10px" }}>
                   Precio más bajo hasta la fecha que elijas. Deja ambos vacíos para quitarla.
                 </p>
@@ -876,7 +876,7 @@ export const Menu: React.FC = () => {
                       <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>ID: {ing.supplyId}</div>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
-                      <span style={{ fontSize: "14px", fontWeight: "bold" }}>
+                      <span style={{ fontSize: "14px", fontWeight: 600 }}>
                         {ing.quantity} {ing.supply?.unit.name}
                       </span>
                       <button

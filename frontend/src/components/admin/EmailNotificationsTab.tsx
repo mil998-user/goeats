@@ -219,7 +219,7 @@ export const EmailNotificationsTab: React.FC = () => {
                 <Mail size={22} />
               </div>
               <div>
-                <h2 style={{ fontSize: "18px", margin: 0, fontWeight: 700 }}>
+                <h2 style={{ fontSize: "18px", margin: 0, fontWeight: 600 }}>
                   Sistema de Correos con Gmail API & OAuth2
                 </h2>
                 <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -237,7 +237,7 @@ export const EmailNotificationsTab: React.FC = () => {
               padding: "6px 14px",
               borderRadius: "var(--r-tag)",
               fontSize: "13px",
-              fontWeight: 700,
+              fontWeight: 600,
               backgroundColor: stats?.gmailConfig.isReady ? "rgba(16, 185, 129, 0.1)" : "color-mix(in srgb, var(--brand-orange) 10%, transparent)",
               color: stats?.gmailConfig.isReady ? "#1e8f4e" : "var(--brand-orange)",
               border: stats?.gmailConfig.isReady ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid color-mix(in srgb, var(--brand-orange) 30%, transparent)"
@@ -272,7 +272,7 @@ export const EmailNotificationsTab: React.FC = () => {
                 backgroundColor: "var(--bg-tertiary)",
                 color: "var(--text-primary)",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: "pointer"
               }}
             >
@@ -302,7 +302,7 @@ export const EmailNotificationsTab: React.FC = () => {
                 border: "1px solid #1e8f4e",
                 borderRadius: "8px",
                 color: "#34d399",
-                fontWeight: "600",
+                fontWeight: 500,
                 marginBottom: "16px"
               }}>
                 ✓ {configSuccessMsg}
@@ -312,7 +312,7 @@ export const EmailNotificationsTab: React.FC = () => {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: "20px" }}>
               {/* OPCION 1: OAUTH2 GMAIL API */}
               <div style={{ padding: "16px", backgroundColor: "var(--ink-block)", borderRadius: "10px", border: "1px solid #333333" }}>
-                <h4 style={{ margin: "0 0 8px 0", color: "#ffca26", fontSize: "14px", fontWeight: "700" }}>
+                <h4 style={{ margin: "0 0 8px 0", color: "#ffca26", fontSize: "14px", fontWeight: 600 }}>
                   Opción 1: Activar Gmail API con OAuth2 (Oficial)
                 </h4>
                 <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "0 0 12px 0" }}>
@@ -333,7 +333,7 @@ export const EmailNotificationsTab: React.FC = () => {
                       backgroundColor: "#0284c7",
                       color: "#ffffff",
                       borderRadius: "8px",
-                      fontWeight: "700",
+                      fontWeight: 600,
                       fontSize: "13px",
                       textDecoration: "none"
                     }}
@@ -370,7 +370,7 @@ export const EmailNotificationsTab: React.FC = () => {
                         color: "#ffffff",
                         border: "none",
                         borderRadius: "8px",
-                        fontWeight: "700",
+                        fontWeight: 600,
                         fontSize: "13px",
                         cursor: savingConfig ? "not-allowed" : "pointer",
                         whiteSpace: "nowrap"
@@ -384,7 +384,7 @@ export const EmailNotificationsTab: React.FC = () => {
 
               {/* OPCION 2: CONTRASEÑA DE APLICACION (GMAIL SMTP) */}
               <div style={{ padding: "16px", backgroundColor: "var(--ink-block)", borderRadius: "10px", border: "1px solid #333333" }}>
-                <h4 style={{ margin: "0 0 8px 0", color: "var(--brand-orange)", fontSize: "14px", fontWeight: "700" }}>
+                <h4 style={{ margin: "0 0 8px 0", color: "var(--brand-orange)", fontSize: "14px", fontWeight: 600 }}>
                   Opción 2: Usar Contraseña de Aplicación (Gmail SMTP)
                 </h4>
                 <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "0 0 12px 0" }}>
@@ -406,7 +406,7 @@ export const EmailNotificationsTab: React.FC = () => {
                       color: "var(--brand-yellow)",
                       border: "1px solid color-mix(in srgb, var(--brand-orange) 30%, transparent)",
                       borderRadius: "8px",
-                      fontWeight: "700",
+                      fontWeight: 600,
                       fontSize: "13px",
                       textDecoration: "none"
                     }}
@@ -443,7 +443,7 @@ export const EmailNotificationsTab: React.FC = () => {
                         color: "var(--text-primary)",
                         border: "none",
                         borderRadius: "8px",
-                        fontWeight: "700",
+                        fontWeight: 600,
                         fontSize: "13px",
                         cursor: savingConfig ? "not-allowed" : "pointer",
                         whiteSpace: "nowrap"
@@ -466,20 +466,20 @@ export const EmailNotificationsTab: React.FC = () => {
           marginTop: "20px"
         }}>
           <div style={{ padding: "16px", background: "var(--bg-tertiary)", borderRadius: "12px", border: "1px solid var(--border-light)" }}>
-            <div style={{ fontSize: "13px", color: "var(--text-secondary)", fontWeight: 600 }}>TOTAL CORREOS</div>
-            <div style={{ fontSize: "24px", fontWeight: 800, marginTop: "4px" }}>{stats?.total ?? 0}</div>
+            <div style={{ fontSize: "13px", color: "var(--text-secondary)", fontWeight: 500 }}>TOTAL CORREOS</div>
+            <div style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>{stats?.total ?? 0}</div>
           </div>
           <div style={{ padding: "16px", background: "rgba(16, 185, 129, 0.05)", borderRadius: "12px", border: "1px solid rgba(16, 185, 129, 0.2)" }}>
-            <div style={{ fontSize: "13px", color: "#1e8f4e", fontWeight: 600 }}>ENVIADOS CON ÉXITO</div>
-            <div style={{ fontSize: "24px", fontWeight: 800, color: "#1e8f4e", marginTop: "4px" }}>{stats?.sent ?? 0}</div>
+            <div style={{ fontSize: "13px", color: "#1e8f4e", fontWeight: 500 }}>ENVIADOS CON ÉXITO</div>
+            <div style={{ fontSize: "24px", fontWeight: 700, color: "#1e8f4e", marginTop: "4px" }}>{stats?.sent ?? 0}</div>
           </div>
           <div style={{ padding: "16px", background: "color-mix(in srgb, var(--brand-red) 5%, transparent)", borderRadius: "12px", border: "1px solid color-mix(in srgb, var(--brand-red) 20%, transparent)" }}>
-            <div style={{ fontSize: "13px", color: "var(--brand-red)", fontWeight: 600 }}>FALLIDOS / ERRORES</div>
-            <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--brand-red)", marginTop: "4px" }}>{stats?.failed ?? 0}</div>
+            <div style={{ fontSize: "13px", color: "var(--brand-red)", fontWeight: 500 }}>FALLIDOS / ERRORES</div>
+            <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--brand-red)", marginTop: "4px" }}>{stats?.failed ?? 0}</div>
           </div>
           <div style={{ padding: "16px", background: "rgba(243, 232, 204, 0.3)", borderRadius: "12px", border: "1px solid rgba(243, 232, 204, 1.0)" }}>
-            <div style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>PROTECCIÓN DUPLICADOS</div>
-            <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", marginTop: "8px" }}>Activa (EventId Lock)</div>
+            <div style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 500 }}>PROTECCIÓN DUPLICADOS</div>
+            <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginTop: "8px" }}>Activa (EventId Lock)</div>
           </div>
         </div>
       </div>
@@ -491,7 +491,7 @@ export const EmailNotificationsTab: React.FC = () => {
         borderRadius: "16px",
         padding: "20px 24px",
       }}>
-        <h3 style={{ fontSize: "15px", margin: "0 0 14px 0", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px" }}>
+        <h3 style={{ fontSize: "15px", margin: "0 0 14px 0", fontWeight: 600, display: "flex", alignItems: "center", gap: "8px" }}>
           <Send size={16} color="var(--accent-primary)" />
           Probar Envío en Vivo
         </h3>
@@ -540,7 +540,7 @@ export const EmailNotificationsTab: React.FC = () => {
               border: "none",
               backgroundColor: "var(--brand-red)",
               color: "#ffffff",
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: "13px",
               cursor: sendingTest ? "not-allowed" : "pointer",
               boxShadow: "0 4px 12px color-mix(in srgb, var(--brand-red) 30%, transparent)"
@@ -584,7 +584,7 @@ export const EmailNotificationsTab: React.FC = () => {
           gap: "12px"
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 700 }}>Historial de Notificaciones</h3>
+            <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Historial de Notificaciones</h3>
             <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>({logs.length} registros)</span>
           </div>
 
@@ -653,7 +653,7 @@ export const EmailNotificationsTab: React.FC = () => {
                   backgroundColor: "color-mix(in srgb, var(--brand-red) 15%, transparent)",
                   color: "#d42518",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: retryingAll ? "not-allowed" : "pointer"
                 }}
                 title="Reintentar todos los correos fallidos"
@@ -685,12 +685,12 @@ export const EmailNotificationsTab: React.FC = () => {
           <table className="mobile-cards" style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
             <thead>
               <tr style={{ background: "var(--bg-tertiary)", borderBottom: "1px solid var(--border-light)" }}>
-                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 600 }}>Fecha / Hora</th>
-                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 600 }}>Destinatario</th>
-                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 600 }}>Evento / Asunto</th>
-                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 600 }}>Plantilla</th>
-                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 600 }}>Estado</th>
-                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 600 }}>Acciones</th>
+                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 500 }}>Fecha / Hora</th>
+                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 500 }}>Destinatario</th>
+                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 500 }}>Evento / Asunto</th>
+                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 500 }}>Plantilla</th>
+                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 500 }}>Estado</th>
+                <th style={{ padding: "12px 16px", color: "var(--text-secondary)", fontWeight: 500 }}>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -718,11 +718,11 @@ export const EmailNotificationsTab: React.FC = () => {
                         minute: "2-digit"
                       })}
                     </td>
-                    <td style={{ padding: "12px 16px", fontWeight: 600, color: "var(--text-primary)" }}>
+                    <td style={{ padding: "12px 16px", fontWeight: 500, color: "var(--text-primary)" }}>
                       {log.recipientEmail}
                     </td>
                     <td style={{ padding: "12px 16px" }}>
-                      <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{log.subject}</div>
+                      <div style={{ fontWeight: 500, color: "var(--text-primary)" }}>{log.subject}</div>
                       <div style={{ fontSize: "13px", color: "var(--text-secondary)", fontFamily: "monospace" }}>
                         {log.type} {log.eventId ? `• [${log.eventId}]` : ""}
                       </div>
@@ -739,7 +739,7 @@ export const EmailNotificationsTab: React.FC = () => {
                           padding: "4px 8px",
                           borderRadius: "var(--r-ctl)",
                           fontSize: "13px",
-                          fontWeight: 700,
+                          fontWeight: 600,
                           backgroundColor: "rgba(16, 185, 129, 0.1)",
                           color: "#1e8f4e",
                         }}>
@@ -755,7 +755,7 @@ export const EmailNotificationsTab: React.FC = () => {
                             padding: "4px 8px",
                             borderRadius: "var(--r-tag)",
                             fontSize: "13px",
-                            fontWeight: 700,
+                            fontWeight: 600,
                             backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)",
                             color: "var(--brand-red)",
                           }} title={log.error || undefined}>
@@ -783,7 +783,7 @@ export const EmailNotificationsTab: React.FC = () => {
                           padding: "4px 8px",
                           borderRadius: "var(--r-tag)",
                           fontSize: "13px",
-                          fontWeight: 700,
+                          fontWeight: 600,
                           backgroundColor: "rgba(243, 232, 204, 0.6)",
                           color: "var(--text-primary)",
                         }}>
@@ -803,7 +803,7 @@ export const EmailNotificationsTab: React.FC = () => {
                             padding: "4px 10px",
                             borderRadius: "6px",
                             fontSize: "13px",
-                            fontWeight: 600,
+                            fontWeight: 500,
                             backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)",
                             color: "var(--brand-red)",
                             border: "1px solid color-mix(in srgb, var(--brand-red) 20%, transparent)",

@@ -38,14 +38,14 @@ export const SupportPage: React.FC = () => {
             border: "1px solid var(--border-light)",
             backgroundColor: "var(--surface)",
             cursor: "pointer",
-            fontWeight: "600",
+            fontWeight: 500,
             fontSize: "13px",
             color: "var(--text-secondary)",
           }}
         >
           <ArrowLeft size={16} /> Volver
         </button>
-        <h1 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-primary)" }}>
+        <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 600, color: "var(--text-primary)" }}>
           Centro de Ayuda & Atención GoEats
         </h1>
       </div>

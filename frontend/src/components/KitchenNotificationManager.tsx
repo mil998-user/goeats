@@ -387,7 +387,7 @@ export const KitchenNotificationManager: React.FC = () => {
                   padding: "10px 16px",
                   fontSize: "14px",
                   borderRadius: "var(--r-ctl)",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -466,7 +466,7 @@ export const KitchenNotificationManager: React.FC = () => {
               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
                 <span style={{
                   fontSize: "13px",
-                  fontWeight: "bold",
+                  fontWeight: 600,
                   padding: "2px 6px",
                   borderRadius: "4px",
                   backgroundColor: activeToast.type === "ORDER_ATTENTION" ? "color-mix(in srgb, var(--brand-red) 15%, transparent)" : activeToast.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 20%, transparent)" : "rgba(30, 143, 78, 0.2)",
@@ -475,7 +475,7 @@ export const KitchenNotificationManager: React.FC = () => {
                 }}>
                   {activeToast.type === "ORDER_ATTENTION" ? "REVISAR PEDIDO" : activeToast.type === "ALMOST_READY" ? "CASI LISTO" : "LISTO PARA SERVIR"}
                 </span>
-                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: "bold", color: "var(--text-primary)" }}>
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                   {activeToast.title}
                 </h4>
               </div>
@@ -501,7 +501,7 @@ export const KitchenNotificationManager: React.FC = () => {
                   padding: "6px 14px",
                   fontSize: "13px",
                   borderRadius: "var(--radius-sm)",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -563,7 +563,7 @@ export const KitchenNotificationManager: React.FC = () => {
                 backgroundColor: "var(--danger)",
                 color: "#ffffff",
                 fontSize: "13px",
-                fontWeight: "bold",
+                fontWeight: 600,
                 borderRadius: "var(--r-tag)",
                 padding: "2px 6px",
                 lineHeight: 1,
@@ -619,7 +619,7 @@ export const KitchenNotificationManager: React.FC = () => {
                     type="button"
                     onClick={handleTestPush}
                     title="Enviar notificación de prueba a tu sistema"
-                    style={{ background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: "var(--accent-primary)", fontWeight: 600 }}
+                    style={{ background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: "var(--accent-primary)", fontWeight: 500 }}
                   >
                     Probar Push
                   </button>
@@ -666,7 +666,7 @@ export const KitchenNotificationManager: React.FC = () => {
                       background: "none",
                       border: "none",
                       color: "var(--accent-primary)",
-                      fontWeight: "bold",
+                      fontWeight: 600,
                       cursor: "pointer",
                       fontSize: "13px",
                       textDecoration: "underline"
@@ -703,7 +703,7 @@ export const KitchenNotificationManager: React.FC = () => {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <span style={{
                           fontSize: "13px",
-                          fontWeight: "bold",
+                          fontWeight: 600,
                           padding: "2px 8px",
                           borderRadius: "var(--r-tag)",
                           display: "inline-flex",
@@ -719,13 +719,13 @@ export const KitchenNotificationManager: React.FC = () => {
                           {new Date(notif.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
-                      <div style={{ fontSize: "13px", fontWeight: "bold", color: "var(--text-primary)", marginTop: "2px" }}>
+                      <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginTop: "2px" }}>
                         {notif.title}
                       </div>
                       <div style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.3 }}>
                         {notif.message}
                       </div>
-                      <div style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: 600, marginTop: "4px" }}>
+                      <div style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: 500, marginTop: "4px" }}>
                         <MousePointerClick size={14} aria-hidden="true" /> Abrir {notif.tableName}
                       </div>
                     </div>

@@ -111,10 +111,10 @@ const DeliveryPinBox: React.FC<{ pin: string; large?: boolean }> = ({ pin, large
       marginBottom: large ? "20px" : 0,
     }}
   >
-    <div style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-secondary)" }}>
+    <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-secondary)" }}>
       Código de entrega
     </div>
-    <div style={{ fontSize: large ? "40px" : "32px", fontWeight: 900, letterSpacing: "12px", color: "var(--text-primary)" }}>
+    <div style={{ fontSize: large ? "40px" : "32px", fontWeight: 700, letterSpacing: "12px", color: "var(--text-primary)" }}>
       {pin}
     </div>
     <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -573,7 +573,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
     <div style={{ maxWidth: "1000px", margin: "20px auto 40px auto", padding: "0 16px" }} className="customer-dashboard-container cd-page animate-fade-in">
       {/* Header / Back */}
       <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-        <Link to="/restaurants" style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", fontSize: "13.5px", fontWeight: 600, textDecoration: "none" }}>
+        <Link to="/restaurants" style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", fontSize: "13.5px", fontWeight: 500, textDecoration: "none" }}>
           <ArrowLeft size={16} />
           Volver a Restaurantes
         </Link>
@@ -581,7 +581,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
 
       <div className="customer-dashboard-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "14px" }}>
         <div>
-          <h1 style={{ fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 800, color: "var(--text-primary)", margin: 0, letterSpacing: "-0.5px" }}>
+          <h1 style={{ fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 700, color: "var(--text-primary)", margin: 0, letterSpacing: "-0.5px" }}>
             Hola, {user?.name?.split(" ")[0]} {systemIconForEmoji("👋")}
           </h1>
           <p style={{ color: "var(--text-secondary)", margin: "4px 0 0 0", fontSize: "14px" }}>
@@ -601,7 +601,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             border: "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)",
             borderRadius: "var(--r-ctl)",
             color: "var(--brand-red)",
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: "13px",
             cursor: "pointer",
             boxShadow: "0 2px 6px color-mix(in srgb, var(--brand-red) 8%, transparent)",
@@ -690,7 +690,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             right: "12px",
             backgroundColor: "var(--brand-yellow)",
             color: "#000000",
-            fontWeight: 800,
+            fontWeight: 700,
             fontSize: "13px",
             padding: "4px 10px",
             borderRadius: "var(--r-tag)",
@@ -711,7 +711,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
               <Award size={32} style={{ color: "#ffca26" }} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: "18px", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
+              <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
                 Club GoEats Plus {systemIconForEmoji("✨")}
               </h3>
               <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "0 0 16px 0", maxWidth: "600px" }}>
@@ -727,7 +727,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   padding: "10px 20px",
                   borderRadius: "var(--r-ctl)",
                   fontSize: "13px",
-                  fontWeight: 600,
+                  fontWeight: 500,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -772,7 +772,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   <Clock size={32} style={{ color: "var(--text-secondary)" }} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <h3 style={{ fontSize: "17px", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
+                  <h3 style={{ fontSize: "17px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
                     Solicitud de Suscripción Pendiente {systemIconForEmoji("⏳")}
                   </h3>
                   <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "0", maxWidth: "700px" }}>
@@ -807,7 +807,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   <Award size={32} style={{ color: "#f86015" }} />
                 </div>
                 <div>
-                  <h3 style={{ fontSize: "18px", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
+                  <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
                     Únete a Club GoEats Plus {systemIconForEmoji("✨")}
                   </h3>
                   <p style={{ fontSize: "14px", color: "var(--brand-black-80)", margin: 0 }}>
@@ -819,7 +819,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
               <div style={{ display: "grid", gridTemplateColumns: "1fr 350px", gap: "25px", alignItems: "start" }} className="mobile-column-stack">
                 {/* Plans pricing grid */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: 700, margin: "0" }}>Elige tu Plan:</h4>
+                  <h4 style={{ fontSize: "14px", fontWeight: 600, margin: "0" }}>Elige tu Plan:</h4>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
                     {plans.filter(p => p.type === "PLUS_SUBSCRIPTION").map((plan, idx) => (
                       <div
@@ -836,8 +836,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           transition: "all 0.2s ease"
                         }}
                       >
-                        <div style={{ fontWeight: "bold", fontSize: "13px" }}>{plan.name}</div>
-                        <div style={{ fontSize: "22px", fontWeight: "800", color: "var(--text-primary)" }}>
+                        <div style={{ fontWeight: 600, fontSize: "13px" }}>{plan.name}</div>
+                        <div style={{ fontSize: "22px", fontWeight: 700, color: "var(--text-primary)" }}>
                           ${plan.amount.toFixed(2)}
                         </div>
                         <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>{plan.description}</p>
@@ -853,18 +853,18 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   borderRadius: "var(--radius-md)",
                   padding: "20px"
                 }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 12px 0" }}>Confirmar Suscripción</h4>
+                  <h4 style={{ fontSize: "14px", fontWeight: 600, margin: "0 0 12px 0" }}>Confirmar Suscripción</h4>
                   {selectedPlan ? (
                     <form onSubmit={handleBuySubscription}>
                       <div style={{ marginBottom: "12px", padding: "8px 12px", backgroundColor: "var(--bg-secondary)", borderRadius: "4px", border: "1px solid var(--border-light)" }}>
-                        <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: "bold" }}>PLAN:</div>
-                        <div style={{ fontWeight: "bold", fontSize: "13px" }}>{selectedPlan.name}</div>
-                        <div style={{ fontSize: "16px", fontWeight: "bold", color: "var(--text-primary)" }}>${selectedPlan.amount.toFixed(2)}</div>
+                        <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 600 }}>PLAN:</div>
+                        <div style={{ fontWeight: 600, fontSize: "13px" }}>{selectedPlan.name}</div>
+                        <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)" }}>${selectedPlan.amount.toFixed(2)}</div>
                       </div>
 
                       {/* Payment Method Selector */}
                       <div style={{ marginBottom: "12px" }}>
-                        <label style={{ fontSize: "13px", fontWeight: "600", display: "block", marginBottom: "6px" }}>Forma de Pago</label>
+                        <label style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "6px" }}>Forma de Pago</label>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                           <button
                             disabled={!CARD_PAYMENTS_ENABLED}
@@ -925,7 +925,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                             }}>
                               <CheckCircle size={14} />
                               <div>
-                                <div style={{ fontWeight: "bold" }}>Pago Aprobado</div>
+                                <div style={{ fontWeight: 600 }}>Pago Aprobado</div>
                                 <div style={{ fontSize: "13px" }}>ID: {payphoneTransactionId}</div>
                               </div>
                             </div>
@@ -941,7 +941,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                                 border: "none",
                                 borderRadius: "4px",
                                 fontSize: "13px",
-                                fontWeight: "bold",
+                                fontWeight: 600,
                                 cursor: "pointer"
                               }}
                             >
@@ -957,7 +957,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           <PlatformBankInfo />
 
                           <div>
-                            <label style={{ fontSize: "13px", fontWeight: "600", display: "block", marginBottom: "4px" }}>Foto Comprobante</label>
+                            <label style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "4px" }}>Foto Comprobante</label>
                             <input
                               type="file"
                               accept="image/*"
@@ -989,7 +989,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           border: "none",
                           borderRadius: "4px",
                           fontSize: "13px",
-                          fontWeight: "bold",
+                          fontWeight: 600,
                           cursor: "pointer"
                         }}
                       >
@@ -1029,8 +1029,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             <ShoppingBag size={24} />
           </div>
           <div>
-            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 600 }}>PEDIDOS HECHOS</div>
-            <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--text-primary)" }}>{stats.totalOrders}</div>
+            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>PEDIDOS HECHOS</div>
+            <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>{stats.totalOrders}</div>
           </div>
         </div>
 
@@ -1048,8 +1048,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             <TrendingUp size={24} />
           </div>
           <div>
-            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 600 }}>TOTAL GASTADO</div>
-            <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--text-primary)" }}>${stats.totalSpent.toFixed(2)}</div>
+            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>TOTAL GASTADO</div>
+            <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>${stats.totalSpent.toFixed(2)}</div>
             <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>Pedidos y envíos, sin propinas</div>
           </div>
         </div>
@@ -1068,8 +1068,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             <Check size={24} />
           </div>
           <div>
-            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 600 }}>LOCAL PREFERIDO</div>
-            <div style={{ fontSize: "18px", fontWeight: 800, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "160px" }}>
+            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>LOCAL PREFERIDO</div>
+            <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "160px" }}>
               {stats.favoriteRestaurant}
             </div>
           </div>
@@ -1083,7 +1083,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         borderRadius: "var(--radius-md)",
         padding: "24px"
       }}>
-        <h2 style={{ fontSize: "18px", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 20px 0" }}>
+        <h2 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 20px 0" }}>
           Mis Pedidos Recientes
         </h2>
 
@@ -1115,7 +1115,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px" }}>
                     <div>
-                      <h4 style={{ fontSize: "15px", fontWeight: 700, margin: 0 }}>
+                      <h4 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>
                         {order.restaurant.name}
                       </h4>
                       <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "2px" }}>
@@ -1129,7 +1129,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                         color: colors.text,
                         border: `1px solid ${colors.border}`,
                         fontSize: "13px",
-                        fontWeight: 700,
+                        fontWeight: 600,
                         padding: "4px 10px",
                         borderRadius: "var(--r-tag)"
                       }}>
@@ -1151,7 +1151,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                         <span>
                           {item.quantity}x {item.variant.menuItem.name} {item.variant.name !== "Unidad" ? `(${item.variant.name})` : ""}
                         </span>
-                        <span style={{ fontWeight: 600 }}>${(item.price * item.quantity).toFixed(2)}</span>
+                        <span style={{ fontWeight: 500 }}>${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
                     ))}
                     {order.shippingCost > 0 ? (
@@ -1161,7 +1161,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                       </div>
                     ) : (
                       order.type === "DELIVERY" && (
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--success)", fontWeight: 600, marginTop: "6px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--success)", fontWeight: 500, marginTop: "6px" }}>
                           <span>Costo de envío</span>
                           <span>Gratis {systemIconForEmoji("✨")}</span>
                         </div>
@@ -1176,7 +1176,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                    <div style={{ fontSize: "14px", fontWeight: 800 }}>
+                    <div style={{ fontSize: "14px", fontWeight: 700 }}>
                       Total: <span style={{ color: "var(--accent-primary)" }}>${(order.total + Number(order.tipAmount || 0)).toFixed(2)}</span>
                     </div>
 
@@ -1193,7 +1193,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                             padding: "6px 14px",
                             borderRadius: "4px",
                             fontSize: "13px",
-                            fontWeight: 700,
+                            fontWeight: 600,
                             cursor: "pointer",
                             display: "flex",
                             alignItems: "center",
@@ -1214,7 +1214,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                             padding: "6px 14px",
                             borderRadius: "4px",
                             fontSize: "13px",
-                            fontWeight: 600,
+                            fontWeight: 500,
                             cursor: "pointer",
                             display: "flex",
                             alignItems: "center",
@@ -1234,7 +1234,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                             padding: "6px 14px",
                             borderRadius: "4px",
                             fontSize: "13px",
-                            fontWeight: 600,
+                            fontWeight: 500,
                             cursor: "pointer",
                             display: "flex",
                             alignItems: "center",
@@ -1259,7 +1259,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           padding: "6px 12px",
                           borderRadius: "4px",
                           fontSize: "13px",
-                          fontWeight: 600,
+                          fontWeight: 500,
                           cursor: "pointer",
                           display: "flex",
                           alignItems: "center",
@@ -1312,14 +1312,14 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
               <X size={20} />
             </button>
 
-            <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-secondary)", margin: "0 32px 16px 0" }}>
+            <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-secondary)", margin: "0 32px 16px 0" }}>
               Pedido #{trackingOrder.id} · {trackingOrder.restaurant.name}
             </p>
 
             <OrderTracker order={trackingOrder} />
 
             {trackingOrder.status === "CANCELLED" && (trackingOrder as any).deliveryObservation && (
-              <p role="status" style={{ margin: "12px 0 0", fontSize: "14px", fontWeight: 600 }}>
+              <p role="status" style={{ margin: "12px 0 0", fontSize: "14px", fontWeight: 500 }}>
                 {(trackingOrder as any).deliveryObservation}
                 {(trackingOrder as any).paymentStatus === "REFUND_PENDING" ? " · El local te devolverá tu dinero." : ""}
                 {(trackingOrder as any).paymentStatus === "REFUNDED" ? " · El local ya te devolvió tu dinero." : ""}
@@ -1409,7 +1409,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                 color: "var(--bg-primary)",
                 border: "none",
                 borderRadius: "4px",
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: "pointer",
                 marginTop: "20px"
               }}
@@ -1429,8 +1429,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 600 }}>P</div>
+                <h3 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button
                 type="button"
@@ -1447,17 +1447,17 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <label style={{ fontSize: "13px", fontWeight: 600 }}>Número de Tarjeta</label>
+                <label style={{ fontSize: "13px", fontWeight: 500 }}>Número de Tarjeta</label>
                 <input type="text" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="4111 1111 1111 1111" defaultValue="4111 1111 1111 1111" />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 600 }}>Vencimiento</label>
+                  <label style={{ fontSize: "13px", fontWeight: 500 }}>Vencimiento</label>
                   <input type="text" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="12/28" defaultValue="12/28" />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 600 }}>CVV</label>
+                  <label style={{ fontSize: "13px", fontWeight: 500 }}>CVV</label>
                   <input type="password" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="123" defaultValue="123" />
                 </div>
               </div>
@@ -1476,7 +1476,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   color: "#ffffff",
                   border: "none",
                   borderRadius: "4px",
-                  fontWeight: "bold",
+                  fontWeight: 600,
                   cursor: "pointer",
                   marginTop: "10px"
                 }}

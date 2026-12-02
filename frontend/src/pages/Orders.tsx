@@ -210,30 +210,11 @@ export const Orders: React.FC = () => {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const getStatusBadgeStyles = (status: string) => {
-    switch (status) {
-      case "PENDING":
-        return { backgroundColor: "rgba(255, 202, 38, 0.3)", color: "#000000" };
-      case "PREPARING":
-        return { backgroundColor: "rgba(248, 96, 21, 0.12)", color: "#f86015" };
-      case "READY":
-        return { backgroundColor: "rgba(212, 37, 24, 0.1)", color: "#d42518" };
-      case "DELIVERING":
-        return { backgroundColor: "var(--ink-block)", color: "#ffca26" };
-      case "DELIVERED":
-        return { backgroundColor: "rgba(30, 143, 78, 0.12)", color: "#1e8f4e" };
-      case "CANCELLED":
-        return { backgroundColor: "rgba(0, 0, 0, 0.06)", color: "var(--text-secondary)" };
-      default:
-        return { backgroundColor: "rgba(0,0,0,0.05)", color: "var(--text-secondary)" };
-    }
-  };
-
   const getStatusText = (status: string) => {
     switch (status) {
       case "PENDING": return "Pendiente";
       case "PREPARING": return "En Cocina";
-      case "READY": return "Listo para Servir/Entregar";
+      case "READY": return "Listo para servir";
       case "DELIVERING": return "En Reparto";
       case "DELIVERED": return "Entregado";
       case "CANCELLED": return "Cancelado";
@@ -245,19 +226,19 @@ export const Orders: React.FC = () => {
     switch (type) {
       case "DINE_IN":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", backgroundColor: "var(--brand-cream-mid)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
+          <span className="ord-type ord-type--dine">
             <Utensils size={12} /> Mesa
           </span>
         );
       case "TAKEOUT":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#f86015", backgroundColor: "rgba(248, 96, 21, 0.1)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
+          <span className="ord-type ord-type--takeout">
             <ShoppingBag size={12} /> Llevar
           </span>
         );
       case "DELIVERY":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#d42518", backgroundColor: "rgba(212, 37, 24, 0.08)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
+          <span className="ord-type ord-type--delivery">
             <Truck size={12} /> Domicilio
           </span>
         );
@@ -271,7 +252,7 @@ export const Orders: React.FC = () => {
       {/* Title Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
         <div>
-          <h1 style={{ fontSize: "clamp(20px, 4vw, 24px)", fontWeight: 800, color: "var(--text-primary)", margin: 0, fontFamily: "var(--font-body)" }}>
+          <h1 style={{ fontSize: "clamp(20px, 4vw, 24px)", fontWeight: 700, color: "var(--text-primary)", margin: 0, fontFamily: "var(--font-body)" }}>
             Listado de Pedidos
           </h1>
           <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
@@ -360,8 +341,8 @@ export const Orders: React.FC = () => {
         </div>
       </div>
 
-      {/* Orders Grid/List */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
+      {/* Lista de pedidos: filas dentro de una sola tarjeta (referencia RestroPOS "Orders") */}
+      <div className={filteredOrders.length > 0 && !loading ? "ord-list" : undefined} style={filteredOrders.length > 0 && !loading ? undefined : { display: "flex", flexDirection: "column", gap: "15px" }}>
         {loading ? (
           <div style={{ textAlign: "center", padding: "50px", color: "var(--text-secondary)" }}>Cargando pedidos...</div>
         ) : filteredOrders.length === 0 ? (
@@ -371,8 +352,7 @@ export const Orders: React.FC = () => {
         ) : (
           filteredOrders.map((order) => {
             const dateStr = new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const badgeStyle = getStatusBadgeStyles(order.status);
-            const isUnpaid = order.paymentStatus !== "APPROVED" && !order.payphoneTransactionId;
+                        const isUnpaid = order.paymentStatus !== "APPROVED" && !order.payphoneTransactionId;
             const hasTransferReceipt = order.paymentMethodString === "TRANSFER" && (order.paymentReceipt || order.hasReceipt);
             const canManage = user?.role !== "MOZO";
             const waitsForRegister = order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid && !hasTransferReceipt;
@@ -381,24 +361,11 @@ export const Orders: React.FC = () => {
               !finished && !waitsForRegister && (canManage || order.type === "DINE_IN") && !(order.status === "DELIVERING" && order.pickedUpAt);
 
             return (
-              <div
-                key={order.id}
-                className="glass-card animate-fade-in"
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "20px 25px",
-                  borderRadius: "var(--radius-lg)",
-                  borderLeft: `5px solid ${badgeStyle.color}`,
-                  flexWrap: "wrap",
-                  gap: "20px"
-                }}
-              >
+              <div key={order.id} className="ord-row">
                 {/* Left Side: Order Basics */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: "220px" }}>
+                <div className="ord-main">
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <span style={{ fontSize: "16px", fontWeight: "bold", color: "var(--text-primary)" }}>
+                    <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)" }}>
                       #{order.id}
                     </span>
                     {getOrderTypeBadge(order.type)}
@@ -406,7 +373,7 @@ export const Orders: React.FC = () => {
                       <Clock size={12} /> {dateStr}
                     </span>
                   </div>
-                  <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "5px" }}>
+                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "5px" }}>
                     <User size={14} style={{ color: "var(--text-muted)" }} />
                     {order.customerName}
                     {order.table && (
@@ -422,8 +389,8 @@ export const Orders: React.FC = () => {
                 </div>
 
                 {/* Center Side: Platos list preview */}
-                <div style={{ flex: 1, minWidth: "250px", fontSize: "13px", color: "var(--text-secondary)", borderLeft: "1px solid var(--border-light)", paddingLeft: "20px" }}>
-                  <ul style={{ margin: 0, paddingLeft: "15px", listStyleType: "circle" }}>
+                <div className="ord-items">
+                  <ul>
                     {order.items.slice(0, 3).map((item: any) => (
                       <li key={item.id}>
                         {item.quantity}x {item.variant?.menuItem?.name} {item.variant?.name !== "Unidad" && `(${item.variant?.name})`}
@@ -438,19 +405,13 @@ export const Orders: React.FC = () => {
                 </div>
 
                 {/* Right Side: Status Badge & Actions */}
-                <div style={{ display: "flex", alignItems: "center", gap: "15px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <div className="ord-side">
                   {/* Status Badge */}
-                  <span style={{
-                    padding: "6px 12px",
-                    borderRadius: "var(--r-tag)",
-                    fontSize: "13px",
-                    fontWeight: 700,
-                    ...badgeStyle
-                  }}>
+                  <span className={`ord-status ord-status--${(order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "accept" : order.status).toLowerCase()}`}>
                     {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : getStatusText(order.status)}
                   </span>
                   {!["DELIVERED", "CANCELLED"].includes(order.status) && listedAt - new Date(order.createdAt).getTime() >= 4 * 3600000 && (
-                    <span style={{ padding: "6px 12px", borderRadius: "var(--r-tag)", fontSize: "13px", fontWeight: 800, color: "var(--brand-red)", border: "1px solid var(--brand-red)", backgroundColor: "color-mix(in srgb, var(--brand-red) 8%, transparent)" }}>
+                    <span className="ord-age">
                       Abierto hace {(() => {
                         const hours = Math.floor((listedAt - new Date(order.createdAt).getTime()) / 3600000);
                         return hours >= 48 ? `${Math.floor(hours / 24)} días` : `${hours} h`;
@@ -462,7 +423,7 @@ export const Orders: React.FC = () => {
                   )}
 
                   {/* Actions buttons panel */}
-                  <div style={{ display: "flex", gap: "8px" }}>
+                  <div className="ord-actions">
                     {/* Print ticket */}
                     <button
                       onClick={() => handlePrintComanda(order)}
@@ -495,7 +456,7 @@ export const Orders: React.FC = () => {
                           border: "1px solid rgba(248, 96, 21, 0.2)",
                           color: "#f86015",
                           fontSize: "13px",
-                          fontWeight: 600,
+                          fontWeight: 500,
                           cursor: "pointer"
                         }}
                       >
@@ -517,7 +478,7 @@ export const Orders: React.FC = () => {
                           border: "none",
                           color: "#ffffff",
                           fontSize: "13px",
-                          fontWeight: 600,
+                          fontWeight: 500,
                           cursor: "pointer"
                         }}
                       >
@@ -539,7 +500,7 @@ export const Orders: React.FC = () => {
                           border: "none",
                           color: "#ffffff",
                           fontSize: "13px",
-                          fontWeight: 600,
+                          fontWeight: 500,
                           cursor: "pointer"
                         }}
                       >
@@ -570,11 +531,11 @@ export const Orders: React.FC = () => {
                           Devolución pendiente: marcar devuelto
                         </button>
                       ) : (
-                        <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--danger)", alignSelf: "center" }}>Devolución pendiente</span>
+                        <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--danger)", alignSelf: "center" }}>Devolución pendiente</span>
                       )
                     )}
                     {order.paymentStatus === "REFUNDED" && (
-                      <span style={{ fontSize: "13px", fontWeight: 600, alignSelf: "center" }}>Dinero devuelto</span>
+                      <span style={{ fontSize: "13px", fontWeight: 500, alignSelf: "center" }}>Dinero devuelto</span>
                     )}
                   </div>
                 </div>
@@ -588,7 +549,7 @@ export const Orders: React.FC = () => {
       {selectedOrderForReceipt && (
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "500px" }}>
-            <h2 style={{ fontSize: "20px", fontWeight: "bold", borderBottom: "1px solid var(--border-light)", paddingBottom: "12px", margin: 0, color: "var(--text-primary)" }}>
+            <h2 style={{ fontSize: "20px", fontWeight: 600, borderBottom: "1px solid var(--border-light)", paddingBottom: "12px", margin: 0, color: "var(--text-primary)" }}>
               Comprobante de Transferencia Bancaria
             </h2>
 
@@ -629,7 +590,7 @@ export const Orders: React.FC = () => {
                 onClick={() => handleApprovePayment(selectedOrderForReceipt.id)}
                 className="glow-btn"
                 disabled={verifying}
-                style={{ padding: "12px", fontSize: "13px", fontWeight: 600 }}
+                style={{ padding: "12px", fontSize: "13px", fontWeight: 500 }}
               >
                 {verifying ? "Procesando..." : "✓ Aprobar y Enviar a Cocina"}
               </button>
@@ -639,7 +600,7 @@ export const Orders: React.FC = () => {
                 onClick={() => handleRejectPayment(selectedOrderForReceipt.id)}
                 className="secondary-btn"
                 disabled={verifying}
-                style={{ padding: "12px", fontSize: "13px", color: "#d42518", borderColor: "rgba(212, 37, 24, 0.3)", fontWeight: 600 }}
+                style={{ padding: "12px", fontSize: "13px", color: "#d42518", borderColor: "rgba(212, 37, 24, 0.3)", fontWeight: 500 }}
               >
                 ✗ Rechazar y Cancelar Pedido
               </button>
