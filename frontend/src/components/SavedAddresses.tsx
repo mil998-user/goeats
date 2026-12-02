@@ -23,9 +23,9 @@ const buttonStyle: React.CSSProperties = {
   gap: "6px",
   padding: "10px 14px",
   borderRadius: "8px",
-  border: "1px solid #f3e8cc",
-  background: "#ffffff",
-  color: "var(--brand-black)",
+  border: "1px solid var(--border-light)",
+  background: "var(--surface)",
+  color: "var(--text-primary)",
   fontSize: "15px",
   fontWeight: 600,
   cursor: "pointer",
@@ -66,15 +66,15 @@ export const SavedAddresses: React.FC = () => {
   };
 
   return (
-    <div data-testid="saved-addresses" style={{ background: "#ffffff", border: "1px solid var(--brand-cream)", borderRadius: "14px", padding: "20px" }}>
+    <div data-testid="saved-addresses" style={{ background: "var(--surface)", border: "1px solid var(--brand-cream)", borderRadius: "14px", padding: "20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "14px" }}>
         <div>
-          <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--brand-black)", margin: 0 }}>Mis direcciones</h3>
-          <p style={{ fontSize: "14px", color: "#737373", margin: "4px 0 0" }}>
+          <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>Mis direcciones</h3>
+          <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0" }}>
             La principal es la que usamos al pedir. Puedes cambiarla cuando quieras.
           </p>
         </div>
-        <Link to="/customer/location-setup?new=1" style={{ ...buttonStyle, textDecoration: "none", background: "var(--brand-black)", color: "#ffffff", border: "none" }}>
+        <Link to="/customer/location-setup?new=1" style={{ ...buttonStyle, textDecoration: "none", background: "var(--ink-block)", color: "var(--surface)", border: "none" }}>
           <Plus size={16} /> Agregar dirección
         </Link>
       </div>
@@ -84,9 +84,9 @@ export const SavedAddresses: React.FC = () => {
       )}
 
       {loading ? (
-        <p style={{ fontSize: "15px", color: "#737373" }}>Cargando direcciones...</p>
+        <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Cargando direcciones...</p>
       ) : addresses.length === 0 ? (
-        <p style={{ fontSize: "15px", color: "#737373" }}>Todavía no tienes direcciones guardadas.</p>
+        <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Todavía no tienes direcciones guardadas.</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {addresses.map((address) => (
@@ -104,19 +104,19 @@ export const SavedAddresses: React.FC = () => {
               }}
             >
               <div style={{ display: "flex", gap: "10px", alignItems: "flex-start", minWidth: 0, flex: "1 1 220px" }}>
-                <MapPin size={18} style={{ flexShrink: 0, marginTop: "2px", color: "#595959" }} />
+                <MapPin size={18} style={{ flexShrink: 0, marginTop: "2px", color: "var(--text-secondary)" }} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "16px", fontWeight: 700, color: "var(--brand-black)" }}>
+                  <div style={{ fontSize: "16px", fontWeight: 700, color: "var(--text-primary)" }}>
                     {address.label}
                     {address.isDefault && (
-                      <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--r-tag)", background: "var(--brand-black)", color: "#ffffff" }}>
+                      <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--r-tag)", background: "var(--ink-block)", color: "var(--surface)" }}>
                         Principal
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: "14px", color: "#595959", overflowWrap: "anywhere" }}>{address.address}</div>
+                  <div style={{ fontSize: "14px", color: "var(--text-secondary)", overflowWrap: "anywhere" }}>{address.address}</div>
                   {address.references && (
-                    <div style={{ fontSize: "13px", color: "#737373", overflowWrap: "anywhere" }}>{address.references}</div>
+                    <div style={{ fontSize: "13px", color: "var(--text-secondary)", overflowWrap: "anywhere" }}>{address.references}</div>
                   )}
                 </div>
               </div>

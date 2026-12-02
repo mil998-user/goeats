@@ -289,7 +289,7 @@ export const EmailNotificationsTab: React.FC = () => {
             marginTop: "20px",
             padding: "20px",
             borderRadius: "12px",
-            backgroundColor: "var(--brand-black)",
+            backgroundColor: "var(--ink-block)",
             border: "1px solid rgba(255, 255, 255, 0.15)",
             color: "var(--brand-cream)",
             fontSize: "13px",
@@ -311,11 +311,11 @@ export const EmailNotificationsTab: React.FC = () => {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: "20px" }}>
               {/* OPCION 1: OAUTH2 GMAIL API */}
-              <div style={{ padding: "16px", backgroundColor: "var(--brand-black)", borderRadius: "10px", border: "1px solid #333333" }}>
+              <div style={{ padding: "16px", backgroundColor: "var(--ink-block)", borderRadius: "10px", border: "1px solid #333333" }}>
                 <h4 style={{ margin: "0 0 8px 0", color: "#ffca26", fontSize: "14px", fontWeight: "700" }}>
                   Opción 1: Activar Gmail API con OAuth2 (Oficial)
                 </h4>
-                <p style={{ fontSize: "13px", color: "#a6a6a6", margin: "0 0 12px 0" }}>
+                <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "0 0 12px 0" }}>
                   Conecta directamente con la API REST de Google sobre HTTPS (puerto 443).
                 </p>
 
@@ -356,7 +356,7 @@ export const EmailNotificationsTab: React.FC = () => {
                         padding: "8px 12px",
                         borderRadius: "8px",
                         border: "1px solid #595959",
-                        backgroundColor: "var(--brand-black)",
+                        backgroundColor: "var(--ink-block)",
                         color: "#ffffff",
                         fontSize: "13px"
                       }}
@@ -383,11 +383,11 @@ export const EmailNotificationsTab: React.FC = () => {
               </div>
 
               {/* OPCION 2: CONTRASEÑA DE APLICACION (GMAIL SMTP) */}
-              <div style={{ padding: "16px", backgroundColor: "var(--brand-black)", borderRadius: "10px", border: "1px solid #333333" }}>
+              <div style={{ padding: "16px", backgroundColor: "var(--ink-block)", borderRadius: "10px", border: "1px solid #333333" }}>
                 <h4 style={{ margin: "0 0 8px 0", color: "var(--brand-orange)", fontSize: "14px", fontWeight: "700" }}>
                   Opción 2: Usar Contraseña de Aplicación (Gmail SMTP)
                 </h4>
-                <p style={{ fontSize: "13px", color: "#a6a6a6", margin: "0 0 12px 0" }}>
+                <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "0 0 12px 0" }}>
                   Si prefieres SMTP con SSL en puerto 465 mediante contraseña de 16 caracteres.
                 </p>
 
@@ -429,7 +429,7 @@ export const EmailNotificationsTab: React.FC = () => {
                         padding: "8px 12px",
                         borderRadius: "8px",
                         border: "1px solid #595959",
-                        backgroundColor: "var(--brand-black)",
+                        backgroundColor: "var(--ink-block)",
                         color: "#ffffff",
                         fontSize: "13px"
                       }}
@@ -440,7 +440,7 @@ export const EmailNotificationsTab: React.FC = () => {
                       style={{
                         padding: "8px 14px",
                         backgroundColor: "var(--brand-orange)",
-                        color: "var(--brand-black)",
+                        color: "var(--text-primary)",
                         border: "none",
                         borderRadius: "8px",
                         fontWeight: "700",
@@ -478,8 +478,8 @@ export const EmailNotificationsTab: React.FC = () => {
             <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--brand-red)", marginTop: "4px" }}>{stats?.failed ?? 0}</div>
           </div>
           <div style={{ padding: "16px", background: "rgba(243, 232, 204, 0.3)", borderRadius: "12px", border: "1px solid rgba(243, 232, 204, 1.0)" }}>
-            <div style={{ fontSize: "13px", color: "#000000", fontWeight: 600 }}>PROTECCIÓN DUPLICADOS</div>
-            <div style={{ fontSize: "13px", fontWeight: 700, color: "#000000", marginTop: "8px" }}>Activa (EventId Lock)</div>
+            <div style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>PROTECCIÓN DUPLICADOS</div>
+            <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", marginTop: "8px" }}>Activa (EventId Lock)</div>
           </div>
         </div>
       </div>
@@ -723,7 +723,7 @@ export const EmailNotificationsTab: React.FC = () => {
                     </td>
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{log.subject}</div>
-                      <div style={{ fontSize: "13px", color: "#737373", fontFamily: "monospace" }}>
+                      <div style={{ fontSize: "13px", color: "var(--text-secondary)", fontFamily: "monospace" }}>
                         {log.type} {log.eventId ? `• [${log.eventId}]` : ""}
                       </div>
                     </td>
@@ -785,7 +785,7 @@ export const EmailNotificationsTab: React.FC = () => {
                           fontSize: "13px",
                           fontWeight: 700,
                           backgroundColor: "rgba(243, 232, 204, 0.6)",
-                          color: "#000000",
+                          color: "var(--text-primary)",
                         }}>
                           <Clock size={12} /> PROCESANDO
                         </span>

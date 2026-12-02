@@ -353,7 +353,7 @@ export const KitchenNotificationManager: React.FC = () => {
               width: "32px",
               height: "32px",
               borderRadius: "50%",
-              backgroundColor: "var(--brand-black)",
+              backgroundColor: "var(--ink-block)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -380,7 +380,7 @@ export const KitchenNotificationManager: React.FC = () => {
                 type="button"
                 onClick={handleRequestPushPermission}
                 style={{
-                  background: "var(--brand-black)",
+                  background: "var(--ink-block)",
                   color: "var(--brand-yellow)",
                   border: "none",
                   minHeight: "44px",
@@ -406,7 +406,7 @@ export const KitchenNotificationManager: React.FC = () => {
                 background: "none",
                 border: "1px solid color-mix(in srgb, var(--brand-black) 30%, transparent)",
                 borderRadius: "var(--r-ctl)",
-                color: "var(--brand-black)",
+                color: "var(--text-primary)",
                 cursor: "pointer",
                 padding: "10px",
                 minWidth: "44px",

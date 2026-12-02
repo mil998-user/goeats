@@ -1504,7 +1504,7 @@ export const PublicCatalog: React.FC = () => {
             <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "8px" : "15px" }}>
               {!isMobile && (
                 <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--brand-black)" }}>{user.name}</div>
+                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>{user.name}</div>
                   <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>{user.role}</div>
                 </div>
               )}
@@ -1594,7 +1594,7 @@ export const PublicCatalog: React.FC = () => {
               <Link to={loginPath} style={{
                 fontSize: isMobile ? "12px" : "13px",
                 fontWeight: "600",
-                backgroundColor: "var(--brand-black)",
+                backgroundColor: "var(--ink-block)",
                 color: "#ffffff",
                 padding: isMobile ? "6px 12px" : "8px 20px",
                 borderRadius: "var(--r-ctl)",
@@ -1791,20 +1791,20 @@ export const PublicCatalog: React.FC = () => {
                 {/* PIN DE ENTREGA DESTACADO */}
                 {activeOrder?.deliveryPin && activeOrder?.status !== "DELIVERED" && activeOrder?.status !== "CANCELLED" && (
                   <div style={{
-                    background: "#fdf8ee",
+                    background: "var(--surface-warm)",
                     border: "2px solid var(--brand-black)",
                     borderRadius: "14px",
                     padding: "20px",
                     margin: "20px 0",
                     textAlign: "center"
                   }}>
-                    <div style={{ fontSize: "0.95rem", fontWeight: "800", color: "var(--brand-black)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
+                    <div style={{ fontSize: "0.95rem", fontWeight: "800", color: "var(--text-primary)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
                       {systemIconForEmoji("🔑")} CÓDIGO DE ENTREGA
                     </div>
-                    <div style={{ fontSize: "3.2rem", fontWeight: "900", letterSpacing: "12px", color: "var(--brand-black)", margin: "10px 0", fontFamily: "monospace" }}>
+                    <div style={{ fontSize: "3.2rem", fontWeight: "900", letterSpacing: "12px", color: "var(--text-primary)", margin: "10px 0", fontFamily: "monospace" }}>
                       {activeOrder.deliveryPin}
                     </div>
-                    <p style={{ margin: 0, fontSize: "1rem", color: "#333333", lineHeight: 1.5 }}>
+                    <p style={{ margin: 0, fontSize: "1rem", color: "var(--text-primary)", lineHeight: 1.5 }}>
                       <strong>Muéstrale este código al motorizado cuando te entregue el pedido.</strong> Sin el código no puede cerrar la entrega. También está en "Mis pedidos".
                     </p>
                   </div>
@@ -2000,7 +2000,7 @@ export const PublicCatalog: React.FC = () => {
             <h2 style={{ 
               fontSize: "1.8rem", 
               fontWeight: "800",
-              color: "var(--brand-black)",
+              color: "var(--text-primary)",
               marginBottom: "25px", 
               borderBottom: "1px solid var(--border-light)", 
               paddingBottom: "12px",
@@ -2020,7 +2020,7 @@ export const PublicCatalog: React.FC = () => {
                     style={{
                       border: "1px solid var(--border-light)",
                       borderRadius: "var(--radius-md)",
-                      backgroundColor: "#ffffff",
+                      backgroundColor: "var(--surface)",
                       overflow: "hidden",
                       transition: "all var(--transition-fast)"
                     }}
@@ -2040,7 +2040,7 @@ export const PublicCatalog: React.FC = () => {
                         cursor: "pointer",
                         fontSize: "1.05rem",
                         fontWeight: "700",
-                        color: "var(--brand-black)"
+                        color: "var(--text-primary)"
                       }}
                     >
                       <span>{faq.question}</span>
@@ -2079,7 +2079,7 @@ export const PublicCatalog: React.FC = () => {
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
                 <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button

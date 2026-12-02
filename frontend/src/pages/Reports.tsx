@@ -241,7 +241,7 @@ export const Reports: React.FC = () => {
                 <Tooltip
                   cursor={{ fill: "color-mix(in srgb, var(--brand-red) 6%, transparent)" }}
                   contentStyle={{
-                    backgroundColor: "var(--brand-white)",
+                    backgroundColor: "var(--surface)",
                     borderColor: "var(--border-light)",
                     color: "var(--text-primary)",
                     borderRadius: "8px"

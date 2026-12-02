@@ -15,12 +15,12 @@ export const SupportPage: React.FC = () => {
       : "CUSTOMER";
 
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "#fdf8ee" }}>
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--surface-warm)" }}>
       {/* Top bar */}
       <div
         style={{
           padding: "16px 24px",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--surface)",
           borderBottom: "1px solid var(--brand-cream)",
           display: "flex",
           alignItems: "center",
@@ -35,17 +35,17 @@ export const SupportPage: React.FC = () => {
             gap: "8px",
             padding: "8px 16px",
             borderRadius: "var(--r-ctl)",
-            border: "1px solid #f3e8cc",
-            backgroundColor: "#ffffff",
+            border: "1px solid var(--border-light)",
+            backgroundColor: "var(--surface)",
             cursor: "pointer",
             fontWeight: "600",
             fontSize: "13px",
-            color: "#595959",
+            color: "var(--text-secondary)",
           }}
         >
           <ArrowLeft size={16} /> Volver
         </button>
-        <h1 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--brand-black)" }}>
+        <h1 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--text-primary)" }}>
           Centro de Ayuda & Atención GoEats
         </h1>
       </div>

@@ -416,7 +416,7 @@ export const PlusPromo: React.FC = () => {
                       onClick={() => handleSelectPlan(plan)}
                       style={{ 
                         marginTop: "auto", 
-                        backgroundColor: isRecommended ? "var(--brand-yellow)" : "#ffffff", 
+                        backgroundColor: isRecommended ? "var(--brand-yellow)" : "var(--surface)", 
                         color: isRecommended ? "var(--brand-black)" : "var(--text-primary)", 
                         border: isRecommended ? "none" : "1px solid var(--border-light)", 
                         padding: "12px", 
@@ -516,7 +516,7 @@ export const PlusPromo: React.FC = () => {
                 {authError && (
                   <div style={{
                     padding: "10px 14px",
-                    backgroundColor: "#fbe9e8",
+                    backgroundColor: "var(--tint-red)",
                     border: "1px solid #f8dedc",
                     color: "var(--brand-red)",
                     fontSize: "13px",
@@ -831,7 +831,7 @@ export const PlusPromo: React.FC = () => {
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
                 <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button

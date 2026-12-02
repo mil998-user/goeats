@@ -755,7 +755,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
               alignItems: "center",
               gap: "6px",
               backgroundColor: "#00d2d3",
-              color: "#000000",
+              color: "var(--text-primary)",
               border: "none",
               padding: "7px 14px",
               borderRadius: "8px",

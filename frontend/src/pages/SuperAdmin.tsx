@@ -928,7 +928,7 @@ export const SuperAdmin: React.FC = () => {
           >
             <Bell size={18} aria-hidden="true" />
             {pendingPayments.length > 0 && (
-              <span style={{ position: "absolute", top: "-7px", right: "-7px", minWidth: "20px", height: "20px", padding: "0 5px", borderRadius: "var(--r-ctl)", backgroundColor: "var(--brand-red)", color: "#ffffff", fontSize: "12px", fontWeight: 800, lineHeight: "20px", textAlign: "center" }}>
+              <span style={{ position: "absolute", top: "-7px", right: "-7px", minWidth: "20px", height: "20px", padding: "0 5px", borderRadius: "var(--r-ctl)", backgroundColor: "var(--brand-red)", color: "var(--surface)", fontSize: "12px", fontWeight: 800, lineHeight: "20px", textAlign: "center" }}>
                 {pendingPayments.length}
               </span>
             )}
@@ -1113,7 +1113,7 @@ export const SuperAdmin: React.FC = () => {
                   fontWeight: 600,
                   cursor: "pointer",
                   border: "none",
-                  backgroundColor: restaurantStatusFilter === "UNDER_REVIEW" ? "#000000" : "rgba(243, 232, 204, 0.72)",
+                  backgroundColor: restaurantStatusFilter === "UNDER_REVIEW" ? "#000000" : "var(--brand-cream-mid)",
                   color: restaurantStatusFilter === "UNDER_REVIEW" ? "#ffca26" : "#000000",
                   display: "flex",
                   alignItems: "center",
@@ -1379,8 +1379,8 @@ export const SuperAdmin: React.FC = () => {
                                 gap: "5px",
                                 padding: "5px 10px",
                                 borderRadius: "var(--r-tag)",
-                                backgroundColor: "rgba(243, 232, 204, 0.9)",
-                                color: "#000000",
+                                backgroundColor: "var(--brand-cream-mid)",
+                                color: "var(--text-primary)",
                                 fontSize: "13px",
                                 fontWeight: 700
                               }}>
@@ -1474,9 +1474,9 @@ export const SuperAdmin: React.FC = () => {
                                         display: "inline-flex",
                                         alignItems: "center",
                                         gap: "4px",
-                                        backgroundColor: "rgba(243, 232, 204, 0.6)",
-                                        border: "1px solid rgba(243, 232, 204, 1.0)",
-                                        color: "#000000",
+                                        backgroundColor: "var(--brand-cream-mid)",
+                                        border: "1px solid var(--border-light)",
+                                        color: "var(--text-primary)",
                                         transition: "all var(--transition-fast)"
                                       }}
                                       title="Poner en estado de revisión"
@@ -1778,7 +1778,7 @@ export const SuperAdmin: React.FC = () => {
                                   display: "inline-flex",
                                   alignItems: "center",
                                   gap: "6px",
-                                  backgroundColor: "#ffffff",
+                                  backgroundColor: "var(--surface)",
                                   border: "1px solid var(--border-light)",
                                   padding: "4px 10px",
                                   borderRadius: "var(--r-tag)",
@@ -2150,7 +2150,7 @@ export const SuperAdmin: React.FC = () => {
                           <span style={{
                             padding: "3px 8px",
                             borderRadius: "var(--r-tag)",
-                            backgroundColor: "#f7f0de",
+                            backgroundColor: "var(--surface-warm)",
                             fontWeight: 600,
                             fontSize: "13px"
                           }}>
@@ -2219,7 +2219,7 @@ export const SuperAdmin: React.FC = () => {
                                 style={{
                                   padding: "6px 12px",
                                   fontSize: "13px",
-                                  backgroundColor: "var(--brand-black)",
+                                  backgroundColor: "var(--ink-block)",
                                   borderColor: "var(--brand-black)",
                                   color: "white"
                                 }}

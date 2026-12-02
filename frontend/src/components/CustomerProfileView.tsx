@@ -243,7 +243,7 @@ export const CustomerProfileView: React.FC = () => {
         className="customer-profile-hero"
         style={{
           // Tarjeta blanca con la pastilla amarilla de la marca: sin bloques negros grandes
-          background: "var(--brand-white)",
+          background: "var(--surface)",
           borderRadius: "20px",
           padding: "28px",
           color: "var(--brand-black)",
@@ -361,7 +361,7 @@ export const CustomerProfileView: React.FC = () => {
         <div
           style={{
             padding: "14px 18px",
-            backgroundColor: "#ecfdf5",
+            backgroundColor: "var(--tint-green)",
             border: "1px solid #a7f3d0",
             borderRadius: "12px",
             color: "#1e8f4e",
@@ -382,7 +382,7 @@ export const CustomerProfileView: React.FC = () => {
         <div
           style={{
             padding: "14px 18px",
-            backgroundColor: "#fbe9e8",
+            backgroundColor: "var(--tint-red)",
             border: "1px solid #f4c9c5",
             borderRadius: "12px",
             color: "#b42014",
@@ -404,7 +404,7 @@ export const CustomerProfileView: React.FC = () => {
         <div
           className="customer-profile-card"
           style={{
-            backgroundColor: "#ffffff",
+            backgroundColor: "var(--surface)",
             borderRadius: "16px",
             border: "1px solid var(--brand-cream)",
             padding: "26px",
@@ -412,14 +412,14 @@ export const CustomerProfileView: React.FC = () => {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "20px", borderBottom: "1px solid #f7f0de", paddingBottom: "14px" }}>
-            <div style={{ padding: "8px", borderRadius: "10px", backgroundColor: "#fbe9e8", color: "var(--brand-red)" }}>
+            <div style={{ padding: "8px", borderRadius: "10px", backgroundColor: "var(--tint-red)", color: "var(--brand-red)" }}>
               <User size={20} />
             </div>
             <div>
-              <h3 style={{ fontSize: "17px", fontWeight: "700", color: "var(--brand-black)", margin: 0 }}>
+              <h3 style={{ fontSize: "17px", fontWeight: "700", color: "var(--text-primary)", margin: 0 }}>
                 Información Personal
               </h3>
-              <p style={{ fontSize: "13px", color: "#737373", margin: "2px 0 0" }}>
+              <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "2px 0 0" }}>
                 Actualiza tus datos de contacto y facturación para tus pedidos en GoEats
               </p>
             </div>
@@ -429,11 +429,11 @@ export const CustomerProfileView: React.FC = () => {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: "16px", marginBottom: "20px" }}>
               {/* Nombre Completo */}
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "6px" }}>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "6px" }}>
                   Nombre Completo *
                 </label>
                 <div style={{ position: "relative" }}>
-                  <User size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "#a6a6a6" }} />
+                  <User size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
                   <input
                     type="text"
                     required
@@ -444,9 +444,9 @@ export const CustomerProfileView: React.FC = () => {
                       width: "100%",
                       padding: "11px 14px 11px 40px",
                       borderRadius: "10px",
-                      border: "1px solid #f3e8cc",
+                      border: "1px solid var(--border-light)",
                       fontSize: "14px",
-                      color: "var(--brand-black)",
+                      color: "var(--text-primary)",
                       outline: "none",
                       boxSizing: "border-box",
                       transition: "border-color 0.2s",
@@ -457,11 +457,11 @@ export const CustomerProfileView: React.FC = () => {
 
               {/* Correo Electrónico (Solo Lectura) */}
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "6px" }}>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "6px" }}>
                   Correo Electrónico
                 </label>
                 <div style={{ position: "relative" }}>
-                  <Mail size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "#a6a6a6" }} />
+                  <Mail size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
                   <input
                     type="email"
                     disabled
@@ -471,27 +471,27 @@ export const CustomerProfileView: React.FC = () => {
                       padding: "11px 14px 11px 40px",
                       borderRadius: "10px",
                       border: "1px solid var(--brand-cream)",
-                      backgroundColor: "#fdf8ee",
+                      backgroundColor: "var(--surface-warm)",
                       fontSize: "14px",
-                      color: "#737373",
+                      color: "var(--text-secondary)",
                       outline: "none",
                       boxSizing: "border-box",
                       cursor: "not-allowed",
                     }}
                   />
                 </div>
-                <span style={{ fontSize: "13px", color: "#a6a6a6", marginTop: "4px", display: "block" }}>
+                <span style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
                   Vinculado a tu inicio de sesión
                 </span>
               </div>
 
               {/* Teléfono Móvil */}
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "6px" }}>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "6px" }}>
                   Teléfono / Celular para Entregas
                 </label>
                 <div style={{ position: "relative" }}>
-                  <Phone size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "#a6a6a6" }} />
+                  <Phone size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
                   <input
                     type="tel"
                     value={phone}
@@ -501,26 +501,26 @@ export const CustomerProfileView: React.FC = () => {
                       width: "100%",
                       padding: "11px 14px 11px 40px",
                       borderRadius: "10px",
-                      border: "1px solid #f3e8cc",
+                      border: "1px solid var(--border-light)",
                       fontSize: "14px",
-                      color: "var(--brand-black)",
+                      color: "var(--text-primary)",
                       outline: "none",
                       boxSizing: "border-box",
                     }}
                   />
                 </div>
-                <span style={{ fontSize: "13px", color: "#737373", marginTop: "4px", display: "block" }}>
+                <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
                   El repartidor se comunicará a este número al entregar tu pedido
                 </span>
               </div>
 
               {/* Cédula o RUC para Facturación SRI */}
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "6px" }}>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "6px" }}>
                   Cédula o RUC (Facturación Electrónica SRI)
                 </label>
                 <div style={{ position: "relative" }}>
-                  <CreditCard size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "#a6a6a6" }} />
+                  <CreditCard size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
                   <input
                     type="text"
                     maxLength={13}
@@ -531,15 +531,15 @@ export const CustomerProfileView: React.FC = () => {
                       width: "100%",
                       padding: "11px 14px 11px 40px",
                       borderRadius: "10px",
-                      border: "1px solid #f3e8cc",
+                      border: "1px solid var(--border-light)",
                       fontSize: "14px",
-                      color: "var(--brand-black)",
+                      color: "var(--text-primary)",
                       outline: "none",
                       boxSizing: "border-box",
                     }}
                   />
                 </div>
-                <span style={{ fontSize: "13px", color: "#737373", marginTop: "4px", display: "block" }}>
+                <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
                   Requerido por los restaurantes para emitir tu factura electrónica
                 </span>
               </div>
@@ -570,7 +570,7 @@ export const CustomerProfileView: React.FC = () => {
               {showPasswordChange && (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "14px", marginTop: "14px" }}>
                   <div>
-                    <label htmlFor="current-password" style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "4px" }}>
+                    <label htmlFor="current-password" style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "4px" }}>
                       Contraseña actual
                     </label>
                     <input
@@ -584,7 +584,7 @@ export const CustomerProfileView: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "4px" }}>
+                    <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "4px" }}>
                       Nueva Contraseña
                     </label>
                     <input
@@ -596,14 +596,14 @@ export const CustomerProfileView: React.FC = () => {
                         width: "100%",
                         padding: "10px 14px",
                         borderRadius: "8px",
-                        border: "1px solid #f3e8cc",
+                        border: "1px solid var(--border-light)",
                         fontSize: "14px",
                         boxSizing: "border-box",
                       }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "#333333", marginBottom: "4px" }}>
+                    <label style={{ display: "block", fontSize: "13px", fontWeight: "600", color: "var(--text-primary)", marginBottom: "4px" }}>
                       Confirmar Nueva Contraseña
                     </label>
                     <input
@@ -615,7 +615,7 @@ export const CustomerProfileView: React.FC = () => {
                         width: "100%",
                         padding: "10px 14px",
                         borderRadius: "8px",
-                        border: "1px solid #f3e8cc",
+                        border: "1px solid var(--border-light)",
                         fontSize: "14px",
                         boxSizing: "border-box",
                       }}
@@ -671,7 +671,7 @@ export const CustomerProfileView: React.FC = () => {
         <div
           className="customer-profile-card"
           style={{
-            backgroundColor: "#ffffff",
+            backgroundColor: "var(--surface)",
             borderRadius: "16px",
             border: "1px solid var(--brand-cream)",
             padding: "26px",
@@ -680,14 +680,14 @@ export const CustomerProfileView: React.FC = () => {
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <div style={{ padding: "8px", borderRadius: "10px", backgroundColor: "#fff7ed", color: "#f97316" }}>
+              <div style={{ padding: "8px", borderRadius: "10px", backgroundColor: "var(--tint-orange)", color: "#f97316" }}>
                 <Heart size={20} />
               </div>
               <div>
-                <h3 style={{ fontSize: "17px", fontWeight: "700", color: "var(--brand-black)", margin: 0 }}>
+                <h3 style={{ fontSize: "17px", fontWeight: "700", color: "var(--text-primary)", margin: 0 }}>
                   Tus Gustos y Preferencias Gastronómicas
                 </h3>
-                <p style={{ fontSize: "13px", color: "#737373", margin: "2px 0 0" }}>
+                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "2px 0 0" }}>
                   Usamos esto para recomendarte los mejores restaurantes y platos en la app
                 </p>
               </div>
@@ -698,7 +698,7 @@ export const CustomerProfileView: React.FC = () => {
               onClick={() => setPrefModalOpen(true)}
               className="customer-profile-btn-full"
               style={{
-                backgroundColor: "#fff1f2",
+                backgroundColor: "var(--tint-red)",
                 color: "#e11d48",
                 border: "1px solid #fecdd3",
                 padding: "8px 16px",
@@ -732,11 +732,11 @@ export const CustomerProfileView: React.FC = () => {
                       gap: "8px",
                       padding: "8px 14px",
                       borderRadius: "var(--r-ctl)",
-                      backgroundColor: "#fdf8ee",
+                      backgroundColor: "var(--surface-warm)",
                       border: "1px solid var(--brand-cream)",
                       fontSize: "13px",
                       fontWeight: "600",
-                      color: "#333333",
+                      color: "var(--text-primary)",
                     }}
                   >
                     <CategoryIcon size={16} />
@@ -746,8 +746,8 @@ export const CustomerProfileView: React.FC = () => {
               })}
             </div>
           ) : (
-            <div style={{ padding: "20px", textAlign: "center", backgroundColor: "#fdf8ee", borderRadius: "12px", border: "1px dashed #f3e8cc" }}>
-              <p style={{ margin: 0, fontSize: "13px", color: "#737373" }}>
+            <div style={{ padding: "20px", textAlign: "center", backgroundColor: "var(--surface-warm)", borderRadius: "12px", border: "1px dashed var(--border-light)" }}>
+              <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)" }}>
                 Aún no has configurado tus comidas favoritas. Haz clic en "Personalizar Gustos" para recibir recomendaciones personalizadas.
               </p>
             </div>
@@ -758,7 +758,7 @@ export const CustomerProfileView: React.FC = () => {
         <div
           className="customer-profile-card"
           style={{
-            backgroundColor: "#fdf8ee",
+            backgroundColor: "var(--surface-warm)",
             borderRadius: "16px",
             border: "1px solid var(--brand-cream)",
             padding: "20px 24px",
@@ -768,7 +768,7 @@ export const CustomerProfileView: React.FC = () => {
           }}
         >
           <ShieldCheck size={26} color="#1e8f4e" />
-          <div style={{ fontSize: "13px", color: "#595959", lineHeight: "1.5" }}>
+          <div style={{ fontSize: "13px", color: "var(--text-secondary)", lineHeight: "1.5" }}>
             <strong>Privacidad de tus datos:</strong> Tu información personal y número de cédula se almacenan de manera segura bajo encriptación y solo se utilizan para la emisión de comprobantes autorizados y para la logística de entrega de tus pedidos.
           </div>
         </div>
@@ -777,7 +777,7 @@ export const CustomerProfileView: React.FC = () => {
         <div
           className="customer-profile-card"
           style={{
-            backgroundColor: "#fff5f5",
+            backgroundColor: "var(--tint-red)",
             borderRadius: "16px",
             border: "1px solid #fed7d7",
             padding: "22px 26px",
@@ -789,7 +789,7 @@ export const CustomerProfileView: React.FC = () => {
           }}
         >
           <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", maxWidth: "600px" }}>
-            <div style={{ padding: "8px", borderRadius: "var(--r-ctl)", backgroundColor: "#f8dedc", color: "#d42518", marginTop: "2px" }}>
+            <div style={{ padding: "8px", borderRadius: "var(--r-ctl)", backgroundColor: "var(--tint-red)", color: "#d42518", marginTop: "2px" }}>
               <Trash2 size={20} />
             </div>
             <div>
@@ -864,7 +864,7 @@ export const CustomerProfileView: React.FC = () => {
         >
           <div
             style={{
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--surface)",
               borderRadius: "20px",
               maxWidth: "480px",
               width: "100%",
@@ -876,22 +876,22 @@ export const CustomerProfileView: React.FC = () => {
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <div style={{ padding: "10px", borderRadius: "12px", backgroundColor: "#f8dedc", color: "#d42518" }}>
+              <div style={{ padding: "10px", borderRadius: "12px", backgroundColor: "var(--tint-red)", color: "#d42518" }}>
                 <AlertTriangle size={24} />
               </div>
               <div>
-                <h3 style={{ fontSize: "18px", fontWeight: "800", color: "var(--brand-black)", margin: 0 }}>
+                <h3 style={{ fontSize: "18px", fontWeight: "800", color: "var(--text-primary)", margin: 0 }}>
                   ¿Eliminar tu cuenta definitivamente?
                 </h3>
                 <span style={{ fontSize: "13px", color: "var(--brand-red)", fontWeight: "700" }}>Acción irreversible</span>
               </div>
             </div>
 
-            <p style={{ fontSize: "13px", color: "#737373", margin: 0, lineHeight: "1.6" }}>
+            <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0, lineHeight: "1.6" }}>
               Esta acción eliminará de forma permanente tu usuario <strong>@{username}</strong>, tu perfil de cliente y tus preferencias gastronómicas. Ya no podrás iniciar sesión con este correo ni recuperar tu cuenta.
             </p>
 
-            <div style={{ backgroundColor: "#fbe9e8", border: "1px solid #f8dedc", borderRadius: "12px", padding: "14px" }}>
+            <div style={{ backgroundColor: "var(--tint-red)", border: "1px solid #f8dedc", borderRadius: "12px", padding: "14px" }}>
               <label style={{ display: "block", fontSize: "13px", fontWeight: "700", color: "#b42014", marginBottom: "8px" }}>
                 Para confirmar, escribe la palabra <span style={{ textDecoration: "underline" }}>ELIMINAR</span> a continuación:
               </label>
@@ -933,9 +933,9 @@ export const CustomerProfileView: React.FC = () => {
                 style={{
                   padding: "10px 18px",
                   borderRadius: "10px",
-                  border: "1px solid #f3e8cc",
-                  backgroundColor: "#fdf8ee",
-                  color: "#595959",
+                  border: "1px solid var(--border-light)",
+                  backgroundColor: "var(--surface-warm)",
+                  color: "var(--text-secondary)",
                   fontWeight: "600",
                   fontSize: "13px",
                   cursor: deletingAccount ? "not-allowed" : "pointer",

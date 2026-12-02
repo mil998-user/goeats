@@ -56,9 +56,9 @@ const baseButton: React.CSSProperties = {
   flex: "1 1 180px",
 };
 
-const primaryButton: React.CSSProperties = { ...baseButton, background: "var(--brand-black)", color: "#ffffff", border: "none" };
-const outlineButton: React.CSSProperties = { ...baseButton, background: "#ffffff", color: "var(--brand-black)", border: "1px solid #f3e8cc" };
-const dangerButton: React.CSSProperties = { ...baseButton, background: "#ffffff", color: "#d42518", border: "1px solid #f4c9c5" };
+const primaryButton: React.CSSProperties = { ...baseButton, background: "var(--ink-block)", color: "var(--surface)", border: "none" };
+const outlineButton: React.CSSProperties = { ...baseButton, background: "var(--surface)", color: "var(--text-primary)", border: "1px solid var(--border-light)" };
+const dangerButton: React.CSSProperties = { ...baseButton, background: "var(--surface)", color: "#d42518", border: "1px solid #f4c9c5" };
 
 // Buttons for an order the driver already took: before pickup (start, pass, cancel)
 // and after pickup (deliver with code, customer without code, customer didn't come out)
@@ -103,10 +103,10 @@ export const DriverOrderActions: React.FC<Props> = ({ orderId, pickedUpAt, requi
     const copy = actionText[openAction];
     const fieldId = `reason-${openAction}-${orderId}`;
     return (
-      <div data-testid="driver-reason-form" style={{ border: "1px solid #f3e8cc", borderRadius: "12px", padding: "16px", background: "#fdf8ee" }}>
-        <h4 style={{ margin: "0 0 6px", fontSize: "17px", color: "var(--brand-black)" }}>{copy.title}</h4>
-        <p style={{ margin: "0 0 12px", fontSize: "14px", color: "#595959" }}>{copy.help}</p>
-        <label htmlFor={fieldId} style={{ display: "block", fontSize: "14px", fontWeight: 700, color: "var(--brand-black)", marginBottom: "6px" }}>
+      <div data-testid="driver-reason-form" style={{ border: "1px solid var(--border-light)", borderRadius: "12px", padding: "16px", background: "var(--surface-warm)" }}>
+        <h4 style={{ margin: "0 0 6px", fontSize: "17px", color: "var(--text-primary)" }}>{copy.title}</h4>
+        <p style={{ margin: "0 0 12px", fontSize: "14px", color: "var(--text-secondary)" }}>{copy.help}</p>
+        <label htmlFor={fieldId} style={{ display: "block", fontSize: "14px", fontWeight: 700, color: "var(--text-primary)", marginBottom: "6px" }}>
           Motivo
         </label>
         <textarea
@@ -116,7 +116,7 @@ export const DriverOrderActions: React.FC<Props> = ({ orderId, pickedUpAt, requi
           rows={3}
           placeholder={copy.placeholder}
           onChange={(e) => setReason(e.target.value)}
-          style={{ width: "100%", boxSizing: "border-box", padding: "12px", fontSize: "15px", borderRadius: "8px", border: "1px solid #f3e8cc", resize: "vertical" }}
+          style={{ width: "100%", boxSizing: "border-box", padding: "12px", fontSize: "15px", borderRadius: "8px", border: "1px solid var(--border-light)", resize: "vertical" }}
         />
         {error && <p role="alert" style={{ color: "#d42518", fontSize: "14px", margin: "8px 0 0" }}>{error}</p>}
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
@@ -140,7 +140,7 @@ export const DriverOrderActions: React.FC<Props> = ({ orderId, pickedUpAt, requi
   if (!pickedUpAt) {
     return (
       <div data-testid="driver-actions-before" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        <p style={{ margin: 0, fontSize: "14px", color: "#595959" }}>
+        <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)" }}>
           Cuando retires la comida del local, presiona <strong>Empezar traslado</strong>.
         </p>
         {error && <p role="alert" style={{ color: "#d42518", fontSize: "14px", margin: 0 }}>{error}</p>}

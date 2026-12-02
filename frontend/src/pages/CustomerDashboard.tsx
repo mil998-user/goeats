@@ -548,7 +548,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       case "DELIVERING": return { bg: "#faf5ff", text: "#000000", border: "#f3e8ff" };
       case "DELIVERED": return { bg: "#f0fdf4", text: "#1e8f4e", border: "#dcfce7" };
       case "CANCELLED": return { bg: "#fbe9e8", text: "var(--brand-red)", border: "#f8dedc" };
-      default: return { bg: "#f7f0de", text: "#595959", border: "#f3e8cc" };
+      default: return { bg: "#f7f0de", text: "#595959", border: "var(--border-light)" };
     }
   };
 
@@ -597,7 +597,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             alignItems: "center",
             gap: "8px",
             padding: "9px 18px",
-            backgroundColor: "#ffffff",
+            backgroundColor: "var(--surface)",
             border: "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)",
             borderRadius: "var(--r-ctl)",
             color: "var(--brand-red)",
@@ -668,7 +668,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       ) : (
         <>
           {error && (
-            <div style={{ padding: "12px 16px", backgroundColor: "#fbe9e8", border: "1px solid #f8dedc", color: "var(--brand-red)", borderRadius: "var(--radius-sm)", marginBottom: "20px", fontSize: "14px" }}>
+            <div style={{ padding: "12px 16px", backgroundColor: "var(--tint-red)", border: "1px solid #f8dedc", color: "var(--brand-red)", borderRadius: "var(--radius-sm)", marginBottom: "20px", fontSize: "14px" }}>
               {error}
             </div>
           )}
@@ -700,7 +700,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           </div>
           <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
             <div style={{
-              backgroundColor: "#fff4d4",
+              backgroundColor: "var(--tint-yellow)",
               color: "var(--brand-yellow)",
               padding: "12px",
               borderRadius: "var(--r-ctl)",
@@ -769,7 +769,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   alignItems: "center",
                   justifyContent: "center"
                 }}>
-                  <Clock size={32} style={{ color: "#595959" }} />
+                  <Clock size={32} style={{ color: "var(--text-secondary)" }} />
                 </div>
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: "17px", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
@@ -796,7 +796,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             }}>
               <div style={{ display: "flex", gap: "16px", alignItems: "flex-start", marginBottom: "20px" }}>
                 <div style={{
-                  backgroundColor: "var(--brand-black)",
+                  backgroundColor: "var(--ink-block)",
                   color: "var(--brand-yellow)",
                   padding: "12px",
                   borderRadius: "var(--r-ctl)",
@@ -848,7 +848,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
 
                 {/* Subscription Checkout Box */}
                 <div style={{
-                  backgroundColor: "var(--brand-white)",
+                  backgroundColor: "var(--surface)",
                   border: "none",
                   borderRadius: "var(--radius-md)",
                   padding: "20px"
@@ -984,7 +984,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                         style={{
                           width: "100%",
                           padding: "10px",
-                          backgroundColor: "var(--brand-black)",
+                          backgroundColor: "var(--ink-block)",
                           color: "#ffffff",
                           border: "none",
                           borderRadius: "4px",
@@ -1187,7 +1187,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           type="button"
                           onClick={() => navigate(`/r/${order.restaurant.slug}?tableId=${order.tableId}`)}
                           style={{
-                            backgroundColor: "var(--brand-black)",
+                            backgroundColor: "var(--ink-block)",
                             color: "var(--brand-white)",
                             border: "none",
                             padding: "6px 14px",
@@ -1253,9 +1253,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           setIsSupportOpen(true);
                         }}
                         style={{
-                          backgroundColor: "#fdf8ee",
-                          color: "#595959",
-                          border: "1px solid #f3e8cc",
+                          backgroundColor: "var(--surface-warm)",
+                          color: "var(--text-secondary)",
+                          border: "1px solid var(--border-light)",
                           padding: "6px 12px",
                           borderRadius: "4px",
                           fontSize: "13px",
@@ -1429,7 +1429,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
                 <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button

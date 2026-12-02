@@ -219,13 +219,13 @@ export const Orders: React.FC = () => {
       case "READY":
         return { backgroundColor: "rgba(212, 37, 24, 0.1)", color: "#d42518" };
       case "DELIVERING":
-        return { backgroundColor: "#000000", color: "#ffca26" };
+        return { backgroundColor: "var(--ink-block)", color: "#ffca26" };
       case "DELIVERED":
         return { backgroundColor: "rgba(30, 143, 78, 0.12)", color: "#1e8f4e" };
       case "CANCELLED":
-        return { backgroundColor: "rgba(0, 0, 0, 0.06)", color: "#737373" };
+        return { backgroundColor: "rgba(0, 0, 0, 0.06)", color: "var(--text-secondary)" };
       default:
-        return { backgroundColor: "rgba(0,0,0,0.05)", color: "#666" };
+        return { backgroundColor: "rgba(0,0,0,0.05)", color: "var(--text-secondary)" };
     }
   };
 
@@ -245,7 +245,7 @@ export const Orders: React.FC = () => {
     switch (type) {
       case "DINE_IN":
         return (
-          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "#000000", backgroundColor: "rgba(243, 232, 204, 0.8)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 700, color: "var(--text-primary)", backgroundColor: "var(--brand-cream-mid)", padding: "3px 8px", borderRadius: "var(--r-tag)" }}>
             <Utensils size={12} /> Mesa
           </span>
         );

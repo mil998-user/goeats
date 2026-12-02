@@ -587,7 +587,7 @@ export const DeliveryDashboard: React.FC = () => {
                         </div>
                       </div>
                       {order.financialBreakdown?.prepaid && (
-                        <p data-testid="prepaid-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--brand-black)", color: "#ffffff", fontSize: "14px", fontWeight: 600 }}>
+                        <p data-testid="prepaid-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--ink-block)", color: "var(--surface)", fontSize: "14px", fontWeight: 600 }}>
                           Ya está pagado: no pagas nada en el local ni le cobras al cliente.
                         </p>
                       )}
@@ -706,12 +706,12 @@ export const DeliveryDashboard: React.FC = () => {
                           {order.comments && <span><strong>Obs:</strong> {order.comments}</span>}
                         </div>
                         {!canTakeOrders && (
-                          <div style={{ flexBasis: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", padding: "12px 14px", borderRadius: "var(--radius-md)", border: "1px solid var(--brand-black)", backgroundColor: "#f7f0de", color: "var(--brand-black)", fontSize: "14px" }}>
+                          <div style={{ flexBasis: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", padding: "12px 14px", borderRadius: "var(--radius-md)", border: "1px solid var(--brand-black)", backgroundColor: "var(--surface-warm)", color: "var(--text-primary)", fontSize: "14px" }}>
                             <span>{takeBlockedMessage || "Necesitas saldo para tomar pedidos."}</span>
                             <button
                               type="button"
                               onClick={() => setActiveTab("saas_plans")}
-                              style={{ padding: "10px 20px", minHeight: "44px", borderRadius: "var(--radius-md)", backgroundColor: "var(--brand-black)", color: "#ffffff", border: "none", fontWeight: "bold", cursor: "pointer" }}
+                              style={{ padding: "10px 20px", minHeight: "44px", borderRadius: "var(--radius-md)", backgroundColor: "var(--ink-block)", color: "var(--surface)", border: "none", fontWeight: "bold", cursor: "pointer" }}
                             >
                               Recargar saldo
                             </button>
@@ -766,8 +766,8 @@ export const DeliveryDashboard: React.FC = () => {
                         <div>
                           <span style={{
                             fontSize: "13px",
-                            backgroundColor: "rgba(243, 232, 204, 0.6)",
-                            color: "#000000",
+                            backgroundColor: "var(--brand-cream-mid)",
+                            color: "var(--text-primary)",
                             padding: "3px 8px",
                             borderRadius: "var(--r-tag)",
                             fontWeight: "bold",
@@ -858,7 +858,7 @@ export const DeliveryDashboard: React.FC = () => {
 
                             {/* Panel estilo Zaymi */}
                             {order.financialBreakdown?.prepaid && (
-                              <div data-testid="prepaid-note" style={{ marginTop: "14px", padding: "14px", borderRadius: "var(--radius-md)", background: "var(--brand-black)", color: "#ffffff", fontSize: "15px", lineHeight: 1.45 }}>
+                              <div data-testid="prepaid-note" style={{ marginTop: "14px", padding: "14px", borderRadius: "var(--radius-md)", background: "var(--ink-block)", color: "var(--surface)", fontSize: "15px", lineHeight: 1.45 }}>
                                 <strong>Ya está pagado.</strong> No pagues nada en el local y no le cobres al cliente. Al entregar, GoEats te suma ${order.financialBreakdown.driverEarnings.toFixed(2)}
                                 {(order.financialBreakdown.tip || 0) > 0 ? ` más $${order.financialBreakdown.tip!.toFixed(2)} de propina` : ""} a tu saldo.
                               </div>
@@ -867,24 +867,24 @@ export const DeliveryDashboard: React.FC = () => {
                               <div style={{
                                 marginTop: "14px",
                                 padding: "14px",
-                                backgroundColor: "#fdf8ee",
-                                border: "1px solid #f3e8cc",
+                                backgroundColor: "var(--surface-warm)",
+                                border: "1px solid var(--border-light)",
                                 borderRadius: "var(--radius-md)",
                                 display: "flex",
                                 flexDirection: "column",
                                 gap: "8px",
                               }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                  <span style={{ fontSize: "15px", fontWeight: "bold", color: "var(--brand-black)" }}><DollarSign size={15} aria-hidden="true" /> Pagas en el local:</span>
-                                  <span style={{ fontSize: "20px", fontWeight: "bold", color: "var(--brand-black)" }}>
+                                  <span style={{ fontSize: "15px", fontWeight: "bold", color: "var(--text-primary)" }}><DollarSign size={15} aria-hidden="true" /> Pagas en el local:</span>
+                                  <span style={{ fontSize: "20px", fontWeight: "bold", color: "var(--text-primary)" }}>
                                     ${order.financialBreakdown.providerPayAmount.toFixed(2)}
                                   </span>
                                 </div>
-                                <p style={{ fontSize: "13px", color: "#595959", margin: 0, lineHeight: 1.4 }}>
+                                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0, lineHeight: 1.4 }}>
                                   La comida cuesta ${order.financialBreakdown.foodSubtotal.toFixed(2)}. El local te cobra ${order.financialBreakdown.appCommissionFromProvider.toFixed(2)} menos ({order.financialBreakdown.commissionPct}%), que es la comisión de GoEats.
                                 </p>
 
-                                <div style={{ fontSize: "13px", color: "#333333", marginTop: "4px" }}>
+                                <div style={{ fontSize: "13px", color: "var(--text-primary)", marginTop: "4px" }}>
                                   <Gift size={14} aria-hidden="true" /> GoEats te paga <strong>${order.financialBreakdown.driverBonus.toFixed(2)} extra</strong> por este pedido. Cobra al cliente exactamente lo que marca abajo.
                                 </div>
 
@@ -899,17 +899,17 @@ export const DeliveryDashboard: React.FC = () => {
                                   color: "var(--text-primary)"
                                 }}>
                                   <span>Ganas por esta entrega:</span>
-                                  <span style={{ color: "var(--brand-black)", fontSize: "15px" }}>${order.financialBreakdown.driverEarnings.toFixed(2)}</span>
+                                  <span style={{ color: "var(--text-primary)", fontSize: "15px" }}>${order.financialBreakdown.driverEarnings.toFixed(2)}</span>
                                 </div>
                                 {(order.financialBreakdown.tip || 0) > 0 && (
                                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--text-primary)" }}>
                                     <span>Propina del cliente (es toda tuya):</span>
-                                    <span style={{ color: "var(--brand-black)" }}>+${order.financialBreakdown.tip!.toFixed(2)}</span>
+                                    <span style={{ color: "var(--text-primary)" }}>+${order.financialBreakdown.tip!.toFixed(2)}</span>
                                   </div>
                                 )}
 
                                 <div style={{
-                                  backgroundColor: "var(--brand-black)",
+                                  backgroundColor: "var(--ink-block)",
                                   padding: "12px 14px",
                                   borderRadius: "6px",
                                   display: "flex",
@@ -1103,8 +1103,8 @@ export const DeliveryDashboard: React.FC = () => {
 
                 <div style={{
                   padding: "15px",
-                  backgroundColor: !canTakeOrders ? "color-mix(in srgb, var(--brand-red) 8%, transparent)" : "rgba(243, 232, 204, 0.36)",
-                  border: !canTakeOrders ? "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)" : "1px solid rgba(243, 232, 204, 1.0)",
+                  backgroundColor: !canTakeOrders ? "color-mix(in srgb, var(--brand-red) 8%, transparent)" : "var(--brand-cream-mid)",
+                  border: !canTakeOrders ? "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)" : "1px solid var(--border-light)",
                   borderRadius: "var(--radius-md)",
                   fontSize: "13px",
                   color: "var(--text-secondary)",
@@ -1211,7 +1211,7 @@ export const DeliveryDashboard: React.FC = () => {
                             )}
                           </div>
                         ) : (
-                          <span style={{ fontSize: "12px", fontWeight: 700, color: "#737373", flexShrink: 0 }}>Cancelado</span>
+                          <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-secondary)", flexShrink: 0 }}>Cancelado</span>
                         )}
                       </div>
                     ))}
@@ -1403,7 +1403,7 @@ export const DeliveryDashboard: React.FC = () => {
                           ? { text: "Rechazada", bg: "rgba(212, 37, 24, 0.1)", color: "#d42518" }
                           : r.status === "CANCELLED"
                           ? { text: "Cancelada por ti", bg: "var(--bg-tertiary)", color: "var(--text-secondary)" }
-                          : { text: "En revisión", bg: "rgba(255, 202, 38, 0.3)", color: "#000000" };
+                          : { text: "En revisión", bg: "rgba(255, 202, 38, 0.3)", color: "var(--text-primary)" };
                       return (
                         <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "12px 14px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)" }}>
                           <div style={{ minWidth: 0 }}>
@@ -1439,7 +1439,7 @@ export const DeliveryDashboard: React.FC = () => {
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
                 <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
               </div>
               <button

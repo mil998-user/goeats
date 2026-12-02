@@ -1289,7 +1289,7 @@ export const Settings: React.FC = () => {
                   <img
                     src={logo}
                     alt="Logo actual del restaurante"
-                    style={{ display: "block", width: "72px", height: "72px", objectFit: "contain", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", backgroundColor: "#ffffff", padding: "4px", marginBottom: "10px" }}
+                    style={{ display: "block", width: "72px", height: "72px", objectFit: "contain", borderRadius: "var(--r-tag)", border: "1px solid var(--border-light)", backgroundColor: "var(--surface)", padding: "4px", marginBottom: "10px" }}
                   />
                 )}
                 <input
@@ -1878,7 +1878,7 @@ export const Settings: React.FC = () => {
                 disabled={saving}
                 style={{
                   backgroundColor: "var(--brand-orange)",
-                  color: "var(--brand-black)",
+                  color: "var(--text-primary)",
                   border: "none",
                   borderRadius: "12px",
                   padding: "11px 22px",
@@ -2911,8 +2911,8 @@ export const Settings: React.FC = () => {
                           fontWeight: 700,
                           padding: "3px 8px",
                           borderRadius: "10px",
-                          backgroundColor: member.role === "CAJERO" ? "rgba(30, 143, 78, 0.1)" : member.role === "PRODUCCION" ? "rgba(255, 175, 64, 0.1)" : "rgba(243, 232, 204, 0.6)",
-                          color: member.role === "CAJERO" ? "var(--success)" : member.role === "PRODUCCION" ? "var(--warning)" : "#000000"
+                          backgroundColor: member.role === "CAJERO" ? "rgba(30, 143, 78, 0.1)" : member.role === "PRODUCCION" ? "rgba(255, 175, 64, 0.1)" : "var(--brand-cream-mid)",
+                          color: member.role === "CAJERO" ? "var(--success)" : member.role === "PRODUCCION" ? "var(--warning)" : "var(--text-primary)"
                         }}>
                           {member.role === "CAJERO" ? "Cajero" : member.role === "PRODUCCION" ? "Cocina" : "Mesero"}
                         </span>
@@ -3683,7 +3683,7 @@ export const Settings: React.FC = () => {
               <div className="responsive-table-wrapper" style={{ maxHeight: "500px", overflowY: "auto" }}>
                 <table className="mobile-cards" style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                   <thead>
-                    <tr style={{ borderBottom: "2px solid var(--border-light)", textAlign: "left", color: "var(--text-secondary)", position: "sticky", top: 0, backgroundColor: "#ffffff" }}>
+                    <tr style={{ borderBottom: "2px solid var(--border-light)", textAlign: "left", color: "var(--text-secondary)", position: "sticky", top: 0, backgroundColor: "var(--surface)" }}>
                       <th style={{ padding: "12px 10px" }}>Fecha / Hora</th>
                       <th style={{ padding: "12px 10px" }}>Insumo</th>
                       <th style={{ padding: "12px 10px" }}>Tipo</th>

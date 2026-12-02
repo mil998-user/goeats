@@ -554,7 +554,7 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
           disabled={searching}
           style={{
             backgroundColor: "#f86015",
-            color: "#000000",
+            color: "var(--text-primary)",
             border: "none",
             borderRadius: "var(--r-ctl)",
             padding: "7px 14px",

@@ -258,9 +258,9 @@ export const TablesPage: React.FC = () => {
                     gap: "8px",
                     whiteSpace: "nowrap",
                     flexShrink: 0,
-                    backgroundColor: isActive ? "color-mix(in srgb, var(--brand-red) 9%, var(--brand-white))" : "var(--bg-secondary)",
+                    backgroundColor: isActive ? "color-mix(in srgb, var(--brand-red) 9%, var(--surface))" : "var(--bg-secondary)",
                     color: isActive ? "var(--brand-red)" : "var(--text-secondary)",
-                    border: isActive ? "1px solid color-mix(in srgb, var(--brand-red) 30%, var(--brand-white))" : "1px solid var(--border-light)"
+                    border: isActive ? "1px solid color-mix(in srgb, var(--brand-red) 30%, var(--surface))" : "1px solid var(--border-light)"
                   }}
                 >
                   {area.name}

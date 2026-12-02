@@ -417,7 +417,7 @@ export const Cash: React.FC = () => {
 
               <div style={{
                 padding: "20px",
-                background: "var(--brand-black)",
+                background: "var(--ink-block)",
                 borderRadius: "var(--radius-md)",
                 textAlign: "center"
               }}>

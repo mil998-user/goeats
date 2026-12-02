@@ -1821,7 +1821,7 @@ export const POS: React.FC = () => {
                                 )}
                               </span>
                               {categoryLabel && (
-                                <span className="pos-dish-card-diet" style={{ color: "#595959", maxWidth: "55%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={categoryLabel}>
+                                <span className="pos-dish-card-diet" style={{ color: "var(--text-secondary)", maxWidth: "55%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={categoryLabel}>
                                   {categoryLabel}
                                 </span>
                               )}
@@ -3006,7 +3006,7 @@ export const POS: React.FC = () => {
           padding: "20px"
         }}>
           <div className="glass-card" style={{
-            background: "#ffffff",
+            background: "var(--surface)",
             maxWidth: "480px",
             width: "100%",
             borderRadius: "20px",
@@ -3044,7 +3044,7 @@ export const POS: React.FC = () => {
               ¡ALERTA PEDIDOSYA!
             </span>
 
-            <h2 style={{ margin: "4px 0 8px 0", color: "#000000", fontSize: "1.6rem" }}>
+            <h2 style={{ margin: "4px 0 8px 0", color: "var(--text-primary)", fontSize: "1.6rem" }}>
               Nuevo Pedido de Delivery
             </h2>
             <p style={{ margin: "0 0 20px 0", color: "#747d8c", fontSize: "1rem" }}>
@@ -3052,7 +3052,7 @@ export const POS: React.FC = () => {
             </p>
 
             <div style={{
-              background: "#fdf8ee",
+              background: "var(--surface-warm)",
               border: "1px solid #e9ecef",
               borderRadius: "14px",
               padding: "16px",

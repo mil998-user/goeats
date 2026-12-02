@@ -515,7 +515,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         restMarkerRef.current = restMarker;
 
         const route = L.polyline([], {
-          color: "#000000",
+          color: "var(--text-primary)",
           weight: 5,
           opacity: 0.9,
           lineCap: "round",
@@ -597,12 +597,12 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
             className="location-picker-search-input"
             style={{
               width: "100%",
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--surface)",
               border: "1px solid #a6a6a6",
               borderRadius: "var(--r-ctl)",
               padding: "9px 36px 9px 34px",
               fontSize: "14px",
-              color: "#000000",
+              color: "var(--text-primary)",
               outline: "none"
             }}
           />
@@ -641,9 +641,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
               left: 0,
               right: 0,
               zIndex: 2000,
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--surface)",
               borderRadius: "12px",
-              border: "1px solid #f3e8cc",
+              border: "1px solid var(--border-light)",
               boxShadow: "0 10px 25px rgba(0,0,0,0.18)",
               maxHeight: "240px",
               overflowY: "auto"
@@ -657,7 +657,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
                       padding: "10px 14px",
                       cursor: "pointer",
                       fontSize: "13px",
-                      color: "#000000",
+                      color: "var(--text-primary)",
                       borderBottom: i < searchResults.length - 1 ? "1px solid #f3e8cc" : "none",
                       display: "flex",
                       alignItems: "center",
@@ -692,7 +692,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
           disabled={searching}
           className="location-picker-btn"
           style={{
-            backgroundColor: "#000000",
+            backgroundColor: "var(--ink-block)",
             color: "#ffffff",
             border: "none",
             borderRadius: "var(--r-ctl)",
@@ -726,8 +726,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
-              backgroundColor: "#ffffff",
-              color: "#000000",
+              backgroundColor: "var(--surface)",
+              color: "var(--text-primary)",
               padding: "7px 14px",
               borderRadius: "var(--r-ctl)",
               border: "1.5px solid #000000",
@@ -769,8 +769,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
 
         {estimatedDistance !== null && (
           <div style={{
-            backgroundColor: "#f7f0de",
-            color: "#000000",
+            backgroundColor: "var(--surface-warm)",
+            color: "var(--text-primary)",
             padding: "3px 10px",
             borderRadius: "var(--r-tag)",
             fontWeight: "800",
@@ -778,7 +778,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
             display: "inline-flex",
             alignItems: "center",
             gap: "4px",
-            border: "1px solid #f3e8cc"
+            border: "1px solid var(--border-light)"
           }}>
             <Compass size={12} />
             <span>~{estimatedDistance.toFixed(1)} km ({estimatedDuration || 5} min)</span>

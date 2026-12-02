@@ -513,7 +513,7 @@ export const Menu: React.FC = () => {
                             >
                               <span>{variant.name}: <strong style={{ color: "var(--text-primary)" }}>${variant.price.toFixed(2)}</strong></span>
                               {promoIsActive(variant) && (
-                                <span data-testid="menu-promo" style={{ background: "#d42518", color: "#ffffff", borderRadius: "6px", padding: "2px 8px", fontWeight: 700 }}>
+                                <span data-testid="menu-promo" style={{ background: "#d42518", color: "var(--surface)", borderRadius: "6px", padding: "2px 8px", fontWeight: 700 }}>
                                   Promo ${variant.promoPrice!.toFixed(2)} hasta {new Date(variant.promoEndsAt!).toLocaleDateString("es-EC")}
                                 </span>
                               )}
