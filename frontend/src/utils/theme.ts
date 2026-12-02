@@ -28,6 +28,8 @@ export function applyTheme(pathname = window.location.pathname) {
   const dark = !forcedLight && (pref === "dark" || (pref === "system" && systemDark()));
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
+  // "app" = pantallas de la app (letra Manrope); "public" = landing, ingreso y Plus (letras de marca)
+  root.dataset.surface = forcedLight ? "public" : "app";
   root.style.colorScheme = dark ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", dark ? "#121110" : "#d42518");

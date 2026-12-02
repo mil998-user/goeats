@@ -270,3 +270,35 @@ html[data-theme="dark"] .pc-band-desc {
     color: var(--brand-black) !important;
   }
 }
+
+/* =====================================================================
+   Letra de la app: Manrope (la de la plantilla RestroPOS), guardada en el
+   proyecto (public/fonts/manrope.woff2, licencia SIL OFL, 24 KB, pesos 300-800).
+   Solo en las pantallas de la app; la landing, el ingreso y Plus siguen con
+   las letras de la marca.
+   ===================================================================== */
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+html[data-surface="app"] {
+  --brand-font-text: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-body: var(--brand-font-text);
+  --font-title: var(--brand-font-text);
+}
+html[data-surface="app"] body {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
+}
+html[data-surface="app"] :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+/* Cifras con ancho fijo para que los montos queden alineados */
+html[data-surface="app"] :is(.stat-tile-value, .cash-total-value, .cash-cell, .ord-main, .kds-timer) {
+  font-variant-numeric: tabular-nums;
+}
