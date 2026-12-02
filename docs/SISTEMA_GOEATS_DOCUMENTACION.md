@@ -489,6 +489,24 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.6 — 2026-12-02 (Modo claro y oscuro; movimiento liviano en celular)
+- **Tema:** `utils/theme.ts` pone `<html data-theme>` y la preferencia queda en el equipo (`goeats_theme`).
+  - Por defecto, "Sistema" sigue al celular o la computadora.
+  - Se aplica antes de pintar (`main.tsx`), así no hay destello blanco.
+  - En el celular, la barra del navegador cambia de color con el tema.
+  - La landing, `/login` y `/plus` se ven siempre en claro.
+- **Selector:** `components/ThemeToggle.tsx` (Sistema / Claro / Oscuro), en el menú lateral, encima del perfil. En el celular se ve al abrir el menú.
+- **Colores con nombre** (`styles/theme.css`): `--canvas`, `--surface`, `--surface-2`, `--surface-warm`, `--ink-block`, `--tint-red/green/yellow/orange` y las variables de siempre (`--bg-*`, `--text-*`, `--border-*`).
+  - En oscuro los tonos son cálidos, no negro puro. Los colores de la marca no cambian.
+  - En oscuro, el rojo usado como texto se aclara un poco para que se lea.
+- **Barrido:** unos 500 colores escritos a mano en estilos y pantallas pasaron a esos nombres. Quedaron fuera la landing, el ingreso y los QR para imprimir, que siguen en claro para poder escanearlos.
+- **Red de seguridad en oscuro:** el texto negro escrito a mano en las pantallas pasa al color de texto del tema, salvo sobre amarillo, donde sigue negro.
+- **Celular y pantallas táctiles** (y la futura APK), en `styles/anim.css` sección 6:
+  - Duraciones más cortas.
+  - Sin entradas en cascada, brillos repetidos ni rebotes.
+  - Se mantiene la respuesta al tocar y el aviso de pedido atrasado.
+  - Con "reducir movimiento" sigue sin moverse nada.
+
 ### v0.9.5 — 2026-12-02 (Estilo RestroPOS en todos los roles)
 - Referencia elegida por el usuario: plantilla **RestroPOS** (shadcn/studio), revisada en su demo en vivo. No se copió código ni imágenes, solo el diseño, adaptado al manual de marca.
 - **Menú lateral blanco en todos los roles** (se quitó el negro): lo elegido va en rojo suave de la marca con texto rojo, el logo va en un círculo amarillo con la boca negra y el perfil en una tarjeta clara.
