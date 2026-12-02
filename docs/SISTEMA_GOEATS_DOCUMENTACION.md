@@ -489,6 +489,24 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.3 — 2026-12-02 (Pulido de todos los roles: nada "de cartón")
+El usuario pidió el mismo nivel de la landing para todos los roles, en web y celular. Referencia: un sistema POS profesional de Behance ("Zillo"). Sus claves: fondo claro, el rojo solo para la acción principal, letra de peso medio, números limpios y nada de personajes. Dribbble pidió captcha y no se usó.
+- **Nuevo** `styles/polish.css`, que se carga al final desde `App.tsx`, después de los estilos de cada página:
+  - Títulos de pantalla de 22 a 28 px con peso 700, sin la pastilla amarilla.
+  - Tarjetas de números blancas, con icono neutro y sin la boca de marca de agua.
+  - Saludo del cliente en una tarjeta blanca, sin el bloque durazno ni el círculo naranja.
+  - Banner de restaurantes con foto real oscurecida en lugar del sello amarillo.
+  - "Recomendados" en tarjeta blanca, sin la boca de fondo.
+  - Categorías con borde fino; la elegida en negro con el icono amarillo.
+  - Plan Plus en tarjeta blanca.
+  - Menú lateral del cliente y barra de abajo del celular con lo elegido en negro y el icono amarillo.
+- **Pantallas vacías** (`EmptyState`): icono neutro en un cuadro suave, sin la boca dibujada. **Carga** (`BrandLoader`): un anillo fino con el rojo de la marca.
+- **Dinero en negro** (el rojo queda para acciones):
+  - Totales en Pedidos y Mesas.
+  - Precios del plan Plus.
+- **Selecciones en negro, no en rosado ni amarillo suave:** pestaña del salón en Mesas y pestañas del motorizado.
+- Probado en la copia aislada: 7 roles en 1366 y 390 px, sin desbordes. Errores del editor iguales que antes.
+
 ### v0.9.2 — 2026-12-01 noche (Landing con fotos reales, como la plantilla)
 El usuario pidió dejar las ilustraciones porque "se nota que es IA" y que la landing sea como la plantilla de los jefes (Good Pair Days), con el manual de marca. La plantilla no abría; se revisó la copia del Internet Archive de agosto de 2025. Su clave es la fotografía real: producto en el inicio, gente comiendo, comida desde arriba y la app en el celular, con titulares enormes y fondos suaves.
 - **Fotos y video reales de Pexels:**
