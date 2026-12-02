@@ -489,6 +489,24 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.4 — 2026-12-02 (Paneles modernos para todos los roles)
+- Nueva capa `frontend/src/styles/modern.css`, importada en `App.tsx` después de `polish.css`. Solo cambia el estilo; ninguna pantalla cambia lo que hace.
+- **Personal** (dueño, caja, mesero, cocina, motorizado y admin):
+  - Menú lateral oscuro; lo elegido lleva una barra amarilla y el icono amarillo.
+  - El perfil va en una tarjeta oscura y la campanita también es oscura (verde solo cuando hay avisos).
+  - En celular, la barra de arriba también es oscura.
+- **Todos los roles:**
+  - Lienzo gris cálido claro y tarjetas blancas con línea fina y radio de 16 px.
+  - Cifras con el icono en un cuadro de color suave (amarillo, rojo o negro).
+  - Pestañas tipo segmento: riel gris y la elegida en blanco. Aplica a filtros de Pedidos, pestañas del motorizado y pestañas del cliente.
+  - Campos con anillo amarillo al escribir, tablas con cabecera fina y fila resaltada al pasar el mouse, mesas que se levantan.
+- **Cliente:** menú blanco; los planes Plus son tarjetas que se eligen, con borde negro en la elegida.
+- `CustomerDashboard.tsx` y `DeliveryDashboard.tsx`: las pestañas usan clases (`is-on`, `seg-btn`) en vez de colores escritos a mano.
+- **Formas** (se veían muy redondas): escala única en `modern.css`.
+  - Tokens: `--r-tag` 6 px (etiquetas), `--r-ctl` 8 px (botones, campos y pestañas), `--r-card` 12 px (tarjetas) y `--r-sheet` 16 px (ventanas y hojas).
+  - Las pastillas (30, 50 y 999 px) y las tarjetas de 20 a 28 px se cambiaron a estos tokens en los estilos y en las pantallas. Avatares, puntos y la landing no se tocaron.
+  - Todos los botones tienen la misma altura (42 px), letra de 14 px y peso 650. Se hunden 1 px al tocarlos y, cuando están desactivados, se ven apagados.
+
 ### v0.9.3 — 2026-12-02 (Pulido de todos los roles: nada "de cartón")
 El usuario pidió el mismo nivel de la landing para todos los roles, en web y celular. Referencia: un sistema POS profesional de Behance ("Zillo"). Sus claves: fondo claro, el rojo solo para la acción principal, letra de peso medio, números limpios y nada de personajes. Dribbble pidió captcha y no se usó.
 - **Nuevo** `styles/polish.css`, que se carga al final desde `App.tsx`, después de los estilos de cada página:
