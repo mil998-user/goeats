@@ -416,7 +416,7 @@ export const Orders: React.FC = () => {
                     )}
                   </div>
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                    {order.items.length} platos • Total: <strong style={{ color: "var(--accent-primary)" }}>${order.total.toFixed(2)}</strong>
+                    {order.items.length} platos • Total: <strong style={{ color: "var(--text-primary)" }}>${order.total.toFixed(2)}</strong>
                   </div>
                   <OrderStaffLine order={order} canAttend={user?.role === "MOZO"} onAttend={handleAttend} />
                 </div>

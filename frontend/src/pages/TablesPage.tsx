@@ -257,9 +257,9 @@ export const TablesPage: React.FC = () => {
                     gap: "8px",
                     whiteSpace: "nowrap",
                     flexShrink: 0,
-                    backgroundColor: isActive ? "var(--accent-glow)" : "var(--bg-secondary)",
-                    color: isActive ? "var(--accent-primary)" : "var(--text-secondary)",
-                    border: isActive ? "1px solid var(--accent-primary)" : "1px solid var(--border-light)"
+                    backgroundColor: isActive ? "var(--brand-black)" : "var(--bg-secondary)",
+                    color: isActive ? "var(--brand-white)" : "var(--text-secondary)",
+                    border: isActive ? "1px solid var(--brand-black)" : "1px solid var(--border-light)"
                   }}
                 >
                   {area.name}
@@ -267,8 +267,8 @@ export const TablesPage: React.FC = () => {
                     fontSize: "13px",
                     padding: "2px 6px",
                     borderRadius: "10px",
-                    backgroundColor: isActive ? "var(--accent-primary)" : "var(--bg-tertiary)",
-                    color: isActive ? "#ffffff" : "var(--text-secondary)",
+                    backgroundColor: isActive ? "var(--brand-yellow)" : "var(--bg-tertiary)",
+                    color: isActive ? "var(--brand-black)" : "var(--text-secondary)",
                     fontWeight: 700
                   }}>
                     {occupiedCount}/{totalCount}
@@ -417,7 +417,7 @@ export const TablesPage: React.FC = () => {
                         {order.customerName || "Cliente"}
                       </p>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "2px" }}>
-                        <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--accent-primary)" }}>
+                        <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}>
                           ${order.total.toFixed(2)}
                         </span>
                         <span style={{ fontSize: "13px", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "2px" }}>

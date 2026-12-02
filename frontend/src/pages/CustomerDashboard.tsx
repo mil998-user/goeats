@@ -806,7 +806,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
 
           // If no active or pending plus subscription, show plan checkout flow
           return (
-            <div style={{
+            <div className="cd-plus" style={{
               backgroundColor: "var(--brand-yellow-soft)",
               color: "var(--brand-black)",
               border: "1px solid color-mix(in srgb, var(--brand-yellow) 45%, transparent)",
@@ -858,7 +858,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                         }}
                       >
                         <div style={{ fontWeight: "bold", fontSize: "13px" }}>{plan.name}</div>
-                        <div style={{ fontSize: "22px", fontWeight: "800", color: "#f86015" }}>
+                        <div style={{ fontSize: "22px", fontWeight: "800", color: "var(--text-primary)" }}>
                           ${plan.amount.toFixed(2)}
                         </div>
                         <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>{plan.description}</p>
