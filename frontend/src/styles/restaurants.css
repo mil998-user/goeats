@@ -68,7 +68,7 @@
 }
 #goeats-restaurants .brand-hero-title {
   font-size: clamp(26px, 4.2vw, 40px);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.05;
 }
@@ -139,7 +139,7 @@
 }
 .cat-name {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   text-align: center;
   color: var(--text-primary);
@@ -148,7 +148,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.cat-chip.is-on .cat-name { font-weight: 800; }
+.cat-chip.is-on .cat-name { font-weight: 700; }
 .cat-chip:focus-visible { outline: none; }
 .cat-chip:focus-visible .cat-ico { outline: 3px solid var(--brand-red); outline-offset: 3px; }
 .cat-nav {
@@ -175,7 +175,7 @@
   background: var(--surface);
   color: var(--text-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
@@ -285,7 +285,7 @@
   padding: 6px 11px;
   border-radius: var(--r-ctl);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -330,7 +330,7 @@
   border-radius: 14px;
   background: var(--brand-cream-mid);
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-primary);
 }
 .gx-logo img { width: 100%; height: 100%; object-fit: contain; }
@@ -352,7 +352,7 @@
   margin: 0;
   min-width: 0;
   font-size: 16px;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   white-space: nowrap;
@@ -369,7 +369,7 @@
   background: var(--brand-yellow-soft);
   color: var(--brand-black);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .gx-meta {
@@ -392,7 +392,7 @@
   background: var(--brand-cream-mid);
   color: var(--text-primary);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Banda de color detras de una seccion */
@@ -432,14 +432,14 @@
   background: var(--brand-yellow);
   color: var(--brand-black);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .gx-soon-title {
   margin: 10px 0 4px;
   font-size: clamp(20px, 2.4vw, 26px);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--text-primary);
@@ -484,7 +484,7 @@
 .gx-state-title {
   margin: 0 0 6px;
   font-size: 20px;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   color: var(--text-primary);
 }
 .gx-state-text {
@@ -535,7 +535,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--brand-red);
@@ -543,7 +543,7 @@
 .rec-title {
   margin: 6px 0 0;
   font-size: clamp(22px, 2.6vw, 28px);
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--text-primary);
@@ -563,7 +563,7 @@
   background: var(--surface);
   color: var(--text-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .rec-chip svg { color: var(--brand-red); }
 .rec-chip--btn {
@@ -583,7 +583,7 @@
 .rec-sub {
   margin: 4px 0 12px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-primary);
@@ -599,7 +599,7 @@
   background: var(--brand-red);
   color: var(--brand-white);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.25s var(--gx-ease), background 0.2s;
 }
@@ -698,7 +698,7 @@
   border-radius: var(--r-ctl);
   background: var(--surface);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .rx-footer-chip svg { color: var(--brand-red); }
 .rx-footer-cols {
@@ -715,7 +715,7 @@
 .rx-footer-cols h3 {
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--brand-red);
@@ -729,7 +729,7 @@
   border: none;
   background: none;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--brand-black-80);
   text-align: left;
   text-decoration: none;
@@ -771,7 +771,7 @@
   background: var(--ink-block);
   color: var(--brand-white);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.2s;
 }

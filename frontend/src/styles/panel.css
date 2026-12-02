@@ -8,7 +8,7 @@
    index.css fuerza todos los titulos a 400 con !important; en los paneles
    eso los dejaba delgados y parecidos a texto normal. */
 .app-content :is(h2, h3, h4, h5, h6) {
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: -0.02em;
 }
 
@@ -16,7 +16,7 @@
    (la misma de la carta y la landing). Ya no va subrayado como un enlace. */
 .app-content h1 {
   font-family: var(--font-body) !important;
-  font-weight: 800 !important;
+  font-weight: 700 !important;
   font-size: clamp(24px, 2.4vw, 30px) !important;
   line-height: 1.12;
   letter-spacing: -0.035em;
@@ -47,7 +47,7 @@
 /* ---------- 2. Barra lateral ---------- */
 .pos-sidebar-profile-role {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 /* La campanita del local va dentro de la barra lateral, junto a "Salir":
@@ -101,7 +101,7 @@
 .pos-service-tab {
   min-height: 42px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   background: transparent;
   border-radius: var(--r-ctl);
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
@@ -131,7 +131,7 @@
   background: var(--surface);
   color: var(--text-secondary);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
@@ -209,7 +209,7 @@
   padding: 3px 8px;
   border-radius: var(--r-ctl);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: var(--shadow-md);
 }
 .pos-table-btn-flag--ready {
@@ -224,7 +224,7 @@
 /* ---------- 8. Etiquetas de seccion ("SALÓN PRINCIPAL", "CATEGORÍAS") ---------- */
 .panel-eyebrow {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -349,7 +349,7 @@
 .app-shell[data-panel="staff"] .pos-sidebar-logo-text {
   font-size: 15px;
   line-height: 1.2;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -365,7 +365,7 @@
   padding: 0 12px;
   border-radius: 10px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 .app-shell[data-panel="staff"] .pos-sidebar-link svg {
@@ -378,7 +378,7 @@
 .app-shell[data-panel="staff"] .pos-sidebar-link.active {
   background: var(--ink-block);
   color: var(--brand-white);
-  font-weight: 700;
+  font-weight: 600;
 }
 .app-shell[data-panel="staff"] .pos-sidebar-link.active svg {
   color: var(--brand-yellow);
@@ -399,7 +399,7 @@
 .app-shell[data-panel="staff"] .pos-sidebar-avatar {
   background: var(--ink-block);
   color: var(--brand-yellow);
-  font-weight: 800;
+  font-weight: 700;
 }
 .app-shell[data-panel="staff"] .pos-sidebar-logout-btn {
   min-height: 40px;
@@ -422,7 +422,7 @@
 .app-shell[data-panel="staff"] :is(.glow-btn, .secondary-btn, .yellow-btn) {
   border-radius: 10px;
   min-height: 44px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .app-shell[data-panel="staff"] .glow-btn {
@@ -451,7 +451,7 @@
 }
 .app-shell[data-panel="staff"] .input-group label {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -508,7 +508,7 @@
 }
 .app-shell[data-panel="staff"] .stat-tile-value {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -530,7 +530,7 @@
   padding: 2px 8px;
   border-radius: var(--r-ctl);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
 }
 .pos-item-state--pending,
@@ -552,7 +552,7 @@
   background: var(--ink-block);
   color: var(--brand-white);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .pos-serve-btn svg { color: var(--brand-yellow); }

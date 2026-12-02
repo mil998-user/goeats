@@ -61,7 +61,7 @@
 }
 .otk-title {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--text-primary);
 }
@@ -82,7 +82,7 @@
   background: var(--ink-block);
   color: var(--brand-yellow);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .otk--compact .otk-eta {
@@ -149,7 +149,7 @@
 }
 .otk-label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   color: var(--text-muted);
   overflow-wrap: anywhere;
@@ -162,7 +162,7 @@
 }
 .otk-step--now .otk-label {
   color: var(--text-primary);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 @keyframes otk-pulse {

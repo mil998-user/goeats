@@ -177,7 +177,7 @@
   background: var(--brand-yellow);
   color: var(--brand-black);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: 0 6px 16px rgba(40, 28, 8, 0.25);
   pointer-events: none;
   will-change: transform, opacity;

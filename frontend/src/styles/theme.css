@@ -172,7 +172,7 @@ html[data-theme="dark"] * {
   background: transparent;
   color: var(--md-muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .theme-toggle-btn:hover {

@@ -20,7 +20,7 @@
 /* Titulo de pantalla: limpio, sin la pastilla amarilla delante */
 .app-shell[data-panel="staff"] .app-content h1 {
   font-size: clamp(22px, 2.2vw, 28px) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--po-ink);
@@ -50,7 +50,7 @@
 }
 .app-shell .stat-tile-label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--po-muted);
   text-transform: none;
   letter-spacing: 0;
@@ -66,7 +66,7 @@
 .app-shell .stat-tile[class*="tone-"] .stat-tile-value {
   color: var(--po-ink) !important;
   font-size: clamp(26px, 2.4vw, 32px);
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -80,7 +80,7 @@
 .cd-page h3,
 .cd-page h4 {
   font-family: inherit;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 /* Saludo: tarjeta blanca limpia, sin bloque durazno ni circulo naranja con la boca */
 .cd-page .customer-dashboard-header {
@@ -137,7 +137,7 @@
 }
 #goeats-restaurants .brand-hero-title {
   color: var(--brand-white) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 #goeats-restaurants .brand-hero-title * {
   color: inherit;
