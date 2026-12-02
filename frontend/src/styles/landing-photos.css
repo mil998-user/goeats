@@ -13,27 +13,72 @@
 }
 
 /* ---------- Inicio: la foto ocupa el lado izquierdo de borde a borde, como la caja de la plantilla ---------- */
-/* Como en la plantilla: la cabecera queda limpia sobre el coral y la foto es un bloque nitido,
-   de borde a borde a la izquierda y hasta abajo, con una sola esquina redondeada. Sin difuminados. */
+/* La foto entra por debajo de la cabecera y se mete un poco detras del titular.
+   No se vuelve transparente: un velo del mismo coral la cubre con una curva suave (degradado "con easing",
+   muchos pasos en vez de dos), asi la union no se nota y no queda una mancha lavada. */
 .gl .gl-hero-photo {
   position: relative;
+  z-index: 0;
   align-self: stretch;
-  margin: 0;
+  margin: calc(-1 * var(--gl-header-h)) -22% 0 0;
   overflow: hidden;
-  border-top-right-radius: clamp(24px, 3vw, 48px);
-  box-shadow: 0 30px 60px -30px rgba(90, 30, 10, 0.45);
+}
+.gl .gl-hero-center {
+  position: relative;
+  z-index: 1;
 }
 .gl .gl-hero-photo .ge-photo {
-  object-position: 50% 62%;
+  object-position: 40% 58%;
 }
-/* Un velo calido muy suave para que la foto y el coral se sientan de la misma luz */
+/* Hacia el titular la foto se desvanece con curva suave (muchos pasos, no dos), asi no queda raya
+   aunque el fondo coral tenga degradado; y un tinte coral calienta la zona de union para que no se vea lavada */
+.gl .gl-hero-photo {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%, #000 48%,
+    rgba(0, 0, 0, 0.98) 52%, rgba(0, 0, 0, 0.94) 56%, rgba(0, 0, 0, 0.87) 60%,
+    rgba(0, 0, 0, 0.78) 64%, rgba(0, 0, 0, 0.67) 68%, rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0.42) 76%, rgba(0, 0, 0, 0.3) 80%, rgba(0, 0, 0, 0.19) 84%,
+    rgba(0, 0, 0, 0.1) 88%, rgba(0, 0, 0, 0.04) 92%, transparent 96%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0%, #000 48%,
+    rgba(0, 0, 0, 0.98) 52%, rgba(0, 0, 0, 0.94) 56%, rgba(0, 0, 0, 0.87) 60%,
+    rgba(0, 0, 0, 0.78) 64%, rgba(0, 0, 0, 0.67) 68%, rgba(0, 0, 0, 0.55) 72%,
+    rgba(0, 0, 0, 0.42) 76%, rgba(0, 0, 0, 0.3) 80%, rgba(0, 0, 0, 0.19) 84%,
+    rgba(0, 0, 0, 0.1) 88%, rgba(0, 0, 0, 0.04) 92%, transparent 96%
+  );
+}
 .gl .gl-hero-photo::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gl-coral) 28%, transparent) 0%, transparent 38%);
-  mix-blend-mode: soft-light;
   pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent 40%,
+    color-mix(in srgb, var(--gl-coral) 18%, transparent) 58%,
+    color-mix(in srgb, var(--gl-coral) 38%, transparent) 76%,
+    color-mix(in srgb, var(--gl-coral) 50%, transparent) 100%
+  );
+  mix-blend-mode: multiply;
+}
+/* Velo de arriba: la cabecera se lee sobre la foto, sin raya */
+.gl .gl-hero-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--gl-header-h) * 2.2);
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--gl-coral) 85%, transparent) 0%,
+    color-mix(in srgb, var(--gl-coral) 55%, transparent) 35%,
+    color-mix(in srgb, var(--gl-coral) 20%, transparent) 70%,
+    color-mix(in srgb, var(--gl-coral) 0%, transparent) 100%
+  );
 }
 @media (prefers-reduced-motion: no-preference) {
   .gl .gl-hero-photo .ge-photo {
@@ -88,10 +133,29 @@
 
 /* ---------- Celular ---------- */
 @media (max-width: 860px) {
+  /* En celular la foto va debajo del titular: el coral la cubre desde arriba con la misma curva */
   .gl .gl-hero-photo {
-    margin: 8px 0 0;
-    height: min(86vw, 440px);
-    border-radius: 24px 24px 0 0;
+    margin: -24px 0 0;
+    height: min(96vw, 480px);
+  }
+  .gl .gl-hero-photo {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.25) 8%, rgba(0,0,0,0.6) 16%, rgba(0,0,0,0.88) 26%, #000 36%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.25) 8%, rgba(0,0,0,0.6) 16%, rgba(0,0,0,0.88) 26%, #000 36%);
+  }
+  .gl .gl-hero-photo::after {
+    mix-blend-mode: normal;
+    background: linear-gradient(
+      to bottom,
+      var(--gl-coral) 0%,
+      color-mix(in srgb, var(--gl-coral) 80%, transparent) 8%,
+      color-mix(in srgb, var(--gl-coral) 50%, transparent) 16%,
+      color-mix(in srgb, var(--gl-coral) 22%, transparent) 26%,
+      color-mix(in srgb, var(--gl-coral) 6%, transparent) 36%,
+      color-mix(in srgb, var(--gl-coral) 0%, transparent) 46%
+    );
+  }
+  .gl .gl-hero-photo::before {
+    display: none;
   }
   .gl .gl-fleet-photo {
     min-height: 0;
