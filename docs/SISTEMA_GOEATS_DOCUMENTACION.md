@@ -489,6 +489,14 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.8 — 2026-12-02 (Letra Manrope en la app)
+- Se descargó, con permiso del usuario, **Manrope** de Google Fonts: archivo `frontend/public/fonts/manrope.woff2` (24.532 bytes, peso variable de 300 a 800, letras latinas con tildes y ñ, licencia SIL OFL). Es la letra de la plantilla RestroPOS.
+- El archivo queda en el proyecto, así la app y la futura APK no dependen de Google para la letra. No se agregó ninguna dependencia.
+- `utils/theme.ts` marca `<html data-surface="app">` en las pantallas de la app y `data-surface="public"` en la landing, `/login` y `/plus`.
+- `styles/theme.css` define el `@font-face` y usa Manrope como letra de texto y de títulos solo en las pantallas de la app. La cara pública sigue con las letras de la marca.
+- Montos con cifras de ancho fijo para que queden alineados.
+- Sigue pendiente: los archivos de la fuente de la marca (Cocomat Pro, TAN St Canard, More Sugar) para la landing.
+
 ### v0.9.7 — 2026-12-02 (Pantallas más finas)
 - **Letra:** en todas las pantallas de la app se bajó un paso el peso de la letra (800–900 a 700, 700 y "bold" a 600, 600 a 500). Así lo importante destaca y lo demás queda liviano. La landing, el ingreso y Plus no cambian.
 - **Pedidos** (`Orders.tsx`):
