@@ -1,6 +1,7 @@
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { useNow } from "../utils/useNow";
 import { getReservedSoon, getShownReservation, reservationPeople, reservationWhen, type TableReservation } from "../utils/tableReservation";
+import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState, useRef } from "react";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
@@ -1424,6 +1425,7 @@ export const POS: React.FC = () => {
                             </span>
                           )}
 
+                          <TableGlyph seats={table.capacity} state={isAllReady ? "ready" : isOccupied ? "busy" : reservedSoon ? "reserved" : "free"} />
                           <span className="pos-table-btn-number">{table.number}</span>
                           <span style={{ fontSize: "13px", opacity: 0.8 }}>{table.capacity} personas</span>
                           {!isAllReady && !isAlmostReady && (

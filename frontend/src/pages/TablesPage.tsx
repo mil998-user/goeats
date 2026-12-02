@@ -1,3 +1,4 @@
+import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
@@ -257,9 +258,9 @@ export const TablesPage: React.FC = () => {
                     gap: "8px",
                     whiteSpace: "nowrap",
                     flexShrink: 0,
-                    backgroundColor: isActive ? "var(--brand-black)" : "var(--bg-secondary)",
-                    color: isActive ? "var(--brand-white)" : "var(--text-secondary)",
-                    border: isActive ? "1px solid var(--brand-black)" : "1px solid var(--border-light)"
+                    backgroundColor: isActive ? "color-mix(in srgb, var(--brand-red) 9%, var(--brand-white))" : "var(--bg-secondary)",
+                    color: isActive ? "var(--brand-red)" : "var(--text-secondary)",
+                    border: isActive ? "1px solid color-mix(in srgb, var(--brand-red) 30%, var(--brand-white))" : "1px solid var(--border-light)"
                   }}
                 >
                   {area.name}
@@ -267,8 +268,8 @@ export const TablesPage: React.FC = () => {
                     fontSize: "13px",
                     padding: "2px 6px",
                     borderRadius: "var(--r-tag)",
-                    backgroundColor: isActive ? "var(--brand-yellow)" : "var(--bg-tertiary)",
-                    color: isActive ? "var(--brand-black)" : "var(--text-secondary)",
+                    backgroundColor: isActive ? "var(--brand-white)" : "var(--bg-tertiary)",
+                    color: isActive ? "var(--brand-red)" : "var(--text-secondary)",
                     fontWeight: 700
                   }}>
                     {occupiedCount}/{totalCount}
@@ -331,6 +332,7 @@ export const TablesPage: React.FC = () => {
                     boxShadow: isSelected ? "0 4px 12px rgba(0, 0, 0, 0.15)" : "none"
                   }}
                 >
+                  <TableGlyph seats={table.capacity} state={isOccupied ? "busy" : reservedSoon ? "reserved" : "free"} />
                   {/* Top: Table Number & Capacity */}
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
                     <div style={{ minWidth: 0 }}>
