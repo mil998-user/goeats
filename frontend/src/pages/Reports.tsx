@@ -18,8 +18,9 @@ import {
   ChevronRight
 } from "lucide-react";
 import {
-  AreaChart,
-  Area,
+  ComposedChart,
+  Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -232,34 +233,26 @@ export const Reports: React.FC = () => {
           </h3>
           <div style={{ width: "100%", height: "300px" }}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={history} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--accent-primary)" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="var(--accent-primary)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="colorTarget" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--success)" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="var(--success)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-light)" />
-                <XAxis dataKey="dayName" stroke="var(--text-secondary)" fontSize={12} />
-                <YAxis stroke="var(--text-secondary)" fontSize={12} />
+              <ComposedChart data={history} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                {/* Barras por dia (como el panel de RestroPOS) y la meta como linea punteada */}
+                <CartesianGrid vertical={false} stroke="var(--border-light)" />
+                <XAxis dataKey="dayName" stroke="var(--text-secondary)" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--text-secondary)" fontSize={12} tickLine={false} axisLine={false} width={44} />
                 <Tooltip
+                  cursor={{ fill: "color-mix(in srgb, var(--brand-red) 6%, transparent)" }}
                   contentStyle={{
-                    backgroundColor: "var(--bg-secondary)",
+                    backgroundColor: "var(--brand-white)",
                     borderColor: "var(--border-light)",
                     color: "var(--text-primary)",
-                    borderRadius: "var(--radius-sm)"
+                    borderRadius: "8px"
                   }}
                   itemStyle={{ color: "var(--text-primary)" }}
                   labelStyle={{ color: "var(--text-secondary)" }}
                 />
-                <Legend />
-                <Area name="Ventas ($)" type="monotone" dataKey="total" stroke="var(--accent-primary)" fillOpacity={1} fill="url(#colorSales)" strokeWidth={2} />
-                <Area name="Meta diaria ($)" type="monotone" dataKey="targetAmount" stroke="var(--success)" fillOpacity={1} fill="url(#colorTarget)" strokeWidth={2} strokeDasharray="5 5" />
-              </AreaChart>
+                <Legend iconType="circle" iconSize={8} />
+                <Bar name="Ventas ($)" dataKey="total" fill="var(--brand-red)" radius={[6, 6, 0, 0]} maxBarSize={38} />
+                <Line name="Meta diaria ($)" type="monotone" dataKey="targetAmount" stroke="#1e8f4e" strokeWidth={2} strokeDasharray="5 5" dot={false} />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>

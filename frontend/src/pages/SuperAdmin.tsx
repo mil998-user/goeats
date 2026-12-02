@@ -1229,7 +1229,11 @@ export const SuperAdmin: React.FC = () => {
                     ? "No hay solicitudes pendientes de aprobación."
                     : restaurantStatusFilter === "UNDER_REVIEW"
                     ? "No hay restaurantes en estado de revisión."
-                    : "No se encontraron restaurantes con los filtros aplicados."}
+                    : restaurantStatusFilter === "REJECTED" && !searchTerm
+                    ? "No hay restaurantes rechazados ni suspendidos. Toca «Todos los Locales» para ver todos."
+                    : restaurantStatusFilter === "APPROVED" && !searchTerm
+                    ? "No hay restaurantes aprobados todavía."
+                    : "Ningún restaurante coincide con la búsqueda."}
                 </p>
               </div>
             ) : (
