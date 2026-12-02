@@ -1,0 +1,272 @@
+/* =====================================================================
+   Modo claro y oscuro (2 dic 2026)
+   Las pantallas usan colores con nombre (fondo, tarjeta, texto, linea,
+   tintes). Aqui se define su valor en claro y en oscuro.
+   Los colores de la marca (rojo, amarillo, naranja) no cambian.
+   <html data-theme="dark"> lo pone utils/theme.ts; la landing, el ingreso
+   y Plus quedan siempre en claro.
+   ===================================================================== */
+
+:root {
+  --canvas: #f5f4f1;
+  --surface: #ffffff;
+  --surface-2: #faf9f7;
+  --surface-warm: #fdf8ee;
+  --ink-block: #000000;      /* bloques negros (botones, cajas de saldo) */
+  --on-ink-block: #ffffff;
+  --tint-red: #fbe9e8;
+  --tint-green: #ecfdf5;
+  --tint-yellow: #fff4d4;
+  --tint-orange: #fff7ed;
+  --text-on-tint-red: #b42014;
+  --overlay: rgba(20, 18, 16, 0.45);
+}
+
+/* ---------- Oscuro: tonos calidos, no negro puro ---------- */
+html[data-theme="dark"],
+html[data-theme="dark"] .app-shell[data-panel] {
+  --canvas: #121110;
+  --surface: #1b1a18;
+  --surface-2: #211f1c;
+  --surface-warm: #1f1c18;
+  --ink-block: #2c2a26;
+  --on-ink-block: #f2efe9;
+  --tint-red: rgba(212, 37, 24, 0.18);
+  --tint-green: rgba(30, 143, 78, 0.2);
+  --tint-yellow: rgba(255, 202, 38, 0.16);
+  --tint-orange: rgba(248, 96, 21, 0.16);
+  --text-on-tint-red: #ff8a7e;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  /* Variables que ya usan todas las pantallas */
+  --bg-primary: var(--canvas);
+  --bg-secondary: var(--surface);
+  --bg-tertiary: #262420;
+  --text-primary: #f2efe9;
+  --text-secondary: #b9b3a8;
+  --text-muted: #8c867c;
+  --border-light: #302d28;
+  --border-hover: #45413a;
+  --glass-bg: var(--surface);
+  --success: #3cbf74;
+  --danger: #ff6b5e;
+  --accent-glow: rgba(212, 37, 24, 0.22);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.5);
+
+  /* Mezclas de marca que se usan como fondo o como gris de texto */
+  --brand-cream-soft: #1f1c18;
+  --brand-cream-mid: #2a2620;
+  --brand-yellow-soft: rgba(255, 202, 38, 0.14);
+  --brand-red-soft: rgba(212, 37, 24, 0.16);
+  --brand-orange-soft: rgba(248, 96, 21, 0.14);
+  --brand-black-80: #d9d4cb;
+  --brand-black-55: #b9b3a8;
+  --brand-black-35: #8c867c;
+
+  /* Capas de pulido */
+  --md-ink: #f2efe9;
+  --md-muted: #a8a297;
+  --md-line: #2e2b27;
+  --md-line-strong: #3d3933;
+  --md-canvas: var(--canvas);
+  --md-rail: #24221e;
+  --md-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --md-lift: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --po-ink: #f2efe9;
+  --po-muted: #a8a297;
+  --po-line: #2e2b27;
+  --po-soft: #24221e;
+  --panel-bg: var(--canvas);
+  --panel-sunken: #24221e;
+  --panel-line: #2e2b27;
+  --panel-line-strong: #3d3933;
+}
+html[data-theme="dark"] body {
+  background: var(--canvas);
+  color: var(--text-primary);
+}
+
+/* En oscuro el rojo de la marca como TEXTO se aclara un poco para leerse bien;
+   como fondo de boton se queda igual */
+html[data-theme="dark"] .app-shell .pos-sidebar-link.active,
+html[data-theme="dark"] .app-shell .pos-sidebar-link.active svg,
+html[data-theme="dark"] .app-shell .pos-sidebar-sublink.active,
+html[data-theme="dark"] .seg-btn.is-on svg,
+html[data-theme="dark"] .app-shell .customer-tab-btn.is-on svg {
+  color: #ff7a6e;
+}
+html[data-theme="dark"] .app-shell .pos-sidebar-link.active {
+  background: rgba(212, 37, 24, 0.18);
+}
+
+/* Logo del menu: la boca negra sobre el circulo amarillo se mantiene */
+html[data-theme="dark"] .app-shell .pos-sidebar {
+  background: var(--surface);
+  border-right-color: var(--md-line);
+}
+
+/* Campos, selects y fechas: el navegador los pinta oscuros */
+html[data-theme="dark"] :is(input, select, textarea) {
+  color-scheme: dark;
+}
+html[data-theme="dark"] :is(.input-field, select.input-field, textarea.input-field, .app-dialog-input) {
+  background: var(--surface-2) !important;
+  color: var(--text-primary);
+  border-color: var(--md-line-strong) !important;
+}
+html[data-theme="dark"] ::placeholder {
+  color: #7f796f;
+}
+
+/* Botones secundarios y de icono */
+html[data-theme="dark"] .app-shell .secondary-btn,
+html[data-theme="dark"] .secondary-btn {
+  background: var(--surface-2);
+  border-color: var(--md-line-strong);
+  color: var(--text-primary);
+}
+html[data-theme="dark"] .secondary-btn:hover {
+  background: #2a2824;
+}
+
+/* Imagenes de logo negro (boca negra) fuera del circulo amarillo: se aclaran */
+html[data-theme="dark"] .app-mobile-header img[src*="boca-roja"] {
+  filter: none;
+}
+
+/* Graficos (recharts) */
+html[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #2e2b27;
+}
+html[data-theme="dark"] .recharts-text {
+  fill: #a8a297;
+}
+
+/* Barra de desplazamiento */
+html[data-theme="dark"] * {
+  scrollbar-color: #3d3933 transparent;
+}
+
+/* ---------- Selector de tema (menu lateral) ---------- */
+.theme-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  background: var(--md-rail);
+  border: 1px solid var(--md-line);
+}
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--md-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.theme-toggle-btn:hover {
+  color: var(--md-ink);
+}
+.theme-toggle-btn.is-on {
+  background: var(--surface);
+  color: var(--md-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 1px;
+}
+
+/* Cambio de tema suave, solo en colores y sin animar al cargar */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-anim,
+  html.theme-anim * {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
+  }
+}
+
+/* ---------- Textos marcados como negros a mano en las pantallas ----------
+   En oscuro pasan al color de texto del tema (gana a los estilos en linea).
+   Se respeta el negro cuando el mismo elemento va sobre amarillo. */
+html[data-theme="dark"] :is(
+  [style*="color: var(--brand-black)"],
+  [style*="color: rgb(0, 0, 0)"],
+  [style*="color: rgb(51, 51, 51)"],
+  [style*="color: rgb(20, 20, 20)"]
+):not([style*="background-color: var(--brand-yellow)"]):not([style*="background: var(--brand-yellow)"]):not([style*="rgb(255, 202, 38)"]):not(.yellow-btn):not(.qr-print-card *) {
+  color: var(--text-primary) !important;
+}
+/* Fondos cremas o blancos escritos a mano que quedaron */
+html[data-theme="dark"] :is(
+  [style*="background-color: rgb(255, 255, 255)"],
+  [style*="background: rgb(255, 255, 255)"]
+):not(.qr-print-card):not(.qr-print-card *) {
+  background-color: var(--surface) !important;
+}
+html[data-theme="dark"] [style*="background-color: var(--brand-yellow-soft)"] {
+  background-color: var(--brand-yellow-soft) !important;
+}
+
+/* Cifras: el icono "negro" pasa a bloque oscuro con el icono amarillo */
+html[data-theme="dark"] .app-shell .stat-tile.tone-black .stat-tile-icon,
+html[data-theme="dark"] .cd-stat-ico.tone-black {
+  background: var(--ink-block) !important;
+  color: var(--brand-yellow) !important;
+}
+
+/* Mesas dibujadas: algo mas de luz en oscuro */
+html[data-theme="dark"] .tg-chair {
+  background: color-mix(in srgb, var(--tg) 65%, var(--surface));
+}
+html[data-theme="dark"] .tg-table {
+  border-color: color-mix(in srgb, var(--tg) 75%, var(--surface));
+  background: color-mix(in srgb, var(--tg) 18%, var(--surface));
+}
+
+/* Las tarjetas de QR para imprimir quedan siempre en claro */
+html[data-theme="dark"] .qr-print-card {
+  color-scheme: light;
+  --text-primary: #000000;
+  --text-secondary: #595959;
+  --surface: #ffffff;
+}
+html[data-theme="dark"] .app-shell .stat-tile.tone-yellow .stat-tile-icon,
+html[data-theme="dark"] .app-shell .stat-tile.tone-cream .stat-tile-icon,
+html[data-theme="dark"] .cd-stat-ico.tone-yellow {
+  color: var(--brand-yellow) !important;
+}
+html[data-theme="dark"] .app-shell .stat-tile.tone-orange .stat-tile-icon {
+  color: var(--brand-orange) !important;
+}
+
+/* Sobre amarillo el texto va siempre negro, tambien en oscuro */
+html[data-theme="dark"] :is(.pc-cart-head, .yellow-btn, .pc-chip--action, [style*="background-color: var(--brand-yellow)"], [style*="background: var(--brand-yellow)"]) :is(h1, h2, h3, h4, p, span, strong, svg) {
+  color: var(--brand-black) !important;
+}
+
+/* Franjas suaves de la carta (amarilla, durazno, rosada) en oscuro */
+html[data-theme="dark"] {
+  --ge-sun: color-mix(in srgb, var(--brand-yellow) 9%, #1b1a18);
+  --ge-peach: color-mix(in srgb, var(--brand-orange) 10%, #1b1a18);
+  --ge-blush: color-mix(in srgb, var(--brand-red) 10%, #1b1a18);
+}
+html[data-theme="dark"] .pc-band-desc {
+  color: var(--text-secondary) !important;
+}
+@media (max-width: 640px) {
+  html[data-theme="dark"] .pc-chip--rating,
+  html[data-theme="dark"] .pc-chip--rating * {
+    color: var(--brand-black) !important;
+  }
+}

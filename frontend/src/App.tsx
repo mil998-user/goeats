@@ -31,7 +31,10 @@ import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
 import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, User, HelpCircle, CalendarDays } from "lucide-react";
 import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada pagina
-import "./styles/modern.css"; // Paneles modernos: menu oscuro, segmentos, tarjetas
+import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
+import "./styles/theme.css"; // Modo claro y oscuro: va al final
+import { useThemeSync } from "./utils/theme";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 // Protected Route Guard
 interface ProtectedRouteProps {
@@ -342,6 +345,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         {/* Footer Profile & Logout */}
         <div className="pos-sidebar-footer">
+          <ThemeToggle />
           <div className="pos-sidebar-profile">
             <div className="pos-sidebar-avatar">{initials}</div>
             <div className="pos-sidebar-profile-info">
@@ -379,8 +383,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           className="mobile-show-flex app-mobile-header"
           style={{
             height: "56px",
-            backgroundColor: "var(--brand-white)",
-            color: "var(--brand-black)",
+            backgroundColor: "var(--surface)",
+            color: "var(--text-primary)",
             borderBottom: "1px solid var(--border-light)",
             alignItems: "center",
             justifyContent: "space-between",
@@ -393,7 +397,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             onClick={() => setMenuOpen(!menuOpen)}
             style={{
               cursor: "pointer",
-              color: "var(--brand-black)",
+              color: "var(--text-primary)",
               padding: "8px",
               display: "flex",
               alignItems: "center",
@@ -475,11 +479,19 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
+// Aplica el tema claro/oscuro segun la pantalla y la preferencia guardada
+const ThemeSync: React.FC = () => {
+  const { pathname } = useLocation();
+  useThemeSync(pathname);
+  return null;
+};
+
 function App() {
   return (
     <Router>
       <AuthProvider>
         <SocketProvider>
+          <ThemeSync />
           <AppDialogHost />
           <CustomerTabBar />
           <RateReminder />
