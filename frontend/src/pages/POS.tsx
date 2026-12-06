@@ -3009,6 +3009,8 @@ export const POS: React.FC = () => {
             background: "var(--surface)",
             maxWidth: "480px",
             width: "100%",
+            maxHeight: "calc(100dvh - 40px)",
+            overflowY: "auto",
             borderRadius: "20px",
             padding: "28px",
             boxShadow: "0 15px 50px rgba(0,0,0,0.3)",

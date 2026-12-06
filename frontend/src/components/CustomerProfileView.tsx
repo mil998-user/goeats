@@ -868,6 +868,8 @@ export const CustomerProfileView: React.FC = () => {
               borderRadius: "20px",
               maxWidth: "480px",
               width: "100%",
+              maxHeight: "calc(100dvh - 40px)",
+              overflowY: "auto",
               padding: "28px",
               boxShadow: "0 20px 40px rgba(0, 0, 0, 0.2)",
               display: "flex",

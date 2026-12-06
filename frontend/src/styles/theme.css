@@ -302,3 +302,55 @@ html[data-surface="app"] :is(button, input, select, textarea) {
 html[data-surface="app"] :is(.stat-tile-value, .cash-total-value, .cash-cell, .ord-main, .kds-timer) {
   font-variant-numeric: tabular-nums;
 }
+
+/* =====================================================================
+   Ventanas emergentes (8.4.8): nunca mas altas que la pantalla y con
+   los botones siempre a la mano; colores que sirven en claro y oscuro.
+   ===================================================================== */
+.app-dialog {
+  color: var(--text-primary);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.app-dialog-input {
+  color: var(--text-primary);
+}
+.app-dialog-input:focus {
+  border-color: var(--text-primary);
+}
+.app-dialog-btn.primary {
+  border-color: var(--ink-block);
+  background-color: var(--ink-block);
+  color: var(--on-ink-block);
+}
+.app-dialog-btn.secondary {
+  color: var(--text-primary);
+}
+.landing-promo-modal {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.app-dialog-overlay,
+.landing-modal-backdrop,
+.fp-overlay {
+  overflow-y: auto;
+}
+/* Pantallas bajas (celular acostado): menos relleno para que quepa todo */
+@media (max-height: 560px) {
+  .global-modal-overlay { padding: 10px !important; }
+  .global-modal-card { padding: 18px !important; max-height: calc(100dvh - 20px) !important; }
+}
+/* En oscuro el boton principal va invertido (claro) para que destaque */
+html[data-theme="dark"] .app-dialog-btn.primary {
+  border-color: var(--text-primary);
+  background-color: var(--text-primary);
+  color: var(--surface);
+}
+/* Si el mensaje es largo, los botones quedan fijos abajo y siempre visibles */
+.app-dialog-actions {
+  position: sticky;
+  bottom: -22px;
+  margin: 18px -22px -22px;
+  padding: 12px 22px 22px;
+  background: var(--surface);
+}

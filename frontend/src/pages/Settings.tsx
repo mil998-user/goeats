@@ -1200,7 +1200,8 @@ export const Settings: React.FC = () => {
         <div style={{
           position: "fixed",
           top: "28px",
-          right: "28px",
+          right: "16px",
+          maxWidth: "calc(100vw - 32px)",
           zIndex: 999999,
           backgroundColor: "#1e8f4e",
           color: "#ffffff",

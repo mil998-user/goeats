@@ -32,7 +32,7 @@ export const RateCustomerModal: React.FC<{ orderId: number; onClose: () => void 
       aria-labelledby="rate-customer-title"
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: "16px" }}
     >
-      <div className="glass-card" style={{ width: "100%", maxWidth: "380px", padding: "22px", background: "var(--bg-primary)" }}>
+      <div className="glass-card" style={{ width: "100%", maxWidth: "380px", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", padding: "22px", background: "var(--bg-primary)" }}>
         <h2 id="rate-customer-title" style={{ fontSize: "1.1rem", margin: "0 0 6px" }}>
           ¿Cómo fue la entrega del pedido #{orderId}?
         </h2>
