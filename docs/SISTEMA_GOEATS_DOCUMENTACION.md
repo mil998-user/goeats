@@ -489,6 +489,15 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.9 — 2026-12-06 (Ventanas emergentes, tarea 8.4.8)
+- **8.3.4 ya estaba hecha** (commit `f3c3a62`): "Pedir de nuevo" trae el tipo de entrega, la dirección con su ubicación, el teléfono y la forma de pago del pedido anterior, y el cliente puede cambiarlos antes de pedir.
+- **Avisos y confirmaciones** (`.app-dialog`): en modo oscuro la letra salía negra sobre fondo oscuro. Ahora usan los colores del tema. En oscuro, el botón principal va en claro para que destaque.
+- Los botones del aviso quedan fijos abajo si el mensaje es largo; el aviso nunca pasa del alto de la pantalla y se desplaza.
+- Con altura máxima y desplazamiento: borrar cuenta (perfil del cliente), calificar cliente (motorizado), nuevo pedido de delivery (POS) y la ventana de la landing. Soporte usa el alto real del celular (`100dvh`).
+- En pantallas bajas (celular acostado), las ventanas generales tienen menos relleno.
+- El aviso verde de Configuración ya no se sale por el borde en el celular.
+- Revisado con capturas a 390×844 y 740×360, en claro y oscuro. Las demás ventanas ya tenían altura máxima.
+
 ### v0.9.8 — 2026-12-02 (Letra Manrope en la app)
 - Se descargó, con permiso del usuario, **Manrope** de Google Fonts: archivo `frontend/public/fonts/manrope.woff2` (24.532 bytes, peso variable de 300 a 800, letras latinas con tildes y ñ, licencia SIL OFL). Es la letra de la plantilla RestroPOS.
 - El archivo queda en el proyecto, así la app y la futura APK no dependen de Google para la letra. No se agregó ninguna dependencia.
