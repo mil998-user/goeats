@@ -4,6 +4,8 @@ import { waitsForAcceptance } from "../../utils/orderRules";
 import { cancelOrderAndNotify, readCancelReason } from "./orderCancel";
 
 // 1. Get order history for the logged-in customer
+export const MY_ORDERS_LIMIT = 50;
+
 export async function getMyOrders(req: Request, res: Response, next: NextFunction) {
   try {
     const userId = req.user?.userId;
@@ -14,6 +16,8 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
     const orders = await prisma.order.findMany({
       where: { customerId: userId },
       orderBy: { createdAt: "desc" },
+      // Solo los ultimos: la pantalla se consulta seguido y el historial completo crece sin fin
+      take: MY_ORDERS_LIMIT,
       // Driver pay and commissions are internal; the receipt image is heavy and the customer already has it
       omit: {
         providerPayAmount: true,

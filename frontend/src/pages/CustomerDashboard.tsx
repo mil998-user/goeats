@@ -322,7 +322,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       } catch (err) {
         console.error("Error polling order updates:", err);
       }
-    }, 8000);
+      // Respaldo del tiempo real: los cambios llegan al instante por el socket
+    }, 30000);
 
     return () => clearInterval(interval);
   }, [orders, trackingOrder]);
@@ -623,7 +624,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           aria-pressed={activeTab === "orders"}
         >
           <ShoppingBag size={16} />
-          <span>Mis Pedidos ({orders.length})</span>
+          <span className="tab-long">Mis Pedidos ({orders.length >= 50 ? "50+" : orders.length})</span>
+          <span className="tab-short">Pedidos</span>
         </button>
 
         <button
@@ -633,7 +635,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           aria-pressed={activeTab === "reservations"}
         >
           <CalendarDays size={16} />
-          <span>Mis Reservas</span>
+          <span className="tab-long">Mis Reservas</span>
+          <span className="tab-short">Reservas</span>
         </button>
 
         <button
@@ -643,7 +646,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           aria-pressed={activeTab === "profile"}
         >
           <UserIcon size={16} />
-          <span>Mi Perfil</span>
+          <span className="tab-long">Mi Perfil</span>
+          <span className="tab-short">Perfil</span>
         </button>
 
         <button
@@ -655,7 +659,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           className="customer-tab-btn is-help"
         >
           <HelpCircle size={16} />
-          <span>Centro de Ayuda</span>
+          <span className="tab-long">Centro de Ayuda</span>
+          <span className="tab-short">Ayuda</span>
         </button>
       </div>
 
@@ -666,13 +671,15 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       ) : activeTab === "reservations" ? (
         <MyReservations />
       ) : (
-        <>
+        <div className="cd-orders-tab">
           {error && (
             <div style={{ padding: "12px 16px", backgroundColor: "var(--tint-red)", border: "1px solid #f8dedc", color: "var(--brand-red)", borderRadius: "var(--radius-sm)", marginBottom: "20px", fontSize: "14px" }}>
               {error}
             </div>
           )}
 
+          {/* Plus va al final: primero lo que el cliente viene a ver, sus pedidos */}
+          <div className="cd-plus-slot">
           {/* Subscription Card GoEats Plus - Active */}
       {user?.isPlus ? (
         <div style={{
@@ -1007,6 +1014,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           );
         })()
       )}
+          </div>
 
       {/* Stats Cards Row */}
       <div style={{
@@ -1488,7 +1496,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         </div>,
         document.body
       )}
-        </>
+        </div>
       )}
 
       {/* Culinary Preferences Modal */}

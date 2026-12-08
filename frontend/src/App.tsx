@@ -412,16 +412,21 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           
           <div style={{ display: "flex", alignItems: "center", gap: "8px", maxWidth: "calc(100vw - 120px)", overflow: "hidden" }}>
             <img src="/brand/boca-roja.png" alt="" width={24} height={21} style={{ objectFit: "contain", flexShrink: 0 }} />
-            <span style={{
-              fontSize: "15px",
-              fontFamily: "var(--font-body)",
-              fontWeight: 600,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis"
-            }}>
-              {user.restaurantName || "GoEats"}
-            </span>
+            {user.restaurantName ? (
+              <span style={{
+                fontSize: "15px",
+                fontFamily: "var(--font-body)",
+                fontWeight: 600,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis"
+              }}>
+                {user.restaurantName}
+              </span>
+            ) : (
+              // Sin local (cliente, motorizado, admin): la palabra del logo, igual que en restaurantes y catalogo
+              <span className="brand-wordmark" style={{ fontSize: "18px", fontWeight: 700, lineHeight: 1 }}>GOEATS</span>
+            )}
           </div>
 
           <div

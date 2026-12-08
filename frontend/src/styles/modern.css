@@ -485,11 +485,30 @@
   border-radius: var(--r-ctl) !important;
 }
 
+/* Nombre corto de cada pestaña del cliente: solo en celular */
+.customer-tab-btn .tab-short { display: none; }
+
 @media (max-width: 768px) {
   .app-shell .customer-dashboard-tabs,
   .app-shell .panel-chips {
     width: 100% !important;
   }
+  /* Cliente en celular: las 4 pestañas caben completas, icono arriba y nombre corto */
+  .app-shell .customer-dashboard-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .app-shell .customer-dashboard-tabs .customer-tab-btn {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 2px !important;
+    font-size: 12px !important;
+    min-width: 0;
+  }
+  .customer-tab-btn .tab-long { display: none; }
+  .customer-tab-btn .tab-short { display: inline; }
   .seg-btn,
   .app-shell .customer-tab-btn {
     padding: 0 12px !important;
@@ -944,4 +963,17 @@ html[data-theme="dark"] .ord-age {
 html[data-theme="dark"] .tabbar-item.is-active,
 html[data-theme="dark"] .tabbar-item.is-active svg {
   color: #ff7a6e !important;
+}
+
+/* Cliente, pestaña Pedidos: el plan Plus baja al final, despues del historial */
+.cd-orders-tab {
+  display: flex;
+  flex-direction: column;
+}
+.cd-orders-tab > .cd-plus-slot {
+  order: 10;
+  margin-top: 24px;
+}
+.cd-orders-tab > .cd-plus-slot:empty {
+  display: none;
 }
