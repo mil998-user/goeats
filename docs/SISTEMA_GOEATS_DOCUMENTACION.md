@@ -489,6 +489,47 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.14 — 2026-12-07 (Auditoría parte 5: pantallas del restaurante)
+- Revisado con capturas de las 12 pantallas de dueño, cajero, mesero y cocina, en celular y web, en claro y oscuro: sin errores de consola ni desbordes.
+- Cocina, reglas de pedidos de mesa olvidados (se marcan, no se cancelan solos) y acceso al POS estaban bien.
+- Correcciones:
+  - **Mesas** (`getTableDeleteBlock` en `utils/tables.ts`): no se puede borrar una mesa ni un salón si hay pedidos abiertos o mesas ocupadas o unidas. Antes los pedidos quedaban sin mesa.
+  - **Imágenes**: el logo, la portada y la foto del plato se validan con `getPictureError`. Se acepta:
+    - un enlace https;
+    - una ruta propia como `/logos/x.svg`;
+    - una imagen PNG, JPG, WebP o GIF de hasta 1 MB.
+    
+    Se rechazan `javascript:`, `http:` y SVG incrustado.
+  - **Imágenes desde el navegador**: Ajustes achica el logo (512 px) y la portada (1600 px) antes de subirlos (`utils/image.ts`, WebP).
+  - **Reportes**: sin fecha de inicio muestran los últimos 31 días; nunca más de 366 días de una vez. Antes cargaban todo el historial.
+  - **Insumos**: stock, stock mínimo y costo deben ser números de 0 en adelante, con mensaje claro. Antes, un texto daba "Error interno" y se aceptaban negativos.
+  - **Celular**:
+    - en Ajustes, la dirección y el teléfono van uno debajo del otro;
+    - la fila para agregar insumos a una compra va en columna;
+    - "Nueva Categoría" en una línea.
+- Probado en la copia aislada:
+  - borrar la Mesa 1 con un pedido abierto, o su salón, da 409;
+  - logos inválidos dan 400 y el logo actual se guarda bien sin tocar otros datos;
+  - plato con foto inválida da 400;
+  - reporte sin fechas da 200;
+  - insumos inválidos dan 400 y no se creó ninguno.
+
+### v0.9.13 — 2026-12-07 (Auditoría parte 3: motorizado y billetera)
+- Revisado:
+  - tomar pedido: bloqueo de fila, saldo y límite de pedidos;
+  - radio de cercanía, PIN con límite de intentos y entrega sin código en revisión;
+  - pasar y cancelar antes de retirar;
+  - liquidaciones solo del saldo libre;
+  - ubicación en vivo solo para quien está ligado al pedido.
+- Correcciones:
+  - **Privacidad**: el motorizado ya no recibe el comprobante de transferencia (datos bancarios del cliente) ni el id del pago con tarjeta (`DRIVER_HIDDEN`). En la lista de disponibles tampoco ve el teléfono del cliente (`OFFER_HIDDEN`); lo ve al tomar el pedido. La pantalla muestra solo el nombre en las ofertas.
+  - **Cancelar / cliente no salió**: el texto guardado en el pedido se recorta a 191 letras y el motivo completo queda en la incidencia. Antes, un motivo de más de unas 160 letras daba "Error interno".
+  - **Observación del motorizado**: hasta 120 letras y solo mientras lleva el pedido. Se agrega después de la referencia del cliente ("Casa verde | Motorizado: …") y una nueva reemplaza solo la suya anterior. Antes borraba la referencia.
+  - **GPS**: la pantalla envía la ubicación de cada pedido como máximo cada 15 s, o antes si se movió 30 m. El servidor responde corto, sin el pedido completo.
+  - **Recarga y liquidación**: la nota se recorta a 191 letras.
+- Probado en la copia aislada con un pedido de prueba completo (crear, ofrecer, tomar, observar, ubicar, cancelar con 377 letras); todo pasó y se limpió.
+  - Nota: en la copia aislada, el saldo del motorizado de prueba quedó igual a la suma de sus movimientos (49,21), porque una corrida se cortó antes de limpiar.
+
 ### v0.9.12 — 2026-12-07 (Auditoría parte 4: pantallas del cliente)
 - Revisado:
   - escape de textos en mapas, comandas y ventanas;
