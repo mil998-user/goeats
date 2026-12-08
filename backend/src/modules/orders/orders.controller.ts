@@ -4,7 +4,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { OrderType, OrderStatus, OrderItemStatus, Prisma, Role } from "@prisma/client";
 import { NotificationService } from "../notifications/notification.service";
-import { parseAmount } from "../../utils/validation";
+import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, isValidPhone, parseAmount, readCustomerName, roundMoney } from "../../utils/validation";
 import { canEditOrder, getCancelError, getStatusChangeError, hideDeliveryPin, isOrderPaid, waitsForAcceptance } from "../../utils/orderRules";
 import { CANCEL_REASON_MESSAGE, cancelOrderAndNotify, readCancelReason } from "./orderCancel";
 import { OPEN_TABLE_STATUSES, releaseTable, resolveOrderTable } from "../../utils/tables";
@@ -41,15 +41,22 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
     if (costEnvio === null || costEnvio > 20) {
       return res.status(400).json({ success: false, message: "Costo de envío no válido (de $0 a $20)" });
     }
+    const cleanName = readCustomerName(customerName);
+    if (!cleanName) {
+      return res.status(400).json({ success: false, message: "Escribe el nombre del cliente (hasta 100 letras)." });
+    }
     // A delivery taken by phone needs where to go and whom to call
+    const deliveryText = type === OrderType.DELIVERY ? buildDeliveryText(deliveryAddress, deliveryReference, deliveryObservation) : null;
     if (type === OrderType.DELIVERY) {
-      const phoneText = typeof deliveryPhone === "string" ? deliveryPhone.trim() : "";
-      if (typeof deliveryAddress !== "string" || deliveryAddress.trim().length < 5 || !/^\+?\d[\d ()-]{6,19}$/.test(phoneText)) {
+      if (typeof deliveryAddress !== "string" || deliveryAddress.trim().length < 5 || !isValidPhone(deliveryPhone)) {
         return res.status(400).json({ success: false, message: "Para un domicilio escribe la dirección y un teléfono válido." });
+      }
+      if (!deliveryText) {
+        return res.status(400).json({ success: false, message: ADDRESS_TOO_LONG_MESSAGE });
       }
     }
 
-    const candidateKey = [restaurantId, userId, type, tableId ?? "-", String(customerName).trim().toLowerCase(), itemsSignature(items)].join("|");
+    const candidateKey = [restaurantId, userId, type, tableId ?? "-", cleanName.toLowerCase(), itemsSignature(items)].join("|");
     if (!claimOrderKey(candidateKey)) {
       return res.status(409).json({ success: false, message: DUPLICATE_ORDER_MESSAGE });
     }
@@ -122,16 +129,12 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           status: startStatus,
           tableId: orderTableId,
           mozoId: userId,
-          customerName,
+          customerName: cleanName,
           comments: readOrderNote(comments),
           shippingCost: costEnvio,
-          total: calculatedTotal + costEnvio,
-          deliveryAddress: type === OrderType.DELIVERY 
-            ? (deliveryReference && !deliveryAddress?.includes("Ref:") ? `${deliveryAddress} (Ref: ${deliveryReference})` : deliveryAddress)
-            : null,
-          deliveryObservation: type === OrderType.DELIVERY 
-            ? (deliveryReference || deliveryObservation || null)
-            : null,
+          total: roundMoney(calculatedTotal + costEnvio),
+          deliveryAddress: deliveryText?.address ?? null,
+          deliveryObservation: deliveryText?.observation ?? null,
           deliveryPhone: type === OrderType.DELIVERY || type === OrderType.TAKEOUT ? (typeof deliveryPhone === "string" && deliveryPhone.trim() ? deliveryPhone.trim().slice(0, 20) : null) : null,
           restaurantId,
           items: {
@@ -598,6 +601,10 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Items array is required" });
     }
+    const newName = customerName === undefined || customerName === null || customerName === "" ? null : readCustomerName(customerName);
+    if (customerName && !newName) {
+      return res.status(400).json({ success: false, message: "Escribe el nombre del cliente (hasta 100 letras)." });
+    }
 
     const existingOrder = await prisma.order.findFirst({
       where: { id, restaurantId },
@@ -694,10 +701,10 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         data: {
           // New dishes send a finished order back to the kitchen
           status: existingOrder.status === OrderStatus.READY && !allReady ? OrderStatus.PREPARING : existingOrder.status,
-          customerName: customerName || existingOrder.customerName,
+          customerName: newName || existingOrder.customerName,
           mozoId: existingOrder.mozoId ?? (req.user?.role === Role.MOZO ? req.user.userId : undefined),
           comments: comments !== undefined ? readOrderNote(comments) : existingOrder.comments,
-          total: calculatedTotal + costEnvio,
+          total: roundMoney(calculatedTotal + costEnvio),
           items: {
             create: orderItemsData,
           },

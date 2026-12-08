@@ -228,9 +228,9 @@ export function generateInvoiceXml(data: XmlInvoiceData): { xml: string; claveAc
   </infoFactura>
   <detalles>${xmlItems.join("")}
   </detalles>
-  <infoAdicional>
+${data.comprador.email ? `  <infoAdicional>
     <campoAdicional nombre="Email">${escapeXml(data.comprador.email)}</campoAdicional>
-  </infoAdicional>
+  </infoAdicional>` : ""}
 </factura>`;
 
   return { xml: xml.trim(), claveAcceso };

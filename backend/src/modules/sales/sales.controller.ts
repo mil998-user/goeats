@@ -2,12 +2,11 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { OrderStatus, OrderType } from "@prisma/client";
 import { emitElectronicInvoice } from "../../services/sri/sri-billing.service";
-import { parseAmount } from "../../utils/validation";
+import { hasRealEmail, isValidEmail, parseAmount, roundMoney } from "../../utils/validation";
 import { getChargeError, MAX_TIP } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
 
 const PAYMENT_METHODS = ["01", "20"];
-const roundMoney = (value: number) => Math.round(value * 100) / 100;
 
 export async function emitSale(req: Request, res: Response, next: NextFunction) {
   try {
@@ -136,6 +135,9 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       if (!clientData.name || !clientData.typeId || !clientData.identification) {
         return res.status(400).json({ success: false, message: "Faltan datos del cliente" });
       }
+      if (hasRealEmail(clientData.email) && !isValidEmail(clientData.email.trim())) {
+        return res.status(400).json({ success: false, message: "El correo del cliente no es válido." });
+      }
 
       // Find if client already exists by identification in this restaurant
       const existingClient = await prisma.client.findFirst({
@@ -151,7 +153,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
             typeId: clientData.typeId,
             identification: clientData.identification,
             address: clientData.address || "S/N",
-            email: clientData.email || "consumidorfinal@gmail.com",
+            email: hasRealEmail(clientData.email) ? clientData.email.trim() : "",
             phone: clientData.phone || "0999999999",
             restaurantId,
           },
@@ -173,7 +175,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
             typeId: "07",
             identification: "9999999999999",
             address: "S/N",
-            email: "cf@gmail.com",
+            email: "",
             phone: "0999999999",
             restaurantId,
           },

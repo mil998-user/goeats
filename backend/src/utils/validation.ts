@@ -100,6 +100,46 @@ export function getAccountError({ username, password, name, email, phone }: Reco
   return getPasswordError(password);
 }
 
+// Correos de relleno que se usaban para "Consumidor final": son cuentas reales de otras personas,
+// asi que nunca se les manda nada. Sin correo, la factura no se envia por correo.
+const PLACEHOLDER_EMAILS = ["cf@gmail.com", "consumidorfinal@gmail.com"];
+export function hasRealEmail(email: unknown): email is string {
+  return typeof email === "string" && email.trim() !== "" && !PLACEHOLDER_EMAILS.includes(email.trim().toLowerCase());
+}
+
+// Dinero siempre en centavos exactos (evita totales como 10.350000001)
+export const roundMoney = (value: number) => Math.round(value * 100) / 100;
+
+// Datos de un pedido que van a columnas de hasta 191 caracteres en la base
+const ORDER_TEXT_MAX = 191;
+const PHONE_RE = /^\+?\d[\d ()-]{6,19}$/;
+
+export function isValidPhone(value: unknown) {
+  return typeof value === "string" && PHONE_RE.test(value.trim());
+}
+
+// Nombre de quien pide: texto de 1 a 100 caracteres
+export function readCustomerName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.replace(/\s+/g, " ").trim();
+  return name.length >= 1 && name.length <= 100 ? name : null;
+}
+
+// Direccion y referencia de un domicilio. La referencia se pega a la direccion solo si cabe;
+// siempre queda tambien en la observacion. Devuelve null si la direccion es demasiado larga.
+export function buildDeliveryText(address: unknown, reference: unknown, observation: unknown) {
+  const addr = typeof address === "string" ? address.replace(/\s+/g, " ").trim() : "";
+  if (!addr || addr.length > ORDER_TEXT_MAX) return null;
+  const ref = typeof reference === "string" ? reference.replace(/\s+/g, " ").trim().slice(0, ORDER_TEXT_MAX) : "";
+  const obs = typeof observation === "string" ? observation.replace(/\s+/g, " ").trim().slice(0, ORDER_TEXT_MAX) : "";
+  const joined = ref && !addr.includes("Ref:") ? `${addr} (Ref: ${ref})` : addr;
+  return {
+    address: joined.length <= ORDER_TEXT_MAX ? joined : addr,
+    observation: ref || obs || null,
+  };
+}
+export const ADDRESS_TOO_LONG_MESSAGE = "La dirección es muy larga. Acórtala a menos de 190 letras y pon el resto en la referencia.";
+
 // Payment receipts: a picture only, up to 5 MB once decoded
 const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 export function getReceiptError(value: unknown) {

@@ -8,6 +8,7 @@ import { generateInvoiceXml } from "./xml-generator";
 import { generateRidePdf } from "./ride-generator";
 import { sendInvoiceEmail } from "../email";
 import { decryptSecret } from "../../utils/secrets";
+import { hasRealEmail } from "../../utils/validation";
 
 export interface EmitBillingResult {
   success: boolean;
@@ -110,7 +111,7 @@ export async function emitElectronicInvoice(saleId: number): Promise<EmitBilling
         tipoIdentificacion: client.typeId, // "04" (RUC), "05" (Cedula)
         identificacion: client.identification,
         direccion: client.address,
-        email: client.email,
+        email: hasRealEmail(client.email) ? client.email : "",
       },
       items: xmlItems,
     });
@@ -276,7 +277,7 @@ export async function emitElectronicInvoice(saleId: number): Promise<EmitBilling
     }
 
     // 11. Send Email to client
-    if (pdfBuffer && client.email) {
+    if (pdfBuffer && hasRealEmail(client.email)) {
       try {
         await sendInvoiceEmail({
           to: client.email,

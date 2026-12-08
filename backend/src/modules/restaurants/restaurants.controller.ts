@@ -11,7 +11,7 @@ import { NotificationService } from "../notifications/notification.service";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
 import { getRestaurantAverages } from "../ratings/ratings.controller";
-import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../utils/validation";
+import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, roundMoney, getReceiptError, isValidPhone, parseAmount, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
 import { expirePlusIfDue } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { hideDeliveryPin, MAX_TIP } from "../../utils/orderRules";
@@ -20,7 +20,7 @@ import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
 import { readItemComments, readOrderNote } from "../../utils/takeAway";
-import { notifyDeliveryBoard } from "../../config/realtime";
+import { disconnectRestaurant, notifyDeliveryBoard } from "../../config/realtime";
 import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
 
 const MAX_MAP_REDIRECTS = 5;
@@ -272,6 +272,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     // Notificaciones por cambio de estado del restaurante (Sección 4 y 5 del Plan)
     if (req.user?.role === "SUPER_ADMIN" && (req.body.status === "APPROVED" || req.body.status === "ACTIVE")) {
       await prisma.user.updateMany({ where: { restaurantId: restaurant.id, role: "RESTAURANT_OWNER" }, data: { isActive: true } });
+    }
+    // Local apagado, rechazado o suspendido: su personal deja de recibir avisos en tiempo real
+    if (!restaurant.isActive || restaurant.status === "REJECTED" || restaurant.status === "SUSPENDED") {
+      disconnectRestaurant(req.app.get("io"), restaurant.id);
     }
     if (req.body.status && restaurant.users.length > 0) {
       const owner = restaurant.users[0];
@@ -604,8 +608,21 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       return res.status(400).json({ success: false, message: "Invalid payment method" });
     }
 
+    const cleanName = readCustomerName(customerName);
+    if (!cleanName) {
+      return res.status(400).json({ success: false, message: "Escribe tu nombre (hasta 100 letras)." });
+    }
+
+    // Domicilio: direccion que quepa en la base y un telefono valido para que el motorizado llame
+    const deliveryText = typeEnum === OrderType.DELIVERY ? buildDeliveryText(deliveryAddress, deliveryReference, deliveryObservation) : null;
     if (typeEnum === OrderType.DELIVERY && (!deliveryAddress || !deliveryPhone)) {
       return res.status(400).json({ success: false, message: "Delivery address and phone are required" });
+    }
+    if (typeEnum === OrderType.DELIVERY && !deliveryText) {
+      return res.status(400).json({ success: false, message: ADDRESS_TOO_LONG_MESSAGE });
+    }
+    if (typeEnum === OrderType.DELIVERY && !isValidPhone(deliveryPhone)) {
+      return res.status(400).json({ success: false, message: "Escribe un teléfono válido para que el motorizado te llame." });
     }
 
     // Take-away: the restaurant needs who picks it up and a phone to call (bosses, 17 nov)
@@ -705,7 +722,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     }
 
     // The same order sent twice in a row (double tap or a network retry) is saved only once
-    const candidateKey = ["public", restaurant.id, customerId ?? req.ip ?? "-", typeEnum, tableId ?? "-", String(customerName).trim().toLowerCase(), itemsSignature(items)].join("|");
+    const candidateKey = ["public", restaurant.id, customerId ?? req.ip ?? "-", typeEnum, tableId ?? "-", cleanName.toLowerCase(), itemsSignature(items)].join("|");
     if (!claimOrderKey(candidateKey)) {
       return res.status(409).json({ success: false, message: DUPLICATE_ORDER_MESSAGE });
     }
@@ -794,26 +811,23 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           tableId: orderTableId,
           mozoId: null, // public order has no waiter
           customerId: customerId, // link to customer if authenticated
-          customerName,
+          customerName: cleanName,
           comments: orderNote,
           shippingCost: costEnvio,
-          total: calculatedTotal + costEnvio,
+          total: roundMoney(calculatedTotal + costEnvio),
           tipAmount: tip,
-          deliveryAddress: typeEnum === OrderType.DELIVERY 
-            ? (deliveryReference && !deliveryAddress?.includes("Ref:") ? `${deliveryAddress} (Ref: ${deliveryReference})` : deliveryAddress)
-            : null,
-          deliveryObservation: typeEnum === OrderType.DELIVERY 
-            ? (deliveryReference || deliveryObservation || null)
-            : null,
-          deliveryPhone: typeEnum === OrderType.DELIVERY ? deliveryPhone : typeEnum === OrderType.TAKEOUT ? phoneText : null,
+          deliveryAddress: deliveryText?.address ?? null,
+          deliveryObservation: deliveryText?.observation ?? null,
+          deliveryPhone: typeEnum === OrderType.DELIVERY ? String(deliveryPhone).trim() : typeEnum === OrderType.TAKEOUT ? phoneText : null,
           deliveryLat: parsedDeliveryLat,
           deliveryLng: parsedDeliveryLng,
           deliveryPin: generatedPin,
           restaurantId: restaurant.id,
           paymentMethodString: method,
-          paymentReceipt: paymentReceipt || null,
+          // Solo una transferencia en linea guarda su comprobante (ya validado arriba)
+          paymentReceipt: typeEnum !== OrderType.DINE_IN && method === "TRANSFER" ? paymentReceipt : null,
           paymentStatus: finalPaymentStatus,
-          payphoneTransactionId: payphoneTransactionId || null,
+          payphoneTransactionId: typeEnum !== OrderType.DINE_IN && method === "CARD" ? String(payphoneTransactionId).slice(0, 100) : null,
           items: {
             create: orderItemsData,
           },
@@ -853,7 +867,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     (async () => {
       try {
         // Notificar al cliente si tenemos su email
-        const targetEmail = (customerId ? (await prisma.user.findUnique({ where: { id: customerId }, select: { email: true } }))?.email : null) || req.body.customerEmail;
+        // Solo al correo de la cuenta: nunca a una direccion que mande el navegador
+        const targetEmail = customerId ? (await prisma.user.findUnique({ where: { id: customerId }, select: { email: true } }))?.email : null;
         if (targetEmail) {
           NotificationService.notifyOrderCreated(
             { id: order.id, total: order.total, deliveryAddress: order.deliveryAddress, restaurant: { name: restaurant.name } },
@@ -1255,6 +1270,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       where: { restaurantId: id, role: "RESTAURANT_OWNER" },
       data: { isActive: false },
     });
+    disconnectRestaurant(req.app.get("io"), id);
 
     // Enviar correo de rechazo con el motivo
     const owner = restaurant.users[0];
