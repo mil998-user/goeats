@@ -489,6 +489,60 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.12 — 2026-12-07 (Auditoría parte 4: pantallas del cliente)
+- Revisado:
+  - escape de textos en mapas, comandas y ventanas;
+  - Plus no se activa sin pagar;
+  - direcciones, calificaciones y pedidos limitados a cada cliente;
+  - sesión vencida;
+  - capturas del panel, restaurantes, catálogo y perfil en celular y web, en claro y oscuro: sin errores de consola ni desbordes.
+- **Mis pedidos**:
+  - el servidor envía solo los últimos 50 (`MY_ORDERS_LIMIT` en `customer.controller.ts`);
+  - con un pedido en curso, la pantalla consulta cada 30 s como respaldo del tiempo real (antes, todo el historial cada 8 s);
+  - la pestaña muestra "50+" si hay más.
+- **Pestañas del cliente en celular**: 4 columnas con icono y nombre corto (Pedidos, Reservas, Perfil, Ayuda). Antes "Mi Perfil" salía cortado.
+  - No se ocultaron porque Reservas y Ayuda no están en la barra de abajo.
+- **Plus al final**: en la pestaña Pedidos, la tarjeta de Plus pasa después del historial (`.cd-orders-tab`, `.cd-plus-slot`).
+- **Cabecera**: en celular, los usuarios sin local (cliente, motorizado, admin) ven la palabra GOEATS con la letra del logo, igual que en restaurantes y catálogo. El personal sigue viendo el nombre de su local.
+- Pendiente: los 5 puntos de la parte 3 (motorizado), que quedaron sin arreglar por decisión del usuario.
+
+### v0.9.11 — 2026-12-07 (Auditoría parte 2: pedidos, pagos y caja)
+- Se revisaron la creación de pedidos (catálogo, QR y POS), los estados, el cobro en caja, los descuentos, las cancelaciones y las devoluciones. Precios, estados y cobro estaban bien.
+- Correcciones:
+  - **Facturas sin correo de relleno.** "Consumidor final" y los clientes sin correo usaban `cf@gmail.com` o `consumidorfinal@gmail.com`. Son cuentas reales de otras personas: la factura les habría llegado.
+    - Ahora queda sin correo y la factura no se envía por correo. El XML omite el campo Email.
+    - `hasRealEmail` en `utils/validation.ts` también bloquea esas dos direcciones en los clientes que ya estaban guardados.
+    - Si la caja escribe un correo mal formado, se rechaza.
+  - **Correo del pedido** (`createPublicOrder`): solo se envía al correo de la cuenta del cliente. Ya no acepta `customerEmail` del navegador, que permitía enviar correos de GoEats a cualquier dirección.
+  - **Comprobante**: solo se guarda en transferencias en línea, ya validado. El id de tarjeta solo se guarda en pagos con tarjeta.
+  - **Nombre**: texto de 1 a 100 letras, en el catálogo, el POS y la edición del pedido.
+  - **Domicilio**: la dirección hasta 190 letras y el teléfono validado, también desde el catálogo (`buildDeliveryText`, `isValidPhone`).
+  - **Referencia**: se pega a la dirección solo si cabe; siempre queda en la observación.
+    - Antes, una dirección guardada larga más su referencia pasaba de 191 caracteres y el pedido fallaba con "Error interno".
+  - **Totales** de pedido redondeados a centavos (`roundMoney`, ahora compartido en `utils/validation.ts`).
+- Pendiente para los jefes: si un cajero no abrió su caja, sus cobros y gastos van a la caja abierta de otro.
+- Pendiente con permiso (migración): pasar a texto largo `Order.deliveryAddress` y `deliveryObservation`, que hoy admiten 191 caracteres; una dirección guardada admite 300.
+- Probado en la copia aislada:
+  - dirección de 300 letras, teléfono "abc" y nombre de 300 letras dan 400 con mensaje claro;
+  - dirección de 150 letras más referencia de 86 se guarda bien;
+  - un pedido de mesa con correo y comprobante falsos no guarda el comprobante;
+  - total 31.28 exacto;
+  - los pedidos de prueba se borraron.
+
+### v0.9.10 — 2026-12-07 (Auditoría parte 1: ingreso, sesiones y permisos)
+- Se revisó el login, las sesiones, los permisos por rol, el aislamiento entre locales, el personal, el tiempo real y las rutas públicas. Lo principal estaba bien; se corrigieron 4 puntos:
+- **Tiempo real cortado al quitar acceso** (`config/realtime.ts`: `disconnectUser`, `disconnectRestaurant`). Se corta la conexión en estos casos:
+  - el dueño desactiva, borra o cambia la clave o el rol de alguien de su personal;
+  - el admin pausa a un motorizado o borra a un cliente;
+  - un local queda rechazado, suspendido o apagado.
+  
+  Antes seguían recibiendo avisos hasta recargar la página.
+- **Límite de tamaño de los envíos** (`index.ts`): 1 MB por defecto. Se permiten 25 MB solo en `/api/restaurants`, `/api/menu` y `/api/saas/purchase`, que llevan imágenes. Antes eran 50 MB en todo. Si algo se pasa, el servidor responde en español (`errorHandler.ts`, 413); también cuando el JSON no es válido (400).
+- **Preferencias de comida** (`POST /auth/preferences`): solo acepta una lista de hasta 30 textos cortos. Quita los repetidos y rechaza cualquier otra cosa.
+- **Se quitó `POST /auth/complete-profile`**: no pedía sesión, nadie la usaba y respondía "guardado" sin guardar.
+- Probado en la copia aislada: el tiempo real del cajero se corta al desactivarlo; las preferencias inválidas dan 400; 2 MB en una ruta sin imágenes da 413; la ruta quitada da 404.
+- Visto para la parte 5: el logo y la portada del local se suben sin comprimir.
+
 ### v0.9.9 — 2026-12-06 (Ventanas emergentes, tarea 8.4.8)
 - **8.3.4 ya estaba hecha** (commit `f3c3a62`): "Pedir de nuevo" trae el tipo de entrega, la dirección con su ubicación, el teléfono y la forma de pago del pedido anterior, y el cliente puede cambiarlos antes de pedir.
 - **Avisos y confirmaciones** (`.app-dialog`): en modo oscuro la letra salía negra sobre fondo oscuro. Ahora usan los colores del tema. En oscuro, el botón principal va en claro para que destaque.
