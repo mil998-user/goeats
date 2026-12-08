@@ -5,7 +5,7 @@ import { NotificationService } from "../notifications/notification.service";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { refundTakeCommission } from "./deliveryWallet";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
-import { getActiveDeliveryRate, getSettlement } from "./delivery.controller";
+import { DRIVER_HIDDEN, getActiveDeliveryRate, getSettlement } from "./delivery.controller";
 
 export const INCIDENT_TYPES = ["PASS", "CANCEL", "NO_SHOW", "NO_CODE"] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
@@ -54,7 +54,7 @@ export async function startTrip(req: Request, res: Response, next: NextFunction)
       emitStatus(req, order.restaurantId, order.id, { status: OrderStatus.DELIVERING, pickedUp: true });
     }
 
-    const updated = await prisma.order.findUnique({ where: { id: order.id } });
+    const updated = await prisma.order.findUnique({ where: { id: order.id }, omit: DRIVER_HIDDEN });
     return res.status(200).json({ success: true, message: "Traslado iniciado", order: updated && hideDeliveryPin(updated) });
   } catch (error) {
     next(error);
@@ -103,7 +103,7 @@ export async function passOrder(req: Request, res: Response, next: NextFunction)
       await tx.deliveryIncident.create({
         data: { orderId: ids.orderId, driverId: ids.userId, type: "PASS", reason },
       });
-      const order = await tx.order.findUnique({ where: { id: ids.orderId } });
+      const order = await tx.order.findUnique({ where: { id: ids.orderId }, omit: DRIVER_HIDDEN });
       return { order, refunded };
     });
 
@@ -151,7 +151,8 @@ export async function cancelByDriver(req: Request, res: Response, next: NextFunc
         data: {
           status: OrderStatus.CANCELLED,
           paymentStatus: isOrderPaid(order) ? "REFUND_PENDING" : order.paymentStatus,
-          deliveryObservation: `Cancelado por el motorizado: ${reason}`,
+          // La columna admite 191 letras; el motivo completo queda en la incidencia
+          deliveryObservation: `Cancelado por el motorizado: ${reason}`.slice(0, 191),
         },
       });
       if (claimed.count === 0) return null;
@@ -205,7 +206,7 @@ export async function reportNoShow(req: Request, res: Response, next: NextFuncti
     const done = await prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({
         where: { id: order.id, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING },
-        data: { status: OrderStatus.CANCELLED, deliveryObservation: `Cliente no salió: ${reason}` },
+        data: { status: OrderStatus.CANCELLED, deliveryObservation: `Cliente no salió: ${reason}`.slice(0, 191) },
       });
       if (claimed.count === 0) return false;
       await tx.deliveryIncident.create({

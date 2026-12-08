@@ -41,6 +41,12 @@ async function getPendingCashHoldback(db: Db, driverId: number) {
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+// El motorizado nunca recibe el comprobante de transferencia (trae datos bancarios del cliente)
+// ni el id del pago con tarjeta: no los necesita para entregar
+export const DRIVER_HIDDEN = { paymentReceipt: true, payphoneTransactionId: true } as const;
+// Antes de tomar un pedido tampoco ve el telefono del cliente
+const OFFER_HIDDEN = { ...DRIVER_HIDDEN, deliveryPhone: true } as const;
+
 interface PayoutOrder {
   paymentMethodString?: string | null;
   total: number;
@@ -172,6 +178,7 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
       select: { lastLat: true, lastLng: true, lastLocationAt: true },
     });
     const orders = await prisma.order.findMany({
+      omit: OFFER_HIDDEN,
       where: {
         type: "DELIVERY",
         status: OrderStatus.READY,
@@ -389,7 +396,7 @@ async function performTake(
         });
       }
 
-      return tx.order.findUnique({ where: { id: orderId } });
+      return tx.order.findUnique({ where: { id: orderId }, omit: DRIVER_HIDDEN });
     }).catch((error) => {
       if (error instanceof InsufficientBalanceError || error instanceof DriverLimitError) return error;
       throw error;
@@ -533,7 +540,7 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
         await tx.walletTransaction.create({ data: { userId, amount: settlement.amount, type: settlement.type, description: settlement.description } });
       }
 
-      return tx.order.findUnique({ where: { id: orderId } });
+      return tx.order.findUnique({ where: { id: orderId }, omit: DRIVER_HIDDEN });
     });
 
     if (!updatedOrder) {
@@ -575,22 +582,36 @@ export async function addObservation(req: Request, res: Response, next: NextFunc
     const orderId = parseInt(req.params.id, 10);
     const userId = req.user?.userId;
     const { observation } = req.body;
+    const note = typeof observation === "string" ? observation.replace(/\s+/g, " ").trim() : "";
 
-    if (isNaN(orderId) || !userId || !observation) {
-      return res.status(400).json({ success: false, message: "Observation and valid ID are required" });
+    if (isNaN(orderId) || !userId || !note) {
+      return res.status(400).json({ success: false, message: "Escribe la observación." });
+    }
+    if (note.length > 120) {
+      return res.status(400).json({ success: false, message: "La observación puede tener hasta 120 letras." });
     }
 
+    // Solo mientras lleva el pedido
     const order = await prisma.order.findFirst({
-      where: { id: orderId, deliveryDriverId: userId },
+      where: { id: orderId, deliveryDriverId: userId, status: OrderStatus.DELIVERING },
+      select: { deliveryObservation: true },
     });
 
     if (!order) {
-      return res.status(404).json({ success: false, message: "Pedido no encontrado" });
+      return res.status(404).json({ success: false, message: "Pedido activo no encontrado" });
     }
 
+    // Se agrega despues de la referencia del cliente, sin borrarla (la columna admite 191 letras).
+    // Una observacion nueva del motorizado reemplaza solo la suya anterior.
+    const marker = " | Motorizado: ";
+    const raw = order.deliveryObservation || "";
+    const previous = raw.startsWith("Motorizado: ") ? "" : raw.split(marker)[0];
+    const combined = previous ? `${previous}${marker}${note}` : `Motorizado: ${note}`;
+    const fitted = combined.length <= 191 ? combined : `${previous.slice(0, 191 - note.length - marker.length - 1)}…${marker}${note}`;
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
-      data: { deliveryObservation: observation },
+      data: { deliveryObservation: fitted },
+      omit: DRIVER_HIDDEN,
     });
 
     return res.status(200).json({ success: true, message: "Observación registrada con éxito", order: hideDeliveryPin(updatedOrder) });
@@ -641,6 +662,7 @@ export async function getDriverActiveOrders(req: Request, res: Response, next: N
     }
 
     const orders = await prisma.order.findMany({
+      omit: DRIVER_HIDDEN,
       where: {
         deliveryDriverId: userId,
         status: OrderStatus.DELIVERING,
@@ -783,7 +805,7 @@ export async function rechargeDriverWallet(req: Request, res: Response, next: Ne
           userId: targetDriver.id,
           amount: parsedAmount,
           type: "RECHARGE",
-          description: description || `Recarga de saldo por Administrador`,
+          description: (typeof description === "string" && description.trim() ? description.trim() : "Recarga de saldo por Administrador").slice(0, 191),
         },
       });
 
@@ -1017,7 +1039,7 @@ export async function settleDriverBalance(req: Request, res: Response, next: Nex
           userId: targetDriver.id,
           amount: -amountToSettle,
           type: "SETTLEMENT_PAYMENT",
-          description: note || `Liquidación de corte (Transferencia bancaria al repartidor: $${amountToSettle.toFixed(2)})`,
+          description: (typeof note === "string" && note.trim() ? note.trim() : `Liquidación de corte (Transferencia bancaria al repartidor: $${amountToSettle.toFixed(2)})`).slice(0, 191),
         },
       });
       return { updatedUser, amountToSettle };
@@ -1064,7 +1086,7 @@ export async function updateDriverLocation(req: Request, res: Response, next: Ne
       data: { lastLat: lat, lastLng: lng, lastLocationAt: new Date() },
     });
 
-    let updatedOrder = null;
+    let updatedOrder = false;
     let targetOrderId = orderId ? parseInt(orderId, 10) : null;
 
     // If orderId is not passed or not found, locate current active DELIVERING order for this driver
@@ -1094,13 +1116,15 @@ export async function updateDriverLocation(req: Request, res: Response, next: Ne
         return res.status(200).json({ success: true, driverLat: lat, driverLng: lng, orderId: targetOrderId, order: null });
       }
 
-      updatedOrder = await prisma.order.update({
+      await prisma.order.update({
         where: { id: targetOrderId },
         data: {
           driverLat: lat,
           driverLng: lng,
         },
+        select: { id: true },
       });
+      updatedOrder = true;
 
       const io = req.app.get("io");
       if (io) {
@@ -1118,12 +1142,13 @@ export async function updateDriverLocation(req: Request, res: Response, next: Ne
       }
     }
 
+    // Respuesta corta: se llama seguido desde el celular del motorizado
     return res.status(200).json({
       success: true,
       driverLat: lat,
       driverLng: lng,
       orderId: targetOrderId,
-      order: updatedOrder && hideDeliveryPin(updatedOrder),
+      tracked: !!updatedOrder,
     });
   } catch (error) {
     next(error);

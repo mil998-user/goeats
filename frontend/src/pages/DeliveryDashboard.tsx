@@ -1,6 +1,6 @@
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSocket } from "../context/SocketContext";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
 import { apiRequest } from "../utils/api";
@@ -38,7 +38,7 @@ interface Order {
   id: number;
   customerName: string;
   deliveryAddress: string;
-  deliveryPhone: string;
+  deliveryPhone?: string;
   deliveryLat?: number | null;
   deliveryLng?: number | null;
   driverLat?: number | null;
@@ -402,9 +402,22 @@ export const DeliveryDashboard: React.FC = () => {
     }
   };
 
+  // Ultimo envio de ubicacion por pedido: el GPS avisa cada pocos segundos y no hace falta mandar todo
+  const lastSentRef = useRef<Record<number, { at: number; lat: number; lng: number }>>({});
+
   const handleDriverLocationUpdate = async (orderId: number, lat: number, lng: number) => {
     // Optimistically update active orders in local state for instantaneous UI feedback
     setActiveOrders(prev => prev.map(o => o.id === orderId ? { ...o, driverLat: lat, driverLng: lng } : o));
+    const last = lastSentRef.current[orderId];
+    const now = Date.now();
+    if (last) {
+      // Metros aproximados entre la ultima posicion enviada y la nueva
+      const dLat = (lat - last.lat) * 111320;
+      const dLng = (lng - last.lng) * 111320 * Math.cos((lat * Math.PI) / 180);
+      const moved = Math.sqrt(dLat * dLat + dLng * dLng);
+      if (now - last.at < 15000 && moved < 30) return;
+    }
+    lastSentRef.current[orderId] = { at: now, lat, lng };
     try {
       await apiRequest("/delivery/location", {
         method: "POST",
@@ -660,7 +673,8 @@ export const DeliveryDashboard: React.FC = () => {
                               <div>
                                 <strong style={{ fontSize: "13px", color: "var(--text-muted)" }}>Destino (Cliente):</strong>
                                 <div style={{ fontSize: "14px" }}>{order.deliveryAddress}</div>
-                                <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{order.customerName} - {order.deliveryPhone}</div>
+                                {/* El telefono del cliente aparece cuando tomas el pedido */}
+                                <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{order.customerName}</div>
                               </div>
                             </div>
                           </div>
