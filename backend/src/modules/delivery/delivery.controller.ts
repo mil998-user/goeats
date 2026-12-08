@@ -10,7 +10,7 @@ import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shippi
 import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
-import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
+import { disconnectUser, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { cancelOrderAndNotify, CANCEL_REASON_MESSAGE, readCancelReason } from "../orders/orderCancel";
 
 const MAX_PIN_ATTEMPTS = 5;
@@ -868,6 +868,7 @@ export async function toggleDriverActive(req: Request, res: Response, next: Next
       where: { id: driver.id },
       data: { isActive: newActiveState },
     });
+    if (!newActiveState) disconnectUser(req.app.get("io"), driver.id);
 
     // Enviar correo de notificación
     if (driver.email) {

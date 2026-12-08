@@ -21,3 +21,14 @@ export function notifyWallet(io: Server | null | undefined, userId: number) {
 export function notifySaasOrder(io: Server | null | undefined, userId: number) {
   io?.to(userRoom(userId)).to(ADMIN_ROOM).emit("saas-order-changed", { userId });
 }
+
+// Corta el tiempo real de una cuenta desactivada, borrada o con clave nueva:
+// sin esto seguiria recibiendo avisos hasta recargar la pagina
+export function disconnectUser(io: Server | null | undefined, userId: number) {
+  io?.in(userRoom(userId)).disconnectSockets(true);
+}
+
+// Lo mismo para todo el personal de un local rechazado, suspendido o apagado
+export function disconnectRestaurant(io: Server | null | undefined, restaurantId: number) {
+  io?.in(`restaurant-${restaurantId}`).disconnectSockets(true);
+}

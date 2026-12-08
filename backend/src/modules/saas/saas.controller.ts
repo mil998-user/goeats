@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { safeDeleteUser } from "../auth/user-cleanup.service";
 import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../utils/validation";
-import { notifySaasOrder, notifyWallet } from "../../config/realtime";
+import { disconnectUser, notifySaasOrder, notifyWallet } from "../../config/realtime";
 
 const PURCHASE_ROLE_BY_TYPE: Record<string, string> = {
   RECHARGE: "MOTORIZADO",
@@ -580,6 +580,7 @@ export async function deleteCustomer(req: Request, res: Response, next: NextFunc
       return res.status(500).json({ success: false, message: result.error || "Error al eliminar el cliente" });
     }
 
+    disconnectUser(req.app.get("io"), customerId);
     return res.status(200).json({
       success: true,
       message: `Cliente ${customer.name} (@${customer.username}) eliminado exitosamente.`,

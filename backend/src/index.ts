@@ -37,7 +37,7 @@ app.use((req, res, next) => {
 });
 app.use(cors(corsOptions));
 
-// Public routes take small bodies, the 50mb limit below is for image uploads with a session
+// Public routes take small bodies; bigger limits below only where pictures are uploaded
 const PUBLIC_FORM_ROUTES = [
   "/api/support",
   "/api/auth/login",
@@ -48,8 +48,11 @@ const PUBLIC_FORM_ROUTES = [
 ];
 app.use(PUBLIC_FORM_ROUTES, express.json({ limit: "100kb" }));
 app.use("/api/restaurants/public", express.json({ limit: "10mb" })); // Carries the transfer receipt
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+// Only these routes carry pictures (logo, portada, QR de banco, foto del plato, comprobante)
+app.use(["/api/restaurants", "/api/menu", "/api/saas/purchase"], express.json({ limit: "25mb" }));
+// Everything else is plain data: a small limit keeps huge requests from tiring the server
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 // Socket.io connection handling
 setupSocket(io);

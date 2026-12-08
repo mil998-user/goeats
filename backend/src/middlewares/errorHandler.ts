@@ -15,6 +15,14 @@ export function errorHandler(
     return res.status(409).json({ success: false, message: "Ese dato ya está registrado en otra cuenta." });
   }
 
+  // Body too big or not valid JSON: a clear answer instead of the English message
+  if ((err as any).type === "entity.too.large") {
+    return res.status(413).json({ success: false, message: "Lo que enviaste es demasiado grande. Si es una imagen, usa una más liviana." });
+  }
+  if ((err as any).type === "entity.parse.failed") {
+    return res.status(400).json({ success: false, message: "Los datos enviados no son válidos." });
+  }
+
   const statusCode = err.statusCode || 500;
   const message = err.message || "Internal Server Error";
 

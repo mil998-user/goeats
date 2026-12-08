@@ -40,6 +40,7 @@ async function isIdentificationTaken(identification: string, exceptUserId?: numb
 }
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { signSessionToken, revokeToken } from "../../config/session";
+import { disconnectUser } from "../../config/realtime";
 
 
 const SALT_ROUNDS = 10;
@@ -288,7 +289,7 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
           typeId: "07",
           identification: "9999999999999",
           address: "S/N",
-          email: "cf@gmail.com",
+          email: "",
           phone: "0999999999",
           restaurantId: restaurant.id,
         },
@@ -914,6 +915,11 @@ export async function updateStaff(req: Request, res: Response, next: NextFunctio
       }
     });
 
+    // Desactivado, con otra clave o con otro rol: su tiempo real se corta y tiene que volver a entrar
+    if (updated.isActive === false || dataToUpdate.password || updated.role !== staff.role) {
+      disconnectUser(req.app.get("io"), id);
+    }
+
     return res.status(200).json({ success: true, message: "Staff member updated successfully", user: updated });
   } catch (error) {
     next(error);
@@ -955,6 +961,7 @@ export async function deleteStaff(req: Request, res: Response, next: NextFunctio
         prisma.user.update({ where: { id }, data: { isActive: false } }),
         prisma.cashRegister.updateMany({ where: { assignedUserId: id }, data: { assignedUserId: null } }),
       ]);
+      disconnectUser(req.app.get("io"), id);
       return res.status(200).json({
         success: true,
         deactivated: true,
@@ -966,6 +973,7 @@ export async function deleteStaff(req: Request, res: Response, next: NextFunctio
       prisma.cashRegister.updateMany({ where: { assignedUserId: id }, data: { assignedUserId: null } }),
       prisma.user.delete({ where: { id } }),
     ]);
+    disconnectUser(req.app.get("io"), id);
 
     return res.status(200).json({ success: true, message: "Se eliminó la cuenta." });
   } catch (error) {
@@ -1116,48 +1124,36 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
   }
 }
 
+// Preferencias: una lista corta de categorias (ids de texto), nada mas
+const MAX_PREFERENCES = 30;
+const MAX_PREFERENCE_LENGTH = 60;
+
 export async function savePreferences(req: Request, res: Response, next: NextFunction) {
   try {
     const { preferences } = req.body;
     const userId = req.user?.userId;
-
-    if (userId && preferences && Array.isArray(preferences)) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: {
-          preferencesJson: JSON.stringify(preferences),
-        } as any,
-      });
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "No autorizado" });
     }
+
+    const valid =
+      Array.isArray(preferences) &&
+      preferences.length <= MAX_PREFERENCES &&
+      preferences.every((p) => typeof p === "string" && p.trim().length > 0 && p.length <= MAX_PREFERENCE_LENGTH);
+    if (!valid) {
+      return res.status(400).json({ success: false, message: "Las preferencias no son válidas." });
+    }
+    const clean = Array.from(new Set((preferences as string[]).map((p) => p.trim())));
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { preferencesJson: JSON.stringify(clean) },
+    });
 
     return res.status(200).json({
       success: true,
       message: "Preferencias gastronómicas guardadas exitosamente",
-      preferences: preferences || [],
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function completeProfile(req: Request, res: Response, next: NextFunction) {
-  try {
-    const { preferences } = req.body;
-    const userId = (req as any).user?.userId;
-
-    if (userId && preferences && Array.isArray(preferences)) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: {
-          preferencesJson: JSON.stringify(preferences),
-        } as any,
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Preferencias guardadas con éxito",
-      preferences: preferences || [],
+      preferences: clean,
     });
   } catch (error) {
     next(error);

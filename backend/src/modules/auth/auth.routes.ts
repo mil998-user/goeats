@@ -12,7 +12,6 @@ import {
   updateStaff,
   deleteStaff,
   socialLogin,
-  completeProfile,
   savePreferences,
   deleteMyAccount,
   logout,
@@ -32,7 +31,6 @@ const limitSocialLogin = limitRequests(30, HOUR_MS / 4, "Demasiados intentos. Es
 router.post("/login", login);
 router.post("/logout", authMiddleware, logout);
 router.post("/social-login", limitSocialLogin, socialLogin);
-router.post("/complete-profile", completeProfile);
 router.post("/preferences", authMiddleware, savePreferences);
 router.post("/register-owner", limitRegistrations, registerOwner);
 router.post("/register-customer", limitRegistrations, registerCustomer);
