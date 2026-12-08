@@ -843,6 +843,7 @@ export async function getDriversList(req: Request, res: Response, next: NextFunc
         createdAt: true,
       },
       orderBy: { createdAt: "desc" },
+      take: 200,
     });
     const ratings = await getDriverAverages(drivers.map((driver) => driver.id));
 

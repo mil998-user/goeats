@@ -253,12 +253,18 @@ export async function saveEmailConfig(req: Request, res: Response, next: NextFun
       envContent = fs.readFileSync(envPath, "utf8");
     }
 
+    // Un salto de linea en un valor podria agregar otra variable al archivo .env
+    const values = [gmailUser, gmailClientId, gmailClientSecret, gmailRefreshToken, smtpHost, smtpPort, smtpSecure, smtpUser, smtpPass];
+    if (values.some((v) => v !== undefined && (typeof v === "object" || /[\r\n]/.test(String(v)) || String(v).length > 500))) {
+      return res.status(400).json({ success: false, message: "Algún dato tiene saltos de línea o es demasiado largo." });
+    }
+
     const updateEnvVar = (key: string, val: string | number | boolean | undefined) => {
       if (val === undefined) return;
       const regex = new RegExp(`^${key}=.*$`, "m");
       const stringVal = `"${String(val).replace(/"/g, '\\"')}"`;
       if (regex.test(envContent)) {
-        envContent = envContent.replace(regex, `${key}=${stringVal}`);
+        envContent = envContent.replace(regex, () => `${key}=${stringVal}`);
       } else {
         envContent += `\n${key}=${stringVal}`;
       }

@@ -123,6 +123,8 @@ export const SuperAdmin: React.FC = () => {
 
   // SaaS States
   const [saasCustomers, setSaasCustomers] = useState<any[]>([]);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customersLimited, setCustomersLimited] = useState(false);
   const [saasOrders, setSaasOrders] = useState<any[]>([]);
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState<any | null>(null);
 
@@ -337,11 +339,13 @@ export const SuperAdmin: React.FC = () => {
     }
   };
 
-  const loadSaasCustomers = async () => {
+  const loadSaasCustomers = async (search = customerSearch) => {
     try {
-      const res = await apiRequest("/saas/customers");
+      const q = search.trim();
+      const res = await apiRequest(q ? `/saas/customers?q=${encodeURIComponent(q)}` : "/saas/customers");
       if (res.success) {
         setSaasCustomers(res.customers || []);
+        setCustomersLimited(!!res.limited);
       }
     } catch (err) {
       console.error("Error loading customer users:", err);
@@ -844,7 +848,7 @@ export const SuperAdmin: React.FC = () => {
       color: "var(--text-primary)",
       fontFamily: "var(--font-body)",
       padding: "30px"
-    }} className="superadmin-page">
+    }} className="superadmin-page admin-page">
       {/* Header section */}
       <header style={{
         display: "flex",
@@ -978,8 +982,10 @@ export const SuperAdmin: React.FC = () => {
           )}
           </div>
 
+          {/* En celular ya esta "Salir" en el menu lateral */}
           <button
             onClick={logout}
+            className="mobile-hide"
             style={{
               display: "flex",
               alignItems: "center",
@@ -2277,12 +2283,36 @@ export const SuperAdmin: React.FC = () => {
         {/* ======================================= */}
         {activeTab === "saas_customers" && (
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h2 style={{ fontSize: "18px", margin: 0 }}>Gestión de Clientes y Miembros Plus</h2>
-              <button type="button" onClick={loadSaasCustomers} className="secondary-btn" style={{ padding: "8px 16px", fontSize: "13px" }}>
+              <button type="button" onClick={() => loadSaasCustomers()} className="secondary-btn" style={{ padding: "8px 16px", fontSize: "13px" }}>
                 Actualizar Lista
               </button>
             </div>
+            {/* Busca en el servidor: la lista muestra como maximo 200 clientes */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                loadSaasCustomers(customerSearch);
+              }}
+              style={{ display: "flex", gap: "8px", marginBottom: "16px", flexWrap: "wrap" }}
+            >
+              <input
+                type="search"
+                className="input-field"
+                placeholder="Buscar por nombre, usuario, correo o cédula"
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                maxLength={60}
+                style={{ flex: "1 1 240px", minWidth: 0 }}
+              />
+              <button type="submit" className="secondary-btn" style={{ padding: "8px 16px", fontSize: "13px" }}>Buscar</button>
+            </form>
+            {customersLimited && (
+              <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: "0 0 12px" }}>
+                Se muestran los primeros 200 clientes. Usa el buscador para encontrar a los demás.
+              </p>
+            )}
 
             <div className="glass-card" style={{ overflowX: "auto" }}>
               <table className="mobile-cards" style={{ width: "100%", borderCollapse: "collapse", minWidth: "800px" }}>

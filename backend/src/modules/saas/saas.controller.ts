@@ -151,6 +151,8 @@ export async function getSaaSOrders(req: Request, res: Response, next: NextFunct
   try {
     const orders = await prisma.saaSOrder.findMany({
       orderBy: { createdAt: "desc" },
+      // Los ultimos; los pendientes son pocos y siempre estan entre los recientes
+      take: ADMIN_LIST_LIMIT,
       // The receipt is a big image: it only travels for the requests still to review
       omit: { paymentReceipt: true },
       include: {
@@ -319,11 +321,22 @@ export async function rejectSaaSOrder(req: Request, res: Response, next: NextFun
 }
 
 // 5. Get registered customers list (SuperAdmin)
+// Listas del administrador: como maximo esta cantidad por pantalla; el resto se encuentra buscando
+export const ADMIN_LIST_LIMIT = 200;
+
 export async function getCustomers(req: Request, res: Response, next: NextFunction) {
   try {
+    // Busqueda opcional por nombre, usuario, correo o cedula
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
     const customers = await prisma.user.findMany({
-      where: { role: "CUSTOMER" },
+      where: {
+        role: "CUSTOMER",
+        ...(q
+          ? { OR: [{ name: { contains: q } }, { username: { contains: q } }, { email: { contains: q } }, { cedula: { contains: q } }] }
+          : {}),
+      },
       orderBy: { name: "asc" },
+      take: ADMIN_LIST_LIMIT,
       select: {
         id: true,
         username: true,
@@ -335,7 +348,7 @@ export async function getCustomers(req: Request, res: Response, next: NextFuncti
       }
     });
 
-    return res.status(200).json({ success: true, customers });
+    return res.status(200).json({ success: true, customers, limited: customers.length >= ADMIN_LIST_LIMIT });
   } catch (error) {
     next(error);
   }

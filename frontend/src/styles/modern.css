@@ -977,3 +977,16 @@ html[data-theme="dark"] .tabbar-item.is-active svg {
 .cd-orders-tab > .cd-plus-slot:empty {
   display: none;
 }
+
+/* Admin en web: celdas mas compactas para que la columna de acciones se vea sin desplazar */
+@media (min-width: 769px) {
+  .admin-page table.mobile-cards :is(th, td) {
+    padding: 12px 10px !important;
+  }
+  .admin-page table.mobile-cards {
+    min-width: 0 !important;
+  }
+  .admin-page table.mobile-cards td:last-child > * {
+    flex-wrap: wrap;
+  }
+}
