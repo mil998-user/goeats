@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { DISH_OPTIONS_MESSAGE, cleanRemovable, mergeDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
-import { parseAmount } from "../../utils/validation";
+import { getPictureError, parseAmount } from "../../utils/validation";
 import { readPromo, toSaleVariant } from "../../utils/promotions";
 
 // CATEGORIES
@@ -158,6 +158,10 @@ export async function createMenuItem(req: Request, res: Response, next: NextFunc
     if (!restaurantId) {
       return res.status(400).json({ success: false, message: "Restaurant context is required" });
     }
+    const pictureError = getPictureError(image, "La foto del plato");
+    if (pictureError) {
+      return res.status(400).json({ success: false, message: pictureError });
+    }
     if (!name || !categoryId) {
       return res.status(400).json({ success: false, message: "Name and categoryId are required" });
     }
@@ -204,6 +208,10 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
 
     if (isNaN(id) || !restaurantId) {
       return res.status(400).json({ success: false, message: "Invalid ID or restaurant context missing" });
+    }
+    const pictureError = getPictureError(image, "La foto del plato");
+    if (pictureError) {
+      return res.status(400).json({ success: false, message: pictureError });
     }
     if (isActive !== undefined && typeof isActive !== "boolean") {
       return res.status(400).json({ success: false, message: "isActive debe ser verdadero o falso" });

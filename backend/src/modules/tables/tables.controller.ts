@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import os from "os";
 import { prisma } from "../../config/database";
 import { OrderType } from "@prisma/client";
-import { OPEN_TABLE_STATUSES, releaseTable } from "../../utils/tables";
+import { getTableDeleteBlock, OPEN_TABLE_STATUSES, releaseTable } from "../../utils/tables";
 
 function getLocalIpAddress(): string {
   try {
@@ -193,6 +193,13 @@ export async function deleteDiningArea(req: Request, res: Response, next: NextFu
       return res.status(404).json({ success: false, message: "Dining area not found in this restaurant" });
     }
 
+    // Borrar el salon borra sus mesas: ninguna puede tener pedidos abiertos
+    const areaTables = await prisma.table.findMany({ where: { diningAreaId: id }, select: { id: true } });
+    const block = await getTableDeleteBlock(prisma, areaTables.map((t) => t.id));
+    if (block) {
+      return res.status(409).json({ success: false, message: `No se puede borrar el salón. ${block}` });
+    }
+
     await prisma.diningArea.delete({ where: { id } });
 
     return res.status(200).json({ success: true, message: "Dining area and all its tables deleted successfully" });
@@ -291,6 +298,11 @@ export async function deleteTable(req: Request, res: Response, next: NextFunctio
     });
     if (!table) {
       return res.status(404).json({ success: false, message: "Table not found in this restaurant" });
+    }
+
+    const block = await getTableDeleteBlock(prisma, [id]);
+    if (block) {
+      return res.status(409).json({ success: false, message: block });
     }
 
     await prisma.table.delete({ where: { id } });

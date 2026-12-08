@@ -7,6 +7,8 @@ const ECUADOR_OFFSET = "-05:00";
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ECUADOR_MS = 5 * 60 * 60 * 1000;
+const DEFAULT_REPORT_DAYS = 31;
+const MAX_REPORT_DAYS = 366;
 // Midnight of Ecuador of the day of `date`
 function ecuadorDayStart(date: Date) {
   const local = new Date(date.getTime() - ECUADOR_MS);
@@ -16,8 +18,11 @@ function ecuadorDayStart(date: Date) {
 function getReportRange(startDate: unknown, endDate: unknown) {
   const day = (value: unknown, time: string) =>
     typeof value === "string" && DAY_RE.test(value) ? new Date(`${value}T${time}${ECUADOR_OFFSET}`) : null;
-  const start = day(startDate, "00:00:00.000") ?? new Date(0);
   const end = day(endDate, "23:59:59.999") ?? new Date();
+  // Sin fecha de inicio: el ultimo mes. Nunca mas de un año de una vez (cada reporte se arma en memoria)
+  const earliest = new Date(end.getTime() - MAX_REPORT_DAYS * DAY_MS);
+  const asked = day(startDate, "00:00:00.000") ?? new Date(ecuadorDayStart(end).getTime() - (DEFAULT_REPORT_DAYS - 1) * DAY_MS);
+  const start = asked < earliest ? earliest : asked;
   return { start, end };
 }
 

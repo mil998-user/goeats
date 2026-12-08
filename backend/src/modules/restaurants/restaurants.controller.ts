@@ -11,7 +11,7 @@ import { NotificationService } from "../notifications/notification.service";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
 import { getRestaurantAverages } from "../ratings/ratings.controller";
-import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, roundMoney, getReceiptError, isValidPhone, parseAmount, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
+import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, parseAmount, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
 import { expirePlusIfDue } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { hideDeliveryPin, MAX_TIP } from "../../utils/orderRules";
@@ -183,6 +183,11 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     const commission = rawCommission === undefined ? undefined : Number(rawCommission);
     if (commission !== undefined && (!Number.isFinite(commission) || commission < 0 || commission > 50)) {
       return res.status(400).json({ success: false, message: "La comisión debe estar entre 0 y 50 %." });
+    }
+
+    const pictureError = getPictureError(logo, "El logo") || getPictureError(coverImage, "La portada");
+    if (pictureError) {
+      return res.status(400).json({ success: false, message: pictureError });
     }
 
     if (taxRate !== undefined && !(typeof taxRate === "number" && (TAX_RATES as readonly number[]).includes(taxRate))) {

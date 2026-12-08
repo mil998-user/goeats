@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { apiRequest } from "../utils/api";
+import { shrinkImage } from "../utils/image";
 import { useAuth } from "../context/AuthContext";
 import {
   Settings as SettingsIcon,
@@ -1325,12 +1326,12 @@ export const Settings: React.FC = () => {
                       accept="image/*"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) {
-                          const reader = new FileReader();
-                          reader.onloadend = () => {
-                            setLogo(reader.result as string);
-                          };
-                          reader.readAsDataURL(file);
+                          // Se achica antes de subir: una foto del celular pesa varios MB
+                          shrinkImage(file, 512)
+                            .then(setLogo)
+                            .catch((err) => alert(err.message || "No se pudo usar esa imagen."));
                         }
                       }}
                       style={{ display: "none" }}
@@ -1362,7 +1363,7 @@ export const Settings: React.FC = () => {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "20px", marginBottom: "25px" }}>
+            <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "20px", marginBottom: "25px" }}>
               <div className="input-group">
                 <label>Dirección Física</label>
                 <input
@@ -1578,12 +1579,12 @@ export const Settings: React.FC = () => {
                       accept="image/*"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) {
-                          const reader = new FileReader();
-                          reader.onloadend = () => {
-                            setCoverImage(reader.result as string);
-                          };
-                          reader.readAsDataURL(file);
+                          // Se achica antes de subir: una foto del celular pesa varios MB
+                          shrinkImage(file, 1600)
+                            .then(setCoverImage)
+                            .catch((err) => alert(err.message || "No se pudo usar esa imagen."));
                         }
                       }}
                       style={{ display: "none" }}
@@ -3585,7 +3586,7 @@ export const Settings: React.FC = () => {
                 <h4 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "15px" }}>Agregar Insumos Adquiridos</h4>
                 
                 {/* Temp Add Form Row */}
-                <div style={{ display: "grid", gridTemplateColumns: "1.8fr 1fr 1fr auto", gap: "10px", alignItems: "flex-end", marginBottom: "20px", backgroundColor: "var(--bg-tertiary)", padding: "15px", borderRadius: "var(--radius-md)" }}>
+                <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1.8fr 1fr 1fr auto", gap: "10px", alignItems: "flex-end", marginBottom: "20px", backgroundColor: "var(--bg-tertiary)", padding: "15px", borderRadius: "var(--radius-md)" }}>
                   <div className="input-group" style={{ marginBottom: 0 }}>
                     <label style={{ fontSize: "13px" }}>Insumo</label>
                     <select

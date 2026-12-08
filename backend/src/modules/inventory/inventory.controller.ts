@@ -1,6 +1,15 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 
+// Stock, stock minimo y costo: vacio cuenta como 0; nada de texto ni negativos
+const MAX_SUPPLY_NUMBER = 100000;
+function readSupplyNumber(value: unknown): number | null | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value.trim()) : NaN;
+  return Number.isFinite(n) && n >= 0 && n <= MAX_SUPPLY_NUMBER ? n : null;
+}
+const SUPPLY_NUMBER_MESSAGE = "Stock, stock mínimo y costo deben ser números de 0 en adelante.";
+
 // SUPPLIES CRUD
 
 export async function getSupplies(req: Request, res: Response, next: NextFunction) {
@@ -53,8 +62,14 @@ export async function createSupply(req: Request, res: Response, next: NextFuncti
       return res.status(404).json({ success: false, message: "Unit of measure not found" });
     }
 
-    const initialStock = stock ? parseFloat(stock) : 0.0;
-    const initialCost = cost ? parseFloat(cost) : 0.0;
+    const parsedStock = readSupplyNumber(stock);
+    const parsedMin = readSupplyNumber(minStock);
+    const parsedCost = readSupplyNumber(cost);
+    if (parsedStock === null || parsedMin === null || parsedCost === null) {
+      return res.status(400).json({ success: false, message: SUPPLY_NUMBER_MESSAGE });
+    }
+    const initialStock = parsedStock ?? 0;
+    const initialCost = parsedCost ?? 0;
 
     const supply = await prisma.$transaction(async (tx) => {
       const newSupply = await tx.supply.create({
@@ -64,7 +79,7 @@ export async function createSupply(req: Request, res: Response, next: NextFuncti
           categoryId: category.id,
           unitId: unit.id,
           stock: initialStock,
-          minStock: minStock ? parseFloat(minStock) : 0.0,
+          minStock: parsedMin ?? 0,
           cost: initialCost,
           restaurantId,
         },
@@ -121,6 +136,12 @@ export async function updateSupply(req: Request, res: Response, next: NextFuncti
       }
     }
 
+    const newMin = readSupplyNumber(minStock);
+    const newCost = readSupplyNumber(cost);
+    if (newMin === null || newCost === null) {
+      return res.status(400).json({ success: false, message: SUPPLY_NUMBER_MESSAGE });
+    }
+
     const updated = await prisma.supply.update({
       where: { id },
       data: {
@@ -128,8 +149,8 @@ export async function updateSupply(req: Request, res: Response, next: NextFuncti
         code,
         categoryId: categoryId ? parseInt(categoryId, 10) : undefined,
         unitId: unitId ? parseInt(unitId, 10) : undefined,
-        minStock: minStock ? parseFloat(minStock) : undefined,
-        cost: cost ? parseFloat(cost) : undefined,
+        minStock: newMin,
+        cost: newCost,
       },
     });
 

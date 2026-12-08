@@ -32,3 +32,24 @@ export async function resolveOrderTable(tx: Tx, tableId: number, restaurantId: n
   if (!table) return null;
   return table.joinedToId ?? table.id;
 }
+
+// Why these tables can't be deleted yet, or null when they can.
+// An occupied table, one joined to another, or one with open orders keeps its orders tied to it.
+export async function getTableDeleteBlock(db: Pick<Tx, "order" | "table">, tableIds: number[]) {
+  if (tableIds.length === 0) return null;
+  const openOrders = await db.order.count({
+    where: { tableId: { in: tableIds }, type: OrderType.DINE_IN, status: { in: OPEN_TABLE_STATUSES } },
+  });
+  if (openOrders > 0) return "Hay pedidos abiertos en esta mesa. Cóbralos o cancélalos antes de borrarla.";
+  const busy = await db.table.count({
+    where: {
+      OR: [
+        { id: { in: tableIds }, status: "OCCUPIED" },
+        { id: { in: tableIds }, joinedToId: { not: null } },
+        { joinedToId: { in: tableIds } },
+      ],
+    },
+  });
+  if (busy > 0) return "La mesa está ocupada o unida a otra. Libérala o sepárala antes de borrarla.";
+  return null;
+}

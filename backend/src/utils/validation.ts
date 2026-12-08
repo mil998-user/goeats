@@ -140,6 +140,27 @@ export function buildDeliveryText(address: unknown, reference: unknown, observat
 }
 export const ADDRESS_TOO_LONG_MESSAGE = "La dirección es muy larga. Acórtala a menos de 190 letras y pon el resto en la referencia.";
 
+// Logo, portada y foto de plato: un enlace https, una ruta propia o una imagen de hasta 1 MB.
+// Devuelve el mensaje de error, o null si sirve (vacio = quitar la imagen).
+const PICTURE_MAX_BYTES = 1024 * 1024;
+export function getPictureError(value: unknown, label: string) {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return `${label} no es válida.`;
+  if (value.startsWith("data:")) {
+    if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value)) return `${label} debe ser una imagen PNG, JPG o WebP.`;
+    if (Math.floor((value.length - value.indexOf(",") - 1) * 0.75) > PICTURE_MAX_BYTES) {
+      return `${label} pesa más de 1 MB. Usa una imagen más liviana.`;
+    }
+    return null;
+  }
+  if (value.length > 1000) return `${label} tiene un enlace demasiado largo.`;
+  // Enlace https, o una ruta de la propia pagina como /logos/el-artesanal.svg
+  const isHttps = /^https:\/\/\S+$/i.test(value);
+  const isSitePath = /^\/(?!\/)[\w./-]+$/.test(value);
+  if (!isHttps && !isSitePath) return `${label} debe ser un enlace https o una imagen.`;
+  return null;
+}
+
 // Payment receipts: a picture only, up to 5 MB once decoded
 const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 export function getReceiptError(value: unknown) {

@@ -356,6 +356,7 @@ export const Menu: React.FC = () => {
         <button
           onClick={() => setEditingCategory({ name: "", description: "" })}
           className="glow-btn"
+          style={{ whiteSpace: "nowrap", flexShrink: 0 }}
         >
           <FolderPlus size={16} />
           Nueva Categoría
