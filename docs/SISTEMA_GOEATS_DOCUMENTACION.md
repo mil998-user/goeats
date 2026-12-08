@@ -489,6 +489,26 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.15 — 2026-12-07 (Auditoría parte 6: superadmin)
+- Revisado:
+  - aprobación de recargas y Plus: una sola vez, con aviso de pago doble;
+  - vencimiento de Plus cada hora;
+  - firma electrónica, clave y token de pagos nunca viajan a la pantalla;
+  - la configuración de correo no muestra contraseñas y está bloqueada en el sistema publicado;
+  - 9 pestañas en celular y web, en claro y oscuro, sin errores.
+- Correcciones:
+  - **Listas con límite**: como máximo 200 clientes, pagos de recargas y Plus, y motorizados (`ADMIN_LIST_LIMIT`).
+    - Clientes & Plus tiene buscador en el servidor (`GET /saas/customers?q=`) por nombre, usuario, correo o cédula, y avisa cuando hay más de 200.
+  - **Tablas del admin en web** (`.admin-page` en `modern.css`): celdas más compactas, así la columna de acciones se ve sin desplazar en pantallas de 1366 px.
+  - **Celular**: se quitó el botón "Salir" repetido en la cabecera del admin, porque ya está en el menú. La campana se mantiene porque es el único acceso a los avisos del admin.
+  - **Configuración de correo** (solo local): rechaza valores con saltos de línea o de más de 500 letras, y un `$` en el valor ya no se interpreta al escribir el `.env`.
+- Probado en la copia aislada:
+  - búsqueda de clientes, con y sin resultados;
+  - límites en las listas;
+  - un valor con salto de línea da 400 y el `.env` no cambia;
+  - capturas de Saldo de motorizados, Pagos y Clientes en web y celular.
+- Pendiente conocido: el correo (SMTP) sigue sin configurar; en la copia de prueba hay 385 correos fallidos por eso.
+
 ### v0.9.14 — 2026-12-07 (Auditoría parte 5: pantallas del restaurante)
 - Revisado con capturas de las 12 pantallas de dueño, cajero, mesero y cocina, en celular y web, en claro y oscuro: sin errores de consola ni desbordes.
 - Cocina, reglas de pedidos de mesa olvidados (se marcan, no se cancelan solos) y acceso al POS estaban bien.
