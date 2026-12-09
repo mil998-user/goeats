@@ -8,8 +8,6 @@ import {
   Check,
   ChefHat,
   Menu,
-  Pause,
-  Play,
   QrCode,
   Receipt,
   X,
@@ -100,7 +98,6 @@ const PressStrip: React.FC<{ restaurants: PublicRestaurant[] }> = ({ restaurants
   const boxRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
   const [reduce] = useState(prefersReducedMotion);
-  const [paused, setPaused] = useState(false);
   const [hold, setHold] = useState(false);
   const [shift, setShift] = useState(0);
   const inView = useInView(boxRef);
@@ -111,7 +108,7 @@ const PressStrip: React.FC<{ restaurants: PublicRestaurant[] }> = ({ restaurants
     "Sigue tu pedido en vivo hasta tu puerta",
     "Pide para llevar y retira en el local",
   ];
-  const running = inView && !paused && !hold && !reduce;
+  const running = inView && !hold && !reduce;
   const phrase = useLoop(phrases.length, 4200, running);
   const loops = restaurants.length > 5;
   const brand = useLoop(loops ? restaurants.length : 0, 2400, running);
@@ -176,17 +173,6 @@ const PressStrip: React.FC<{ restaurants: PublicRestaurant[] }> = ({ restaurants
             })}
           </ul>
         </div>
-      )}
-      {!reduce && (
-        <button
-          type="button"
-          className="gl-press-pause"
-          onClick={() => setPaused((p) => !p)}
-          aria-pressed={paused}
-          aria-label={paused ? "Mover las frases y los locales" : "Pausar las frases y los locales"}
-        >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-        </button>
       )}
     </section>
   );
@@ -255,7 +241,7 @@ const TrackDemo: React.FC = () => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [reduce] = useState(prefersReducedMotion);
   const [idx, setIdx] = useState(0);
-  const [playing, setPlaying] = useState(!reduce);
+  const playing = !reduce;
   const [hold, setHold] = useState(false);
   const inView = useInView(boxRef);
 
@@ -360,17 +346,6 @@ const TrackDemo: React.FC = () => {
             aria-current={i === idx ? "step" : undefined}
           />
         ))}
-        {!reduce && (
-          <button
-            type="button"
-            className="gl-track-play"
-            onClick={() => setPlaying((p) => !p)}
-            aria-pressed={!playing}
-            aria-label={playing ? "Pausar los pasos" : "Pasar los pasos solos"}
-          >
-            {playing ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-        )}
       </div>
     </div>
   );
