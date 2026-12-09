@@ -35,7 +35,6 @@ import { useAuth } from "../context/AuthContext";
 import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
 import { FOOD_PREFERENCE_CATEGORIES, normalizeFoodPreferences } from "../utils/foodPreferences";
 import { SupportModal } from "../components/SupportModal";
-import { systemIconForEmoji } from "../utils/systemIcons";
 import { useReveal } from "../utils/useReveal";
 import "../styles/restaurants.css";
 import "../styles/footer-bottom.css";
@@ -1292,7 +1291,7 @@ export const Aggregator: React.FC = () => {
                         textDecoration: "none"
                       }}
                     >
-                      Ir al POS {systemIconForEmoji("🖥️")}
+                      Ir al POS
                     </Link>
                   )}
 
@@ -1315,7 +1314,7 @@ export const Aggregator: React.FC = () => {
                         textDecoration: "none"
                       }}
                     >
-                      Panel Admin {systemIconForEmoji("🛡️")}
+                      Panel Admin
                     </Link>
                   )}
                 </>

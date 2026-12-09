@@ -350,7 +350,7 @@ export const CustomerProfileView: React.FC = () => {
               }}
             >
               <Crown size={15} />
-              Hazte Plus {systemIconForEmoji("✨")}
+              Hazte Plus
             </Link>
           )}
         </div>

@@ -4,7 +4,6 @@ import { EmptyState } from "../components/EmptyState";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
 import { CheckCircle, Loader2, ChefHat, BellRing, CheckCircle2, Timer, History, ArrowLeft } from "lucide-react";
-import { systemIconForEmoji } from "../utils/systemIcons";
 import { splitTakeAway } from "../utils/takeAway";
 import { KitchenHistory } from "../components/KitchenHistory";
 import { BASE_MINUTES, MINUTES_PER_EXTRA_DISH, MAX_MINUTES, estimateMinutes } from "../utils/kitchenTime";
@@ -322,7 +321,7 @@ export const Kitchen: React.FC = () => {
                         {isCalling ? (
                           <><Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> Llamando…</>
                         ) : isCalled ? (
-                          <><CheckCircle2 size={16} /> Mesero avisado {systemIconForEmoji("🛎️")}</>
+                          <><CheckCircle2 size={16} /> Mesero avisado</>
                         ) : (
                           <><BellRing size={16} /> {isAllReady ? "Llamar al mesero: mesa lista" : "Llamar al mesero"}</>
                         )}

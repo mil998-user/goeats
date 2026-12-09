@@ -234,7 +234,7 @@ export const PlusPromo: React.FC = () => {
         borderBottom: "1px solid var(--border-light)"
       }}>
         <Link to="/restaurants" style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-primary)", textDecoration: "none", fontWeight: 800, fontSize: "20px" }}>
-          <span style={{ color: "var(--brand-red)" }}>GoEats</span> <span style={{ color: "var(--brand-yellow)" }}>Plus {systemIconForEmoji("✨")}</span>
+          <span style={{ color: "var(--brand-red)" }}>GoEats</span> <span style={{ color: "var(--brand-yellow)" }}>Plus</span>
         </Link>
         <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
           <Link to="/restaurants" style={{ color: "var(--text-secondary)", textDecoration: "none", fontSize: "14px", fontWeight: 500 }}>
@@ -791,7 +791,7 @@ export const PlusPromo: React.FC = () => {
                 {paymentMethod === "CARD" ? (
                   <>
                     <CheckCircle size={56} color="var(--success)" style={{ margin: "0 auto 15px auto" }} />
-                    <h3 style={{ fontSize: "22px", fontWeight: "800", marginBottom: "8px" }}>¡Bienvenido al Club! {systemIconForEmoji("🎉")}</h3>
+                    <h3 style={{ fontSize: "22px", fontWeight: "800", marginBottom: "8px" }}>¡Bienvenido al Club!</h3>
                     <p style={{ fontSize: "14px", color: "var(--text-secondary)", lineHeight: "1.5", marginBottom: "25px" }}>
                       Tu suscripción <strong>{selectedPlan.name}</strong> ha sido activada de inmediato. Ya puedes disfrutar de envíos 100% gratis en todos tus pedidos delivery.
                     </p>
@@ -806,7 +806,7 @@ export const PlusPromo: React.FC = () => {
                 ) : (
                   <>
                     <Clock size={56} color="#f86015" style={{ margin: "0 auto 15px auto" }} />
-                    <h3 style={{ fontSize: "20px", fontWeight: "800", marginBottom: "8px" }}>Comprobante Recibido {systemIconForEmoji("⏳")}</h3>
+                    <h3 style={{ fontSize: "20px", fontWeight: "800", marginBottom: "8px" }}>Comprobante Recibido</h3>
                     <p style={{ fontSize: "14px", color: "var(--text-secondary)", lineHeight: "1.5", marginBottom: "25px" }}>
                       Hemos enviado tu comprobante al SuperAdministrador. Tan pronto sea verificado y aprobado, se activará tu membresía Club GoEats Plus.
                     </p>

@@ -583,7 +583,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       <div className="customer-dashboard-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "14px" }}>
         <div>
           <h1 style={{ fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 700, color: "var(--text-primary)", margin: 0, letterSpacing: "-0.5px" }}>
-            Hola, {user?.name?.split(" ")[0]} {systemIconForEmoji("👋")}
+            Hola, {user?.name?.split(" ")[0]}
           </h1>
           <p style={{ color: "var(--text-secondary)", margin: "4px 0 0 0", fontSize: "14px" }}>
             Aquí ves tus pedidos, tus reservas y tu plan Plus.
@@ -719,7 +719,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             </div>
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
-                Club GoEats Plus {systemIconForEmoji("✨")}
+                Club GoEats Plus
               </h3>
               <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "0 0 16px 0", maxWidth: "600px" }}>
                 ¡Felicidades! Tu membresía está activa. Tienes envíos gratuitos ilimitados en todos tus pedidos delivery. Tus pedidos son priorizados y no cobran comisión al repartidor, lo que incentiva un servicio impecable.
@@ -780,7 +780,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                 </div>
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: "17px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
-                    Solicitud de Suscripción Pendiente {systemIconForEmoji("⏳")}
+                    Solicitud de Suscripción Pendiente
                   </h3>
                   <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "0", maxWidth: "700px" }}>
                     Has solicitado el <strong>{pendingOrder.planName}</strong> (${pendingOrder.amount.toFixed(2)}) utilizando pago por <strong>{pendingOrder.paymentMethod === "TRANSFER" ? "Transferencia Bancaria" : "Tarjeta"}</strong>.
@@ -815,7 +815,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                 </div>
                 <div>
                   <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
-                    Únete a Club GoEats Plus {systemIconForEmoji("✨")}
+                    Únete a Club GoEats Plus
                   </h3>
                   <p style={{ fontSize: "14px", color: "var(--brand-black-80)", margin: 0 }}>
                     Disfruta de envíos completamente gratis ($0.00 de envío) en todos los locales de la plataforma. Tus pedidos serán priorizados y los repartidores recibirán un bono adicional pagado por GoEats.
@@ -1171,7 +1171,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                       order.type === "DELIVERY" && (
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--success)", fontWeight: 500, marginTop: "6px" }}>
                           <span>Costo de envío</span>
-                          <span>Gratis {systemIconForEmoji("✨")}</span>
+                          <span>Gratis</span>
                         </div>
                       )
                     )}
@@ -1230,7 +1230,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           }}
                         >
                           <MapPin size={13} />
-                          Seguimiento {systemIconForEmoji("📍")}
+                          Seguimiento
                         </button>
                       ) : (
                         <button
@@ -1250,7 +1250,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                           }}
                         >
                           <RefreshCw size={12} />
-                          Pedir de Nuevo {systemIconForEmoji("🔁")}
+                          Pedir de Nuevo
                         </button>
                       )}
 
