@@ -818,10 +818,25 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+/* Todos los botones de un pedido con el mismo alto, relleno y letra (Cobrar, Cancelar, imprimir...) */
 .ord-actions > button {
-  min-height: 36px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  min-height: 38px !important;
+  min-width: 38px;
+  margin: 0 !important;
+  padding: 0 14px !important;
   border-radius: var(--r-ctl) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1;
+  white-space: nowrap;
 }
+/* El de imprimir solo lleva icono: queda cuadrado */
+.ord-actions > button.ord-icon-btn { padding: 0 !important; width: 38px; }
 /* Etiqueta de estado con punto, mismo formato para todos */
 .ord-status,
 .ord-age {
@@ -989,4 +1004,37 @@ html[data-theme="dark"] .tabbar-item.is-active svg {
   .admin-page table.mobile-cards td:last-child > * {
     flex-wrap: wrap;
   }
+}
+
+/* Botones de acciones del admin y de la caja: todos del mismo alto y ancho, en dos columnas.
+   (Antes cada boton tenia su propio relleno y se veian de tamanos distintos) */
+.admin-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px !important;
+  width: 100%;
+  min-width: 260px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.admin-actions > button,
+.admin-actions > a {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border-radius: var(--radius-sm, 8px) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Si queda un boton solo en la ultima fila, ocupa todo el ancho */
+.admin-actions > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }

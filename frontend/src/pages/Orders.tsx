@@ -426,6 +426,7 @@ export const Orders: React.FC = () => {
                   <div className="ord-actions">
                     {/* Print ticket */}
                     <button
+                      className="ord-icon-btn"
                       onClick={() => handlePrintComanda(order)}
                       title="Imprimir Comanda"
                       style={{

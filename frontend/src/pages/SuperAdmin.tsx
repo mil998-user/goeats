@@ -1443,7 +1443,7 @@ export const SuperAdmin: React.FC = () => {
 
                           {/* Action Buttons */}
                           <td style={{ padding: "18px 20px", textAlign: "center" }}>
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <div className="admin-actions" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
                               {(restaurant.status === "PENDING" || restaurant.status === "UNDER_REVIEW") ? (
                                 <>
                                   <button
@@ -2216,7 +2216,7 @@ export const SuperAdmin: React.FC = () => {
                           )}
                         </td>
                         <td style={{ padding: "18px 20px", textAlign: "center" }}>
-                          <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
+                          <div className="admin-actions" style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
                             {driver.walletBalance > 0 && (
                               <button
                                 type="button"
