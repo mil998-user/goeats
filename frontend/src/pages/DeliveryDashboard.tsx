@@ -1162,18 +1162,21 @@ export const DeliveryDashboard: React.FC = () => {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        gap: "12px",
                         padding: "12px 16px",
                         backgroundColor: "var(--bg-primary)",
                         borderRadius: "var(--radius-sm)",
                         border: "1px solid var(--border-light)"
                       }}>
-                        <div>
+                        <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
                           <div style={{ fontSize: "14px", fontWeight: 600 }}>{tx.description}</div>
                           <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                             {new Date(tx.createdAt).toLocaleString("es-EC")} - Tipo: {tx.type}
                           </div>
                         </div>
                         <div style={{
+                          flexShrink: 0,
+                          whiteSpace: "nowrap",
                           fontSize: "16px",
                           fontWeight: 600,
                           color: tx.amount > 0 ? "var(--success)" : "var(--accent-primary)"
