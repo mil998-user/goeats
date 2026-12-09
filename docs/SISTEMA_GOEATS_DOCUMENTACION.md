@@ -489,6 +489,33 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.18 — 2026-12-09 (Fallos de la compañera: emojis, botones y para llevar)
+- Emojis: `utils/systemIcons.tsx` ya no muestra emojis. Cada uno se cambia por un ícono de línea de lucide, el mismo de toda la app, que toma el color y el tamaño del texto. Un emoji que no está en la lista no se muestra. Se quitaron los emojis decorativos del final de los textos: "Hola, Ana 👋", "Pedir de Nuevo 🔁", "Seguimiento 📍", "Hazte Plus ✨", "Mis Pedidos 🍔", "Mesero avisado 🛎️" y otros.
+- Botones del mismo tamaño:
+  - Admin → Restaurantes y Saldo de Motorizados: la clase `.admin-actions` pone los botones en una grilla de 2 columnas, todos de 38 px de alto, con la misma letra y en una sola línea.
+  - Lista de pedidos (caja y dueño): todos los botones de `.ord-actions` miden 38 px. El de imprimir es cuadrado (`.ord-icon-btn`).
+- Para llevar desde la carta:
+  - Al confirmar sale una pantalla propia: número de pedido, estado (esperando al local / en cocina / listo para retirar / retirado), total y forma de pago. Ya no aparecen "Llamar al mesero" ni "Pedir la cuenta", que pedían una mesa.
+  - "Agregar platos a este pedido": los platos nuevos se suman al mismo pedido (`addToOrderId` en `POST /restaurants/public/catalog/:slug/order`). Solo funciona si el pedido es del mismo cliente, es para llevar, se paga en efectivo, no está pagado y sigue abierto (por aceptar, en cocina o listo; si estaba listo, vuelve a cocina). El total se recalcula en el servidor, la cocina y la caja reciben `order-status-updated`, y un doble toque se descarta.
+  - Si el pedido ya no se puede modificar, la API responde 409 `ORDER_LOCKED`. La app avisa y pregunta antes de crear un pedido aparte.
+  - Mientras se agregan platos, el carrito muestra "Estos platos se suman a tu pedido #N. Pagas todo junto al retirar" con la opción "Hacer pedido aparte", y oculta la forma de pago.
+- Probado en la copia aislada:
+  - API: agregar, agregar a un pedido listo, pedido pagado (409), pedido de otro cliente (404).
+  - Pantalla: un solo pedido de $10.00 que pasa a $16.50 con 2 platos.
+  - Capturas del admin, la lista de pedidos y el panel del cliente.
+  - Los datos de prueba se borraron.
+
+### v0.9.17 — 2026-12-08 (Carta en celular, idea del video del ingeniero)
+- Carta del restaurante (`/r/:slug`) en celular: los platos se ven desde la primera pantalla (el primer plato pasó de ~1460 px a ~545 px desde arriba).
+  - Portada más baja. Logo y nombre más compactos. La descripción va en 2 líneas como máximo.
+  - Calificación, abierto/cerrado, teléfono y "Reservar mesa" van en una sola fila que se desliza. La dirección completa sigue en "Información del local".
+  - Los atajos de categorías quedan fijos arriba y marcan en amarillo la categoría que se está viendo; la fila se desliza sola hasta ella.
+  - Un plato sin foto ya no muestra el cuadro grande de cubiertos: el texto usa todo el ancho.
+  - La barra superior y los atajos son casi opacos, para que los platos no se transparenten.
+- Modo oscuro: la descripción de los platos usa el color de texto secundario del tema (antes casi no se leía). En Restaurantes, el texto "Elige tus comidas favoritas..." ya no sale negro sobre fondo oscuro.
+- Archivos: `PublicCatalog.tsx`, `catalog.css`, `theme.css`, `restaurants.css`.
+- Probado en la copia aislada, en celular (390 px) y web (1366 px), en claro y oscuro, sin desborde lateral.
+
 ### v0.9.16 — 2026-12-08 (Fallos reportados por la compañera)
 - Billetera del motorizado (celular): en el Historial de Transacciones los montos se partían en varias líneas ("-$ 3. 43"). Ahora el texto se ajusta a la izquierda y el monto queda siempre en una sola línea (`DeliveryDashboard.tsx`).
 - Landing: se quitaron los botones de pausa y reanudación de la franja de frases y locales y del bloque del teléfono ("Sigue tu pedido paso a paso"). El movimiento sigue solo, se detiene al pasar el mouse o el dedo y respeta "reducir movimiento" del sistema (`LandingExperience.tsx`).
