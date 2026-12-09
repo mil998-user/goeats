@@ -14,7 +14,7 @@ import { getRestaurantAverages } from "../ratings/ratings.controller";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, parseAmount, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
 import { expirePlusIfDue } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
-import { hideDeliveryPin, MAX_TIP } from "../../utils/orderRules";
+import { canEditOrder, hideDeliveryPin, isOrderPaid, MAX_TIP } from "../../utils/orderRules";
 import { resolveOrderTable } from "../../utils/tables";
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
@@ -520,6 +520,7 @@ class PriceChangedError extends Error {
     super("price changed");
   }
 }
+class OrderLockedError extends Error {}
 
 // How a table order is going, for the phone that placed it: only dishes and their state, no names or prices
 export async function getTableOrderStatus(req: Request, res: Response, next: NextFunction) {
@@ -710,6 +711,87 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     }
     if (typeEnum !== OrderType.DINE_IN && !customerId) {
       return res.status(401).json({ success: false, message: "Inicia sesión con tu cuenta de cliente para pedir." });
+    }
+
+    // Para llevar: "Agregar platos" suma al mismo pedido mientras siga abierto, sin pagar y en efectivo (8 dic).
+    // Si ya no se puede, responde 409 con code ORDER_LOCKED y la app pregunta si crear uno nuevo
+    if (req.body?.addToOrderId !== undefined && req.body?.addToOrderId !== null) {
+      const targetId = Number(req.body.addToOrderId);
+      if (typeEnum !== OrderType.TAKEOUT || !Number.isInteger(targetId)) {
+        return res.status(400).json({ success: false, message: "Solo se pueden agregar platos a un pedido para llevar." });
+      }
+      const target = await prisma.order.findFirst({
+        where: { id: targetId, restaurantId: restaurant.id, customerId, type: OrderType.TAKEOUT },
+        select: { id: true, status: true, paymentStatus: true, payphoneTransactionId: true, paymentMethodString: true, total: true, sale: { select: { id: true } } },
+      });
+      if (!target) {
+        return res.status(404).json({ success: false, message: "No encontramos tu pedido para llevar." });
+      }
+      const LOCKED = "Tu pedido ya no se puede modificar (ya está pagado, entregado o se pagó por transferencia o tarjeta).";
+      if (!canEditOrder(target) || target.sale || isOrderPaid(target) || target.paymentMethodString !== "CASH") {
+        return res.status(409).json({ success: false, code: "ORDER_LOCKED", message: LOCKED });
+      }
+
+      const appendKey = ["append", target.id, itemsSignature(items)].join("|");
+      if (!claimOrderKey(appendKey)) {
+        return res.status(409).json({ success: false, message: DUPLICATE_ORDER_MESSAGE });
+      }
+      orderKey = appendKey;
+
+      const updated = await prisma.$transaction(async (tx) => {
+        // Se reclama el pedido: si la caja lo cobro o cambio de estado mientras tanto, no se toca
+        const claimed = await tx.order.updateMany({
+          where: { id: target.id, status: target.status, sale: null, paymentStatus: target.paymentStatus },
+          data: { updatedAt: new Date() },
+        });
+        if (claimed.count === 0) throw new OrderLockedError(LOCKED);
+
+        let added = 0;
+        const newItems = [];
+        for (const item of items) {
+          const variantId = parseInt(item.variantId, 10);
+          const quantity = Number(item.quantity);
+          if (!Number.isInteger(variantId)) throw new Error("Uno de los platos no es válido.");
+          if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 99) {
+            throw new Error("Item quantity must be a whole number between 1 and 99");
+          }
+          const variant = await tx.menuItemVariant.findFirst({
+            where: { id: variantId, menuItem: { isActive: true, category: { restaurantId: restaurant.id } } },
+          });
+          if (!variant) throw new Error("Uno de los platos ya no está disponible. Actualiza el menú e inténtalo de nuevo.");
+          const price = getEffectivePrice(variant);
+          added += price * quantity;
+          newItems.push({ variantId, quantity, price, comments: readItemComments(item, false), status: OrderItemStatus.PENDING });
+        }
+
+        const expected = Number(req.body?.expectedTotal);
+        if (req.body?.expectedTotal !== undefined && Number.isFinite(expected) && Math.abs(expected - added) > 0.009) {
+          throw new PriceChangedError(Math.round(added * 100) / 100);
+        }
+
+        return tx.order.update({
+          where: { id: target.id },
+          data: {
+            // Platos nuevos regresan a cocina un pedido que ya estaba listo
+            status: target.status === OrderStatus.READY ? OrderStatus.PREPARING : target.status,
+            total: roundMoney(target.total + added),
+            items: { create: newItems },
+          },
+          include: {
+            items: { include: { variant: { include: { menuItem: true } } } },
+            table: true,
+            customer: { select: { id: true, name: true, role: true, isPlus: true } },
+          },
+        });
+      });
+
+      const io = req.app.get("io");
+      if (io) {
+        const { paymentReceipt: _receipt, ...lightOrder } = updated;
+        io.to(`restaurant-${restaurant.id}`).to(`order-${updated.id}`).emit("order-status-updated", hideDeliveryPin(lightOrder));
+      }
+      const { paymentReceipt: _r, ...safeUpdated } = updated;
+      return res.status(200).json({ success: true, appended: true, message: "Agregamos los platos a tu pedido.", order: hideDeliveryPin(safeUpdated) });
     }
 
     // Delivery needs the point on the map and has to be inside the area GoEats covers
@@ -903,6 +985,9 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     return res.status(201).json({ success: true, message: "Public order created successfully", order, statusToken });
   } catch (error: any) {
     releaseOrderKey(orderKey);
+    if (error instanceof OrderLockedError) {
+      return res.status(409).json({ success: false, code: "ORDER_LOCKED", message: error.message });
+    }
     if (error instanceof PriceChangedError) {
       return res.status(409).json({
         success: false,
