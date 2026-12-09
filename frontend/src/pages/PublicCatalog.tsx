@@ -4,8 +4,9 @@ import { composeKitchenNote, readDishOptions } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { apiRequest } from "../utils/api";
-import { ShoppingCart, Wifi, MapPin, Phone, Utensils, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
+import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Utensils, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { appConfirm } from "../components/AppDialogs";
 import { useSocket } from "../context/SocketContext";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
 import { LocationPickerMap } from "../components/LocationPickerMap";
@@ -246,6 +247,8 @@ export const PublicCatalog: React.FC = () => {
     }
   }, [cart, cartKey]);
   const [orderSuccess, setOrderSuccess] = useState<boolean>(false);
+  // Pedido para llevar al que se le estan agregando platos (los nuevos se suman al mismo pedido)
+  const [appendToOrderId, setAppendToOrderId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [isCartMobileOpen, setIsCartMobileOpen] = useState(false);
   const [reorderNotice, setReorderNotice] = useState<string | null>(null);
@@ -631,7 +634,8 @@ export const PublicCatalog: React.FC = () => {
       return;
     }
 
-    if (orderType !== "DINE_IN") {
+    const appending = orderType === "TAKEOUT" && appendToOrderId !== null;
+    if (orderType !== "DINE_IN" && !appending) {
       if (paymentMethod === "TRANSFER" && !paymentReceipt) {
         alert("Por favor sube la foto de tu comprobante de transferencia.");
         return;
@@ -663,17 +667,38 @@ export const PublicCatalog: React.FC = () => {
           comments: composeKitchenNote(i.removed, i.allowNotes === false ? "" : i.comments) || null,
         })),
         restaurantId: restaurant?.id,
-        paymentMethod,
-        paymentReceipt: paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
-        payphoneTransactionId: paymentMethod === "CARD" ? payphoneTransactionId : undefined,
+        paymentMethod: appending ? "CASH" : paymentMethod,
+        paymentReceipt: !appending && paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
+        payphoneTransactionId: !appending && paymentMethod === "CARD" ? payphoneTransactionId : undefined,
         tipAmount: currentTip > 0 ? currentTip : undefined,
+        addToOrderId: appending ? appendToOrderId : undefined,
       };
 
       // Call public endpoint
-      const data = await apiRequest(`/restaurants/public/catalog/${slug}/order`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      let data;
+      try {
+        data = await apiRequest(`/restaurants/public/catalog/${slug}/order`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      } catch (err: any) {
+        // El pedido para llevar ya no acepta platos: se pregunta antes de crear uno aparte
+        if (appending && /ya no se puede modificar/i.test(err?.message || "")) {
+          const createNew = await appConfirm(`${err.message}
+
+Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedido anterior, llama al local.`, "Crear pedido nuevo");
+          setAppendToOrderId(null);
+          if (!createNew) return;
+          if (paymentMethod !== "CASH") {
+            alert("Revisa la forma de pago y vuelve a confirmar.");
+            return;
+          }
+          const { addToOrderId: _drop, ...fresh } = payload;
+          data = await apiRequest(`/restaurants/public/catalog/${slug}/order`, { method: "POST", body: JSON.stringify(fresh) });
+        } else {
+          throw err;
+        }
+      }
 
       if (!data.order?.id) {
         throw new Error("El servidor no confirmó el pedido");
@@ -689,6 +714,7 @@ export const PublicCatalog: React.FC = () => {
         }
       }
       rememberActiveOrder(data.order.type === "DINE_IN" ? null : data.order.id);
+      setAppendToOrderId(null);
 
       setCart([]);
       setOrderSuccess(true);
@@ -703,6 +729,31 @@ export const PublicCatalog: React.FC = () => {
   // Las categorias y la informacion del local aparecen al bajar, como en la landing
   const pageRef = useRef<HTMLDivElement>(null);
   useReveal(pageRef, `${loading}-${categories.length}`);
+
+  // Categoria que se esta viendo: se marca en la fila de atajos y la fila se desliza hasta ella
+  const [activeCatId, setActiveCatId] = useState<number | null>(null);
+  const catChipsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (loading || categories.length < 2 || typeof IntersectionObserver === "undefined") return;
+    const sections = categories
+      .map((cat) => document.getElementById(`cat-${cat.id}`))
+      .filter((el): el is HTMLElement => !!el);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top);
+        if (visible[0]) setActiveCatId(Number(visible[0].target.id.replace("cat-", "")));
+      },
+      { rootMargin: "-140px 0px -55% 0px" }
+    );
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [loading, categories]);
+  useEffect(() => {
+    if (activeCatId === null) return;
+    const chip = catChipsRef.current?.querySelector<HTMLElement>(`[data-cat="${activeCatId}"]`);
+    const row = catChipsRef.current;
+    if (chip && row) row.scrollTo({ left: chip.offsetLeft - 16, behavior: "smooth" });
+  }, [activeCatId]);
 
   if (loading) {
     return (
@@ -878,7 +929,7 @@ export const PublicCatalog: React.FC = () => {
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
                       <span>Costo Envío:</span>
                       <span style={{ color: isPlusUser ? "var(--success)" : "inherit", fontWeight: isPlusUser ? "bold" : "normal" }}>
-                        {isPlusUser ? systemTextWithIcons("Gratis con Plus ✨") : `$${currentShippingCost.toFixed(2)}`}
+                        {isPlusUser ? "Gratis con Plus" : `$${currentShippingCost.toFixed(2)}`}
                       </span>
                     </div>
                   )}
@@ -930,7 +981,7 @@ export const PublicCatalog: React.FC = () => {
                   </div>
                 ) : (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "20px" }}>
-                    <button type="button" className={orderType === "DELIVERY" ? "glow-btn" : "secondary-btn"} onClick={() => { setOrderType("DELIVERY"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
+                    <button type="button" className={orderType === "DELIVERY" ? "glow-btn" : "secondary-btn"} onClick={() => { setOrderType("DELIVERY"); setPaymentMethod("CASH"); setAppendToOrderId(null); }} style={{ padding: "10px" }}>
                       Llevar a Domicilio
                     </button>
                     <button type="button" className={orderType === "TAKEOUT" ? "glow-btn" : "secondary-btn"} onClick={() => { setOrderType("TAKEOUT"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
@@ -1045,7 +1096,7 @@ export const PublicCatalog: React.FC = () => {
                             <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, borderTop: "1px dashed var(--border-light)", paddingTop: "6px", color: "var(--text-primary)" }}>
                               <span>Costo de Envío:</span>
                               <span style={{ color: isPlusUser ? "var(--success)" : "inherit" }}>
-                                {isPlusUser ? systemTextWithIcons("Gratis con Plus ✨") : `$${currentShippingCost.toFixed(2)}`}
+                                {isPlusUser ? "Gratis con Plus" : `$${currentShippingCost.toFixed(2)}`}
                               </span>
                             </div>
                           </div>
@@ -1095,8 +1146,19 @@ export const PublicCatalog: React.FC = () => {
                       />
                     </div>
 
+                    {/* Agregando platos a un pedido para llevar: se paga todo junto al retirar */}
+                    {orderType === "TAKEOUT" && appendToOrderId !== null && (
+                      <div className="pc-append-note" role="status">
+                        <ShoppingBag size={18} aria-hidden="true" />
+                        <span>
+                          Estos platos se suman a tu pedido <strong>#{appendToOrderId}</strong>. Pagas todo junto al retirar.{" "}
+                          <button type="button" onClick={() => setAppendToOrderId(null)}>Hacer pedido aparte</button>
+                        </span>
+                      </div>
+                    )}
+
                     {/* Payment Method Selector */}
-                    {(orderType === "DELIVERY" || orderType === "TAKEOUT") && (
+                    {(orderType === "DELIVERY" || (orderType === "TAKEOUT" && appendToOrderId === null)) && (
                       <div style={{
                         marginTop: "15px",
                         marginBottom: "20px",
@@ -1497,7 +1559,7 @@ export const PublicCatalog: React.FC = () => {
               gap: "4px",
               transition: "all 0.2s ease"
             }}>
-              Hazte Plus {systemIconForEmoji("✨")}
+              Hazte Plus
             </Link>
           )}
           {isAuthenticated && user ? (
@@ -1520,7 +1582,7 @@ export const PublicCatalog: React.FC = () => {
                   textDecoration: "none",
                   transition: "all 0.2s ease"
                 }}>
-                  {isMobile ? "Pedidos" : systemTextWithIcons("Mis Pedidos 🍔")}
+                  {isMobile ? "Pedidos" : "Mis Pedidos"}
                 </Link>
               )}
 
@@ -1535,7 +1597,7 @@ export const PublicCatalog: React.FC = () => {
                   textDecoration: "none",
                   transition: "all 0.2s ease"
                 }}>
-                  {isMobile ? "Entregas" : systemTextWithIcons("Entregas 🛵")}
+                  {isMobile ? "Entregas" : "Entregas"}
                 </Link>
               )}
 
@@ -1550,7 +1612,7 @@ export const PublicCatalog: React.FC = () => {
                   textDecoration: "none",
                   transition: "all 0.2s ease"
                 }}>
-                  {isMobile ? "POS" : systemTextWithIcons("Ir al POS 🖥️")}
+                  {isMobile ? "POS" : "Ir al POS"}
                 </Link>
               )}
 
@@ -1565,7 +1627,7 @@ export const PublicCatalog: React.FC = () => {
                   textDecoration: "none",
                   transition: "all 0.2s ease"
                 }}>
-                  {isMobile ? "Admin" : systemTextWithIcons("Panel Admin 🛡️")}
+                  {isMobile ? "Admin" : "Panel Admin"}
                 </Link>
               )}
 
@@ -1647,7 +1709,7 @@ export const PublicCatalog: React.FC = () => {
                 </span>
               )}
               {restaurant.phone && (
-                <a className="pc-chip" href={`tel:${restaurant.phone}`}>
+                <a className="pc-chip pc-chip--phone" href={`tel:${restaurant.phone}`}>
                   <Phone size={14} /> {restaurant.phone}
                 </a>
               )}
@@ -1866,6 +1928,51 @@ export const PublicCatalog: React.FC = () => {
                   </button>
                 </div>
               </div>
+            ) : activeOrder?.type === "TAKEOUT" ? (
+              /* PARA LLEVAR: sin mesa, sin mesero; se paga y se retira en el local */
+              (() => {
+                const st = activeOrder?.status;
+                const paid = activeOrder?.paymentStatus === "APPROVED" || !!activeOrder?.payphoneTransactionId;
+                const canAppend = !paid && activeOrder?.paymentMethodString === "CASH" && ["PENDING", "PREPARING", "READY"].includes(st);
+                const title = st === "CANCELLED" ? "Pedido cancelado"
+                  : st === "DELIVERED" ? "Pedido retirado"
+                  : st === "READY" ? "¡Tu pedido está listo para retirar!"
+                  : st === "PREPARING" ? "Tu pedido está en cocina"
+                  : "Pedido enviado al local";
+                const text = st === "CANCELLED" ? "El local canceló este pedido. Revisa el motivo en Mis pedidos."
+                  : st === "DELIVERED" ? "Gracias por tu compra."
+                  : st === "READY" ? "Acércate al local y da tu nombre para retirarlo."
+                  : st === "PREPARING" ? "El local aceptó tu pedido y lo está preparando."
+                  : "Esperando que el local acepte tu pedido. Te avisamos cuando pase a cocina.";
+                return (
+                  <div className="glass-card pc-takeout-done">
+                    <span className="anim-success" style={{ color: "var(--success)" }}>
+                      <ShoppingBag size={44} aria-hidden="true" />
+                    </span>
+                    <p className="pc-takeout-kicker">Para llevar · Pedido #{activeOrder?.id}</p>
+                    <h2 className="brand-accent-text" style={{ margin: "4px 0 8px" }}>{title}</h2>
+                    <p style={{ color: "var(--text-secondary)", margin: "0 0 18px" }}>{text}</p>
+                    <div className="pc-takeout-total">
+                      <span>Total</span>
+                      <strong>${Number(activeOrder?.total || 0).toFixed(2)}</strong>
+                      <small>{paid ? "Ya está pagado" : activeOrder?.paymentMethodString === "CASH" ? "Pagas en efectivo al retirar" : "Pago por transferencia en revisión"}</small>
+                    </div>
+                    <div className="pc-takeout-actions">
+                      {canAppend && (
+                        <button type="button" className="glow-btn" onClick={() => { setAppendToOrderId(activeOrder.id); setOrderType("TAKEOUT"); setOrderSuccess(false); }}>
+                          <Plus size={18} aria-hidden="true" /> Agregar platos a este pedido
+                        </button>
+                      )}
+                      <button type="button" className="secondary-btn" onClick={() => navigate("/customer/dashboard")}>
+                        Ver en Mis pedidos
+                      </button>
+                      <button type="button" className="secondary-btn" onClick={() => { rememberActiveOrder(null); setAppendToOrderId(null); setOrderSuccess(false); }}>
+                        Hacer otro pedido aparte
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()
             ) : (
               /* CONFIRMACIÓN EN MESA (DINE-IN QR) */
               <div className="glass-card" style={{ padding: "40px", textAlign: "center", background: "rgba(30, 143, 78, 0.05)", borderColor: "var(--success)" }}>
@@ -1898,11 +2005,14 @@ export const PublicCatalog: React.FC = () => {
             <div className="pc-menu">
               {/* Atajos a cada categoria de la carta */}
               {categories.length > 1 && (
-                <nav className="cat-chips" aria-label="Categorías de la carta">
+                <nav className="cat-chips" aria-label="Categorías de la carta" ref={catChipsRef}>
                   {categories.map((cat) => (
                     <button
                       key={cat.id}
                       type="button"
+                      data-cat={cat.id}
+                      className={activeCatId === cat.id ? "is-active" : undefined}
+                      aria-current={activeCatId === cat.id ? "true" : undefined}
                       onClick={() => document.getElementById(`cat-${cat.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
                     >
                       {cat.name}
@@ -1917,7 +2027,7 @@ export const PublicCatalog: React.FC = () => {
 
                   <div className="pc-dishes">
                     {cat.items.map((item) => (
-                      <article key={item.id} className="pc-dish">
+                      <article key={item.id} className={item.image ? "pc-dish" : "pc-dish pc-dish--noimg"}>
                         <div className="pc-dish-text">
                           <h3 className="pc-dish-name">{item.name}</h3>
                           {item.description && <p className="pc-dish-desc">{item.description}</p>}

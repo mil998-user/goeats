@@ -261,6 +261,8 @@ html[data-theme="dark"] {
   --ge-peach: color-mix(in srgb, var(--brand-orange) 10%, #1b1a18);
   --ge-blush: color-mix(in srgb, var(--brand-red) 10%, #1b1a18);
 }
+/* Descripcion de los platos legible en oscuro */
+html[data-theme="dark"] .pc-page { --pc-muted: var(--text-secondary); }
 html[data-theme="dark"] .pc-band-desc {
   color: var(--text-secondary) !important;
 }

@@ -578,7 +578,7 @@
   max-width: 520px;
   font-size: 15px;
   line-height: 1.45;
-  color: rgba(0, 0, 0, 0.75);
+  color: var(--text-secondary);
 }
 .rec-sub {
   margin: 4px 0 12px;
