@@ -489,6 +489,11 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.16 — 2026-12-08 (Fallos reportados por la compañera)
+- Billetera del motorizado (celular): en el Historial de Transacciones los montos se partían en varias líneas ("-$ 3. 43"). Ahora el texto se ajusta a la izquierda y el monto queda siempre en una sola línea (`DeliveryDashboard.tsx`).
+- Landing: se quitaron los botones de pausa y reanudación de la franja de frases y locales y del bloque del teléfono ("Sigue tu pedido paso a paso"). El movimiento sigue solo, se detiene al pasar el mouse o el dedo y respeta "reducir movimiento" del sistema (`LandingExperience.tsx`).
+- Probado en la copia aislada: billetera en 390 y 320 px; la landing sin botones y con los pasos avanzando solos.
+
 ### v0.9.15 — 2026-12-07 (Auditoría parte 6: superadmin)
 - Revisado:
   - aprobación de recargas y Plus: una sola vez, con aviso de pago doble;
