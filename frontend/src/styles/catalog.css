@@ -1085,6 +1085,32 @@
   min-height: 46px;
   padding: 0 18px;
 }
+/* Botones de la cabecera de la carta: todos del mismo alto y letra (10 dic) */
+.pc-head-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--brand-red);
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--brand-red);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pc-head-btn--soft {
+  border-color: color-mix(in srgb, var(--brand-red) 25%, transparent);
+  background: color-mix(in srgb, var(--brand-red) 10%, transparent);
+}
+.pc-head-btn:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
 .pc-append-note {
   display: flex;
   gap: 10px;

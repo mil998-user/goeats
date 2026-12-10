@@ -1596,82 +1596,30 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               )}
 
               {user.role === "CUSTOMER" && (
-                <Link to="/customer/dashboard" style={{
-                  fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: 500,
-                  color: "var(--brand-red)",
-                  padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "var(--r-ctl)",
-                  border: "1px solid var(--brand-red)",
-                  textDecoration: "none",
-                  transition: "all 0.2s ease"
-                }}>
+                <Link to="/customer/dashboard" className="pc-head-btn">
                   {isMobile ? "Pedidos" : "Mis Pedidos"}
                 </Link>
               )}
 
               {user.role === "MOTORIZADO" && (
-                <Link to="/delivery" style={{
-                  fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: 500,
-                  color: "var(--brand-red)",
-                  padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "var(--r-ctl)",
-                  border: "1px solid var(--brand-red)",
-                  textDecoration: "none",
-                  transition: "all 0.2s ease"
-                }}>
+                <Link to="/delivery" className="pc-head-btn">
                   {isMobile ? "Entregas" : "Entregas"}
                 </Link>
               )}
 
               {(user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
-                <Link to="/pos" style={{
-                  fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: 500,
-                  color: "var(--brand-red)",
-                  padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "var(--r-ctl)",
-                  border: "1px solid var(--brand-red)",
-                  textDecoration: "none",
-                  transition: "all 0.2s ease"
-                }}>
+                <Link to="/pos" className="pc-head-btn">
                   {isMobile ? "POS" : "Ir al POS"}
                 </Link>
               )}
 
               {user.role === "SUPER_ADMIN" && (
-                <Link to="/admin/restaurants" style={{
-                  fontSize: isMobile ? "12px" : "13px",
-                  fontWeight: 500,
-                  color: "var(--brand-red)",
-                  padding: isMobile ? "6px 12px" : "8px 16px",
-                  borderRadius: "var(--r-ctl)",
-                  border: "1px solid var(--brand-red)",
-                  textDecoration: "none",
-                  transition: "all 0.2s ease"
-                }}>
+                <Link to="/admin/restaurants" className="pc-head-btn">
                   {isMobile ? "Admin" : "Panel Admin"}
                 </Link>
               )}
 
-              <button
-                onClick={logout}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  padding: isMobile ? "6px 10px" : "8px 12px",
-                  borderRadius: "var(--r-ctl)",
-                  backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)",
-                  border: "1px solid color-mix(in srgb, var(--brand-red) 20%, transparent)",
-                  color: "var(--accent-primary)",
-                  cursor: "pointer",
-                  fontSize: isMobile ? "12px" : "12px",
-                  fontWeight: 500,
-                  transition: "all var(--transition-fast)"
-                }}
-              >
+              <button type="button" onClick={logout} className="pc-head-btn pc-head-btn--soft">
                 Salir
               </button>
             </div>
@@ -1940,15 +1888,15 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   <div><strong>Repartidor:</strong> {activeOrder?.deliveryDriverName || "Buscando repartidor cercano..."}</div>
                 </div>
 
-                <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
-                  <button className="secondary-btn" onClick={() => { rememberActiveOrder(null); setOrderSuccess(false); }} style={{ padding: "12px 24px" }}>
-                    Hacer otro pedido
+                <div className="pc-takeout-actions">
+                  <button type="button" className="glow-btn" onClick={() => navigate("/customer/dashboard")}>
+                    Ver en Mis pedidos
                   </button>
-                  <button className="secondary-btn" onClick={() => navigate("/restaurants")} style={{ padding: "12px 24px" }}>
+                  <button type="button" className="secondary-btn" onClick={() => navigate("/restaurants")}>
                     Ver más restaurantes
                   </button>
-                  <button className="glow-btn" onClick={() => navigate("/customer/dashboard")} style={{ padding: "12px 24px" }}>
-                    Ver en Mis pedidos
+                  <button type="button" className="secondary-btn" onClick={() => { rememberActiveOrder(null); setOrderSuccess(false); }}>
+                    Hacer otro pedido
                   </button>
                 </div>
               </div>
