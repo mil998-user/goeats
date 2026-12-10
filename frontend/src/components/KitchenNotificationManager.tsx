@@ -9,6 +9,7 @@ import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Sparkles, Ute
 export interface KitchenNotification {
   id: string;
   type: "ALMOST_READY" | "ALL_READY" | "CALL_WAITER" | "BILL" | "ORDER_ATTENTION";
+  orderType?: "DINE_IN" | "TAKEOUT" | "DELIVERY";
   orderId: number;
   restaurantId?: number;
   tableId?: number | null;
@@ -23,6 +24,11 @@ export interface KitchenNotification {
   timestamp: string;
   read?: boolean;
 }
+
+// Only a table is served: takeout is picked up and delivery goes with the driver
+const readyLabel = (orderType?: KitchenNotification["orderType"]) =>
+  orderType === "TAKEOUT" ? "Listo para retirar" : orderType === "DELIVERY" ? "Listo para enviar" : "Listo para servir";
+const isExternal = (notif: KitchenNotification) => notif.orderType === "TAKEOUT" || notif.orderType === "DELIVERY";
 
 export const KitchenNotificationManager: React.FC = () => {
   const { user } = useAuth();
@@ -245,6 +251,7 @@ export const KitchenNotificationManager: React.FC = () => {
       message?: string;
       timestamp?: string;
       type?: KitchenNotification["type"];
+      orderType?: KitchenNotification["orderType"];
     }) => {
       console.log("[KitchenNotificationManager] Received event:", payload);
 
@@ -267,6 +274,7 @@ export const KitchenNotificationManager: React.FC = () => {
       const notif: KitchenNotification = {
         id: `${Date.now()}-${Math.random()}`,
         type: payload.type || "CALL_WAITER",
+        orderType: payload.orderType,
         orderId: normalizedOrderId,
         restaurantId: normalizedRestaurantId,
         tableId: normalizedTableId,
@@ -310,7 +318,7 @@ export const KitchenNotificationManager: React.FC = () => {
   const handleOpenTable = (notif: KitchenNotification) => {
     setActiveToast(null);
     setShowDrawer(false);
-    if (notif.type === "ORDER_ATTENTION") {
+    if (notif.type === "ORDER_ATTENTION" || isExternal(notif)) {
       navigate("/orders");
     } else if (notif.tableId) {
       navigate(`/pos?tableId=${notif.tableId}`);
@@ -473,7 +481,7 @@ export const KitchenNotificationManager: React.FC = () => {
                   color: activeToast.type === "ORDER_ATTENTION" ? "var(--brand-red)" : activeToast.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)",
                   letterSpacing: "0.5px"
                 }}>
-                  {activeToast.type === "ORDER_ATTENTION" ? "REVISAR PEDIDO" : activeToast.type === "ALMOST_READY" ? "CASI LISTO" : "LISTO PARA SERVIR"}
+                  {activeToast.type === "ORDER_ATTENTION" ? "REVISAR PEDIDO" : activeToast.type === "ALMOST_READY" ? "CASI LISTO" : readyLabel(activeToast.orderType).toUpperCase()}
                 </span>
                 <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                   {activeToast.title}
@@ -508,7 +516,7 @@ export const KitchenNotificationManager: React.FC = () => {
                   gap: "6px"
                 }}
               >
-                <Utensils size={14} aria-hidden="true" /> {activeToast.type === "ORDER_ATTENTION" ? "Ir a Pedidos" : `Ir a ${activeToast.tableName}`}
+                <Utensils size={14} aria-hidden="true" /> {activeToast.type === "ORDER_ATTENTION" || isExternal(activeToast) ? "Ir a Pedidos" : `Ir a ${activeToast.tableName}`}
               </button>
               <button
                 type="button"
@@ -713,7 +721,7 @@ export const KitchenNotificationManager: React.FC = () => {
                           backgroundColor: notif.type === "CALL_WAITER" || notif.type === "BILL" ? "var(--brand-yellow)" : notif.type === "ALMOST_READY" ? "color-mix(in srgb, var(--brand-orange) 15%, transparent)" : "rgba(30, 143, 78, 0.15)",
                           color: notif.type === "CALL_WAITER" || notif.type === "BILL" ? "var(--brand-black)" : notif.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"
                         }}>
-                          {notif.type === "CALL_WAITER" ? <><BellRing size={14} aria-hidden="true" /> Llamado</> : notif.type === "BILL" ? <><Receipt size={14} aria-hidden="true" /> Pide la cuenta</> : notif.type === "ORDER_ATTENTION" ? <><Clock size={14} aria-hidden="true" /> Revisar pedido</> : notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para Servir!</>}
+                          {notif.type === "CALL_WAITER" ? <><BellRing size={14} aria-hidden="true" /> Llamado</> : notif.type === "BILL" ? <><Receipt size={14} aria-hidden="true" /> Pide la cuenta</> : notif.type === "ORDER_ATTENTION" ? <><Clock size={14} aria-hidden="true" /> Revisar pedido</> : notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> {readyLabel(notif.orderType)}</>}
                         </span>
                         <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                           {new Date(notif.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -726,7 +734,7 @@ export const KitchenNotificationManager: React.FC = () => {
                         {notif.message}
                       </div>
                       <div style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: 500, marginTop: "4px" }}>
-                        <MousePointerClick size={14} aria-hidden="true" /> Abrir {notif.tableName}
+                        <MousePointerClick size={14} aria-hidden="true" /> {isExternal(notif) ? "Ir a Pedidos" : `Abrir ${notif.tableName}`}
                       </div>
                     </div>
                   ))

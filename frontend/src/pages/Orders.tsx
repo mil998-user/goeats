@@ -210,11 +210,11 @@ export const Orders: React.FC = () => {
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const getStatusText = (status: string) => {
+  const getStatusText = (status: string, type: string) => {
     switch (status) {
       case "PENDING": return "Pendiente";
       case "PREPARING": return "En Cocina";
-      case "READY": return "Listo para servir";
+      case "READY": return type === "TAKEOUT" ? "Listo para retirar" : type === "DELIVERY" ? "Listo para enviar" : "Listo para servir";
       case "DELIVERING": return "En Reparto";
       case "DELIVERED": return "Entregado";
       case "CANCELLED": return "Cancelado";
@@ -408,7 +408,7 @@ export const Orders: React.FC = () => {
                 <div className="ord-side">
                   {/* Status Badge */}
                   <span className={`ord-status ord-status--${(order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "accept" : order.status).toLowerCase()}`}>
-                    {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : getStatusText(order.status)}
+                    {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : getStatusText(order.status, order.type)}
                   </span>
                   {!["DELIVERED", "CANCELLED"].includes(order.status) && listedAt - new Date(order.createdAt).getTime() >= 4 * 3600000 && (
                     <span className="ord-age">

@@ -1172,7 +1172,7 @@ export const POS: React.FC = () => {
                       backgroundColor: notif.type === "ALMOST_READY" ? "rgba(248, 96, 21, 0.15)" : "rgba(30, 143, 78, 0.15)",
                       color: notif.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"
                     }}>
-                      {notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> ¡Listo para Servir!</>}
+                      {notif.type === "ALMOST_READY" ? <><Clock size={14} aria-hidden="true" /> Casi Listo</> : <><CheckCircle2 size={14} aria-hidden="true" /> {notif.tableId ? "¡Listo para Servir!" : "Pedido listo"}</>}
                     </span>
                     <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>
                       {new Date(notif.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -2239,7 +2239,7 @@ export const POS: React.FC = () => {
                   </div>
                   {item.status && (
                     <span key={item.status} className={`pos-item-state pos-item-state--${item.status.toLowerCase()}`}>
-                      {ITEM_STATE_LABEL[item.status]}
+                      {item.status === "READY" && orderType !== "DINE_IN" ? "Listo" : ITEM_STATE_LABEL[item.status]}
                     </span>
                   )}
                   {canMarkTakeAway ? (
@@ -2989,7 +2989,7 @@ export const POS: React.FC = () => {
         </>
       )}
 
-      {/* Modal de Alerta de Nuevo Pedido de Delivery (Estilo PedidosYa) */}
+      {/* Aviso de pedido nuevo: para llevar o a domicilio */}
       {incomingDeliveryOrder && (
         <div style={{
           position: "fixed",
@@ -3029,7 +3029,7 @@ export const POS: React.FC = () => {
               margin: "0 auto 16px auto",
               fontSize: "2.2rem"
             }}>
-              <Truck size={30} aria-hidden="true" />
+              {incomingDeliveryOrder.type === "TAKEOUT" ? <ShoppingBag size={30} aria-hidden="true" /> : <Truck size={30} aria-hidden="true" />}
             </div>
 
             <span style={{
@@ -3043,11 +3043,11 @@ export const POS: React.FC = () => {
               letterSpacing: "1px",
               marginBottom: "8px"
             }}>
-              ¡ALERTA PEDIDOSYA!
+              PEDIDO NUEVO
             </span>
 
             <h2 style={{ margin: "4px 0 8px 0", color: "var(--text-primary)", fontSize: "1.6rem" }}>
-              Nuevo Pedido de Delivery
+              {incomingDeliveryOrder.type === "TAKEOUT" ? "Pedido para llevar" : "Pedido a domicilio"}
             </h2>
             <p style={{ margin: "0 0 20px 0", color: "#747d8c", fontSize: "1rem" }}>
               Orden #{incomingDeliveryOrder.id} • Cliente: <strong>{incomingDeliveryOrder.customerName}</strong>
@@ -3065,7 +3065,11 @@ export const POS: React.FC = () => {
               flexDirection: "column",
               gap: "8px"
             }}>
-              <div><strong><MapPin size={14} aria-hidden="true" /> Entrega:</strong> {incomingDeliveryOrder.deliveryAddress || "A domicilio"}</div>
+              {incomingDeliveryOrder.type === "TAKEOUT" ? (
+                <div><strong><ShoppingBag size={14} aria-hidden="true" /> Entrega:</strong> El cliente retira en el local</div>
+              ) : (
+                <div><strong><MapPin size={14} aria-hidden="true" /> Entrega:</strong> {incomingDeliveryOrder.deliveryAddress || "A domicilio"}</div>
+              )}
               <div><strong><Phone size={14} aria-hidden="true" /> Teléfono:</strong> {incomingDeliveryOrder.deliveryPhone || "No especificado"}</div>
               <div><strong><DollarSign size={14} aria-hidden="true" /> Total:</strong> ${Number(incomingDeliveryOrder.total || 0).toFixed(2)}</div>
               <div><strong><Utensils size={14} aria-hidden="true" /> Platos:</strong> {incomingDeliveryOrder.items?.length || 1} producto(s)</div>
