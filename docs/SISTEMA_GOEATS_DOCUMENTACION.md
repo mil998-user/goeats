@@ -489,6 +489,14 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.20 — 2026-12-10 (Servido en caja, avisos del mesero y botones del cliente)
+- Pedidos (caja y dueño): una mesa con todos los platos servidos dice "Servido · por cobrar" (azul) y no "Listo para servir". El botón Cobrar sigue igual. La lista se actualiza sola cuando el mesero marca servido (`kitchen-item-status-updated`).
+- Mesero en celular: el panel "Avisos de Cocina" se salía por la izquierda de la pantalla. En celular ahora va fijo, debajo de la barra Carta/Mesas/Pedido y a lo ancho (`.pos-notif-drawer` en `modern.css`).
+- Carta del cliente:
+  - "Pedidos" y "Salir" (y los enlaces de otros roles) tienen el mismo alto, letra y forma (`.pc-head-btn`).
+  - En la confirmación a domicilio, "Ver en Mis pedidos", "Ver más restaurantes" y "Hacer otro pedido" van uno debajo de otro y con el mismo ancho, como en para llevar.
+- Probado en la copia aislada (celular 390 px y web). Los pedidos de prueba se borraron.
+
 ### v0.9.19 — 2026-12-10 (Para llevar: avisos al cliente y textos de caja)
 - El cliente no se enteraba de que su pedido pasó a cocina ni de que estaba listo:
   - La pantalla de confirmación solo leía `orderId`, pero el cambio de estado llega con `id`. Ahora acepta los dos y vuelve a consultar al reconectar o al regresar a la página.
