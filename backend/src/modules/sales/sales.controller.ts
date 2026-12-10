@@ -241,6 +241,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     taxValueTotal = roundMoney(taxValueTotal);
 
     // 7. Execute Transaction: inventory deduction + sale + order update
+    let paidStatus: OrderStatus = order.status;
     const sale = await prisma.$transaction(async (tx) => {
       // Charges of one restaurant go one at a time: same order or same number never repeat
       await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
@@ -333,6 +334,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
           comments: disc > 0 ? [order.comments, `Descuento $${disc.toFixed(2)}: ${reasonText}`].filter(Boolean).join(" · ").slice(0, 191) : undefined,
         },
       });
+      paidStatus = targetStatus;
 
       // D. Free table if dine-in, unless the customers are still about to eat
       if (order.type === OrderType.DINE_IN && order.tableId && !paidBeforeCooking) {
@@ -353,6 +355,12 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         sale,
         orderId: order.id,
         tableId: order.tableId,
+      });
+      // Charging can send the order to the kitchen or close it: the kitchen and the customer find out
+      io.to(`restaurant-${restaurantId}`).to(`order-${order.id}`).emit("order-status-updated", {
+        orderId: order.id,
+        status: paidStatus,
+        paymentStatus: "APPROVED",
       });
     }
 

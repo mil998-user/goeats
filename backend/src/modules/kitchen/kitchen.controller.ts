@@ -176,6 +176,11 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
         order: freshOrder,
       });
 
+      // The customer follows the order from their own room: in the kitchen, ready
+      if (freshOrder && freshOrder.status !== orderItem.order.status) {
+        io.to(`order-${freshOrder.id}`).emit("order-status-updated", { orderId: freshOrder.id, status: freshOrder.status });
+      }
+
       // If item was marked as READY, check order readiness to notify the waiter
       if (status === OrderItemStatus.READY && freshOrder && freshOrder.items) {
         const totalItems = freshOrder.items.length;
@@ -184,11 +189,16 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
         ).length;
         const tableName = freshOrder.table ? `Mesa ${freshOrder.table.number}` : (freshOrder.type === "DINE_IN" ? "Mesa" : freshOrder.customerName);
 
+        // Takeout and delivery are not served at a table
+        const isTable = freshOrder.type === "DINE_IN";
+        const orderLabel = isTable ? `de la ${tableName}` : `#${freshOrder.id} de ${tableName}`;
+
         if (readyItems === totalItems) {
           // All items for this order are ready!
           const allReadyPayload = {
             restaurantId,
             type: "ALL_READY",
+            orderType: freshOrder.type,
             orderId: freshOrder.id,
             tableId: freshOrder.tableId,
             tableNumber: freshOrder.table?.number,
@@ -196,8 +206,12 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
             mozoId: freshOrder.mozoId,
             readyItems,
             totalItems,
-            title: ` ¡${tableName} - Todos los Pedidos Listos!`,
-            message: `¡Cocina ha terminado de preparar todos los platos de la ${tableName}! Ya pueden ser servidos.`,
+            title: isTable ? `¡${tableName} - Todos los Pedidos Listos!` : `Pedido #${freshOrder.id} de ${tableName}`,
+            message: isTable
+              ? `¡Cocina ha terminado de preparar todos los platos de la ${tableName}! Ya pueden ser servidos.`
+              : freshOrder.type === "TAKEOUT"
+                ? "Cocina terminó el pedido. El cliente pasa a retirarlo en el local."
+                : "Cocina terminó el pedido. Ya se puede entregar al motorizado.",
             timestamp: new Date().toISOString(),
           };
           io.to(`restaurant-${restaurantId}`).emit("waiter-order-notification", allReadyPayload);
@@ -207,6 +221,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
           const almostReadyPayload = {
             restaurantId,
             type: "ALMOST_READY",
+            orderType: freshOrder.type,
             orderId: freshOrder.id,
             tableId: freshOrder.tableId,
             tableNumber: freshOrder.table?.number,
@@ -216,7 +231,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
             totalItems,
             itemJustReady: updatedItem.variant.menuItem.name,
             title: ` ${tableName} - Pedido Casi Listo`,
-            message: `El pedido de la ${tableName} está casi listo (${readyItems}/${totalItems} platos preparados). Plato listo: ${updatedItem.variant.menuItem.name}.`,
+            message: `El pedido ${orderLabel} está casi listo (${readyItems}/${totalItems} platos preparados). Plato listo: ${updatedItem.variant.menuItem.name}.`,
             timestamp: new Date().toISOString(),
           };
           io.to(`restaurant-${restaurantId}`).emit("waiter-order-notification", almostReadyPayload);
@@ -316,6 +331,7 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
       const notifPayload = {
         restaurantId,
         type: "CALL_WAITER",
+        orderType: order.type,
         orderId: order.id,
         tableId: order.tableId,
         tableNumber: order.table?.number,
@@ -324,7 +340,7 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
         readyItems,
         totalItems,
         title: ` ¡Llamada de Cocina - ${tableName}!`,
-        message: `El cocinero solicita al mesero para retirar los pedidos de la ${tableName} (${readyItems}/${totalItems} platos listos).`,
+        message: `El cocinero solicita que retiren ${order.type === "DINE_IN" ? `los pedidos de la ${tableName}` : `el pedido #${order.id} de ${tableName}`} (${readyItems}/${totalItems} platos listos).`,
         timestamp: new Date().toISOString(),
       };
       io.to(`restaurant-${restaurantId}`).emit("waiter-order-notification", notifPayload);
