@@ -174,3 +174,100 @@
   .otk-hero::after { animation: none; display: none; }
   .otk-bar-fill { transition: none; }
 }
+
+/* Notice for the customer when the order changes: components/CustomerOrderAlerts.tsx */
+.order-alert {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 2px solid var(--success);
+  border-radius: var(--r-sheet);
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  transform: translateX(-50%);
+  animation: order-alert-in 0.3s ease-out;
+}
+.order-alert-ico {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--brand-yellow);
+  color: var(--brand-black);
+}
+.order-alert-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.order-alert-text strong { font-size: 16px; }
+.order-alert-text span { font-size: 14px; color: var(--text-secondary); }
+.order-alert-text a {
+  justify-self: start;
+  padding: 8px 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+}
+.order-alert-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+@keyframes order-alert-in {
+  from { opacity: 0; transform: translate(-50%, -16px); }
+}
+
+/* Open order at the top of the restaurants page */
+.open-order {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-sheet);
+  background: var(--surface);
+}
+.open-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.open-order-head strong { min-width: 0; overflow-wrap: anywhere; }
+.open-order-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-alert { animation: none; }
+}

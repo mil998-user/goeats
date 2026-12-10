@@ -32,6 +32,7 @@ import {
   ArrowUp,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { OpenOrderStrip } from "../components/CustomerOrderAlerts";
 import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
 import { FOOD_PREFERENCE_CATEGORIES, normalizeFoodPreferences } from "../utils/foodPreferences";
 import { SupportModal } from "../components/SupportModal";
@@ -1402,6 +1403,9 @@ export const Aggregator: React.FC = () => {
 
       {/* Main Aggregator Body */}
       <div id="goeats-restaurants" ref={bodyRef} style={{ maxWidth: "1240px", margin: "0 auto", padding: "0 20px", scrollMarginTop: "90px" }}>
+
+        {/* Pedido en curso del cliente: lo primero que ve al entrar */}
+        <OpenOrderStrip />
 
         {/* Banner de bienvenida con el amarillo de marca */}
         {!searchQuery.trim() && activeCategory === "all" && (

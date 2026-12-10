@@ -7,6 +7,7 @@ import { apiRequest } from "../utils/api";
 import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Utensils, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { appConfirm } from "../components/AppDialogs";
+import { OrderTracker } from "../components/OrderTracker";
 import { useSocket } from "../context/SocketContext";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
 import { LocationPickerMap } from "../components/LocationPickerMap";
@@ -459,15 +460,36 @@ export const PublicCatalog: React.FC = () => {
   useEffect(() => {
     if (!socket || !activeOrder?.id) return;
 
-    const joinOrder = () => socket.emit("join-order", activeOrder.id);
+    const orderId = Number(activeOrder.id);
+    const joinOrder = () => socket.emit("join-order", orderId);
     joinOrder();
-    socket.on("connect", joinOrder);
+
+    // Lo que cambio mientras no habia conexion o el celular estaba bloqueado
+    let stopped = false;
+    const resync = async () => {
+      joinOrder();
+      try {
+        const res = await apiRequest("/orders/customer/my-orders");
+        const fresh = (res.orders || []).find((o: any) => o.id === orderId);
+        if (!stopped && fresh) setActiveOrder((prev: any) => (prev?.id === orderId ? { ...prev, ...fresh } : prev));
+      } catch {
+        // Se intenta otra vez al volver
+      }
+    };
+    const onVisible = () => {
+      if (!document.hidden) resync();
+    };
+    socket.on("connect", resync);
+    document.addEventListener("visibilitychange", onVisible);
 
     const handleStatusUpdate = (data: any) => {
-      if (activeOrder && Number(data.orderId) === Number(activeOrder.id)) {
+      // Unos avisos traen orderId y otros el pedido completo, con id
+      if (Number(data?.orderId ?? data?.id) === orderId) {
         setActiveOrder((prev: any) => ({
           ...prev,
-          status: data.status,
+          status: data.status ?? prev?.status,
+          paymentStatus: data.paymentStatus ?? prev?.paymentStatus,
+          total: data.total ?? prev?.total,
           deliveryDriverName: data.driverName || prev?.deliveryDriverName,
         }));
       }
@@ -475,7 +497,9 @@ export const PublicCatalog: React.FC = () => {
 
     socket.on("order-status-updated", handleStatusUpdate);
     return () => {
-      socket.off("connect", joinOrder);
+      stopped = true;
+      socket.off("connect", resync);
+      document.removeEventListener("visibilitychange", onVisible);
       socket.off("order-status-updated", handleStatusUpdate);
     };
   }, [socket, activeOrder?.id]);
@@ -1934,23 +1958,17 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 const st = activeOrder?.status;
                 const paid = activeOrder?.paymentStatus === "APPROVED" || !!activeOrder?.payphoneTransactionId;
                 const canAppend = !paid && activeOrder?.paymentMethodString === "CASH" && ["PENDING", "PREPARING", "READY"].includes(st);
-                const title = st === "CANCELLED" ? "Pedido cancelado"
-                  : st === "DELIVERED" ? "Pedido retirado"
-                  : st === "READY" ? "¡Tu pedido está listo para retirar!"
-                  : st === "PREPARING" ? "Tu pedido está en cocina"
-                  : "Pedido enviado al local";
                 const text = st === "CANCELLED" ? "El local canceló este pedido. Revisa el motivo en Mis pedidos."
                   : st === "DELIVERED" ? "Gracias por tu compra."
-                  : st === "READY" ? "Acércate al local y da tu nombre para retirarlo."
-                  : st === "PREPARING" ? "El local aceptó tu pedido y lo está preparando."
-                  : "Esperando que el local acepte tu pedido. Te avisamos cuando pase a cocina.";
+                  : st === "READY" ? "Da tu nombre en el local para retirarlo."
+                  : st === "PREPARING" ? "Te avisamos aquí cuando esté listo."
+                  : "Te avisamos aquí cuando pase a cocina y cuando esté listo.";
                 return (
                   <div className="glass-card pc-takeout-done">
-                    <span className="anim-success" style={{ color: "var(--success)" }}>
-                      <ShoppingBag size={44} aria-hidden="true" />
-                    </span>
                     <p className="pc-takeout-kicker">Para llevar · Pedido #{activeOrder?.id}</p>
-                    <h2 className="brand-accent-text" style={{ margin: "4px 0 8px" }}>{title}</h2>
+                    <div className="pc-takeout-track">
+                      <OrderTracker order={{ ...activeOrder, items: activeOrder.items || [], restaurant: activeOrder.restaurant || restaurant }} />
+                    </div>
                     <p style={{ color: "var(--text-secondary)", margin: "0 0 18px" }}>{text}</p>
                     <div className="pc-takeout-total">
                       <span>Total</span>

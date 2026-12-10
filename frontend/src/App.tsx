@@ -29,6 +29,7 @@ import { LandingExperience } from "./components/LandingExperience";
 import { MobileTableLabels } from "./components/MobileTableLabels";
 import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
+import { CustomerOrderAlerts } from "./components/CustomerOrderAlerts";
 import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, User, HelpCircle, CalendarDays } from "lucide-react";
 import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada pagina
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
@@ -500,6 +501,7 @@ function App() {
           <AppDialogHost />
           <CustomerTabBar />
           <RateReminder />
+          <CustomerOrderAlerts />
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingExperience />} />
