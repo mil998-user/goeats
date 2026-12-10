@@ -1075,7 +1075,8 @@ export const POS: React.FC = () => {
       {/* Dropdown Drawer */}
       {showNotifDrawer && (
         <div
-          className="glass-card animate-fade-in"
+          // En celular va fijo y a lo ancho de la pantalla (modern.css): anclado al boton se salia por la izquierda
+          className="glass-card animate-fade-in pos-notif-drawer"
           style={{
             position: "absolute",
             right: 0,

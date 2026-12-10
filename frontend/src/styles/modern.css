@@ -864,6 +864,20 @@
 .ord-status--preparing { --st: var(--brand-orange); }
 .ord-status--ready { --st: #1e8f4e; }
 .ord-status--delivering { --st: #2f6fd6; }
+.ord-status--served { --st: #2f6fd6; }
+
+/* Avisos de cocina del mesero en celular: fijos y a lo ancho de la pantalla (10 dic) */
+@media (max-width: 768px) {
+  .pos-notif-drawer.glass-card {
+    position: fixed !important;
+    top: calc(116px + env(safe-area-inset-top)) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    margin-top: 0 !important;
+    max-height: calc(100dvh - 200px) !important;
+  }
+}
 .ord-status--delivered { --st: #1e8f4e; }
 .ord-status--cancelled { --st: #8c867c; }
 .ord-age { --st: var(--brand-red); }

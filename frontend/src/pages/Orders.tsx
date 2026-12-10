@@ -59,6 +59,8 @@ export const Orders: React.FC = () => {
       socket.on("new-order", handleSocketUpdate);
       socket.on("order-status-updated", handleSocketUpdate);
       socket.on("order-cancelled", handleSocketUpdate);
+      // Platos listos o servidos cambian lo que dice cada pedido
+      socket.on("kitchen-item-status-updated", handleSocketUpdate);
       // An order moved to another table, or tables joined or separated
       socket.on("order-table-changed", handleSocketUpdate);
       socket.on("tables-updated", handleSocketUpdate);
@@ -69,6 +71,7 @@ export const Orders: React.FC = () => {
         socket.off("new-order", handleSocketUpdate);
         socket.off("order-status-updated", handleSocketUpdate);
         socket.off("order-cancelled", handleSocketUpdate);
+        socket.off("kitchen-item-status-updated", handleSocketUpdate);
         socket.off("order-table-changed", handleSocketUpdate);
         socket.off("tables-updated", handleSocketUpdate);
         socket.off("connect", handleSocketUpdate);
@@ -221,6 +224,10 @@ export const Orders: React.FC = () => {
       default: return status;
     }
   };
+
+  // Mesa con todo servido: sigue abierta solo para cobrar
+  const isServed = (order: any) =>
+    order.type === "DINE_IN" && order.status === "READY" && order.items?.length > 0 && order.items.every((i: any) => i.status === "SERVED");
 
   const getOrderTypeBadge = (type: string) => {
     switch (type) {
@@ -407,8 +414,8 @@ export const Orders: React.FC = () => {
                 {/* Right Side: Status Badge & Actions */}
                 <div className="ord-side">
                   {/* Status Badge */}
-                  <span className={`ord-status ord-status--${(order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "accept" : order.status).toLowerCase()}`}>
-                    {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : getStatusText(order.status, order.type)}
+                  <span className={`ord-status ord-status--${(order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "accept" : isServed(order) ? "served" : order.status).toLowerCase()}`}>
+                    {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : isServed(order) ? "Servido · por cobrar" : getStatusText(order.status, order.type)}
                   </span>
                   {!["DELIVERED", "CANCELLED"].includes(order.status) && listedAt - new Date(order.createdAt).getTime() >= 4 * 3600000 && (
                     <span className="ord-age">
