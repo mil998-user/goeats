@@ -489,6 +489,17 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.19 — 2026-12-10 (Para llevar: avisos al cliente y textos de caja)
+- El cliente no se enteraba de que su pedido pasó a cocina ni de que estaba listo:
+  - La pantalla de confirmación solo leía `orderId`, pero el cambio de estado llega con `id`. Ahora acepta los dos y vuelve a consultar al reconectar o al regresar a la página.
+  - Cuando cocina marca los platos uno por uno, o cuando la caja cobra, ahora también se emite `order-status-updated` a la sala del pedido (`kitchen.controller.ts`, `sales.controller.ts`).
+  - `CustomerOrderAlerts.tsx`: aviso con sonido en cualquier página del cliente (en cocina, listo, en camino, entregado o retirado, cancelado). Solo funciona con la página abierta.
+- La línea de avance (Recibido, Preparando, Listo, Retirado) sale en la confirmación de para llevar y arriba en Restaurantes, si hay un pedido abierto de las últimas 24 horas (`OpenOrderStrip`).
+- Caja:
+  - El aviso de pedido nuevo dice "Pedido para llevar · El cliente retira en el local" o "Pedido a domicilio" con la dirección. Se quitó "¡Alerta PedidosYa!".
+  - El aviso de cocina dice "Listo para retirar" (para llevar), "Listo para enviar" (domicilio) o "Listo para servir" (mesa). En los dos primeros el botón lleva a Pedidos. La lista de Pedidos usa los mismos textos.
+- Sin cambios en la base de datos. Probado en la copia aislada con cliente, caja y cocina a la vez: aceptar, plato por plato, listo, cobrar y cancelar. Los pedidos de prueba se borraron. El domicilio no se recorrió.
+
 ### v0.9.18 — 2026-12-09 (Fallos de la compañera: emojis, botones y para llevar)
 - Emojis: `utils/systemIcons.tsx` ya no muestra emojis. Cada uno se cambia por un ícono de línea de lucide, el mismo de toda la app, que toma el color y el tamaño del texto. Un emoji que no está en la lista no se muestra. Se quitaron los emojis decorativos del final de los textos: "Hola, Ana 👋", "Pedir de Nuevo 🔁", "Seguimiento 📍", "Hazte Plus ✨", "Mis Pedidos 🍔", "Mesero avisado 🛎️" y otros.
 - Botones del mismo tamaño:
