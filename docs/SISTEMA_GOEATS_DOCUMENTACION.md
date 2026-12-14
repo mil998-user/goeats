@@ -489,6 +489,21 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.26 — 2026-12-14 (Revisión de todo el sistema en celulares angostos)
+- Se revisaron 33 pantallas (público, dueño, cajero, mesero, cocina, admin, motorizado y cliente) en 320, 360, 390 y 440 px, midiendo lo que se sale de la pantalla y lo que queda cortado dentro de su caja.
+- Ninguna pantalla se desbordaba de lado. Se arreglaron cuatro cortes con el cambio mínimo:
+  - Carta del restaurante (`catalog.css`): hasta 360 px la barra muestra solo la boca del logo; "Pedidos" y "Salir" entran completos.
+  - Portada (`landing-template.css`): hasta 360 px las flechas del ejemplo de pedido son más angostas y no se salen.
+  - Pie de la portada (`landing.css`): hasta 420 px el logo grande "GOEATS" se achica y entra completo.
+  - Panel del motorizado (`DeliveryDashboard.tsx`, `index.css`): el saldo no se parte ("$49.21" en una línea), los botones de arriba bajan de línea si no caben, y hasta 420 px las pestañas van en 2 columnas sin partir palabras ("Mis Entregas", "Recargar").
+- Quedan como están, a propósito: las filas de categorías y chips que se deslizan de lado, y los campos de texto largos (se desplazan dentro del campo).
+- No se revisaron ventanas emergentes ni pasos internos de cada flujo; solo la vista inicial de cada pantalla.
+
+### v0.9.25 — 2026-12-14 (Botón de Google en cualquier ancho)
+- El botón oficial de Google se dibuja con un ancho fijo en píxeles. Si la pantalla cambiaba de ancho (girar el celular, cambiar de equipo en el modo celular del navegador), quedaba cortado.
+- `Auth.tsx` vigila el ancho del espacio del botón (`ResizeObserver`) y lo vuelve a dibujar con el ancho nuevo (máximo 400 px, que es el límite de Google).
+- Probado en la copia aislada: de 440 px (iPhone 16 Pro Max) a 340 px el botón pasa de 420 a 320 px de ancho, sin desborde lateral.
+
 ### v0.9.24 — 2026-12-14 (Contador de pedidos del cliente)
 - En el panel del cliente, "Pedidos hechos" no cuenta los cancelados, pero la lista de abajo sí los muestra. Una cuenta con 4 pedidos cancelados mostraba "0" con 4 pedidos en la lista, y parecía un error.
 - `GET /orders/customer/stats` devuelve también `cancelledOrders`. `CustomerDashboard.tsx` muestra debajo del número "N cancelados, no se cuentan" cuando hay alguno.
