@@ -261,6 +261,24 @@ export const Auth: React.FC = () => {
     if (!(import.meta as any).env.VITE_GOOGLE_CLIENT_ID || !showSocial) return;
     let tries = 0;
     let timer: number | undefined;
+    let observer: ResizeObserver | undefined;
+    let lastWidth = 0;
+    // Google dibuja el boton con un ancho fijo: se vuelve a dibujar si cambia el ancho
+    const draw = () => {
+      const container = document.getElementById("google-signin-official-btn");
+      if (!container || !window.google?.accounts?.id) return;
+      const width = Math.round(Math.min(container.clientWidth || 320, 400));
+      if (width === lastWidth) return;
+      lastWidth = width;
+      window.google.accounts.id.renderButton(container, {
+        theme: "outline",
+        size: "large",
+        width,
+        text: "continue_with",
+        shape: "pill",
+        logo_alignment: "center",
+      });
+    };
     const setup = () => {
       try {
         if (!initGoogle()) {
@@ -270,16 +288,14 @@ export const Auth: React.FC = () => {
         }
         if (mode === "login") window.google.accounts.id.prompt();
         timer = window.setTimeout(() => {
+          draw();
           const container = document.getElementById("google-signin-official-btn");
-          if (container && window.google?.accounts?.id) {
-            window.google.accounts.id.renderButton(container, {
-              theme: "outline",
-              size: "large",
-              width: Math.min(container.clientWidth || 320, 400),
-              text: "continue_with",
-              shape: "pill",
-              logo_alignment: "center",
+          if (container && "ResizeObserver" in window) {
+            observer = new ResizeObserver(() => {
+              window.clearTimeout(timer);
+              timer = window.setTimeout(draw, 200);
             });
+            observer.observe(container);
           }
         }, 150);
       } catch (err) {
@@ -287,7 +303,10 @@ export const Auth: React.FC = () => {
       }
     };
     setup();
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSocial, mode]);
 
