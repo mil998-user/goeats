@@ -489,6 +489,16 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.23 — 2026-12-14 (Preparar el ingreso con Google y Facebook)
+- Página pública `/privacidad` (`Privacy.tsx`, `legal.css`): qué datos se guardan, para qué, con quién se comparten y cómo borrar la cuenta (sección `#eliminar-datos`). Google y Meta piden este enlace. Está enlazada en el ingreso ("Al continuar aceptas la política de privacidad") y en el pie de la portada.
+- Una sola cuenta por correo: el ingreso social busca al usuario por correo. Facebook solo pedía `public_profile` y no devolvía el correo, así que creaba una cuenta aparte (`fb_<id>@facebook.goeats.app`). Ahora pide `public_profile,email`.
+- Seguridad (`services/oauth.ts`):
+  - Google: sin `GOOGLE_CLIENT_ID` en el servidor se rechaza el ingreso, y el token debe ser emitido para ese ID (`aud`).
+  - Facebook: sin `FACEBOOK_APP_ID` y `FACEBOOK_APP_SECRET` se rechaza. Meta debe confirmar que el token es válido y de nuestra app; si Meta no responde, no se deja entrar.
+- Borrar cuenta (`user-cleanup.service.ts`): sus pedidos quedan como "Cliente eliminado", sin dirección, teléfono, ubicación ni observación. Se conservan los montos para la contabilidad.
+- Probado en la copia aislada: página en celular y web, enlaces y borrado de cuenta con un pedido.
+- Falta: crear el ID de Google y la app de Meta, y ponerlos en Render.
+
 ### v0.9.22 — 2026-12-14 (Ingreso en celular centrado)
 - En celular, el ingreso y la elección de cuenta quedaban pegados arriba, con mucho espacio blanco debajo de "Crear cuenta".
 - `auth.css` (max-width 560px): la frase "Lo mejor de Loja..." y el formulario van juntos al centro, y el espacio sobrante se reparte arriba y abajo. "Inicio" y el logo siguen arriba.
