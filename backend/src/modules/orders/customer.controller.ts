@@ -129,6 +129,8 @@ export async function getCustomerStats(req: Request, res: Response, next: NextFu
     });
 
     const totalOrders = orders.length;
+    // La lista de pedidos tambien muestra los cancelados: se cuentan aparte para que el numero no parezca un error
+    const cancelledOrders = await prisma.order.count({ where: { customerId: userId, status: "CANCELLED" } });
     const totalSpent = orders.reduce((sum, o) => sum + o.total, 0);
 
     // Calculate favorite restaurant
@@ -153,6 +155,7 @@ export async function getCustomerStats(req: Request, res: Response, next: NextFu
       success: true,
       stats: {
         totalOrders,
+        cancelledOrders,
         totalSpent: parseFloat(totalSpent.toFixed(2)),
         favoriteRestaurant,
       },

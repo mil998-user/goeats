@@ -125,6 +125,7 @@ const DeliveryPinBox: React.FC<{ pin: string; large?: boolean }> = ({ pin, large
 
 interface CustomerStats {
   totalOrders: number;
+  cancelledOrders?: number;
   totalSpent: number;
   favoriteRestaurant: string;
 }
@@ -1039,6 +1040,11 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           <div>
             <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>PEDIDOS HECHOS</div>
             <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>{stats.totalOrders}</div>
+            {(stats.cancelledOrders ?? 0) > 0 && (
+              <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
+                {stats.cancelledOrders === 1 ? "1 cancelado, no se cuenta" : `${stats.cancelledOrders} cancelados, no se cuentan`}
+              </div>
+            )}
           </div>
         </div>
 
