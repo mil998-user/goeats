@@ -20,6 +20,11 @@ export async function verifyGoogleToken(idToken: string): Promise<VerifiedSocial
     throw new Error("Token de Google no proporcionado o formato inválido.");
   }
 
+  // Sin el ID de nuestra app no se puede saber si el token fue emitido para GoEats
+  if (!env.GOOGLE_CLIENT_ID) {
+    throw new Error("El acceso con Google no está configurado en el servidor.");
+  }
+
   try {
     const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`;
     const res = await fetch(url);
@@ -41,7 +46,7 @@ export async function verifyGoogleToken(idToken: string): Promise<VerifiedSocial
     }
 
     // Regla de seguridad: verificar audiencia si el Client ID está configurado
-    if (env.GOOGLE_CLIENT_ID && payload.aud && payload.aud !== env.GOOGLE_CLIENT_ID) {
+    if (payload.aud !== env.GOOGLE_CLIENT_ID) {
       throw new Error("El token de Google no fue emitido para este cliente (audiencia no coincide).");
     }
 
@@ -72,21 +77,25 @@ export async function verifyFacebookToken(accessToken: string): Promise<Verified
     throw new Error("Token de acceso de Facebook no proporcionado o formato inválido.");
   }
 
+  // Sin el ID y el secreto de nuestra app no se puede comprobar que el token sea de GoEats
+  if (!env.FACEBOOK_APP_ID || !env.FACEBOOK_APP_SECRET) {
+    throw new Error("El acceso con Facebook no está configurado en el servidor.");
+  }
+
   try {
-    // 1. Opcional: verificación de depuración de token de aplicación
-    if (env.FACEBOOK_APP_ID && env.FACEBOOK_APP_SECRET) {
-      const appToken = `${env.FACEBOOK_APP_ID}|${env.FACEBOOK_APP_SECRET}`;
-      const debugUrl = `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(appToken)}`;
-      const debugRes = await fetch(debugUrl);
-      if (debugRes.ok) {
-        const debugData = (await debugRes.json()) as any;
-        if (debugData?.data?.is_valid === false) {
-          throw new Error("El token de Facebook no es válido o ha expirado.");
-        }
-        if (debugData?.data?.app_id && debugData.data.app_id !== env.FACEBOOK_APP_ID) {
-          throw new Error("El token de Facebook fue emitido para otra aplicación.");
-        }
-      }
+    // 1. Meta confirma que el token es válido y que fue emitido para nuestra app; si no responde, no se deja entrar
+    const appToken = `${env.FACEBOOK_APP_ID}|${env.FACEBOOK_APP_SECRET}`;
+    const debugUrl = `https://graph.facebook.com/debug_token?input_token=${encodeURIComponent(accessToken)}&access_token=${encodeURIComponent(appToken)}`;
+    const debugRes = await fetch(debugUrl);
+    if (!debugRes.ok) {
+      throw new Error("No se pudo comprobar el ingreso con Facebook. Intenta de nuevo.");
+    }
+    const debugData = (await debugRes.json()) as any;
+    if (debugData?.data?.is_valid !== true) {
+      throw new Error("El token de Facebook no es válido o ha expirado.");
+    }
+    if (String(debugData?.data?.app_id) !== String(env.FACEBOOK_APP_ID)) {
+      throw new Error("El token de Facebook fue emitido para otra aplicación.");
     }
 
     // 2. Obtener datos del perfil autenticado

@@ -26,10 +26,19 @@ export async function safeDeleteUser(userId: number): Promise<{ success: boolean
     if ((wallet?.walletBalance ?? 0) > 0.009) return { success: false, blocked: true, error: "Hay saldo a favor sin liquidar. Primero hay que pagarlo." };
 
     await prisma.$transaction(async (tx) => {
-      // 1. Desvincular de pedidos como cliente manteniendo el histórico de ventas
+      // 1. Desvincular de pedidos como cliente manteniendo el histórico de ventas.
+      //    Se quitan sus datos personales (nombre, dirección, teléfono y ubicación); quedan los montos para la contabilidad
       await tx.order.updateMany({
         where: { customerId: userId },
-        data: { customerId: null },
+        data: {
+          customerId: null,
+          customerName: "Cliente eliminado",
+          deliveryAddress: null,
+          deliveryPhone: null,
+          deliveryLat: null,
+          deliveryLng: null,
+          deliveryObservation: null,
+        },
       });
 
       // 2. Desvincular de pedidos como repartidor
