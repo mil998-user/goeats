@@ -489,6 +489,12 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.24 — 2026-12-14 (Contador de pedidos del cliente)
+- En el panel del cliente, "Pedidos hechos" no cuenta los cancelados, pero la lista de abajo sí los muestra. Una cuenta con 4 pedidos cancelados mostraba "0" con 4 pedidos en la lista, y parecía un error.
+- `GET /orders/customer/stats` devuelve también `cancelledOrders`. `CustomerDashboard.tsx` muestra debajo del número "N cancelados, no se cuentan" cuando hay alguno.
+- Probado en la copia aislada (celular 390 px). El pedido de prueba se borró.
+- Revisado sin cambios: en Render, `ALLOW_DATABASE_RESET` y `ALLOW_SIMULATED_PAYMENTS` están en `false`.
+
 ### v0.9.23 — 2026-12-14 (Preparar el ingreso con Google y Facebook)
 - Página pública `/privacidad` (`Privacy.tsx`, `legal.css`): qué datos se guardan, para qué, con quién se comparten y cómo borrar la cuenta (sección `#eliminar-datos`). Google y Meta piden este enlace. Está enlazada en el ingreso ("Al continuar aceptas la política de privacidad") y en el pie de la portada.
 - Una sola cuenta por correo: el ingreso social busca al usuario por correo. Facebook solo pedía `public_profile` y no devolvía el correo, así que creaba una cuenta aparte (`fb_<id>@facebook.goeats.app`). Ahora pide `public_profile,email`.
