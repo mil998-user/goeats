@@ -1134,3 +1134,9 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Celulares muy angostos (320-360 px): en la barra de la carta queda solo la boca del logo
+   para que "Pedidos" y "Salir" entren completos */
+@media (max-width: 360px) {
+  .pc-nav .brand-wordmark { display: none; }
+}

@@ -762,3 +762,9 @@ html.gl-root::-webkit-scrollbar {
     display: none;
   }
 }
+
+/* Celulares angostos: el logo grande del pie se achica para entrar en la pantalla */
+@media (max-width: 420px) {
+  .gl-footer-brand img { width: 60px !important; height: auto !important; }
+  .gl-footer-brand .brand-wordmark { font-size: 40px !important; }
+}

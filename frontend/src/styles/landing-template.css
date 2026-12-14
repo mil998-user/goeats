@@ -1348,3 +1348,8 @@
     animation: none;
   }
 }
+
+/* Celulares muy angostos: flechas del ejemplo de pedido mas angostas para que no se salgan */
+@media (max-width: 360px) {
+  .gl-track .gl-track-arrow { width: 32px; min-width: 32px; }
+}
