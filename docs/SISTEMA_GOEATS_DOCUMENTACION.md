@@ -489,6 +489,12 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.22 — 2026-12-14 (Ingreso en celular centrado)
+- En celular, el ingreso y la elección de cuenta quedaban pegados arriba, con mucho espacio blanco debajo de "Crear cuenta".
+- `auth.css` (max-width 560px): la frase "Lo mejor de Loja..." y el formulario van juntos al centro, y el espacio sobrante se reparte arriba y abajo. "Inicio" y el logo siguen arriba.
+- En celulares pequeños, si el formulario no cabe, se ve igual que antes y se desliza.
+- Probado en la copia aislada a 390×844 y 360×640.
+
 ### v0.9.21 — 2026-12-14 (Sesión al cambiar de cuenta en otra pestaña)
 - El error "Forbidden: Restaurant access required" del mesero salía porque en el mismo navegador se entró como cliente en otra pestaña. Las pestañas comparten la sesión, así que la del mesero seguía abierta pero mandaba el token del cliente y el servidor la rechazaba.
 - `AuthContext.tsx`: si en otra pestaña se entra con otra cuenta o se cierra sesión, esta pestaña se recarga y muestra la cuenta activa.
