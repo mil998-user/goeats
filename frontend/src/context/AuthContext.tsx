@@ -126,6 +126,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
   }, []);
 
+  // Las pestanas del mismo navegador comparten la sesion: si en otra se entra con otra cuenta
+  // o se cierra sesion, esta se recarga para no seguir mostrando una cuenta que ya no es la activa
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== localStorage) return;
+      if (e.key !== null && e.key !== "goeats_token") return;
+      if (e.key === "goeats_token" && e.oldValue === e.newValue) return;
+      window.location.reload();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // Stable functions, so pages that depend on them don't run their effects again on every render
   const login = useCallback((newToken: string, newUser: User) => {
     localStorage.setItem("goeats_token", newToken);
