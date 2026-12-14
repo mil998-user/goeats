@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -236,35 +236,58 @@ export const Auth: React.FC = () => {
 
   const showSocial = mode === "login" || (regRole === "customer" && step === "personal" && !confirming);
 
-  // Google Identity Services: one tap and the official button where the social buttons are shown
-  useEffect(() => {
+  // Google Identity Services: one tap and the official button where the social buttons are shown.
+  // El script de Google carga aparte (async): se espera a que este listo antes de prepararlo
+  const socialSuccessRef = useRef(handleSocialSuccess);
+  socialSuccessRef.current = handleSocialSuccess;
+  const googleReady = useRef(false);
+  const initGoogle = () => {
     const clientId = (import.meta as any).env.VITE_GOOGLE_CLIENT_ID;
-    if (!clientId || !window.google?.accounts?.id || !showSocial) return;
-    try {
+    if (!clientId || !window.google?.accounts?.id) return false;
+    if (!googleReady.current) {
       window.google.accounts.id.initialize({
         client_id: clientId,
         callback: (response: any) => {
-          if (response.credential) handleSocialSuccess({ provider: "google", idToken: response.credential });
+          if (response.credential) socialSuccessRef.current({ provider: "google", idToken: response.credential });
         },
         auto_select: false,
       });
-      if (mode === "login") window.google.accounts.id.prompt();
-      setTimeout(() => {
-        const container = document.getElementById("google-signin-official-btn");
-        if (container && window.google?.accounts?.id) {
-          window.google.accounts.id.renderButton(container, {
-            theme: "outline",
-            size: "large",
-            width: Math.min(container.clientWidth || 320, 400),
-            text: "continue_with",
-            shape: "pill",
-            logo_alignment: "center",
-          });
-        }
-      }, 150);
-    } catch (err) {
-      console.warn("Google GIS init error:", err);
+      googleReady.current = true;
     }
+    return true;
+  };
+
+  useEffect(() => {
+    if (!(import.meta as any).env.VITE_GOOGLE_CLIENT_ID || !showSocial) return;
+    let tries = 0;
+    let timer: number | undefined;
+    const setup = () => {
+      try {
+        if (!initGoogle()) {
+          // Hasta 10 segundos esperando el script de Google
+          if (++tries < 40) timer = window.setTimeout(setup, 250);
+          return;
+        }
+        if (mode === "login") window.google.accounts.id.prompt();
+        timer = window.setTimeout(() => {
+          const container = document.getElementById("google-signin-official-btn");
+          if (container && window.google?.accounts?.id) {
+            window.google.accounts.id.renderButton(container, {
+              theme: "outline",
+              size: "large",
+              width: Math.min(container.clientWidth || 320, 400),
+              text: "continue_with",
+              shape: "pill",
+              logo_alignment: "center",
+            });
+          }
+        }, 150);
+      } catch (err) {
+        console.warn("Google GIS init error:", err);
+      }
+    };
+    setup();
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSocial, mode]);
 
@@ -285,11 +308,11 @@ export const Auth: React.FC = () => {
       setError("El acceso con Google todavía no está configurado.");
       return;
     }
-    if (!window.google?.accounts?.id) {
-      setError("No se pudo cargar Google. Revisa tu conexión a internet.");
-      return;
-    }
     try {
+      if (!initGoogle()) {
+        setError("No se pudo cargar Google. Revisa tu conexión a internet.");
+        return;
+      }
       window.google.accounts.id.prompt((notification: any) => {
         if (notification.isNotDisplayed()) {
           setError("No se pudo abrir el selector de Google (" + notification.getNotDisplayedReason() + ").");
@@ -321,7 +344,7 @@ export const Auth: React.FC = () => {
             setError("Cancelaste el ingreso con Facebook.");
           }
         },
-        { scope: (import.meta as any).env.VITE_FACEBOOK_SCOPE || "public_profile" }
+        { scope: (import.meta as any).env.VITE_FACEBOOK_SCOPE || "public_profile,email" }
       );
     } catch (err: any) {
       setLoading(false);
@@ -596,6 +619,9 @@ export const Auth: React.FC = () => {
         Facebook
       </button>
       {mode === "login" && <p className="au-social-note">Google y Facebook son solo para cuentas de cliente.</p>}
+      <p className="au-social-note">
+        Al continuar aceptas la <Link to="/privacidad">política de privacidad</Link>.
+      </p>
     </div>
   );
 
