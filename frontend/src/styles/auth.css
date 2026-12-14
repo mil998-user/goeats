@@ -686,3 +686,7 @@
 .au-side-art.has-photo .ge-photo {
   object-position: 30% 50%;
 }
+.au-social-note a {
+  color: var(--brand-red);
+  font-weight: 700;
+}

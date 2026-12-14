@@ -1,0 +1,107 @@
+/* Paginas legales (politica de privacidad): texto largo, facil de leer en celular y web */
+.lg {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--brand-cream-soft);
+  color: var(--brand-black);
+  font-family: var(--brand-font-text);
+}
+.lg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 20px 12px;
+}
+.lg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brand-black-80);
+  cursor: pointer;
+}
+.lg-back:hover {
+  background: var(--brand-white);
+}
+.lg-back:focus-visible,
+.lg-logo:focus-visible,
+.lg-doc a:focus-visible {
+  outline: 3px solid var(--brand-red);
+  outline-offset: 2px;
+}
+.lg-logo {
+  font-family: var(--brand-font-logo);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--brand-black);
+  text-decoration: none;
+}
+.lg-doc {
+  max-width: 760px;
+  margin: 0 auto 48px;
+  padding: 40px clamp(20px, 5vw, 56px);
+  border-radius: 28px;
+  background: var(--brand-white);
+  line-height: 1.6;
+  font-size: 16px;
+}
+.lg-kicker {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-black-55);
+}
+.lg-doc h1 {
+  margin: 0 0 12px;
+  font-family: var(--brand-font-logo);
+  font-size: clamp(30px, 5vw, 40px);
+  font-weight: 800 !important;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.lg-lead {
+  margin: 0 0 8px;
+  color: var(--brand-black-80);
+}
+.lg-doc section {
+  padding-top: 24px;
+  margin-top: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--brand-black) 8%, transparent);
+}
+.lg-doc h2 {
+  font-family: var(--brand-font-logo);
+  margin: 0 0 10px;
+  font-size: 19px;
+  font-weight: 800 !important;
+}
+.lg-doc p {
+  margin: 0 0 10px;
+}
+.lg-doc ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.lg-doc li {
+  margin-bottom: 8px;
+}
+.lg-doc a {
+  color: var(--brand-red);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .lg {
+    background: var(--brand-white);
+  }
+  .lg-doc {
+    margin-bottom: 24px;
+    padding: 16px 20px 32px;
+    border-radius: 0;
+  }
+}

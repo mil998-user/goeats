@@ -24,6 +24,7 @@ import { TablesPage } from "./pages/TablesPage";
 import { Reservations } from "./pages/Reservations";
 import { KitchenNotificationManager } from "./components/KitchenNotificationManager";
 import { SupportPage } from "./pages/SupportPage";
+import { Privacy } from "./pages/Privacy";
 import { CustomerLocationSetup } from "./pages/CustomerLocationSetup";
 import { LandingExperience } from "./components/LandingExperience";
 import { MobileTableLabels } from "./components/MobileTableLabels";
@@ -513,6 +514,7 @@ function App() {
             <Route path="/login" element={<GuestOnly><Auth /></GuestOnly>} />
             <Route path="/plus" element={<PlusPromo />} />
             <Route path="/support" element={<SupportPage />} />
+            <Route path="/privacidad" element={<Privacy />} />
 
             {/* Protected POS / Admin Routes */}
             <Route path="/pos" element={

@@ -780,6 +780,7 @@ export const LandingExperience: React.FC = () => {
             <div className="gl-footer-hello">
               <h3>Escríbenos</h3>
               <Link to="/support">Ayuda y soporte</Link>
+              <Link to="/privacidad">Política de privacidad</Link>
               <span>Loja, Ecuador</span>
             </div>
           </nav>
