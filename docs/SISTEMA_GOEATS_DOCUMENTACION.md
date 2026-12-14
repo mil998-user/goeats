@@ -489,6 +489,12 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.21 — 2026-12-14 (Sesión al cambiar de cuenta en otra pestaña)
+- El error "Forbidden: Restaurant access required" del mesero salía porque en el mismo navegador se entró como cliente en otra pestaña. Las pestañas comparten la sesión, así que la del mesero seguía abierta pero mandaba el token del cliente y el servidor la rechazaba.
+- `AuthContext.tsx`: si en otra pestaña se entra con otra cuenta o se cierra sesión, esta pestaña se recarga y muestra la cuenta activa.
+- Para probar varios roles a la vez se usa otro navegador o una ventana de incógnito.
+- Probado en la copia aislada: el mesero solo no da errores. Al entrar como cliente en otra pestaña, la del mesero se recarga sola en la vista del cliente.
+
 ### v0.9.20 — 2026-12-10 (Servido en caja, avisos del mesero y botones del cliente)
 - Pedidos (caja y dueño): una mesa con todos los platos servidos dice "Servido · por cobrar" (azul) y no "Listo para servir". El botón Cobrar sigue igual. La lista se actualiza sola cuando el mesero marca servido (`kitchen-item-status-updated`).
 - Mesero en celular: el panel "Avisos de Cocina" se salía por la izquierda de la pantalla. En celular ahora va fijo, debajo de la barra Carta/Mesas/Pedido y a lo ancho (`.pos-notif-drawer` en `modern.css`).
