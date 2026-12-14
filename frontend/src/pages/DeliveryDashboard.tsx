@@ -452,7 +452,7 @@ export const DeliveryDashboard: React.FC = () => {
             </div>
           )}
         </div>
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
           {/* Virtual Wallet Quick Display */}
           <div style={{
             display: "flex",
@@ -466,7 +466,7 @@ export const DeliveryDashboard: React.FC = () => {
             <Wallet size={18} color="#d42518" />
             <div>
               <div style={{ fontSize: "12px", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Tu saldo</div>
-              <div style={{ fontSize: "18px", fontWeight: 600, color: canTakeOrders ? "var(--brand-black)" : "var(--brand-red)" }}>
+              <div style={{ fontSize: "18px", fontWeight: 600, whiteSpace: "nowrap", color: canTakeOrders ? "var(--brand-black)" : "var(--brand-red)" }}>
                 ${Math.max(0, walletBalance).toFixed(2)}
               </div>
             </div>

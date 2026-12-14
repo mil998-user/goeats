@@ -5944,3 +5944,16 @@ body.has-tabbar .app-content {
     display: none !important;
   }
 }
+
+/* Motorizado en celulares angostos: las pestañas van en 2 columnas y las palabras no se parten a la mitad */
+@media (max-width: 420px) {
+  .delivery-page .scrollable-tabs.delivery-tabs.seg {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .delivery-page .scrollable-tabs.delivery-tabs.seg button {
+    flex-direction: row !important;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
