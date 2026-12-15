@@ -489,6 +489,15 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.28 — 2026-12-15 (POS del mesero y gustos en celular)
+- **POS del mesero:** ya no ve "Imprimir Comanda"; solo "Enviar a Cocina", que ocupa todo el ancho. Caja y dueño siguen igual (`POS.tsx`).
+- **POS al abrir un pedido desde Servicios de Mesa:** a veces salía "Pedido Externo" en vez de la mesa. Al entrar con `?orderId=` sin `view`, la regla del mesero "primero elige la mesa" se adelantaba, quitaba el pedido del enlace y la mesa no se cargaba. Ahora esa regla espera si el enlace trae un pedido o una mesa. Probado: abre "Mesa 1 · Servicio en Mesa", y entrar al POS sin pedido sigue pidiendo elegir mesa.
+- **Ventana "Tus Preferencias Gastronómicas" en celular y modo oscuro** (`preferences.css`):
+  - el encabezado amarillo se encogía y cortaba el texto;
+  - las tarjetas se aplastaban y el nombre largo ("Cocina Internacional y Latinoamericana") quedaba tapado;
+  - el título y la X salían blancos sobre el amarillo.
+  - Ahora el encabezado no se encoge, las tarjetas miden lo que su texto necesita (la lista se desplaza) y el título y la X van en negro. Probado a 390 y 320 px.
+
 ### v0.9.27 — 2026-12-15 (Mesero sin imprimir ni QR en Servicios de Mesa)
 - En Servicios de Mesa el mesero veía "Imprimir comanda", "Ver / Imprimir QR de Mesa" y "Códigos QR de Mesas". Imprimir y manejar los QR es tarea de caja y del dueño.
 - `TablesPage.tsx`: con rol MOZO se ocultan esos botones y el botón QR de cada tarjeta de mesa. El mesero sigue viendo los consumos y el total, y puede unir mesas, cambiar el pedido a otra mesa y agregar productos. El subtítulo le dice que el cobro lo hace caja.
