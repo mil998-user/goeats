@@ -192,11 +192,13 @@ export const TablesPage: React.FC = () => {
               Servicios de Mesa
             </h1>
             <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
-              Administra el salón, revisa consumos y factura directamente.
+              {user?.role === "MOZO" ? "Atiende las mesas y revisa sus consumos. El cobro lo hace caja." : "Administra el salón, revisa consumos y factura directamente."}
             </p>
           </div>
           
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center" }}>
+            {/* Imprimir y QR son de caja y del dueño; el mesero solo atiende las mesas */}
+            {user?.role !== "MOZO" && (
             <button
               onClick={() => {
                 setQrTable(null);
@@ -217,6 +219,7 @@ export const TablesPage: React.FC = () => {
               <QrCode size={16} />
               Códigos QR de Mesas
             </button>
+            )}
 
             <button 
               onClick={() => fetchData(true)} 
@@ -359,6 +362,7 @@ export const TablesPage: React.FC = () => {
 
                     {/* Status Badge & QR Button */}
                     <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      {user?.role !== "MOZO" && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -384,6 +388,7 @@ export const TablesPage: React.FC = () => {
                         <QrCode size={12} />
                         QR
                       </button>
+                      )}
 
                       <span style={{
                         fontSize: "13px",
@@ -605,6 +610,8 @@ export const TablesPage: React.FC = () => {
                   </div>
                 )}
 
+                {user?.role !== "MOZO" && (
+                <>
                 <button
                   onClick={() => handlePrintComanda(selectedTableOrder)}
                   className="secondary-btn"
@@ -637,6 +644,8 @@ export const TablesPage: React.FC = () => {
                   <QrCode size={16} />
                   Ver / Imprimir QR de Mesa {selectedTable.number}
                 </button>
+                </>
+                )}
               </div>
             </div>
 
