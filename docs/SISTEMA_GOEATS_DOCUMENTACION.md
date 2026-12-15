@@ -489,6 +489,12 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.27 — 2026-12-15 (Mesero sin imprimir ni QR en Servicios de Mesa)
+- En Servicios de Mesa el mesero veía "Imprimir comanda", "Ver / Imprimir QR de Mesa" y "Códigos QR de Mesas". Imprimir y manejar los QR es tarea de caja y del dueño.
+- `TablesPage.tsx`: con rol MOZO se ocultan esos botones y el botón QR de cada tarjeta de mesa. El mesero sigue viendo los consumos y el total, y puede unir mesas, cambiar el pedido a otra mesa y agregar productos. El subtítulo le dice que el cobro lo hace caja.
+- Caja y dueño no cambian.
+- Probado en la copia aislada con una mesa ocupada: el mesero ve Unir, Cambiar y Agregar más productos; la caja ve además Cobrar mesa, Imprimir comanda y los QR.
+
 ### v0.9.26 — 2026-12-14 (Revisión de todo el sistema en celulares angostos)
 - Se revisaron 33 pantallas (público, dueño, cajero, mesero, cocina, admin, motorizado y cliente) en 320, 360, 390 y 440 px, midiendo lo que se sale de la pantalla y lo que queda cortado dentro de su caja.
 - Ninguna pantalla se desbordaba de lado. Se arreglaron cuatro cortes con el cambio mínimo:
