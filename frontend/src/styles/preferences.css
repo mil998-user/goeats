@@ -249,3 +249,17 @@
   .fp-overlay, .fp-modal { animation: none; }
   .fp-card, .fp-save { transition: none; }
 }
+
+/* Celular y modo oscuro (15 dic): el encabezado amarillo no se encoge ni corta el texto,
+   las tarjetas miden lo que su nombre necesita (la lista hace scroll) y el título y la X
+   van siempre en negro sobre el amarillo */
+.fp-head,
+.fp-bar,
+.fp-foot { flex-shrink: 0; }
+.fp-grid {
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 0;
+}
+.fp-title,
+.fp-close { color: var(--brand-black); }
