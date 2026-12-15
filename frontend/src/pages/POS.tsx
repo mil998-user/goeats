@@ -450,11 +450,13 @@ export const POS: React.FC = () => {
       setSearchParams({ view: "tables" });
     }
     // The waiter picks the table first; the menu opens once he has one
-    if (user?.role === "MOZO" && viewParam === "menu" && !selectedTable && !isLoadingOrderRef.current) {
+    // Si llega con un pedido o una mesa en el enlace (desde Servicios de Mesa), se espera a cargarlo
+    const bringsOrder = ["orderId", "order", "tableId", "table"].some((k) => searchParams.get(k));
+    if (user?.role === "MOZO" && viewParam === "menu" && !selectedTable && !isLoadingOrderRef.current && !bringsOrder) {
       setSearchParams({ view: "tables" });
       setActiveMobileTab("tables");
     }
-  }, [user, viewParam, addTakeAway, selectedTable]);
+  }, [user, viewParam, addTakeAway, selectedTable, searchParams]);
 
   useEffect(() => {
     const tableIdParam = searchParams.get("tableId") || searchParams.get("table");
@@ -2372,7 +2374,8 @@ export const POS: React.FC = () => {
               </button>
             )}
             <div style={{ display: "flex", gap: "10px", width: "100%" }}>
-              {/* Imprimir Comanda */}
+              {/* Imprimir Comanda: solo caja y dueño; el mesero envía a cocina */}
+              {!isWaiter && (
               <button
                 type="button"
                 onClick={handlePrintComanda}
@@ -2382,6 +2385,7 @@ export const POS: React.FC = () => {
               >
                 <Printer size={16} aria-hidden="true" /> Imprimir Comanda
               </button>
+              )}
 
               {/* Pedir a Cocina / Guardar Pedido */}
               <button
