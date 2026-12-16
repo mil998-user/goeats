@@ -1,0 +1,21 @@
+# GoEats: los buscadores ven la portada, los restaurantes y las páginas públicas.
+# Los paneles de trabajo, las mesas (QR) y las cuentas son privados.
+User-agent: *
+Allow: /
+Disallow: /pos
+Disallow: /orders
+Disallow: /tables
+Disallow: /kitchen
+Disallow: /reservations
+Disallow: /cash
+Disallow: /menu
+Disallow: /settings
+Disallow: /reports
+Disallow: /admin
+Disallow: /delivery
+Disallow: /customer
+Disallow: /login
+Disallow: /qr/
+Disallow: /r/*/mesa/
+
+Sitemap: https://goeats.onrender.com/sitemap.xml
