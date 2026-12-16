@@ -489,6 +489,11 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.29 — 2026-12-15 (Historial de cocina vacío, con explicación)
+- La compañera reportó que el Historial de cocina "no muestra datos". Revisado: funciona bien. Muestra los platos que cocina marcó como **Listo** en el periodo elegido (4, 12, 24 o 72 h). En la página publicada no se marcó ningún plato como listo en las últimas 72 h, por eso salía vacío.
+- Comprobado en la copia aislada: con platos marcados listos esa mañana, "Últimas 24 h" muestra cada plato, el pedido, la mesa, quién lo preparó y cuánto tardó.
+- `KitchenHistory.tsx`: el mensaje vacío ahora dice el periodo ("No hay platos terminados en las últimas 12 h") y explica cuándo aparece un plato, para que no parezca un error.
+
 ### v0.9.28 — 2026-12-15 (POS del mesero y gustos en celular)
 - **POS del mesero:** ya no ve "Imprimir Comanda"; solo "Enviar a Cocina", que ocupa todo el ancho. Caja y dueño siguen igual (`POS.tsx`).
 - **POS al abrir un pedido desde Servicios de Mesa:** a veces salía "Pedido Externo" en vez de la mesa. Al entrar con `?orderId=` sin `view`, la regla del mesero "primero elige la mesa" se adelantaba, quitaba el pedido del enlace y la mesa no se cargaba. Ahora esa regla espera si el enlace trae un pedido o una mesa. Probado: abre "Mesa 1 · Servicio en Mesa", y entrar al POS sin pedido sigue pidiendo elegir mesa.
