@@ -3,6 +3,7 @@ import { BrandLoader } from "../components/BrandLoader";
 import { composeKitchenNote, readDishOptions } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
+import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
 import { apiRequest } from "../utils/api";
 import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Utensils, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -319,6 +320,42 @@ export const PublicCatalog: React.FC = () => {
     if (parsed.length === 0) setPaymentMethod((current) => (current === "TRANSFER" ? "CASH" : current));
   }, [restaurant]);
 
+
+  // SEO de la carta: titulo, descripcion, imagen y datos del local para Google (solo la carta publica, no las mesas)
+  useEffect(() => {
+    if (!restaurant || !/^\/r\/[^/]+\/?$/.test(window.location.pathname)) return;
+    const path = `/r/${restaurant.slug}`;
+    const description = restaurant.description || `Mira la carta de ${restaurant.name} y pide a domicilio, para llevar o en la mesa en Loja con GoEats.`;
+    setPageMeta({
+      title: `${restaurant.name}: carta y pedidos en Loja | GoEats`,
+      description,
+      path,
+      image: restaurant.coverImage || undefined,
+    });
+    setStructuredData("restaurant", {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      name: restaurant.name,
+      url: SITE_URL + path,
+      description,
+      ...(restaurant.coverImage && /^https:\/\//.test(restaurant.coverImage) ? { image: restaurant.coverImage } : {}),
+      ...(restaurant.phone ? { telephone: restaurant.phone } : {}),
+      address: {
+        "@type": "PostalAddress",
+        ...(restaurant.address ? { streetAddress: restaurant.address } : {}),
+        addressLocality: "Loja",
+        addressCountry: "EC",
+      },
+      ...(restaurant.mapLatitude != null && restaurant.mapLongitude != null
+        ? { geo: { "@type": "GeoCoordinates", latitude: restaurant.mapLatitude, longitude: restaurant.mapLongitude } }
+        : {}),
+      ...(restaurant.ratingCount && restaurant.ratingAverage
+        ? { aggregateRating: { "@type": "AggregateRating", ratingValue: restaurant.ratingAverage, ratingCount: restaurant.ratingCount } }
+        : {}),
+      acceptsReservations: Boolean(restaurant.reservationsEnabled),
+    });
+    return () => setStructuredData("restaurant", null);
+  }, [restaurant]);
 
   useEffect(() => {
     async function loadCatalog() {

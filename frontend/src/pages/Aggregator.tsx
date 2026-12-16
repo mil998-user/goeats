@@ -613,6 +613,7 @@ export const Aggregator: React.FC = () => {
 
   return (
     <div className="rx-page" style={{ minHeight: "100vh" }}>
+      <h1 className="sr-only">Restaurantes en Loja a domicilio, para llevar y en la mesa</h1>
       
       {/* Stick Header Navigation style UberEats */}
       <nav className="aggregator-navbar" style={{

@@ -36,6 +36,7 @@ import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
 import { useThemeSync } from "./utils/theme";
+import { metaForPath, setPageMeta } from "./utils/seo";
 import { ThemeToggle } from "./components/ThemeToggle";
 
 // Protected Route Guard
@@ -486,6 +487,16 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
+// SEO: titulo, descripcion y canonico de cada pagina; los paneles privados no se indexan
+const RouteMeta: React.FC = () => {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    const meta = metaForPath(pathname);
+    if (meta) setPageMeta(meta);
+  }, [pathname]);
+  return null;
+};
+
 // Aplica el tema claro/oscuro segun la pantalla y la preferencia guardada
 const ThemeSync: React.FC = () => {
   const { pathname } = useLocation();
@@ -499,6 +510,7 @@ function App() {
       <AuthProvider>
         <SocketProvider>
           <ThemeSync />
+          <RouteMeta />
           <AppDialogHost />
           <CustomerTabBar />
           <RateReminder />
