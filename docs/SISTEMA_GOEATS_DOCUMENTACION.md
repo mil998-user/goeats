@@ -489,6 +489,22 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.31 — 2026-12-16 (Revisión de la lógica entre todos los roles)
+- Se revisó en la copia aislada cómo se conectan los roles, con pruebas directas a la API: **60 comprobaciones, todas bien** tras el arreglo.
+  - **Recarga del motorizado:** pide, no deja una segunda en revisión, el admin aprueba, el saldo sube $10 y no se aprueba dos veces.
+  - **Domicilio por transferencia:** el local no acepta sin verificar el pago, el motorizado lo ve "ya pagado" y solo le descuentan la comisión. El admin ve lo que el local debe a GoEats.
+  - **Rechazos:** el local rechaza con motivo de 5 letras o más y queda la devolución pendiente, que se marca una sola vez. Un comprobante falso se rechaza sin devolución. El cliente ve el motivo.
+  - **Cancelaciones:** el cliente cancela antes de que el local acepte, no después. Un pedido cancelado no se puede aceptar.
+  - **Motorizado:** toma 2 sin preguntar; el 3.º y el 4.º con confirmación; el 5.º no (tope 4). Si entrega sin código, el dinero queda retenido, el admin revisa y paga una sola vez. El saldo nunca queda negativo.
+  - **Admin:** asigna, libera con motivo y cancela con motivo.
+  - **Calificaciones:** se califica una sola vez.
+  - **Caja:** no abre un turno doble. El cajero descuenta hasta 20 % y con motivo. No se cobra dos veces. Cerrar con pedidos sin cobrar avisa.
+  - **Mesa:** QR, otro plato, mesero, cocina, servido, cobro y mesa libre (ya probado).
+  - **Domicilio en efectivo completo:** 15 de 15.
+  - **Tiempos límite:** un pedido sin aceptar a los 16 min se cancela solo. Uno listo sin motorizado a los 61 min se cancela solo. A los 6 min solo se avisa.
+- **Arreglado** (`reports.controller.ts`): "Lo más vendido hoy" y el reporte de productos contaban también pedidos pendientes (sin aceptar) y mesas sin cobrar. El dinero del día solo cuenta lo cobrado o entregado, así que no cuadraban (12 platos contra 11 vendidos). Ahora cuentan solo los pedidos terminados (`DELIVERED`) y coinciden con el panel y el reporte de ventas.
+- Sin cambio, a propósito: el reporte en línea no incluye el envío, porque es del motorizado.
+
 ### v0.9.30 — 2026-12-15 (SEO y cabeceras de seguridad, lineamientos de la empresa)
 - Pedido del jefe: seguridad, SEO de primer nivel y Google Analytics en todos los proyectos. Esta versión cubre el SEO y parte de la seguridad; Analytics espera el ID de medición.
 - **Tarjeta al compartir (Open Graph y Twitter):** `index.html` trae título, descripción, imagen `public/og/goeats-og.jpg` (1200×630, hecha con una foto de Pexels de la portada), idioma `es_EC` y dirección canónica. También lleva datos estructurados `WebSite` y `Organization` (JSON-LD).
