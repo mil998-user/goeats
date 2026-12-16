@@ -116,8 +116,9 @@ export async function getDashboardData(req: Request, res: Response, next: NextFu
       where: {
         order: {
           restaurantId,
+          // Solo lo vendido: pedidos cobrados o entregados (no los pendientes ni las mesas sin cobrar)
           createdAt: { gte: today },
-          status: { not: "CANCELLED" },
+          status: "DELIVERED",
         },
       },
       include: {
@@ -228,8 +229,9 @@ export async function getProductSalesReport(req: Request, res: Response, next: N
       where: {
         order: {
           restaurantId,
+          // Solo lo vendido: pedidos cobrados o entregados (no los pendientes ni las mesas sin cobrar)
           createdAt: { gte: start, lte: end },
-          status: { not: "CANCELLED" },
+          status: "DELIVERED",
         },
       },
       include: {
