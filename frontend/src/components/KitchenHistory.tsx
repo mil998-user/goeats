@@ -73,7 +73,14 @@ export const KitchenHistory: React.FC = () => {
       {loading ? (
         <p style={{ color: "var(--text-secondary)" }}>Cargando...</p>
       ) : rows.length === 0 ? (
-        <p style={{ color: "var(--text-secondary)" }}>No hay platos terminados en este periodo.</p>
+        <div style={{ color: "var(--text-secondary)" }}>
+          <p style={{ margin: "0 0 6px", fontWeight: 600, color: "var(--text-primary)" }}>
+            No hay platos terminados en las últimas {hours} h.
+          </p>
+          <p style={{ margin: 0 }}>
+            Cada plato aparece aquí cuando cocina lo marca como <strong>Listo</strong>, con quién lo preparó y cuánto tardó. Si hubo pedidos antes, prueba con un periodo más largo.
+          </p>
+        </div>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table className="stack-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
