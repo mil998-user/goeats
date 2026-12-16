@@ -489,6 +489,22 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.30 — 2026-12-15 (SEO y cabeceras de seguridad, lineamientos de la empresa)
+- Pedido del jefe: seguridad, SEO de primer nivel y Google Analytics en todos los proyectos. Esta versión cubre el SEO y parte de la seguridad; Analytics espera el ID de medición.
+- **Tarjeta al compartir (Open Graph y Twitter):** `index.html` trae título, descripción, imagen `public/og/goeats-og.jpg` (1200×630, hecha con una foto de Pexels de la portada), idioma `es_EC` y dirección canónica. También lleva datos estructurados `WebSite` y `Organization` (JSON-LD).
+- **`public/robots.txt`:** deja ver la portada, los restaurantes y las páginas públicas. Bloquea los paneles, las cuentas, el ingreso y las mesas por QR. Indica dónde está el sitemap.
+- **`sitemap.xml`:** lo genera `frontend/scripts/sitemap.mjs` al compilar (`npm run build`), con las páginas públicas y la carta de cada restaurante leída de la API. Si la API no responde, deja solo las páginas públicas y la compilación sigue.
+- **Título, descripción y canónico por página** (`src/utils/seo.ts` y `RouteMeta` en `App.tsx`):
+  - Portada, restaurantes, Plus, soporte y privacidad tienen su texto.
+  - La carta de cada restaurante pone su nombre, descripción e imagen, y datos `Restaurant` (dirección, teléfono, ubicación, calificación).
+  - Las mesas por QR, el ingreso y todos los paneles llevan `noindex`.
+  - Restaurantes tiene un `h1` oculto para buscadores y lectores de pantalla.
+- **Cabeceras de seguridad de la API** (`backend/src/index.ts`): `Content-Security-Policy` (no se puede meter en marcos), `Permissions-Policy` (sin cámara, micrófono ni ubicación), `Cross-Origin-Opener-Policy`, y `Strict-Transport-Security` en producción.
+- Probado en la copia aislada:
+  - las 8 páginas tienen el título, el canónico, el robots y los datos correctos, sin errores;
+  - el flujo de domicilio (15 de 15) y el de mesa pasan igual.
+- **Límite:** WhatsApp y Facebook no ejecutan JavaScript, así que al compartir siempre muestran la tarjeta general de GoEats, incluso para la carta de un restaurante. Google sí lee el título de cada página.
+
 ### v0.9.29 — 2026-12-15 (Historial de cocina vacío, con explicación)
 - La compañera reportó que el Historial de cocina "no muestra datos". Revisado: funciona bien. Muestra los platos que cocina marcó como **Listo** en el periodo elegido (4, 12, 24 o 72 h). En la página publicada no se marcó ningún plato como listo en las últimas 72 h, por eso salía vacío.
 - Comprobado en la copia aislada: con platos marcados listos esa mañana, "Últimas 24 h" muestra cada plato, el pedido, la mesa, quién lo preparó y cuánto tardó.
