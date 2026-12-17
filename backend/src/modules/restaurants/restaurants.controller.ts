@@ -717,18 +717,24 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     // Si ya no se puede, responde 409 con code ORDER_LOCKED y la app pregunta si crear uno nuevo
     if (req.body?.addToOrderId !== undefined && req.body?.addToOrderId !== null) {
       const targetId = Number(req.body.addToOrderId);
-      if (typeEnum !== OrderType.TAKEOUT || !Number.isInteger(targetId)) {
-        return res.status(400).json({ success: false, message: "Solo se pueden agregar platos a un pedido para llevar." });
+      if ((typeEnum !== OrderType.TAKEOUT && typeEnum !== OrderType.DELIVERY) || !Number.isInteger(targetId)) {
+        return res.status(400).json({ success: false, message: "Solo se pueden agregar platos a un pedido para llevar o a domicilio." });
       }
+      const isDelivery = typeEnum === OrderType.DELIVERY;
       const target = await prisma.order.findFirst({
-        where: { id: targetId, restaurantId: restaurant.id, customerId, type: OrderType.TAKEOUT },
-        select: { id: true, status: true, paymentStatus: true, payphoneTransactionId: true, paymentMethodString: true, total: true, sale: { select: { id: true } } },
+        where: { id: targetId, restaurantId: restaurant.id, customerId, type: typeEnum },
+        select: { id: true, status: true, paymentStatus: true, payphoneTransactionId: true, paymentMethodString: true, total: true, deliveryDriverId: true, sale: { select: { id: true } } },
       });
       if (!target) {
-        return res.status(404).json({ success: false, message: "No encontramos tu pedido para llevar." });
+        return res.status(404).json({ success: false, message: isDelivery ? "No encontramos tu pedido a domicilio." : "No encontramos tu pedido para llevar." });
       }
-      const LOCKED = "Tu pedido ya no se puede modificar (ya está pagado, entregado o se pagó por transferencia o tarjeta).";
-      if (!canEditOrder(target) || target.sale || isOrderPaid(target) || target.paymentMethodString !== "CASH") {
+      // Domicilio (17 dic): solo mientras el local no lo acepta, sin motorizado y en efectivo.
+      // Despues la cocina ya empezo y el motorizado paga al local segun lo que lleva
+      const LOCKED = isDelivery
+        ? "Tu pedido a domicilio ya no se puede modificar (el local ya lo aceptó o no se paga en efectivo)."
+        : "Tu pedido ya no se puede modificar (ya está pagado, entregado o se pagó por transferencia o tarjeta).";
+      const deliveryLocked = isDelivery && (target.status !== OrderStatus.PENDING || target.deliveryDriverId !== null);
+      if (deliveryLocked || !canEditOrder(target) || target.sale || isOrderPaid(target) || target.paymentMethodString !== "CASH") {
         return res.status(409).json({ success: false, code: "ORDER_LOCKED", message: LOCKED });
       }
 
@@ -741,7 +747,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       const updated = await prisma.$transaction(async (tx) => {
         // Se reclama el pedido: si la caja lo cobro o cambio de estado mientras tanto, no se toca
         const claimed = await tx.order.updateMany({
-          where: { id: target.id, status: target.status, sale: null, paymentStatus: target.paymentStatus },
+          where: { id: target.id, status: target.status, sale: null, paymentStatus: target.paymentStatus, ...(isDelivery ? { deliveryDriverId: null } : {}) },
           data: { updatedAt: new Date() },
         });
         if (claimed.count === 0) throw new OrderLockedError(LOCKED);
@@ -791,7 +797,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         io.to(`restaurant-${restaurant.id}`).to(`order-${updated.id}`).emit("order-status-updated", hideDeliveryPin(lightOrder));
       }
       const { paymentReceipt: _r, ...safeUpdated } = updated;
-      return res.status(200).json({ success: true, appended: true, message: "Agregamos los platos a tu pedido.", order: hideDeliveryPin(safeUpdated) });
+      return res.status(200).json({ success: true, appended: true, message: "Agregamos los platos a tu pedido.", order: isDelivery ? safeUpdated : hideDeliveryPin(safeUpdated) });
     }
 
     // Delivery needs the point on the map and has to be inside the area GoEats covers
