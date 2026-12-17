@@ -160,12 +160,13 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       waiterCallWaitMin,
       payBeforeEating,
       reservationsEnabled,
+      autoAcceptCash,
       categoryIds,
       subcategoryIds,
     } = req.body;
 
     // Restaurant options: only real booleans, and a waiter call wait from 0 to 30 minutes
-    for (const [label, value] of [["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled]] as const) {
+    for (const [label, value] of [["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash]] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         return res.status(400).json({ success: false, message: `La opción de ${label} no es válida.` });
       }
@@ -260,6 +261,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         waiterCallWaitMin,
         payBeforeEating,
         reservationsEnabled,
+        autoAcceptCash,
         categories: categoryIds ? { set: categoryIds.map((cid: number) => ({ id: cid })) } : undefined,
         subcategories: subcategoryIds ? { set: subcategoryIds.map((sid: number) => ({ id: sid })) } : undefined,
         isActive: req.user?.role === "SUPER_ADMIN" ? isActive : undefined, // Only SuperAdmin can activate/deactivate
@@ -694,6 +696,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (method === "CARD") {
         initialStatus = OrderStatus.PREPARING;
         finalPaymentStatus = "APPROVED";
+      } else if (method === "CASH" && restaurant.autoAcceptCash) {
+        // El local eligio aceptar solo los pedidos en efectivo: van directo a cocina y se cobran al entregar.
+        // La transferencia sigue esperando, porque alguien tiene que revisar el comprobante
+        initialStatus = OrderStatus.PREPARING;
       }
     }
 

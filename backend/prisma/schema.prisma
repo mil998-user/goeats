@@ -85,6 +85,7 @@ model Restaurant {
   waiterCallWaitMin            Int              @default(10) // Minutos entre dos llamados desde la misma mesa
   payBeforeEating              Boolean          @default(false) // true: el pedido de mesa se paga en caja antes de cocinarse
   reservationsEnabled          Boolean          @default(true)
+  autoAcceptCash               Boolean          @default(false) // Pedidos en linea en efectivo pasan solos a cocina (17 dic)
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
 
