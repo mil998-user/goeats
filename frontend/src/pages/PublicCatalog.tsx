@@ -299,11 +299,13 @@ export const PublicCatalog: React.FC = () => {
 
   const isPlusUser = isAuthenticated && user?.isPlus === true;
   const shippingDistance = getShippingDistanceKm(restaurant?.mapLatitude, restaurant?.mapLongitude, deliveryLat, deliveryLng);
-  const currentShippingCost = (orderType === "DELIVERY" && !isPlusUser && deliveryRate)
+  // Platos sumados a un domicilio ya hecho: el envio no se cobra otra vez
+  const addingToDelivery = orderType === "DELIVERY" && appendToOrderId !== null;
+  const currentShippingCost = (orderType === "DELIVERY" && !addingToDelivery && !isPlusUser && deliveryRate)
     ? calculateShippingCost(deliveryRate, shippingDistance)
     : 0;
   // The tip only applies to deliveries and is paid together with the order
-  const currentTip = orderType === "DELIVERY" ? tipAmount : 0;
+  const currentTip = orderType === "DELIVERY" && !addingToDelivery ? tipAmount : 0;
 
   // Only the restaurant's real accounts; without them, transfer is not offered
   const activeBankAccounts = bankAccounts;
@@ -685,7 +687,9 @@ export const PublicCatalog: React.FC = () => {
       return;
     }
 
-    if (orderType === "DELIVERY" && (!deliveryAddress || !deliveryPhone)) {
+    // Al sumar platos a un pedido a domicilio se usa la direccion que ya tiene
+    const addingToOrder = (orderType === "TAKEOUT" || orderType === "DELIVERY") && appendToOrderId !== null;
+    if (orderType === "DELIVERY" && !addingToOrder && (!deliveryAddress || !deliveryPhone)) {
       alert("Por favor ingresa dirección y teléfono para el envío");
       return;
     }
@@ -695,7 +699,7 @@ export const PublicCatalog: React.FC = () => {
       return;
     }
 
-    const appending = orderType === "TAKEOUT" && appendToOrderId !== null;
+    const appending = (orderType === "TAKEOUT" || orderType === "DELIVERY") && appendToOrderId !== null;
     if (orderType !== "DINE_IN" && !appending) {
       if (paymentMethod === "TRANSFER" && !paymentReceipt) {
         alert("Por favor sube la foto de tu comprobante de transferencia.");
@@ -731,7 +735,7 @@ export const PublicCatalog: React.FC = () => {
         paymentMethod: appending ? "CASH" : paymentMethod,
         paymentReceipt: !appending && paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
         payphoneTransactionId: !appending && paymentMethod === "CARD" ? payphoneTransactionId : undefined,
-        tipAmount: currentTip > 0 ? currentTip : undefined,
+        tipAmount: !appending && currentTip > 0 ? currentTip : undefined,
         addToOrderId: appending ? appendToOrderId : undefined,
       };
 
@@ -987,7 +991,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                     <span>Subtotal Productos:</span>
                     <span>${getCartTotal().toFixed(2)}</span>
                   </div>
-                  {orderType === "DELIVERY" && (
+                  {orderType === "DELIVERY" && !addingToDelivery && (
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
                       <span>Costo Envío:</span>
                       <span style={{ color: isPlusUser ? "var(--success)" : "inherit", fontWeight: isPlusUser ? "bold" : "normal" }}>
@@ -1043,10 +1047,10 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </div>
                 ) : (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "20px" }}>
-                    <button type="button" className={orderType === "DELIVERY" ? "glow-btn" : "secondary-btn"} onClick={() => { setOrderType("DELIVERY"); setPaymentMethod("CASH"); setAppendToOrderId(null); }} style={{ padding: "10px" }}>
+                    <button type="button" className={orderType === "DELIVERY" ? "glow-btn" : "secondary-btn"} onClick={() => { if (orderType !== "DELIVERY") setAppendToOrderId(null); setOrderType("DELIVERY"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
                       Llevar a Domicilio
                     </button>
-                    <button type="button" className={orderType === "TAKEOUT" ? "glow-btn" : "secondary-btn"} onClick={() => { setOrderType("TAKEOUT"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
+                    <button type="button" className={orderType === "TAKEOUT" ? "glow-btn" : "secondary-btn"} onClick={() => { if (orderType !== "TAKEOUT") setAppendToOrderId(null); setOrderType("TAKEOUT"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
                       Recoger en Local
                     </button>
                   </div>
@@ -1077,8 +1081,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </div>
                 ) : (
                   <>
-                    {/* Conditionally Render Fields */}
-                    {orderType === "DELIVERY" && (
+                    {/* Conditionally Render Fields. Sumando platos a un domicilio: ya tiene direccion, envio y propina */}
+                    {orderType === "DELIVERY" && appendToOrderId === null && (
                       <>
                         {savedAddresses.length > 1 && (
                           <div className="input-group">
@@ -1209,18 +1213,18 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                     </div>
 
                     {/* Agregando platos a un pedido para llevar: se paga todo junto al retirar */}
-                    {orderType === "TAKEOUT" && appendToOrderId !== null && (
+                    {(orderType === "TAKEOUT" || orderType === "DELIVERY") && appendToOrderId !== null && (
                       <div className="pc-append-note" role="status">
                         <ShoppingBag size={18} aria-hidden="true" />
                         <span>
-                          Estos platos se suman a tu pedido <strong>#{appendToOrderId}</strong>. Pagas todo junto al retirar.{" "}
+                          Estos platos se suman a tu pedido <strong>#{appendToOrderId}</strong>. {orderType === "DELIVERY" ? "Llegan juntos y pagas todo en efectivo al recibir; el envío no cambia." : "Pagas todo junto al retirar."}{" "}
                           <button type="button" onClick={() => setAppendToOrderId(null)}>Hacer pedido aparte</button>
                         </span>
                       </div>
                     )}
 
                     {/* Payment Method Selector */}
-                    {(orderType === "DELIVERY" || (orderType === "TAKEOUT" && appendToOrderId === null)) && (
+                    {(orderType === "DELIVERY" || orderType === "TAKEOUT") && appendToOrderId === null && (
                       <div style={{
                         marginTop: "15px",
                         marginBottom: "20px",
@@ -1927,7 +1931,13 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 </div>
 
                 <div className="pc-takeout-actions">
-                  <button type="button" className="glow-btn" onClick={() => navigate("/customer/dashboard")}>
+                  {/* Mientras el local no lo acepta y se paga en efectivo, se pueden sumar platos */}
+                  {activeOrder?.status === "PENDING" && activeOrder?.paymentMethodString === "CASH" && activeOrder?.paymentStatus !== "APPROVED" && !activeOrder?.deliveryDriverId && (
+                    <button type="button" className="glow-btn" onClick={() => { setAppendToOrderId(activeOrder.id); setOrderType("DELIVERY"); setOrderSuccess(false); }}>
+                      <Plus size={18} aria-hidden="true" /> Agregar platos a este pedido
+                    </button>
+                  )}
+                  <button type="button" className={activeOrder?.status === "PENDING" && activeOrder?.paymentMethodString === "CASH" ? "secondary-btn" : "glow-btn"} onClick={() => navigate("/customer/dashboard")}>
                     Ver en Mis pedidos
                   </button>
                   <button type="button" className="secondary-btn" onClick={() => navigate("/restaurants")}>
