@@ -92,6 +92,7 @@ export const Settings: React.FC = () => {
   const [waiterCallEnabled, setWaiterCallEnabled] = useState(true);
   const [waiterCallWaitMin, setWaiterCallWaitMin] = useState(10);
   const [payBeforeEating, setPayBeforeEating] = useState(false);
+  const [autoAcceptCash, setAutoAcceptCash] = useState(false);
   const [reservationsEnabled, setReservationsEnabled] = useState(true);
   const [faqs, setFaqs] = useState<{ question: string; answer: string }[]>([]);
   const [resolvingMaps, setResolvingMaps] = useState(false);
@@ -767,6 +768,7 @@ export const Settings: React.FC = () => {
         setWaiterCallEnabled(r.waiterCallEnabled !== false);
         setWaiterCallWaitMin(typeof r.waiterCallWaitMin === "number" ? r.waiterCallWaitMin : 10);
         setPayBeforeEating(r.payBeforeEating === true);
+        setAutoAcceptCash(r.autoAcceptCash === true);
         setReservationsEnabled(r.reservationsEnabled !== false);
         setSelectedCategoryIds(r.categories?.map((c: any) => c.id) || []);
         setSelectedSubcategoryIds(r.subcategories?.map((s: any) => s.id) || []);
@@ -946,6 +948,7 @@ export const Settings: React.FC = () => {
         waiterCallEnabled,
         waiterCallWaitMin,
         payBeforeEating,
+        autoAcceptCash,
         reservationsEnabled,
         faqsJson: JSON.stringify(faqs),
         categoryIds: selectedCategoryIds,
@@ -1454,6 +1457,17 @@ export const Settings: React.FC = () => {
                     {payBeforeEating
                       ? "El pedido de mesa espera en caja y pasa a cocina cuando se cobra (pagar, comer)."
                       : "El pedido de mesa va directo a cocina y se cobra al final (comer, pagar)."}
+                  </small>
+                </span>
+              </label>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "14px", fontWeight: 500, cursor: "pointer" }}>
+                <input type="checkbox" checked={autoAcceptCash} onChange={(e) => setAutoAcceptCash(e.target.checked)} style={{ width: "18px", height: "18px", flexShrink: 0, accentColor: "var(--accent-primary)" }} />
+                <span>
+                  Aceptar solos los pedidos en línea en efectivo
+                  <small style={{ display: "block", fontWeight: 400, color: "var(--text-secondary)" }}>
+                    {autoAcceptCash
+                      ? "Los pedidos a domicilio y para llevar en efectivo pasan directo a cocina. Las transferencias siguen esperando que revises el comprobante."
+                      : "Cada pedido en línea espera a que lo aceptes (tienes 15 minutos)."}
                   </small>
                 </span>
               </label>
