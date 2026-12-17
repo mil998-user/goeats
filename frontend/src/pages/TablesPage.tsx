@@ -41,6 +41,7 @@ export const TablesPage: React.FC = () => {
   const [restaurantInfo, setRestaurantInfo] = useState<any | null>(null);
   const [suggestedNetworkIp, setSuggestedNetworkIp] = useState<string | null>(null);
   const [tableNotice, setTableNotice] = useState<string | null>(null);
+  const [pickedOrderId, setPickedOrderId] = useState<number | null>(null);
 
   const fetchData = async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -130,10 +131,13 @@ export const TablesPage: React.FC = () => {
     }
   }, [diningAreas]);
 
-  // Find order associated with a table
-  const getTableOrder = (tableId: number) => {
-    return activeOrders.find((o) => o.tableId === tableId);
-  };
+  // Open orders of a table. The one still to charge goes first; a table can keep an older bill
+  // or one already paid (charge first) next to the new one, and all of them must show
+  const isBillPaid = (o: any) => o.paymentStatus === "APPROVED" || !!o.sale;
+  const getTableOrders = (tableId: number) =>
+    activeOrders
+      .filter((o) => o.tableId === tableId)
+      .sort((a, b) => Number(isBillPaid(a)) - Number(isBillPaid(b)) || a.id - b.id);
 
   const allTables: any[] = diningAreas.flatMap((a) => a.tables || []);
   const findTable = (id: number | null | undefined) => allTables.find((t) => t.id === id);
@@ -177,7 +181,8 @@ export const TablesPage: React.FC = () => {
   };
 
   const activeArea = diningAreas.find((a) => a.id === selectedAreaId);
-  const selectedTableOrder = selectedTable ? getTableOrder(selectedTable.id) : null;
+  const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id) : [];
+  const selectedTableOrder = selectedTableOrders.find((o) => o.id === pickedOrderId) || selectedTableOrders[0] || null;
 
   return (
     <div className="mobile-pos-container" style={{ display: "flex", height: "100%", width: "100%", overflow: "hidden", backgroundColor: "var(--bg-primary)" }}>
@@ -304,7 +309,9 @@ export const TablesPage: React.FC = () => {
           }}>
             {activeArea.tables.map((table: any) => {
               const isOccupied = table.status === "OCCUPIED";
-              const order = getTableOrder(table.id);
+              const tableOrders = getTableOrders(table.id);
+              const order = tableOrders[0];
+              const tableTotal = tableOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
               const isSelected = selectedTable?.id === table.id;
               const nextReservation = getShownReservation(table.reservations, now);
               const reservedSoon = !isOccupied ? getReservedSoon(table.reservations, now) : null;
@@ -425,7 +432,12 @@ export const TablesPage: React.FC = () => {
                       </p>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "2px" }}>
                         <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
-                          ${order.total.toFixed(2)}
+                          ${tableTotal.toFixed(2)}
+                          {tableOrders.length > 1 && (
+                            <span data-testid={`bills-${table.id}`} style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-secondary)", marginLeft: "6px" }}>
+                              · {tableOrders.length} cuentas
+                            </span>
+                          )}
                         </span>
                         <span style={{ fontSize: "13px", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "2px" }}>
                           <Clock size={10} />
@@ -507,6 +519,27 @@ export const TablesPage: React.FC = () => {
 
             {/* Platos / Items List */}
             <div style={{ flex: 1, overflowY: "auto", padding: "20px" }}>
+              {selectedTableOrders.length > 1 && (
+                <div data-testid="table-bills" style={{ marginBottom: "16px" }}>
+                  <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", margin: "0 0 8px" }}>
+                    Esta mesa tiene {selectedTableOrders.length} cuentas abiertas. Revisa y cobra cada una.
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {selectedTableOrders.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setPickedOrderId(o.id)}
+                        aria-pressed={o.id === selectedTableOrder?.id}
+                        className={o.id === selectedTableOrder?.id ? "glow-btn" : "secondary-btn"}
+                        style={{ padding: "6px 10px", fontSize: "13px", minWidth: 0 }}
+                      >
+                        #{o.id} · ${Number(o.total).toFixed(2)}{isBillPaid(o) ? " · pagada" : ""}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px", letterSpacing: "0.5px" }}>
                 Consumos de la Mesa
               </h3>
@@ -553,7 +586,7 @@ export const TablesPage: React.FC = () => {
             <div style={{ padding: "20px", borderTop: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)" }}>
               {/* Total display */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px" }}>
-                <span style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-secondary)" }}>Total a pagar</span>
+                <span style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-secondary)" }}>{isBillPaid(selectedTableOrder) ? "Total (ya pagada)" : "Total a pagar"}</span>
                 <span style={{ fontSize: "22px", fontWeight: 700, color: "var(--accent-primary)" }}>
                   ${selectedTableOrder.total.toFixed(2)}
                 </span>

@@ -677,7 +677,9 @@ export const POS: React.FC = () => {
     if (table.status === "OCCUPIED") {
       try {
         const orderRes = await apiRequest("/orders?type=DINE_IN&active=1");
-        const tableOrder = orderRes.orders.find((o: any) => o.tableId === table.id && o.status !== "DELIVERED" && o.status !== "CANCELLED");
+        // Con varias cuentas abiertas se carga la que falta cobrar
+        const openHere = orderRes.orders.filter((o: any) => o.tableId === table.id && o.status !== "DELIVERED" && o.status !== "CANCELLED");
+        const tableOrder = openHere.find((o: any) => o.paymentStatus !== "APPROVED" && !o.sale) || openHere[0];
         if (tableOrder) {
           setActiveOrderId(tableOrder.id);
           setCustomerName(tableOrder.customerName);

@@ -766,7 +766,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       }
       setActiveOrder(data.order);
       if (data.order.type === "DINE_IN" && data.statusToken) {
-        const next = [...readTrackedOrders(trackedKey), { id: data.order.id, token: data.statusToken, tableId: String(activeTableId || selectedTable || data.order.tableId || ""), savedAt: Date.now() }];
+        // Si los platos se sumaron a la cuenta de la mesa, el pedido ya puede estar en la lista
+        const next = [...readTrackedOrders(trackedKey).filter((o) => o.id !== data.order.id), { id: data.order.id, token: data.statusToken, tableId: String(activeTableId || selectedTable || data.order.tableId || ""), savedAt: Date.now() }];
         setTrackedOrders(next);
         try {
           localStorage.setItem(trackedKey, JSON.stringify(next));
