@@ -489,6 +489,21 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.32 — 2026-12-17 (Una sola cuenta por mesa)
+- **Antes:** si en la mesa pedían otro plato por QR, se creaba un pedido aparte. La pantalla de mesas, el POS y "Cobrar mesa" solo veían el primero, así que el segundo quedaba sin cobrar y la mesa no se liberaba.
+- **Ahora** (`restaurants.controller.ts`, `createPublicOrder`): el plato pedido por QR se suma a la cuenta abierta de esa mesa (o de su mesa principal si está unida).
+  - Si la cuenta estaba "Listo", vuelve a "En preparación" para que cocina haga lo nuevo.
+  - La nota del cliente se agrega a la que ya había.
+  - Cocina, caja y mesas se actualizan solas.
+  - Si la cuenta ya está cobrada (local que cobra antes de comer), lo nuevo va en una cuenta aparte, para cobrarlo.
+- **Pantalla de mesas** (`TablesPage.tsx`): si una mesa tiene más de una cuenta abierta, la tarjeta muestra el total y "· N cuentas". El panel muestra un botón por cuenta para revisarla y cobrarla; primero sale la que falta cobrar. Una cuenta pagada dice "Total (ya pagada)".
+- **POS** (`POS.tsx`): al tocar una mesa ocupada, carga la cuenta que falta cobrar.
+- **Cliente** (`PublicCatalog.tsx`): su lista de pedidos de la mesa no repite el mismo pedido.
+- **Pruebas en la copia aislada:**
+  - QR, otro plato (mismo pedido, cocina lo ve), mesero, cocina, servido, un solo cobro y mesa libre: todo bien.
+  - Cuenta ya pagada: el plato nuevo va en otra cuenta y se ven las dos.
+  - Domicilio en efectivo: 15 de 15.
+
 ### v0.9.31 — 2026-12-16 (Revisión de la lógica entre todos los roles)
 - Se revisó en la copia aislada cómo se conectan los roles, con pruebas directas a la API: **60 comprobaciones, todas bien** tras el arreglo.
   - **Recarga del motorizado:** pide, no deja una segunda en revisión, el admin aprueba, el saldo sube $10 y no se aprueba dos veces.
