@@ -489,6 +489,17 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.34 — 2026-12-17 (Aceptar solos los pedidos en efectivo, opcional por local)
+- **Nueva opción** en Ajustes → Atención en el local: "Aceptar solos los pedidos en línea en efectivo". Viene apagada.
+- **Encendida** (`createPublicOrder`): los pedidos a domicilio y para llevar en efectivo nacen en `PREPARING`, van directo a cocina y se cobran al entregar o retirar. La transferencia sigue en `PENDING` hasta que alguien revise el comprobante. La tarjeta ya iba directo.
+- **Apagada:** todo igual que antes. Cada pedido espera a que el local lo acepte (15 min).
+- Con la opción encendida, "Agregar platos" a un domicilio ya no aparece, porque el pedido nace aceptado.
+- **Base de datos:** columna nueva `Restaurant.autoAcceptCash BOOLEAN NOT NULL DEFAULT false`, migración `20261217120000_aceptar_efectivo_solo`. Solo agrega la columna; no cambia datos.
+- **Validación:** la API solo acepta `true` o `false`.
+- **Pruebas en la copia aislada:**
+  - Opción: 7 de 7 (apagada espera; encendida, domicilio y para llevar van a cocina; transferencia espera; valor inválido rechazado).
+  - Domicilio: 15 de 15. Sumar platos: 9 de 9. Mesa: sin fallas.
+
 ### v0.9.33 — 2026-12-17 (Agregar platos a un pedido a domicilio)
 - **Antes:** "Agregar platos a este pedido" solo existía para llevar. En domicilio, el cliente que olvidaba algo tenía que hacer otro pedido y pagar otro envío.
 - **Ahora** (`restaurants.controller.ts`, `createPublicOrder` con `addToOrderId`): también se suma a un pedido **a domicilio**, solo si se cumple todo esto:
