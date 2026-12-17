@@ -15,11 +15,11 @@ import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMone
 import { expirePlusIfDue } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { canEditOrder, hideDeliveryPin, isOrderPaid, MAX_TIP } from "../../utils/orderRules";
-import { resolveOrderTable } from "../../utils/tables";
+import { OPEN_TABLE_STATUSES, resolveOrderTable } from "../../utils/tables";
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
-import { readItemComments, readOrderNote } from "../../utils/takeAway";
+import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
 import { disconnectRestaurant, notifyDeliveryBoard } from "../../config/realtime";
 import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
 
@@ -881,6 +881,49 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           throw new Error(`Table ID ${parsedTableId} not found`);
         }
 
+        // Otro plato pedido desde la misma mesa se suma a su cuenta abierta (17 dic), asi la caja cobra
+        // una sola cuenta y la mesa se libera. Una cuenta ya cobrada no se toca: va en un pedido nuevo
+        const openOrder = await tx.order.findFirst({
+          where: {
+            tableId: orderTableId,
+            restaurantId: restaurant.id,
+            type: OrderType.DINE_IN,
+            status: { in: OPEN_TABLE_STATUSES },
+            sale: null,
+            paymentStatus: { not: "APPROVED" },
+          },
+          orderBy: { id: "asc" },
+          select: { id: true, status: true, total: true, comments: true },
+        });
+        if (openOrder) {
+          const claimed = await tx.order.updateMany({
+            where: { id: openOrder.id, status: openOrder.status, sale: null },
+            data: { updatedAt: new Date() },
+          });
+          if (claimed.count > 0) {
+            const joinedNote = orderNote
+              ? (openOrder.comments ? `${openOrder.comments} / ${orderNote}` : orderNote).slice(0, ORDER_NOTE_MAX)
+              : openOrder.comments;
+            const merged = await tx.order.update({
+              where: { id: openOrder.id },
+              data: {
+                // Platos nuevos regresan a cocina una cuenta que ya estaba lista
+                status: openOrder.status === OrderStatus.READY ? OrderStatus.PREPARING : openOrder.status,
+                total: roundMoney(openOrder.total + calculatedTotal),
+                comments: joinedNote,
+                items: { create: orderItemsData },
+              },
+              include: {
+                items: { include: { variant: { include: { menuItem: true } } } },
+                table: true,
+                mozo: { select: { id: true, name: true, role: true } },
+                customer: { select: { id: true, name: true, role: true, isPlus: true } },
+              },
+            });
+            return { ...merged, appended: true as const };
+          }
+        }
+
         // Set table status to occupied
         await tx.table.update({
           where: { id: orderTableId },
@@ -942,6 +985,21 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
     // Send real-time Socket notification to kitchen and cashiers
     const io = req.app.get("io");
+    if ("appended" in order) {
+      // Platos sumados a la cuenta abierta de la mesa: cocina, caja y mesas refrescan ese pedido
+      if (io) {
+        const { paymentReceipt: _receipt, appended: _a, ...lightOrder } = order;
+        io.to(`restaurant-${restaurant.id}`).to(`order-${order.id}`).emit("order-status-updated", hideDeliveryPin(lightOrder));
+      }
+      const { paymentReceipt: _r, appended: _b, ...safeOrder } = order;
+      return res.status(200).json({
+        success: true,
+        appended: true,
+        message: "Agregamos los platos a la cuenta de tu mesa.",
+        order: hideDeliveryPin(safeOrder),
+        statusToken: tableOrderToken(order.id),
+      });
+    }
     if (io) {
       notifyDeliveryBoard(io);
       // The receipt is a heavy picture: the screens ask for it when they open the order
