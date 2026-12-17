@@ -489,6 +489,23 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.33 — 2026-12-17 (Agregar platos a un pedido a domicilio)
+- **Antes:** "Agregar platos a este pedido" solo existía para llevar. En domicilio, el cliente que olvidaba algo tenía que hacer otro pedido y pagar otro envío.
+- **Ahora** (`restaurants.controller.ts`, `createPublicOrder` con `addToOrderId`): también se suma a un pedido **a domicilio**, solo si se cumple todo esto:
+  - el local todavía no lo acepta (`PENDING`);
+  - no tiene motorizado;
+  - se paga en efectivo y no está pagado.
+  - El envío y la propina no cambian; solo sube el total de platos.
+  - Si el local acepta en ese mismo momento, no se toca (se reclama el pedido dentro de la transacción) y responde `ORDER_LOCKED`. La app pregunta si crear un pedido aparte.
+- **Cliente** (`PublicCatalog.tsx`):
+  - En el seguimiento del domicilio sale "Agregar platos a este pedido" mientras se cumplan esas condiciones.
+  - El carrito muestra "Estos platos se suman a tu pedido #N. Llegan juntos y pagas todo en efectivo al recibir; el envío no cambia". No vuelve a pedir dirección, mapa, envío ni propina.
+  - Cambiar entre "Llevar a Domicilio" y "Recoger en Local" cancela la suma.
+- **Pruebas en la copia aislada:**
+  - Suma antes de aceptar: total sube y envío igual. Después de aceptar: bloqueado. Otra cuenta y otro tipo de pedido: rechazados. Total 9 de 9.
+  - Pantalla en celular bien.
+  - Domicilio completo: 15 de 15.
+
 ### v0.9.32 — 2026-12-17 (Una sola cuenta por mesa)
 - **Antes:** si en la mesa pedían otro plato por QR, se creaba un pedido aparte. La pantalla de mesas, el POS y "Cobrar mesa" solo veían el primero, así que el segundo quedaba sin cobrar y la mesa no se liberaba.
 - **Ahora** (`restaurants.controller.ts`, `createPublicOrder`): el plato pedido por QR se suma a la cuenta abierta de esa mesa (o de su mesa principal si está unida).
