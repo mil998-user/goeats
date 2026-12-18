@@ -489,6 +489,28 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.35 — 2026-12-18 (El POS ya no borra platos al guardar una cuenta)
+- **Fallo 1 (auditoría del 18 dic):** con una cuenta abierta en el POS, si el cliente sumaba un plato por QR (o a su pedido para llevar o a domicilio) y el mesero o la caja guardaban con su pantalla vieja, el servidor reemplazaba todos los platos y el del cliente se borraba sin aviso.
+  - **Arreglo en el servidor** (`orders.controller.ts`, `updateOrder`):
+    - El POS manda `expectedItemIds`, los platos que tenía al cargar la cuenta.
+    - Con el pedido ya reclamado dentro de la operación, el servidor compara esos platos con los actuales.
+    - Si no coinciden, responde 409 con `code: "ORDER_CHANGED"` y no toca nada.
+    - Sin `expectedItemIds` funciona como antes.
+  - **Arreglo en la API de la web** (`utils/api.ts`): los errores llevan `code` y `status` para que la pantalla reaccione.
+  - **Arreglo en el POS** (`POS.tsx`):
+    - Ante `ORDER_CHANGED` vuelve a pedir la cuenta y suma al carrito los platos nuevos del cliente, sin perder lo que puso el mesero.
+    - Avisa "Mientras editabas, el cliente agregó N plato(s)… revísala y vuelve a enviar".
+- **Fallo 2 (encontrado al probar el anterior, ya existía):** con una cuenta abierta desde Servicios de Mesa, cualquier aviso en tiempo real del restaurante volvía a cargar la cuenta y borraba los platos que el mesero tenía sin enviar.
+  - **Arreglo:** si hay cambios sin enviar en esa misma cuenta, ya no se recarga encima. Sin cambios, se sigue actualizando sola.
+- **Pruebas en la copia aislada:**
+  - API: 5 de 5 (rechaza la pantalla vieja, el plato del QR se conserva, con la cuenta al día sí guarda, y las pantallas sin versión siguen funcionando).
+  - En pantalla:
+    1. el mesero agregó un plato;
+    2. el cliente sumó otro por QR y el POS no borró lo del mesero;
+    3. al enviar salió el aviso;
+    4. al reenviar quedaron los 3 platos.
+  - Domicilio: 15 de 15. Mesa: bien.
+
 ### v0.9.34 — 2026-12-17 (Aceptar solos los pedidos en efectivo, opcional por local)
 - **Nueva opción** en Ajustes → Atención en el local: "Aceptar solos los pedidos en línea en efectivo". Viene apagada.
 - **Encendida** (`createPublicOrder`): los pedidos a domicilio y para llevar en efectivo nacen en `PREPARING`, van directo a cocina y se cobran al entregar o retirar. La transferencia sigue en `PENDING` hasta que alguien revise el comprobante. La tarjeta ya iba directo.
