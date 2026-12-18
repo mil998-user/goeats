@@ -801,6 +801,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (io) {
         const { paymentReceipt: _receipt, ...lightOrder } = updated;
         io.to(`restaurant-${restaurant.id}`).to(`order-${updated.id}`).emit("order-status-updated", hideDeliveryPin(lightOrder));
+        if (updated.status !== OrderStatus.PENDING) io.to(`restaurant-${restaurant.id}`).emit("kitchen-items-added", { orderId: updated.id });
       }
       const { paymentReceipt: _r, ...safeUpdated } = updated;
       return res.status(200).json({ success: true, appended: true, message: "Agregamos los platos a tu pedido.", order: isDelivery ? safeUpdated : hideDeliveryPin(safeUpdated) });
@@ -893,20 +894,21 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           throw new Error(`Table ID ${parsedTableId} not found`);
         }
 
+        // Dos celulares de la misma mesa pidiendo a la vez esperan su turno aqui: el segundo ya ve la cuenta
+        // que abrio el primero y se suma a ella, en vez de abrir otra (18 dic)
+        await tx.$queryRaw`SELECT id FROM \`Table\` WHERE id = ${orderTableId} FOR UPDATE`;
+
         // Otro plato pedido desde la misma mesa se suma a su cuenta abierta (17 dic), asi la caja cobra
         // una sola cuenta y la mesa se libera. Una cuenta ya cobrada no se toca: va en un pedido nuevo
-        const openOrder = await tx.order.findFirst({
-          where: {
-            tableId: orderTableId,
-            restaurantId: restaurant.id,
-            type: OrderType.DINE_IN,
-            status: { in: OPEN_TABLE_STATUSES },
-            sale: null,
-            paymentStatus: { not: "APPROVED" },
-          },
-          orderBy: { id: "asc" },
-          select: { id: true, status: true, total: true, comments: true },
-        });
+        // Lectura con bloqueo: ve la cuenta aunque el otro celular la haya abierto hace un instante
+        const openRows = await tx.$queryRaw<{ id: number; status: OrderStatus; total: number; comments: string | null }[]>`
+          SELECT o.id, o.status, o.total, o.comments FROM \`Order\` o
+          WHERE o.tableId = ${orderTableId} AND o.restaurantId = ${restaurant.id} AND o.type = 'DINE_IN'
+            AND o.status IN (${Prisma.join(OPEN_TABLE_STATUSES)})
+            AND (o.paymentStatus IS NULL OR o.paymentStatus <> 'APPROVED')
+            AND NOT EXISTS (SELECT 1 FROM Sale s WHERE s.orderId = o.id)
+          ORDER BY o.id ASC LIMIT 1 FOR UPDATE`;
+        const openOrder = openRows[0] ? { ...openRows[0], id: Number(openRows[0].id), total: Number(openRows[0].total) } : null;
         if (openOrder) {
           const claimed = await tx.order.updateMany({
             where: { id: openOrder.id, status: openOrder.status, sale: null },
@@ -1002,6 +1004,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (io) {
         const { paymentReceipt: _receipt, appended: _a, ...lightOrder } = order;
         io.to(`restaurant-${restaurant.id}`).to(`order-${order.id}`).emit("order-status-updated", hideDeliveryPin(lightOrder));
+        // Cocina suena: hay platos nuevos en una cuenta que ya estaba en preparacion (18 dic)
+        if (order.status !== OrderStatus.PENDING) io.to(`restaurant-${restaurant.id}`).emit("kitchen-items-added", { orderId: order.id });
       }
       const { paymentReceipt: _r, appended: _b, ...safeOrder } = order;
       return res.status(200).json({
