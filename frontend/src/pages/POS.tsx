@@ -252,6 +252,10 @@ export const POS: React.FC = () => {
   const [placingOrder, setPlacingOrder] = useState(false);
   // The order as it came from the server, to know if the cart has something new to send
   const [loadedCartSig, setLoadedCartSig] = useState("");
+  // Platos de la cuenta al cargarla: el servidor no guarda si mientras tanto alguien sumo platos
+  const loadedItemIdsRef = useRef<number[] | null>(null);
+  // Hay platos o cambios en el carrito que todavia no se enviaron
+  const cartDirtyRef = useRef(false);
   const [servingOrder, setServingOrder] = useState(false);
   const placingOrderRef = useRef(false);
 
@@ -461,6 +465,11 @@ export const POS: React.FC = () => {
   useEffect(() => {
     const tableIdParam = searchParams.get("tableId") || searchParams.get("table");
     const orderIdParam = searchParams.get("orderId") || searchParams.get("order");
+    // Cada aviso en tiempo real vuelve a pasar por aqui: si el mesero tiene platos sin enviar en esa misma
+    // cuenta, no se recarga encima (se perderian). Al enviar, el servidor avisa si el cliente sumo algo (18 dic)
+    const sameTable = tableIdParam && selectedTable?.id === parseInt(tableIdParam, 10);
+    const sameOrder = orderIdParam && activeOrderId === parseInt(orderIdParam, 10);
+    if (cartDirtyRef.current && (sameTable || sameOrder)) return;
 
     if (diningAreas.length > 0 && tableIdParam) {
       const tid = parseInt(tableIdParam, 10);
@@ -490,6 +499,7 @@ export const POS: React.FC = () => {
             const formattedCart = orderItemsToCart(order.items);
             setCart(formattedCart);
             setLoadedCartSig(cartSignature(formattedCart));
+            loadedItemIdsRef.current = (order.items || []).map((i: any) => i.id);
             if (order.tableId && diningAreas.length > 0) {
               for (const area of diningAreas) {
                 const tbl = area.tables?.find((t: any) => t.id === order.tableId);
@@ -642,6 +652,7 @@ export const POS: React.FC = () => {
     const formattedCart = orderItemsToCart(order.items);
     setCart(formattedCart);
     setLoadedCartSig(cartSignature(formattedCart));
+    loadedItemIdsRef.current = (order.items || []).map((i: any) => i.id);
     
     if (user?.role === "CAJERO") {
       setSearchParams({ view: "external" });
@@ -687,6 +698,7 @@ export const POS: React.FC = () => {
           const formattedCart = orderItemsToCart(tableOrder.items);
           setCart(formattedCart);
           setLoadedCartSig(cartSignature(formattedCart));
+          loadedItemIdsRef.current = (tableOrder.items || []).map((i: any) => i.id);
         }
       } catch (error) {
         console.error("Error loading table order:", error);
@@ -774,6 +786,7 @@ export const POS: React.FC = () => {
 
   // Nothing new in an order already in the kitchen: no need to send it again
   const cartUnchanged = !!activeOrderId && cartSignature(cart) === loadedCartSig;
+  cartDirtyRef.current = cart.length > 0 && !cartUnchanged;
   // Finished dishes of the open table that the waiter can take to the table
   const readyToServe = activeOrderId && orderType === "DINE_IN"
     ? cart.filter((i) => i.status === "READY").reduce((sum, i) => sum + i.quantity, 0)
@@ -850,10 +863,26 @@ export const POS: React.FC = () => {
 
       if (activeOrderId) {
         // Update existing order
-        await apiRequest(`/orders/${activeOrderId}`, {
-          method: "PUT",
-          body: JSON.stringify(body)
-        });
+        try {
+          await apiRequest(`/orders/${activeOrderId}`, {
+            method: "PUT",
+            body: JSON.stringify({ ...body, expectedItemIds: loadedItemIdsRef.current ?? undefined })
+          });
+        } catch (err: any) {
+          if (err?.code !== "ORDER_CHANGED") throw err;
+          // El cliente sumo platos mientras se editaba: se agregan al carrito sin perder lo que puso el mesero
+          const fresh = await apiRequest(`/orders/${activeOrderId}`);
+          const before = new Set(loadedItemIdsRef.current ?? []);
+          const added = (fresh.order?.items || []).filter((i: any) => !before.has(i.id));
+          const freshCart = orderItemsToCart(fresh.order?.items || []);
+          setCart((current) => [...current, ...orderItemsToCart(added)]);
+          setLoadedCartSig(cartSignature(freshCart));
+          loadedItemIdsRef.current = (fresh.order?.items || []).map((i: any) => i.id);
+          alert(added.length > 0
+            ? `Mientras editabas, el cliente agregó ${added.length} plato(s) a esta cuenta. Ya están en la lista: revísala y vuelve a enviar.`
+            : "Esta cuenta cambió mientras la editabas. Revísala y vuelve a enviar.");
+          return;
+        }
         alert("Pedido actualizado y enviado a la cocina.");
       } else {
         // Create new order
