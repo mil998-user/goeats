@@ -489,6 +489,21 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.36 — 2026-12-18 (Puntos menores de la auditoría)
+- **Una sola cuenta aunque dos celulares pidan a la vez** (`createPublicOrder`):
+  - Al pedir por QR se bloquea la fila de la mesa (`SELECT … FOR UPDATE`).
+  - La cuenta abierta se busca con una lectura con bloqueo, que ve lo último guardado.
+  - El segundo pedido espera al primero y se suma a su cuenta.
+  - Probado: dos pedidos al mismo tiempo en una mesa libre quedan en una sola cuenta con 2 platos.
+- **Cocina suena cuando se suman platos:**
+  - Evento nuevo `kitchen-items-added`. Se envía cuando hay platos nuevos en una cuenta que ya está en cocina: QR de la mesa, cliente que suma a su pedido aceptado, o mesero/caja que agregan desde el POS.
+  - `Kitchen.tsx` lo escucha igual que un pedido nuevo: alerta y recarga.
+  - Si se guarda sin platos nuevos, no suena.
+- **Correo:** se revisó y no hacía falta cambiarlo. En el sistema publicado la pantalla ya no escribe nada (responde 403 y pide usar las variables de Render). Solo escribe en el `.env` local de desarrollo.
+- **Pruebas en la copia aislada:**
+  - Arreglos nuevos: 5 de 5.
+  - Mesa: 18 de 18. Domicilio: 15 de 15. Cuenta editada a la vez: 5 de 5. Agregar platos a domicilio: 9 de 9. Aceptar en efectivo: 7 de 7.
+
 ### v0.9.35 — 2026-12-18 (El POS ya no borra platos al guardar una cuenta)
 - **Fallo 1 (auditoría del 18 dic):** con una cuenta abierta en el POS, si el cliente sumaba un plato por QR (o a su pedido para llevar o a domicilio) y el mesero o la caja guardaban con su pantalla vieja, el servidor reemplazaba todos los platos y el del cliente se borraba sin aviso.
   - **Arreglo en el servidor** (`orders.controller.ts`, `updateOrder`):
