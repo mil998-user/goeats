@@ -597,6 +597,11 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
     }
 
     const { items, customerName, comments } = req.body;
+    // Platos que tenia la pantalla al abrir la cuenta. Si mientras tanto el cliente sumo platos por QR
+    // (o alguien mas guardo), no se pisan: se avisa y la pantalla recarga la cuenta (18 dic)
+    const expectedItemIds = Array.isArray(req.body?.expectedItemIds)
+      ? req.body.expectedItemIds.map((x: unknown) => Number(x)).filter((x: number) => Number.isInteger(x))
+      : null;
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Items array is required" });
@@ -635,6 +640,15 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         data: { updatedAt: new Date() },
       });
       if (claimed.count === 0) throw new Error("El pedido cambió mientras lo editabas. Revísalo e intenta de nuevo.");
+
+      if (expectedItemIds) {
+        // Se revisa ya con el pedido reclamado, asi nadie suma platos entre la revision y el guardado
+        const current = await tx.orderItem.findMany({ where: { orderId: id }, select: { id: true } });
+        const expected = new Set(expectedItemIds);
+        if (current.length !== expected.size || current.some((item) => !expected.has(item.id))) {
+          throw new OrderChangedError();
+        }
+      }
 
       // 1. Delete existing items
       await tx.orderItem.deleteMany({
@@ -735,6 +749,15 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
     return res.status(200).json({ success: true, message: "Order updated successfully", order: hideDeliveryPin(updatedOrder) });
   } catch (error: any) {
+    if (error instanceof OrderChangedError) {
+      return res.status(409).json({ success: false, code: "ORDER_CHANGED", message: error.message });
+    }
     return res.status(400).json({ success: false, message: error.message || "Failed to update order" });
+  }
+}
+
+class OrderChangedError extends Error {
+  constructor() {
+    super("Mientras editabas, se agregaron o cambiaron platos en esta cuenta. Revísala y vuelve a enviar.");
   }
 }
