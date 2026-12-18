@@ -125,6 +125,8 @@ export const Kitchen: React.FC = () => {
     const handleItemStatusUpdated = () => fetchItems();
 
     socket.on("new-order", handleNewOrder);
+    // Platos sumados a una cuenta que ya estaba en cocina (QR de la mesa, mesero o cliente)
+    socket.on("kitchen-items-added", handleNewOrder);
     socket.on("kitchen-item-status-updated", handleItemStatusUpdated);
     socket.on("order-status-updated", handleItemStatusUpdated);
     // An order moved to another table, or tables joined or separated
@@ -134,6 +136,7 @@ export const Kitchen: React.FC = () => {
     socket.on("connect", handleItemStatusUpdated);
     return () => {
       socket.off("new-order", handleNewOrder);
+      socket.off("kitchen-items-added", handleNewOrder);
       socket.off("kitchen-item-status-updated", handleItemStatusUpdated);
       socket.off("order-status-updated", handleItemStatusUpdated);
       socket.off("order-table-changed", handleItemStatusUpdated);

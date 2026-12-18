@@ -744,6 +744,12 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
     if (io) {
       notifyDeliveryBoard(io);
       io.to(`restaurant-${restaurantId}`).to(`order-${id}`).emit("order-status-updated", hideDeliveryPin(updatedOrder));
+      // Platos nuevos en una cuenta que cocina ya tiene: suena la alerta como con un pedido nuevo (18 dic)
+      const pendingBefore = existingOrder.items.filter((i) => i.status === OrderItemStatus.PENDING).reduce((n, i) => n + i.quantity, 0);
+      const pendingNow = updatedOrder.items.filter((i) => i.status === OrderItemStatus.PENDING).reduce((n, i) => n + i.quantity, 0);
+      if (updatedOrder.status !== OrderStatus.PENDING && pendingNow > pendingBefore) {
+        io.to(`restaurant-${restaurantId}`).emit("kitchen-items-added", { orderId: id });
+      }
       console.log(`[Socket] Emitted order-status-updated for restaurant-${restaurantId}`);
     }
 
