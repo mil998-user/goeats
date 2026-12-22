@@ -728,7 +728,12 @@ export async function getDriversList(req: Request, res: Response, next: NextFunc
       orderBy: { createdAt: "desc" },
       take: 200,
     });
-    const ratings = await getDriverAverages(drivers.map((driver) => driver.id));
+    const ids = drivers.map((driver) => driver.id);
+    const [ratings, sums] = await Promise.all([
+      getDriverAverages(ids),
+      prisma.walletTransaction.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _sum: { amount: true } }),
+    ]);
+    const movements = new Map(sums.map((row) => [row.userId, row._sum.amount || 0]));
 
     return res.status(200).json({
       success: true,
@@ -736,6 +741,8 @@ export async function getDriversList(req: Request, res: Response, next: NextFunc
         ...driver,
         ratingAverage: ratings.get(driver.id)?.average ?? null,
         ratingCount: ratings.get(driver.id)?.count ?? 0,
+        // Shown to the administrator, never corrected on its own
+        walletDifference: round2(driver.walletBalance - (movements.get(driver.id) ?? 0)),
       })),
     });
   } catch (error) {

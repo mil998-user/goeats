@@ -183,3 +183,15 @@ test("nadie puede fijar una comisión al local", opts, async () => {
   assert.equal(r.active.financialBreakdown.providerPay, cents(r.order.total - r.order.shippingCost));
   assert.equal((await api("GET", "/api/delivery/restaurant-balances", { token: admin.token })).status, 404);
 });
+
+test("el saldo de un motorizado nuevo coincide con sus movimientos", opts, async () => {
+  const fresh = await newDriver(admin, "saldo");
+  await recharge(fresh.user.id, 5);
+  await standAtRestaurant(fresh);
+  const order = await placeReady();
+  ok(await api("POST", `/api/delivery/take/${order.id}`, { token: fresh.token, body: {} }));
+  ok(await api("POST", `/api/delivery/start/${order.id}`, { token: fresh.token, body: {} }));
+  ok(await api("POST", `/api/delivery/complete/${order.id}`, { token: fresh.token, body: { pin: order.deliveryPin } }));
+  const { drivers } = ok(await api("GET", "/api/delivery/drivers", { token: admin.token }));
+  assert.equal(drivers.find((d) => d.id === fresh.user.id).walletDifference, 0);
+});
