@@ -297,6 +297,7 @@ export function renderEmailTemplate(
               <span style="font-weight: 700; color: #1e293b;">Resumen del Pedido</span>
               <span style="font-weight: 700; color: #ff4757;">Total: $${Number(data.orderTotal || 0).toFixed(2)}</span>
             </div>
+            ${Number(data.shippingToDriver || 0) > 0 ? `<p style="margin: 4px 0; font-size: 13px;">Pagado al local: $${(Number(data.orderTotal || 0) - Number(data.shippingToDriver)).toFixed(2)}. Paga $${Number(data.shippingToDriver).toFixed(2)} de envío en efectivo al motorizado.</p>` : ""}
             <p style="margin: 4px 0; font-size: 13px;"><strong>Restaurante:</strong> ${data.restaurantName || "Restaurante"}</p>
             <p style="margin: 4px 0; font-size: 13px;"><strong>Dirección de entrega:</strong> ${data.deliveryAddress || "A convenir"}</p>
             ${data.itemsList ? `<div style="margin-top: 8px; font-size: 13px; color: #64748b;">${data.itemsList}</div>` : ""}
@@ -524,7 +525,7 @@ export function renderEmailTemplate(
             <p style="margin: 4px 0; font-size: 13px;"><strong>Restaurante:</strong> ${data.restaurantName}</p>
             <p style="margin: 4px 0; font-size: 13px;"><strong>Dirección retiro:</strong> ${data.restaurantAddress || "Ver en app"}</p>
             <p style="margin: 4px 0; font-size: 13px;"><strong>Destino entrega:</strong> ${data.deliveryAddress || "Ver en app"}</p>
-            <p style="margin: 4px 0; font-size: 14px; font-weight: 700; color: #10b981;"><strong>Tu ganancia estimada:</strong> $${Number(data.driverEarnings || 1.5).toFixed(2)}</p>
+            <p style="margin: 4px 0; font-size: 14px; font-weight: 700; color: #10b981;"><strong>Tu ganancia estimada:</strong> $${Number(data.driverEarnings || 0).toFixed(2)}</p>
           </div>
         `,
         actionButton: {
@@ -644,6 +645,7 @@ export function renderEmailTemplate(
             <p style="margin: 4px 0; font-size: 13px;"><strong>Cliente:</strong> ${data.customerName || "Cliente Go Eats"}</p>
             <p style="margin: 4px 0; font-size: 13px;"><strong>Tipo de orden:</strong> ${data.orderType || "DELIVERY"}</p>
             <p style="margin: 4px 0; font-size: 14px; font-weight: 700; color: #10b981;"><strong>Total orden:</strong> $${Number(data.orderTotal || 0).toFixed(2)}</p>
+            ${Number(data.shippingToDriver || 0) > 0 ? `<p style="margin: 4px 0; font-size: 13px;">Debes haber recibido $${(Number(data.orderTotal || 0) - Number(data.shippingToDriver)).toFixed(2)}. El envío de $${Number(data.shippingToDriver).toFixed(2)} lo cobra el motorizado.</p>` : ""}
           </div>
           <p>Ingresa de inmediato al panel POS o KDS de cocina para aceptar y preparar los platillos.</p>
         `,

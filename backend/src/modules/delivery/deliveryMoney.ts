@@ -8,6 +8,7 @@ export interface DeliveryRateRule {
   basePrice: number;
   pricePerKm: number;
   plusDriverBonus: number;
+  costPerOrder?: number;
 }
 
 export interface PayoutOrder {
@@ -89,6 +90,11 @@ export function getDeliveryPayout(order: PayoutOrder, rate: DeliveryRateRule, is
   };
 }
 
+// What the driver pays to take an order. Nobody pays for one that earns him nothing
+export function getTakeCost(order: Parameters<typeof isPlusDelivery>[0], rate: DeliveryRateRule, driverEarnings: number) {
+  return isPlusDelivery(order) || driverEarnings <= 0 ? 0 : rate.costPerOrder ?? 0;
+}
+
 // What the driver sees: the amounts fixed when he took the order, or the current ones if nobody took it yet
 export function getFinancialBreakdown(order: SettleOrder, rate: DeliveryRateRule) {
   const payout = getDeliveryPayout(order, rate, isPlusDelivery(order));
@@ -97,6 +103,7 @@ export function getFinancialBreakdown(order: SettleOrder, rate: DeliveryRateRule
     providerPay: order.providerPayAmount ?? payout.providerPay,
     driverEarnings: order.driverEarnings ?? payout.driverEarnings,
     customerTotal: order.total,
+    takeCost: getTakeCost(order, rate, order.driverEarnings ?? payout.driverEarnings),
     // Names read by driver screens left open since before 22 Dec 2026. Remove them in the next release
     providerPayAmount: order.providerPayAmount ?? payout.providerPay,
     appCommissionFromProvider: 0,

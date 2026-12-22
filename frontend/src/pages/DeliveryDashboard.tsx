@@ -302,12 +302,12 @@ export const DeliveryDashboard: React.FC = () => {
   }, []);
 
   const handleTakeOrder = async (orderId: number, commission: number) => {
-    if (!canTakeOrders) {
+    if (!canTakeOrders && commission > 0) {
       alert(takeBlockedMessage || "No puedes tomar pedidos con tu saldo actual.");
       return;
     }
 
-    if (!(await appConfirm(`¿Deseas aceptar este pedido? Se descontarán $${commission.toFixed(2)} de comisión.`))) return;
+    if (!(await appConfirm(commission > 0 ? `¿Deseas aceptar este pedido? Se descontarán $${commission.toFixed(2)} de tu saldo.` : "¿Deseas aceptar este pedido? No se descuenta nada de tu saldo."))) return;
 
     setActionLoading(orderId);
     try {
@@ -548,7 +548,11 @@ export const DeliveryDashboard: React.FC = () => {
                 />
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "20px" }}>
-                  {availableOrders.map((order) => (
+                  {availableOrders.map((order) => {
+                    const takeCost = order.financialBreakdown?.takeCost ?? commissionCost;
+                    // Un pedido que no cuesta nada se puede tomar aunque no haya saldo
+                    const canTake = canTakeOrders || takeCost === 0;
+                    return (
                     <div key={order.id} className="delivery-order-card" style={{
                       backgroundColor: "var(--bg-secondary)",
                       borderRadius: "var(--radius-lg)",
@@ -682,7 +686,7 @@ export const DeliveryDashboard: React.FC = () => {
                               marginTop: "4px"
                             }}>
                               <span>Comisión por tomar el pedido:</span>
-                              <span style={{ color: "var(--accent-primary)" }}>-${commissionCost.toFixed(2)}</span>
+                              <span style={{ color: "var(--accent-primary)" }}>{takeCost > 0 ? `-$${takeCost.toFixed(2)}` : "$0.00"}</span>
                             </div>
                           </div>
                         </div>
@@ -700,7 +704,7 @@ export const DeliveryDashboard: React.FC = () => {
                         <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                           {order.comments && <span><strong>Obs:</strong> {order.comments}</span>}
                         </div>
-                        {!canTakeOrders && (
+                        {!canTake && (
                           <div style={{ flexBasis: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", padding: "12px 14px", borderRadius: "var(--radius-md)", border: "1px solid var(--brand-black)", backgroundColor: "var(--surface-warm)", color: "var(--text-primary)", fontSize: "14px" }}>
                             <span>{takeBlockedMessage || "Necesitas saldo para tomar pedidos."}</span>
                             <button
@@ -713,25 +717,26 @@ export const DeliveryDashboard: React.FC = () => {
                           </div>
                         )}
                         <button
-                          onClick={() => handleTakeOrder(order.id, commissionCost)}
-                          disabled={actionLoading === order.id || !canTakeOrders}
-                          title={canTakeOrders ? undefined : takeBlockedMessage || undefined}
+                          onClick={() => handleTakeOrder(order.id, takeCost)}
+                          disabled={actionLoading === order.id || !canTake}
+                          title={canTake ? undefined : takeBlockedMessage || undefined}
                           style={{
                             padding: "10px 24px",
                             borderRadius: "var(--radius-md)",
-                            backgroundColor: canTakeOrders ? "var(--text-primary)" : "var(--border-light)",
-                            color: canTakeOrders ? "var(--bg-primary)" : "var(--text-muted)",
+                            backgroundColor: canTake ? "var(--text-primary)" : "var(--border-light)",
+                            color: canTake ? "var(--bg-primary)" : "var(--text-muted)",
                             border: "none",
                             fontWeight: 600,
-                            cursor: canTakeOrders ? "pointer" : "not-allowed",
+                            cursor: canTake ? "pointer" : "not-allowed",
                             transition: "all var(--transition-fast)"
                           }}
                         >
-                          {actionLoading === order.id ? "Aceptando..." : !canTakeOrders ? "Sin saldo para tomar pedidos" : "Aceptar y Descontar Comisión"}
+                          {actionLoading === order.id ? "Aceptando..." : !canTake ? "Sin saldo para tomar pedidos" : takeCost > 0 ? "Aceptar y Descontar Comisión" : "Aceptar sin costo"}
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -775,7 +780,7 @@ export const DeliveryDashboard: React.FC = () => {
                           </h3>
                         </div>
                         <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--success)" }}>
-                          Envío: +${order.shippingCost.toFixed(2)}
+                          Ganas: +${(order.financialBreakdown?.driverEarnings ?? order.shippingCost).toFixed(2)}
                         </div>
                       </div>
 

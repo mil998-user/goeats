@@ -6,7 +6,7 @@ import { parseAmount } from "../../utils/validation";
 import { AttemptLimiter, sendTooManyAttempts } from "../../utils/rateLimit";
 import { getTakeCommissionDescription, hideDeliveryPin } from "../../utils/orderRules";
 import { canCoverOrder, getCashHoldback, getInsufficientBalanceMessage, refundTakeCommission } from "./deliveryWallet";
-import { getDeliveryPayout, getFinancialBreakdown, getSettlement, isPlusDelivery } from "./deliveryMoney";
+import { getDeliveryPayout, getFinancialBreakdown, getSettlement, getTakeCost, isPlusDelivery } from "./deliveryMoney";
 import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
@@ -245,8 +245,7 @@ async function performTake(
 
     // The wallet never goes negative: the balance must cover the take commission (not on Plus),
     // the GoEats share of this order's cash, and that of the cash orders already on the way
-    // Nobody pays for taking an order that earns him nothing
-    const takeCost = isPlusOrder || driverEarnings <= 0 ? 0 : rate.costPerOrder;
+    const takeCost = getTakeCost(order, rate, driverEarnings);
     const orderHoldback = isCashOrder ? getCashHoldback(order.total, providerPay, driverEarnings) : 0;
 
     // Execute wallet deduction and order assignment in transaction

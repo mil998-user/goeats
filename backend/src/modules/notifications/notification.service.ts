@@ -322,7 +322,7 @@ export class NotificationService {
     });
   }
 
-  public static async notifyOrderCreated(order: { id: number; total: number; deliveryAddress?: string | null; restaurant?: { name: string } }, customer: { id?: number; name: string; email?: string | null }) {
+  public static async notifyOrderCreated(order: { id: number; total: number; shippingToDriver?: number; deliveryAddress?: string | null; restaurant?: { name: string } }, customer: { id?: number; name: string; email?: string | null }) {
     if (!customer.email) return;
     return this.dispatch({
       recipient: { email: customer.email, name: customer.name, userId: customer.id },
@@ -332,6 +332,7 @@ export class NotificationService {
         orderId: order.id,
         orderNumber: `GE-${order.id.toString().padStart(5, "0")}`,
         orderTotal: order.total,
+        shippingToDriver: order.shippingToDriver ?? 0,
         restaurantName: order.restaurant?.name || "Restaurante",
         deliveryAddress: order.deliveryAddress,
       },
@@ -466,7 +467,7 @@ export class NotificationService {
         restaurantName: restaurant.name,
         restaurantAddress: restaurant.address,
         deliveryAddress: order.deliveryAddress,
-        driverEarnings: order.driverEarnings || 1.5,
+        driverEarnings: order.driverEarnings ?? 0,
       },
     });
   }
@@ -508,7 +509,7 @@ export class NotificationService {
     });
   }
 
-  public static async notifyRestaurantNewOrder(restaurant: { id: number; name: string }, owner: { id: number; name: string; email?: string | null }, order: { id: number; total: number; type: string; customerName: string }) {
+  public static async notifyRestaurantNewOrder(restaurant: { id: number; name: string }, owner: { id: number; name: string; email?: string | null }, order: { id: number; total: number; shippingToDriver?: number; type: string; customerName: string }) {
     if (!owner.email) return;
     return this.dispatch({
       recipient: { email: owner.email, name: owner.name, userId: owner.id },
@@ -519,6 +520,7 @@ export class NotificationService {
         orderId: order.id,
         orderNumber: `GE-${order.id.toString().padStart(5, "0")}`,
         orderTotal: order.total,
+        shippingToDriver: order.shippingToDriver ?? 0,
         orderType: order.type,
         customerName: order.customerName,
       },

@@ -9,6 +9,7 @@ const PUBLIC_RESTAURANT = { isActive: true, status: { in: [RestaurantStatus.APPR
 import { getSessionUser } from "../../middlewares/auth";
 import { NotificationService } from "../notifications/notification.service";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
+import { isPrepaidOrder } from "../delivery/deliveryMoney";
 import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
 import { getRestaurantAverages } from "../ratings/ratings.controller";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
@@ -1007,6 +1008,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       console.log(`[Socket] Emitted public new-order for restaurant-${restaurant.id}`);
     }
 
+    // Prepaid orders: the shipping is not part of what the restaurant received
+    const shippingToDriver = isPrepaidOrder(order) && order.shippingPaidToDriver ? order.shippingCost : 0;
     // Disparar notificaciones por correo (Cliente & Restaurante)
     (async () => {
       try {
@@ -1015,7 +1018,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         const targetEmail = customerId ? (await prisma.user.findUnique({ where: { id: customerId }, select: { email: true } }))?.email : null;
         if (targetEmail) {
           NotificationService.notifyOrderCreated(
-            { id: order.id, total: order.total, deliveryAddress: order.deliveryAddress, restaurant: { name: restaurant.name } },
+            { id: order.id, total: order.total, shippingToDriver, deliveryAddress: order.deliveryAddress, restaurant: { name: restaurant.name } },
             { id: customerId || undefined, name: order.customerName, email: targetEmail }
           ).catch((e) => console.warn("[Email] Error customer order created:", e));
         }
@@ -1029,7 +1032,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           NotificationService.notifyRestaurantNewOrder(
             { id: restaurant.id, name: restaurant.name },
             owner,
-            { id: order.id, total: order.total, type: order.type, customerName: order.customerName }
+            { id: order.id, total: order.total, shippingToDriver, type: order.type, customerName: order.customerName }
           ).catch((e) => console.warn("[Email] Error restaurant new order:", e));
         }
       } catch (err) {

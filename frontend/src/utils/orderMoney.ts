@@ -35,6 +35,8 @@ export interface DriverMoney {
   providerPay: number;
   collectFromCustomer: number;
   driverEarnings: number;
+  // Missing if the server is older than the web
+  takeCost?: number;
 }
 
 export function getDriverMoneyText(money: DriverMoney) {

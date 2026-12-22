@@ -5,7 +5,8 @@
 //
 // TEST_ADMIN_USER / TEST_ADMIN_PASSWORD (administrator) are needed for the delivery money tests.
 // Optional: TEST_RESTAURANT_SLUG (default el-artesanal, must belong to the test owner),
-// TEST_OTHER_OWNER_USER / TEST_OTHER_OWNER_PASSWORD for the isolation tests between restaurants.
+// TEST_OTHER_OWNER_USER / TEST_OTHER_OWNER_PASSWORD / TEST_OTHER_SLUG (another restaurant) for the isolation
+// and sales tests; those open and close its cash register.
 
 export const API_URL = (process.env.API_URL || "").replace(/\/$/, "");
 export const SLUG = process.env.TEST_RESTAURANT_SLUG || "el-artesanal";
@@ -52,7 +53,8 @@ export async function login(username, password) {
 }
 
 // A valid Ecuadorian ID number, different on each call (test data only)
-let counter = Date.now() % 1000000;
+// Random start: the test files run at the same time and must not share IDs
+let counter = Math.floor(Math.random() * 1000000);
 export function testCedula() {
   counter = (counter + 1) % 1000000;
   const nine = "171" + String(counter).padStart(6, "0");

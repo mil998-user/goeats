@@ -10,7 +10,7 @@
 - **Archivo:** [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma)
 - **Entidades Clave:**
   - `User`: Usuarios del sistema (con roles `SUPER_ADMIN`, `RESTAURANT_OWNER`, `CAJERO`, `PRODUCCION`, `MOZO`, `CUSTOMER`, `MOTORIZADO`). Contiene `walletBalance` y `maxDebtLimit`.
-  - `Restaurant`: Restaurantes multi-tenant. Incluye `deliveryCommissionPercentage` para calcular descuentos al local.
+  - `Restaurant`: Restaurantes multi-tenant. El local recibe el 100 % de la comida; `deliveryCommissionPercentage` queda solo como historial.
   - `Order`: Pedidos unificados (Dine-in, Takeout, Delivery). Contiene `shippingCost`, `deliveryDriverId`, y estados `PENDING`, `PREPARING`, `READY`, `DELIVERING`, `DELIVERED`.
   - `WalletTransaction`: Registro contable de abonos, deducciones de comisiones y pagos a motorizados.
   - `DeliveryRate`: Tarifas dinámicas de envío base, costo por km y bonos para motorizados.
