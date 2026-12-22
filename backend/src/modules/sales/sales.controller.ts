@@ -1,15 +1,30 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
-import { OrderStatus, OrderType } from "@prisma/client";
-import { emitElectronicInvoice } from "../../services/sri/sri-billing.service";
+import { OrderStatus, OrderType, Prisma } from "@prisma/client";
 import { hasRealEmail, isValidEmail, parseAmount, roundMoney } from "../../utils/validation";
 import { getChargeError } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
 import { findOpenSession } from "../cash/cashSession";
-import { closeOrder, getFinalConsumerId, getNextNumber, lockRestaurant } from "./closeOrder";
+import { processInvoice } from "../billing/invoiceQueue";
+import { getBuyerError, InvoiceError, issueInvoice, NO_ISSUER } from "../billing/issueInvoice";
+import { getInvoicePdf as buildInvoicePdf } from "../billing/invoiceDocument";
+import { closeOrder, getFinalConsumerId, lockRestaurant } from "./closeOrder";
 import { splitPayment } from "./saleMoney";
 
 const PAYMENT_METHODS = ["01", "20"];
+// What the screens need of an invoice: never its XML files
+const INVOICE_STATE = {
+  id: true,
+  estado: true,
+  establecimiento: true,
+  puntoEmision: true,
+  secuencial: true,
+  claveAcceso: true,
+  observaciones: true,
+  intentos: true,
+  proximoIntento: true,
+  tipoAmbiente: true,
+} satisfies Prisma.InvoiceSelect;
 const NO_CASH_SESSION = "Debe haber una sesión de caja abierta en el restaurante antes de emitir ventas";
 
 export async function emitSale(req: Request, res: Response, next: NextFunction) {
@@ -58,7 +73,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       where: { id: parseInt(orderId, 10), restaurantId },
       include: {
         sale: { select: { id: true } },
-        restaurant: { select: { payBeforeEating: true } },
+        restaurant: { select: { payBeforeEating: true, issuerId: true } },
       },
     });
 
@@ -145,6 +160,14 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       return res.status(404).json({ success: false, message: "Document type not found" });
     }
 
+    // What would stop the invoice is said before charging, not after
+    if (fiscalEmit) {
+      if (!order.restaurant.issuerId) return res.status(409).json({ success: false, message: NO_ISSUER });
+      const buyer = finalClientId ? await prisma.client.findUnique({ where: { id: finalClientId }, select: { identification: true } }) : null;
+      const buyerError = getBuyerError(buyer?.identification, saleTotal);
+      if (buyerError) return res.status(400).json({ success: false, message: buyerError });
+    }
+
     // 5. Execute Transaction: sale + inventory deduction + order update
     let paidStatus: OrderStatus = order.status;
     const sale = await prisma.$transaction(async (tx) => {
@@ -229,11 +252,18 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       });
     }
 
-    // 6. Electronic Invoice emission
-    let fiscalResult = null;
-    if (docType.code === "01" && fiscalEmit) {
-      console.log(`[Billing] Emitting electronic invoice for sale ${sale.id}...`);
-      fiscalResult = await emitElectronicInvoice(sale.id);
+    // 6. The invoice gets its number now and is sent on its own: charging never waits for the SRI
+    let fiscalResult: { success: boolean; estado?: string; error?: string } | null = null;
+    if (fiscalEmit) {
+      try {
+        const invoice = await issueInvoice(restaurantId, sale.id);
+        processInvoice(invoice.id);
+        fiscalResult = { success: true, estado: invoice.estado };
+      } catch (error) {
+        // The sale is already charged: the invoice can be asked for again from Ventas
+        if (!(error instanceof InvoiceError)) console.error(`[Billing] Could not issue the invoice of sale ${sale.id}:`, error);
+        fiscalResult = { success: false, error: error instanceof InvoiceError ? error.message : "No se pudo crear la factura. Pídela de nuevo en Ventas." };
+      }
     }
 
     return res.status(201).json({
@@ -300,7 +330,7 @@ export async function getSaleById(req: Request, res: Response, next: NextFunctio
         },
         client: true,
         docType: true,
-        invoice: true,
+        invoice: { select: INVOICE_STATE },
       },
     });
 
@@ -324,77 +354,78 @@ export async function getInvoicePdf(req: Request, res: Response, next: NextFunct
     }
 
     const invoice = await prisma.invoice.findFirst({
-      where: { id, sale: { restaurantId } },
+      where: { id, estado: "AUTORIZADA", sale: { restaurantId } },
+      select: { id: true, secuencial: true },
     });
+    if (!invoice) return res.status(404).json({ success: false, message: "La factura todavía no está autorizada." });
 
-    if (!invoice || !invoice.pdfRIDE) {
-      return res.status(404).json({ success: false, message: "RIDE PDF representation not found for this invoice" });
-    }
-
-    const pdfBuffer = Buffer.from(invoice.pdfRIDE, "base64");
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename=Factura_${invoice.secuencial}.pdf`);
-    return res.send(pdfBuffer);
+    return res.send(await buildInvoicePdf(invoice.id));
   } catch (error) {
     next(error);
   }
 }
 
-export async function retryBilling(req: Request, res: Response, next: NextFunction) {
+const HISTORY_PAGE = 30;
+
+// Sales of the restaurant, newest first, in pages (?before=last id). ?search= order number, client or ID
+export async function getSalesHistory(req: Request, res: Response, next: NextFunction) {
+  try {
+    const restaurantId = req.restaurantId;
+    if (!restaurantId) return res.status(400).json({ success: false, message: "Restaurant context is required" });
+
+    const before = parseInt(String(req.query.before ?? ""), 10);
+    const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 60) : "";
+    const orderNumber = /^#?\d{1,9}$/.test(search) ? parseInt(search.replace("#", ""), 10) : null;
+    const rows = await prisma.sale.findMany({
+      where: {
+        restaurantId,
+        ...(isNaN(before) ? {} : { id: { lt: before } }),
+        ...(req.query.unfinished === "1" ? { invoice: { is: { estado: { not: "AUTORIZADA" } } } } : {}),
+        ...(search
+          ? { OR: [{ client: { name: { contains: search } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }] : [])] }
+          : {}),
+      },
+      select: {
+        id: true,
+        orderId: true,
+        createdAt: true,
+        channel: true,
+        total: true,
+        client: { select: { name: true, identification: true } },
+        invoice: { select: INVOICE_STATE },
+      },
+      orderBy: { id: "desc" },
+      take: HISTORY_PAGE + 1,
+    });
+    const sales = rows.slice(0, HISTORY_PAGE);
+    return res.status(200).json({ success: true, sales, nextBefore: rows.length > HISTORY_PAGE ? sales[sales.length - 1].id : null });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Invoices a sale, or tries again an invoice that did not go through
+export async function invoiceSale(req: Request, res: Response, next: NextFunction) {
   try {
     const saleId = parseInt(req.params.id, 10);
     const restaurantId = req.restaurantId;
+    if (isNaN(saleId) || !restaurantId) return res.status(400).json({ success: false, message: "Invalid ID" });
 
-    if (isNaN(saleId) || !restaurantId) {
-      return res.status(400).json({ success: false, message: "Invalid ID" });
+    const { identification } = req.body ?? {};
+    let clientId: number | undefined;
+    if (identification !== undefined) {
+      const client = await prisma.client.findFirst({ where: { restaurantId, identification: String(identification).trim() }, select: { id: true } });
+      if (!client) return res.status(404).json({ success: false, message: "No hay un cliente con esa cédula o RUC. Regístralo primero en la caja." });
+      clientId = client.id;
     }
 
-    const sale = await prisma.sale.findFirst({
-      where: { id: saleId, restaurantId },
-      include: { invoice: true, docType: true },
-    });
-
-    if (!sale) {
-      return res.status(404).json({ success: false, message: "Sale not found" });
-    }
-
-    // If an invoice exists and is already authorized, don't retry
-    if (sale.invoice && sale.invoice.estado === "AUTORIZADA") {
-      return res.status(400).json({ success: false, message: "Invoice is already successfully authorized by SRI" });
-    }
-
-    // Delete failed/stale invoice record first to avoid double entries
-    if (sale.invoice) {
-      await prisma.invoice.delete({ where: { id: sale.invoice.id } });
-    }
-
-    // A ticket becomes an invoice: it needs a number of the invoices, not its internal one
-    if (sale.docType.code !== "01") {
-      const [invoiceType, restaurant] = await Promise.all([
-        prisma.documentType.findFirst({ where: { code: "01" }, orderBy: { id: "asc" } }),
-        prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { issuer: true } }),
-      ]);
-      if (!invoiceType) return res.status(404).json({ success: false, message: "Document type not found" });
-      const issuer = restaurant?.issuer;
-      if (!issuer) return res.status(409).json({ success: false, message: "Falta configurar los datos de facturación del restaurante" });
-      await prisma.$transaction(async (tx) => {
-        await lockRestaurant(tx, restaurantId);
-        const current = await tx.sale.findUniqueOrThrow({ where: { id: saleId }, select: { docTypeId: true } });
-        if (current.docTypeId === invoiceType.id) return;
-        const numberDoc = await getNextNumber(tx, restaurantId, invoiceType.id, parseInt(issuer.startSecuencial, 10));
-        await tx.sale.update({ where: { id: saleId }, data: { docTypeId: invoiceType.id, numberDoc } });
-      });
-    }
-
-    console.log(`[Billing] Retrying electronic invoice for sale ${sale.id}...`);
-    const fiscalResult = await emitElectronicInvoice(sale.id);
-
-    return res.status(200).json({
-      success: fiscalResult.success,
-      message: fiscalResult.success ? "Invoice processed successfully" : "Invoice failed",
-      fiscal: fiscalResult,
-    });
+    const { id, estado, secuencial } = await issueInvoice(restaurantId, saleId, clientId);
+    processInvoice(id);
+    return res.status(200).json({ success: true, message: "La factura se está enviando al SRI.", invoice: { id, estado, secuencial } });
   } catch (error) {
+    if (error instanceof InvoiceError) return res.status(error.status).json({ success: false, message: error.message });
     next(error);
   }
 }

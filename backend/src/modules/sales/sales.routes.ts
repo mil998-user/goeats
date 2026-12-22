@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { emitSale, getSales, getSaleById, getInvoicePdf, retryBilling } from "./sales.controller";
+import { emitSale, getSales, getSaleById, getSalesHistory, getInvoicePdf, invoiceSale } from "./sales.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
@@ -13,8 +13,9 @@ router.use(tenantMiddleware);
 
 router.get("/", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getSales);
 router.post("/", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), emitSale);
+router.get("/history", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getSalesHistory);
 router.get("/:id", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getSaleById);
 router.get("/invoices/:id/pdf", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getInvoicePdf);
-router.post("/:id/retry-billing", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), retryBilling);
+router.post("/:id/invoice", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), invoiceSale);
 
 export default router;

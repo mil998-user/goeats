@@ -1,3 +1,4 @@
+import forge from "node-forge";
 import { signInvoiceXml } from "ec-sri-invoice-signer";
 
 export interface SignResult {
@@ -56,6 +57,47 @@ export function signDocument(
       error: `Fallo al firmar el XML con el certificado .p12: ${error.message || error}`,
     };
   }
+}
+
+export class SignatureError extends Error {}
+
+/**
+ * Checks a .p12 before saving it and returns it with only the signing key and its own certificate.
+ * Many files also carry the certificates of the issuing entity, and the signing library takes the first one it finds.
+ */
+export function readSignature(p12Base64: string, password: string): { p12Base64: string; expiresAt: Date } {
+  let p12: forge.pkcs12.Pkcs12Pfx;
+  let asn1: forge.asn1.Asn1;
+  try {
+    asn1 = forge.asn1.fromDer(forge.util.decode64(p12Base64.replace(/^data:.*?;base64,/, "")));
+  } catch {
+    throw new SignatureError("El archivo no es una firma electrónica .p12 válida.");
+  }
+  try {
+    p12 = forge.pkcs12.pkcs12FromAsn1(asn1, password);
+  } catch {
+    throw new SignatureError("La clave no abre la firma. Revisa que sea la clave del archivo .p12.");
+  }
+
+  const { pkcs8ShroudedKeyBag, keyBag, certBag } = forge.pki.oids;
+  const bags = (type: string) => p12.getBags({ bagType: type })[type] ?? [];
+  const keys = [...bags(pkcs8ShroudedKeyBag), ...bags(keyBag)].flatMap((bag) => (bag.key ? [bag.key as forge.pki.rsa.PrivateKey] : []));
+  const certificates = bags(certBag).flatMap((bag) => (bag.cert ? [bag.cert] : []));
+  const pairs = keys.flatMap((key) =>
+    certificates
+      .filter((cert) => (cert.publicKey as forge.pki.rsa.PublicKey).n?.equals(key.n))
+      .map((cert) => ({ key, cert, usage: cert.getExtension("keyUsage") as { digitalSignature?: boolean; nonRepudiation?: boolean } | null }))
+  );
+  // Some entities put two keys in the file, one of them only to encrypt
+  const pair = pairs.find(({ usage }) => usage?.nonRepudiation) ?? pairs.find(({ usage }) => usage?.digitalSignature) ?? pairs[0];
+  if (!pair) throw new SignatureError("El archivo no trae una firma que se pueda usar.");
+
+  const { notBefore, notAfter } = pair.cert.validity;
+  if (notAfter <= new Date()) throw new SignatureError("La firma electrónica está vencida.");
+  if (notBefore > new Date()) throw new SignatureError("La firma electrónica todavía no está vigente.");
+
+  const clean = forge.pkcs12.toPkcs12Asn1(pair.key, [pair.cert], password, { algorithm: "3des" });
+  return { p12Base64: forge.util.encode64(forge.asn1.toDer(clean).getBytes()), expiresAt: notAfter };
 }
 
 export async function signXml(

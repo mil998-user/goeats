@@ -14,6 +14,7 @@ import { startDispatchWatcher } from "./modules/delivery/dispatch";
 import { startAcceptanceWatcher } from "./modules/orders/acceptanceWatcher";
 import { startStaleOrdersWatcher } from "./modules/orders/staleOrders";
 import { startPlusWatcher } from "./utils/plus";
+import { startInvoiceQueue } from "./modules/billing/invoiceQueue";
 import { startRatingReminder } from "./modules/ratings/ratingReminder";
 
 const app = express();
@@ -75,6 +76,9 @@ startPlusWatcher();
 // Asks the customer to rate some minutes after the delivery
 startRatingReminder(io);
 
+// Sends to the SRI the invoices that are waiting
+startInvoiceQueue(io);
+
 // Share socket io instance with routers/controllers
 app.set("io", io);
 
@@ -117,6 +121,7 @@ import saasCategoriesRouter from "./modules/saas-categories/saas-categories.rout
 import notificationsRouter from "./modules/notifications/notification.routes";
 import supportRouter from "./modules/support/support.routes";
 import ratingsRouter from "./modules/ratings/ratings.routes";
+import billingRouter from "./modules/billing/billing.routes";
 import reservationsRouter from "./modules/reservations/reservations.routes";
 
 // API routes
@@ -140,6 +145,7 @@ app.use("/api/notifications", notificationsRouter);
 app.use("/api/support", supportRouter);
 app.use("/api/ratings", ratingsRouter);
 app.use("/api/reservations", reservationsRouter);
+app.use("/api/billing", billingRouter);
 
 
 // Global Error Handler

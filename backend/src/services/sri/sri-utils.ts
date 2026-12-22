@@ -21,6 +21,12 @@ export function getMod11Dv(num: string): number {
   return dv;
 }
 
+// Calendar day in Ecuador (UTC-5 all year), whatever the clock of the server says
+export function getEcuadorDate(date: Date) {
+  const [year, month, day] = new Date(date.getTime() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10).split("-");
+  return { day, month, year };
+}
+
 /**
  * Genera la clave de acceso de 49 dígitos para comprobantes electrónicos
  * 
@@ -31,7 +37,7 @@ export function getMod11Dv(num: string): number {
  * @param establecimiento - Código de establecimiento (3 dígitos, ej: '001')
  * @param puntoEmision - Código de punto de emisión (3 dígitos, ej: '001')
  * @param secuencial - Secuencial del comprobante (9 dígitos, ej: '000000001')
- * @param codigoNumerico - Código numérico aleatorio (8 dígitos, ej: '12345678')
+ * @param codigoNumerico - Código numérico aleatorio (8 dígitos)
  * @param tipoEmision - Tipo de emisión (1 dígito, siempre '1' para emisión normal)
  */
 export function generateClaveAcceso(params: {
@@ -42,14 +48,11 @@ export function generateClaveAcceso(params: {
   establecimiento: string;
   puntoEmision: string;
   secuencial: string;
-  codigoNumerico?: string;
+  codigoNumerico: string;
   tipoEmision?: string;
 }): string {
   // 1. Formatear la fecha como DDMMAAAA
-  const d = params.fecha;
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const year = String(d.getFullYear());
+  const { day, month, year } = getEcuadorDate(params.fecha);
   const fechaStr = `${day}${month}${year}`;
 
   // 2. Limpiar y rellenar parámetros
@@ -58,7 +61,7 @@ export function generateClaveAcceso(params: {
   const cleanEst = params.establecimiento.replace(/\D/g, "").slice(0, 3).padStart(3, "0");
   const cleanPto = params.puntoEmision.replace(/\D/g, "").slice(0, 3).padStart(3, "0");
   const cleanSec = params.secuencial.replace(/\D/g, "").slice(0, 9).padStart(9, "0");
-  const cleanCodNum = (params.codigoNumerico || "12345678").replace(/\D/g, "").slice(0, 8).padStart(8, "0");
+  const cleanCodNum = params.codigoNumerico.replace(/\D/g, "").slice(0, 8).padStart(8, "0");
   const cleanTipoEmi = params.tipoEmision || "1"; // '1' para normal
 
   // 3. Concatenar los 48 dígitos iniciales

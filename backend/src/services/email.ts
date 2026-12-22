@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { escapeHtml } from "../utils/validation";
 
 interface SendInvoiceEmailParams {
   to: string;
@@ -7,6 +8,7 @@ interface SendInvoiceEmailParams {
   pdfBuffer: Buffer;
   businessName: string;
   customerName: string;
+  isTest: boolean; // Test environment of the SRI: it has no tax value
 }
 
 /**
@@ -35,17 +37,17 @@ export async function sendInvoiceEmail(params: SendInvoiceEmailParams): Promise<
     const mailOptions = {
       from: `"${fromName}" <${user}>`,
       to: params.to,
-      subject: `Comprobante Electrónico Autorizado - Factura ${params.invoiceNumber}`,
+      subject: `${params.isTest ? "PRUEBA SIN VALIDEZ - " : ""}Comprobante Electrónico Autorizado - Factura ${params.invoiceNumber}`,
       html: `
         <body style="margin: 20px; padding: 20px; background-color: #f3f4f6; font-family: sans-serif;">
           <div style="background-color: #ffffff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); max-width: 600px; margin: 0 auto;">
             <div style="text-align: center; border-bottom: 2px solid #e5e7eb; padding-bottom: 20px; margin-bottom: 20px;">
-              <h2 style="color: #1f2937; margin: 0;">${params.businessName}</h2>
+              <h2 style="color: #1f2937; margin: 0;">${escapeHtml(params.businessName)}</h2>
               <p style="color: #6b7280; font-size: 14px; margin: 5px 0 0 0;">Comprobante de Venta Electrónico</p>
             </div>
             
             <div style="color: #374151; line-height: 1.6; font-size: 14px;">
-              <p>Estimado/a <strong>${params.customerName}</strong>,</p>
+              <p>Estimado/a <strong>${escapeHtml(params.customerName)}</strong>,</p>${params.isTest ? "<p><strong>Este comprobante es de prueba y no tiene validez tributaria.</strong></p>" : ""}
               <p>Le informamos que se ha generado y autorizado un comprobante de venta electrónico a su nombre.</p>
               
               <div style="background-color: #f9fafb; padding: 15px; border-radius: 6px; margin: 20px 0; border: 1px solid #f3f4f6;">

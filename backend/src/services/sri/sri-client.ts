@@ -12,6 +12,20 @@ const ENDPOINTS = {
   },
 };
 
+// A slow SRI must not keep an invoice reserved forever
+const TIMEOUT_MS = 20 * 1000;
+
+// Real invoices need the permission of the server, besides the choice of the owner
+export const productionAllowed = () => process.env.SRI_PRODUCTION_ENABLED === "true";
+
+// Fake SRI for the automated tests: only on this computer and never for real invoices
+function getTestUrl() {
+  const url = process.env.SRI_TEST_URL;
+  if (!url || process.env.NODE_ENV === "production") return null;
+  if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("SRI_TEST_URL must be on this computer.");
+  return url.replace(/\/$/, "");
+}
+
 export interface SriMensaje {
   identificador: string;
   mensaje: string;
@@ -53,14 +67,21 @@ export class SriClient {
    * Obtiene las URLs correspondientes según el ambiente seleccionado
    */
   private getEndpoints(ambiente: number) {
-    return ambiente === 2 ? ENDPOINTS.produccion : ENDPOINTS.pruebas;
+    if (ambiente === 2) {
+      if (!productionAllowed()) throw new Error("Las facturas reales no están habilitadas en el servidor.");
+      return ENDPOINTS.produccion;
+    }
+    const testUrl = getTestUrl();
+    if (testUrl) {
+      return { recepcion: `${testUrl}/RecepcionComprobantesOffline`, autorizacion: `${testUrl}/AutorizacionComprobantesOffline` };
+    }
+    return ENDPOINTS.pruebas;
   }
 
   /**
    * Envía una factura firmada codificada en Base64 al servicio de Recepción del SRI
    */
   async validarComprobante(xmlSignedBase64: string, ambiente: number): Promise<RecepcionResult> {
-    const urls = this.getEndpoints(ambiente);
     const soapEnvelope = `<?xml version="1.0" encoding="utf-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ec="http://ec.gob.sri.ws.recepcion">
    <soapenv:Header/>
@@ -72,12 +93,13 @@ export class SriClient {
 </soapenv:Envelope>`;
 
     try {
-      const response = await fetch(urls.recepcion, {
+      const response = await fetch(this.getEndpoints(ambiente).recepcion, {
         method: "POST",
         headers: {
           "Content-Type": "text/xml;charset=utf-8",
         },
         body: soapEnvelope,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -87,11 +109,12 @@ export class SriClient {
       const text = await response.text();
       return this.parseRecepcionResponse(text);
     } catch (error: any) {
+      console.warn("[SRI] Request failed:", error?.cause?.code || error?.message);
       return {
         estado: "ERROR",
         mensajes: [{
           identificador: "ERR_SOAP_CLIENT",
-          mensaje: `Error de conexión con el servicio de Recepción del SRI: ${error.message || error}`,
+          mensaje: "No hay conexión con el SRI.",
           tipo: "ERROR",
         }],
       };
@@ -102,7 +125,6 @@ export class SriClient {
    * Consulta el estado de autorización de un comprobante mediante su clave de acceso
    */
   async autorizacionComprobante(claveAcceso: string, ambiente: number): Promise<AutorizacionResult> {
-    const urls = this.getEndpoints(ambiente);
     const soapEnvelope = `<?xml version="1.0" encoding="utf-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ec="http://ec.gob.sri.ws.autorizacion">
    <soapenv:Header/>
@@ -114,12 +136,13 @@ export class SriClient {
 </soapenv:Envelope>`;
 
     try {
-      const response = await fetch(urls.autorizacion, {
+      const response = await fetch(this.getEndpoints(ambiente).autorizacion, {
         method: "POST",
         headers: {
           "Content-Type": "text/xml;charset=utf-8",
         },
         body: soapEnvelope,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
 
       if (!response.ok) {
@@ -129,11 +152,12 @@ export class SriClient {
       const text = await response.text();
       return this.parseAutorizacionResponse(text);
     } catch (error: any) {
+      console.warn("[SRI] Request failed:", error?.cause?.code || error?.message);
       return {
         estado: "ERROR",
         mensajes: [{
           identificador: "ERR_SOAP_CLIENT",
-          mensaje: `Error de conexión con el servicio de Autorización del SRI: ${error.message || error}`,
+          mensaje: "No hay conexión con el SRI.",
           tipo: "ERROR",
         }],
       };
@@ -223,12 +247,9 @@ export class SriClient {
     const autorizaciones = response.autorizaciones;
     if (!autorizaciones || !autorizaciones.autorizacion) {
       return {
-        estado: "NO AUTORIZADO",
-        mensajes: [{
-          identificador: "ERR_NO_AUTORIZACIONES",
-          mensaje: "No se encontraron autorizaciones para esta clave de acceso en el SRI.",
-          tipo: "ERROR",
-        }],
+        // Received but without an answer yet: it is asked again later, never taken as rejected
+        estado: "EN PROCESO",
+        mensajes: [],
         rawResponse: xmlText,
       };
     }

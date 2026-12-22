@@ -137,6 +137,7 @@ model Issuer {
   ambiente             Int      @default(1) // 1 = Pruebas, 2 = Producción
   firmaElectronica     String?  @db.LongText // Base64 de firma p12
   codigoSri            String? // Clave de firma .p12
+  firmaVence           DateTime? // Vencimiento de la firma
   startSecuencial      String   @default("000000001")
   logo                 String?  @db.LongText
   createdAt            DateTime @default(now())
@@ -601,7 +602,8 @@ model Invoice {
   xmlNoFirmado  String?  @db.LongText
   xmlAutorizado String?  @db.LongText
   pdfRIDE       String?  @db.LongText
-  estado        String   @default("CREADA") // CREADA, FIRMADA, RECIBIDA, AUTORIZADA, DEVUELTA, RECHAZADA
+  // PENDIENTE, SIN_FIRMA, EN_PROCESO, AUTORIZADA, DEVUELTA, RECHAZADA. Anteriores al 23 dic: CREADA, FIRMADA
+  estado        String   @default("PENDIENTE")
   fechaEmision  DateTime
   tipoAmbiente  Int      @default(1) // 1 = Pruebas, 2 = Producción
   subtotal0     Float    @default(0.0)
@@ -609,9 +611,19 @@ model Invoice {
   valorIva      Float    @default(0.0)
   total         Float
   formaPago     String   @default("01") // "01" (Sin utilización del sistema financiero), "20" (Otros con utilización del sistema financiero)
-  observaciones String?
+  observaciones String?  @db.Text
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  // Vacios en las facturas anteriores al 23 dic: no entran en la numeracion unica
+  establecimiento   String?   @db.VarChar(3)
+  puntoEmision      String?   @db.VarChar(3)
+  codigoNumerico    String?   @db.VarChar(8)
+  xmlFirmado        String?   @db.LongText // Lo que se envia al SRI. Vacio si aun no se ha enviado
+  fechaAutorizacion String?
+  intentos          Int       @default(0)
+  proximoIntento    DateTime? // Vacio: ya no se intenta sola
+  reservadaHasta    DateTime? // Un servidor la esta enviando
 
   clientId Int
   client   Client        @relation(fields: [clientId], references: [id])
@@ -620,6 +632,9 @@ model Invoice {
   saleId   Int?          @unique
   sale     Sale?         @relation(fields: [saleId], references: [id])
   items    InvoiceItem[]
+
+  @@unique([issuerId, tipoAmbiente, establecimiento, puntoEmision, secuencial], map: "Invoice_numero_key")
+  @@index([proximoIntento])
 }
 
 model InvoiceItem {

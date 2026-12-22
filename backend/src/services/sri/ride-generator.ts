@@ -158,15 +158,19 @@ export function generateRidePdf(data: RideInvoiceData): Promise<Buffer> {
     doc.fillColor(primaryColor).font("Helvetica");
 
     data.items.forEach((item, index) => {
+      if (currentY > 780) {
+        doc.addPage();
+        currentY = 40;
+      }
       // Alternar color de fondo para legibilidad
       if (index % 2 === 1) {
         doc.rect(30, currentY, 535, 18).fill(lightGray);
       }
       doc.fillColor(primaryColor);
       
-      doc.text(item.codigoPrincipal, 35, currentY + 5, { width: 70 });
+      doc.text(item.codigoPrincipal, 35, currentY + 5, { width: 70, height: 9, ellipsis: true });
       doc.text(item.cantidad.toFixed(2), 110, currentY + 5, { width: 50, align: "right" });
-      doc.text(item.nombre, 170, currentY + 5, { width: 170 });
+      doc.text(item.nombre, 170, currentY + 5, { width: 170, height: 9, ellipsis: true });
       doc.text(item.precioUnitario.toFixed(2), 350, currentY + 5, { width: 60, align: "right" });
       doc.text(item.descuento.toFixed(2), 420, currentY + 5, { width: 60, align: "right" });
       doc.text(item.total.toFixed(2), 490, currentY + 5, { width: 70, align: "right" });
@@ -178,6 +182,10 @@ export function generateRidePdf(data: RideInvoiceData): Promise<Buffer> {
 
     // --- INFORMACIÓN ADICIONAL Y TOTALES ---
     // Columna Izquierda: Información Adicional y Pagos
+    if (currentY > 640) {
+      doc.addPage();
+      currentY = 25;
+    }
     const infoY = currentY + 15;
     
     doc.rect(30, infoY, 260, 95).strokeColor(borderGray).lineWidth(1).stroke();

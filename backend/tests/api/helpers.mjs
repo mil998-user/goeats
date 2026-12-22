@@ -7,6 +7,7 @@
 // Optional: TEST_RESTAURANT_SLUG (default el-artesanal, must belong to the test owner),
 // TEST_OTHER_OWNER_USER / TEST_OTHER_OWNER_PASSWORD / TEST_OTHER_SLUG (another restaurant) for the isolation
 // and sales tests; those open and close its cash register.
+// TEST_SRI_PORT: port of the fake SRI of the invoice tests. Start the API with SRI_TEST_URL=http://127.0.0.1:PORT.
 
 export const API_URL = (process.env.API_URL || "").replace(/\/$/, "");
 export const SLUG = process.env.TEST_RESTAURANT_SLUG || "el-artesanal";
