@@ -74,91 +74,6 @@
   color: var(--po-muted);
 }
 
-/* ---------- Panel del cliente ---------- */
-.cd-page h1,
-.cd-page h2,
-.cd-page h3,
-.cd-page h4 {
-  font-family: inherit;
-  font-weight: 600 !important;
-}
-/* Saludo: tarjeta blanca limpia, sin bloque durazno ni circulo naranja con la boca */
-.cd-page .customer-dashboard-header {
-  padding: 24px 26px;
-  border-radius: var(--po-radius);
-  background: var(--surface);
-  border: 1px solid var(--po-line);
-  box-shadow: var(--po-shadow);
-}
-.cd-page .customer-dashboard-header::after {
-  display: none;
-}
-.cd-page .customer-dashboard-header h1 {
-  font-size: clamp(24px, 3.4vw, 32px) !important;
-}
-.cd-page .customer-dashboard-header p {
-  color: var(--po-muted) !important;
-}
-.cd-page .customer-dashboard-pref-btn {
-  margin-right: 0;
-}
-/* Cifras: icono en un cuadro suave, sin el trazo negro grueso */
-.cd-stat-ico,
-.cd-stat-ico[class*="tone-"] {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--po-line);
-  border-radius: 12px;
-  background: var(--po-soft);
-  color: var(--po-ink);
-}
-
-/* ---------- Restaurantes: banner con foto real en vez del bloque durazno con el sello ---------- */
-#goeats-restaurants .brand-hero-band {
-  position: relative;
-  overflow: hidden;
-  min-height: clamp(180px, 22vw, 260px);
-  display: flex;
-  align-items: flex-end;
-  padding: clamp(24px, 3vw, 40px);
-  border-radius: 22px;
-  background:
-    linear-gradient(90deg, rgba(14, 10, 8, 0.82) 0%, rgba(14, 10, 8, 0.55) 45%, rgba(14, 10, 8, 0.05) 100%),
-    url("/fotos/mesa-desde-arriba.webp") center 55% / cover no-repeat;
-  color: var(--brand-white);
-}
-#goeats-restaurants .brand-hero-band::before,
-#goeats-restaurants .rx-hero-seal {
-  display: none !important;
-}
-#goeats-restaurants .brand-hero-eyebrow {
-  color: var(--brand-yellow);
-  letter-spacing: 0.14em;
-}
-#goeats-restaurants .brand-hero-title {
-  color: var(--brand-white) !important;
-  font-weight: 600 !important;
-}
-#goeats-restaurants .brand-hero-title * {
-  color: inherit;
-  background: none;
-}
-#goeats-restaurants .brand-hero-text {
-  color: rgba(255, 255, 255, 0.85) !important;
-}
-
-@media (max-width: 640px) {
-  .cd-page .customer-dashboard-header {
-    padding: 20px;
-  }
-  #goeats-restaurants .brand-hero-band {
-    border-radius: var(--r-card);
-    background:
-      linear-gradient(0deg, rgba(14, 10, 8, 0.85) 0%, rgba(14, 10, 8, 0.4) 70%, rgba(14, 10, 8, 0.15) 100%),
-      url("/fotos/mesa-desde-arriba.webp") center / cover no-repeat;
-  }
-}
-
 /* ---------- Pantallas vacias y de carga: icono neutro, sin dibujos ---------- */
 .ge-empty-ico {
   display: grid;
@@ -190,33 +105,6 @@
 
 /* ---------- Segunda pasada: lo que aun se veia de carton ---------- */
 /* Menu lateral del cliente: el elegido igual que en el personal (negro con el icono amarillo) */
-/* Recomendados: tarjeta blanca con linea fina, sin amarillo de fondo ni la boca de marca de agua */
-.rec-box {
-  margin-inline: 0;
-  padding: 26px 22px 10px;
-  border-radius: var(--r-card);
-  background: var(--surface);
-  border: 1px solid var(--po-line);
-  box-shadow: var(--po-shadow);
-}
-.rec-box::after {
-  display: none;
-}
-
-/* Categorias: iconos de linea sobre blanco con borde fino; la elegida en negro con el icono amarillo */
-.cat-ico {
-  border-radius: var(--r-card);
-  color: var(--po-ink);
-  border: 1px solid var(--po-line);
-  box-shadow: none;
-}
-.cat-chip.is-on .cat-ico {
-  background: var(--ink-block);
-  color: var(--brand-yellow);
-  border-color: var(--brand-black);
-  box-shadow: none;
-}
-
 /* Plan Plus del cliente: tarjeta blanca, precios en negro, sin el circulo negro con la medalla naranja */
 .cd-plus {
   background: var(--surface) !important;

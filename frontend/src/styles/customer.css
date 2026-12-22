@@ -1,74 +1,41 @@
 /* =====================================================================
-   Panel del cliente (/customer/dashboard), 22 nov: estilo de la plantilla.
-   Saludo sobre durazno suave con el nombre subrayado en amarillo, titulos
-   gruesos con la letra del logo y cifras con iconos en circulos de color.
+   Panel del cliente (/customer/dashboard): primero el pedido en curso,
+   en grande; despues los anteriores. Sin tarjetas de cifras.
    ===================================================================== */
-.cd-page h1,
-.cd-page h2,
-.cd-page h3,
-.cd-page h4 {
-  font-family: var(--brand-font-logo);
-  font-weight: 700 !important;
-  letter-spacing: -0.02em;
-}
+.cd-page :is(h1, h2, h3, h4) { font-family: inherit; }
+.cd-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 12px 0 20px; }
+.app-content .cd-head h1 { font-size: clamp(32px, 5vw, 44px) !important; font-weight: 800 !important; letter-spacing: -0.04em; line-height: 1.05; }
+.app-content .cd-head h1::before { display: none; }
+.cd-head .secondary-btn { flex: none; min-height: 44px; }
 
-/* Saludo: bloque durazno con un circulo naranja y la boca en la esquina */
-.cd-page .customer-dashboard-header {
-  position: relative;
-  overflow: hidden;
-  padding: 28px 28px 30px;
+.cd-section + .cd-section { margin-top: 36px; }
+.app-content .cd-section > h2 { margin: 0 0 14px; font-size: 24px; font-weight: 800 !important; letter-spacing: -0.03em; }
+.cd-facts { margin: -6px 0 16px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.cd-facts strong { color: var(--text-primary); }
+.cd-list { display: flex; flex-direction: column; gap: 14px; }
+
+.cd-order {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--po-line);
   border-radius: var(--r-sheet);
-  background: var(--ge-peach);
+  background: var(--surface);
 }
-.cd-page .customer-dashboard-header::after {
-  content: "";
-  position: absolute;
-  right: -40px;
-  bottom: -70px;
-  width: 170px;
-  height: 170px;
-  border-radius: 50%;
-  background: var(--brand-logo-black) center 34% / 46% no-repeat, var(--brand-orange);
-  pointer-events: none;
-}
-.cd-page .customer-dashboard-header > * {
-  position: relative;
-  z-index: 1;
-}
-.cd-page .customer-dashboard-header h1 {
-  font-size: clamp(28px, 5vw, 40px) !important;
-}
-.cd-page .customer-dashboard-header p {
-  color: var(--brand-black-80) !important;
-}
-/* El boton de gustos va a la izquierda del circulo naranja */
-.cd-page .customer-dashboard-pref-btn {
-  margin-right: clamp(0px, 10vw, 120px);
-}
-
-/* Cifras: icono en un circulo de color con el trazo negro del logo */
-.cd-stat-ico {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 3px solid var(--brand-black);
-  border-radius: 50%;
-}
-.cd-stat-ico.tone-red { background: var(--brand-red); color: var(--brand-white); }
-.cd-stat-ico.tone-yellow { background: var(--brand-yellow); color: var(--brand-black); }
-.cd-stat-ico.tone-black { background: var(--ink-block); color: var(--brand-yellow); }
+/* El pedido en curso se distingue de un vistazo */
+.cd-order.is-active { gap: 20px; padding: 24px; border: 2px solid var(--text-primary); }
+.app-content .cd-order-name { margin: 0; font-size: 18px; font-weight: 700 !important; letter-spacing: -0.02em; }
+.cd-order.is-active .cd-order-name { font-size: 22px; }
+.cd-order-items { padding: 12px 0; border-block: 1px solid var(--po-line); font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cd-order-items > div { gap: 12px; }
+.cd-order-total { font-size: 15px; color: var(--text-secondary); }
+.cd-order-total strong { margin-left: 4px; font-size: 20px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cd-order :is(.glow-btn, .secondary-btn, .cd-quiet-btn) { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.cd-quiet-btn { border: none; border-radius: var(--r-ctl); background: none; color: var(--text-secondary); cursor: pointer; }
+.cd-quiet-btn:hover { color: var(--text-primary); text-decoration: underline; }
+.cd-quiet-btn:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
 
 @media (max-width: 640px) {
-  .cd-page .customer-dashboard-header {
-    padding: 22px 20px 24px;
-  }
-  /* En celular el boton de gustos ocupa el ancho: el circulo se quita para no taparlo */
-  .cd-page .customer-dashboard-header::after {
-    display: none;
-  }
-  .cd-page .customer-dashboard-pref-btn {
-    margin-right: 0;
-  }
+  .cd-order.is-active { padding: 18px; }
 }

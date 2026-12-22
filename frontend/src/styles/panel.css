@@ -256,11 +256,7 @@
   display: none;
 }
 
-/* ---------- 11. Cliente ----------
-   El saludo ya va en su banda de color: sin pastilla extra. */
-.customer-dashboard-header h1::before {
-  display: none;
-}
+/* ---------- 11. Cliente ---------- */
 /* Pestañas del cliente en una sola fila que se desliza (antes bajaban a dos filas) */
 @media (max-width: 768px) {
   .customer-dashboard-tabs {

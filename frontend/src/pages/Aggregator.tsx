@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { OpenBadge } from "../components/OpenBadge";
+import { StarAverage } from "../components/Stars";
 import { BrandLogo } from "../components/BrandLogo";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import {
-  Star,
   Heart,
   Search,
   ChevronLeft,
@@ -34,7 +34,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { OpenOrderStrip } from "../components/CustomerOrderAlerts";
 import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
-import { FOOD_PREFERENCE_CATEGORIES, normalizeFoodPreferences } from "../utils/foodPreferences";
+import { normalizeFoodPreferences } from "../utils/foodPreferences";
 import { SupportModal } from "../components/SupportModal";
 import { useReveal } from "../utils/useReveal";
 import "../styles/restaurants.css";
@@ -56,6 +56,9 @@ interface PublicRestaurant {
   samePriceAsLocal: boolean;
   promoText: string | null;
   ordersThisWeek: number;
+  openingHours?: string | null;
+  ratingAverage?: number | null;
+  ratingCount?: number;
 }
 
 interface AugmentedRestaurant extends PublicRestaurant {
@@ -63,14 +66,6 @@ interface AugmentedRestaurant extends PublicRestaurant {
   category: string;
   categories?: Array<{ id: number; name: string }>;
   subcategories?: Array<{ id: number; name: string }>;
-  rating: string;
-  reviews: string;
-  deliveryTime: string;
-  deliveryCost: string;
-  promoText: string | null;
-  ordersThisWeek: number;
-  specialLabel?: string;
-  isFavorite: boolean;
 }
 
 type MainCategoryId = "lojana" | "pizzerias" | "international" | "grill" | "seafood" | "desserts";
@@ -89,37 +84,37 @@ const mainCategories: Array<{
 }> = [
   {
     id: "lojana",
-    name: "Comida Típica y Tradicional Lojana",
+    name: "Típica lojana",
     icon: Utensils,
     keywords: ["lojana", "lojano", "tradicional", "tipica", "ecuatoriana", "ecuatoriano", "cecina", "repe", "humita", "tamale", "cuy", "gallina criolla"],
   },
   {
     id: "pizzerias",
-    name: "Pizzerías y Bares",
+    name: "Pizza y bares",
     icon: Pizza,
     keywords: ["pizza", "pizzeria", "pizzerias", "bar", "cerveza", "restobar", "gastrobar"],
   },
   {
     id: "international",
-    name: "Cocina Internacional y Latinoamericana",
+    name: "Internacional",
     icon: Globe2,
     keywords: ["internacional", "latinoamericana", "latino", "mexicana", "mexicano", "taco", "sushi", "japonesa", "japones", "china", "chifa", "italiana", "pasta", "coreana", "peruana", "saludable", "ensalada", "sandwich", "postre", "bebida", "comida rapida", "fast food"],
   },
   {
     id: "grill",
-    name: "Carnes, Parrillas y Asados",
+    name: "Parrilla y asados",
     icon: Flame,
     keywords: ["carne", "parrilla", "bbq", "asado", "hamburguesa", "burger", "pollo", "alita", "wing", "costilla", "choripan"],
   },
   {
     id: "seafood",
-    name: "Marisquerías",
+    name: "Mariscos",
     icon: Fish,
     keywords: ["marisqueria", "marisco", "seafood", "pescado", "ceviche", "camaron", "concha", "pulpo"],
   },
   {
     id: "desserts",
-    name: "Postres, Heladerías y Cafeterías",
+    name: "Postres y café",
     icon: Coffee,
     keywords: ["postre", "postres", "heladeria", "helado", "helados", "cafeteria", "cafe", "cafes", "pasteleria", "reposteria", "dulceria"],
   },
@@ -236,16 +231,6 @@ export const Aggregator: React.FC = () => {
   };
 
   // Horizontal Slider Refs for Popular & Offers Carousels
-  const popularRef = useRef<HTMLDivElement>(null);
-  const scrollPopular = (direction: "left" | "right") => {
-    if (!popularRef.current) return;
-    const scrollAmount = Math.max(popularRef.current.clientWidth * 0.7, 340);
-    popularRef.current.scrollBy({
-      left: direction === "left" ? -scrollAmount : scrollAmount,
-      behavior: "smooth"
-    });
-  };
-
   const offersRef = useRef<HTMLDivElement>(null);
   const scrollOffers = (direction: "left" | "right") => {
     if (!offersRef.current) return;
@@ -323,23 +308,18 @@ export const Aggregator: React.FC = () => {
     ];
 
     const augmentedDb = dbList.map((rest, index) => {
-      const finalLogo = BRAND_LOGOS[rest.slug] || rest.logo || "/logos/prueba.svg";
-      const finalCover = BRAND_COVERS[rest.slug] || rest.coverImage || defaultCovers[index % defaultCovers.length];
+      const finalLogo = rest.logo || BRAND_LOGOS[rest.slug] || "/logos/prueba.svg";
+      const finalCover = rest.coverImage || BRAND_COVERS[rest.slug] || defaultCovers[index % defaultCovers.length];
 
       return {
         ...rest,
         logo: finalLogo,
         coverImage: finalCover,
-        category: rest.categories?.[0]?.name || "Restaurante local",
+        category: rest.categories?.slice(0, 2).map((c) => c.name).join(", ") || "Restaurante local",
         categories: rest.categories || [],
         subcategories: rest.subcategories || [],
-        rating: (4.5 + (index * 0.08) % 0.4).toFixed(1),
-        reviews: `(${500 + (index * 680) % 8000}+)`,
-        deliveryTime: `${15 + (index * 4) % 18} min`,
-        deliveryCost: index % 2 === 0 ? "Envío gratis" : "Costo de envío: $1.25",
         promoText: rest.promoText || null,
         ordersThisWeek: rest.ordersThisWeek || 0,
-        isFavorite: false
       };
     });
 
@@ -474,9 +454,11 @@ export const Aggregator: React.FC = () => {
   // Subdivided categories for UI Sections
   const recentCutoff = new Date();
   recentCutoff.setDate(recentCutoff.getDate() - 30);
-  const newRestaurants = filteredRestaurants
+  const recentRestaurants = filteredRestaurants
     .filter((restaurant) => new Date(restaurant.createdAt) >= recentCutoff)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  // When most of the list is new the section would only repeat it
+  const newRestaurants = recentRestaurants.length <= filteredRestaurants.length / 2 ? recentRestaurants : [];
   const weeklyTopRestaurants = [...filteredRestaurants]
     .filter((restaurant) => restaurant.ordersThisWeek > 0)
     .sort((a, b) => b.ordersThisWeek - a.ordersThisWeek);
@@ -489,17 +471,12 @@ export const Aggregator: React.FC = () => {
     return userPreferences.some(prefId => matchesCategory(rest, prefId));
   });
 
-  // Para la caja de invitacion cuando aun no hay gustos elegidos
-  const topRatedRestaurants = [...restaurants]
-    .sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0))
-    .slice(0, 8);
-
   const FALLBACK_COVER = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop&q=80";
 
   // Encabezado de seccion: titulo de marca y, si hay carrusel, flechas
   const renderSectionHead = (title: string, onScroll?: (direction: "left" | "right") => void) => (
     <div className="gx-head">
-      <h2 className="brand-marker gx-title">{title}</h2>
+      <h2 className="gx-title">{title}</h2>
       {onScroll && (
         <div className="gx-arrows">
           <button type="button" className="gx-arrow" onClick={() => onScroll("left")} aria-label="Anterior">
@@ -513,38 +490,20 @@ export const Aggregator: React.FC = () => {
     </div>
   );
 
-  // Tarjeta unica de restaurante para todas las secciones
-  const renderCard = (
-    rest: AugmentedRestaurant,
-    opts: {
-      keyPrefix: string;
-      slide?: boolean;
-      badge?: { text: string; tone: "yellow" | "red" | "black"; icon?: boolean };
-      stat?: React.ReactNode;
-      meta: string[];
-      showLogo?: boolean;
-    }
-  ) => {
+  // Tarjeta unica de restaurante para todas las secciones: la foto manda y solo lleva datos reales
+  const renderCard = (rest: AugmentedRestaurant, opts: { keyPrefix: string; badge?: string; stat?: string }) => {
     const isFav = favorites.includes(rest.id);
+    const badge = opts.badge ?? rest.promoText;
     return (
-      <Link
-        to={`/r/${rest.slug}`}
-        key={`${opts.keyPrefix}-${rest.id}`}
-        className={`gx-card${opts.slide ? " gx-card--slide" : ""}`}
-      >
+      <Link to={`/r/${rest.slug}`} key={`${opts.keyPrefix}-${rest.id}`} className="gx-card">
         <div className="gx-media">
           <img
             src={rest.coverImage}
             alt=""
             loading="lazy"
-            onError={(e) => { e.currentTarget.src = FALLBACK_COVER; }}
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = FALLBACK_COVER; }}
           />
-          {opts.badge && (
-            <span className={`gx-badge gx-badge--${opts.badge.tone}`}>
-              {opts.badge.icon && <Sparkles size={12} />}
-              {opts.badge.text}
-            </span>
-          )}
+          {badge && <span className={`gx-badge${opts.badge ? "" : " gx-badge--promo"}`}>{badge}</span>}
           {isAuthenticated && (
             <button
               type="button"
@@ -552,60 +511,42 @@ export const Aggregator: React.FC = () => {
               onClick={(e) => toggleFavorite(rest.id, e)}
               aria-label={isFav ? "Quitar de favoritos" : "Agregar a favoritos"}
             >
-              <Heart size={16} fill={isFav ? "currentColor" : "none"} />
+              <Heart size={18} fill={isFav ? "currentColor" : "none"} />
             </button>
           )}
+          <span className="gx-logo">
+            {rest.logo ? (
+              <img src={rest.logo} alt="" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/logos/prueba.svg"; }} />
+            ) : (
+              rest.name[0]?.toUpperCase()
+            )}
+          </span>
         </div>
 
         <div className="gx-body">
-          {opts.showLogo && (
-            <span className="gx-logo">
-              {rest.logo ? (
-                <img src={rest.logo} alt="" onError={(e) => { e.currentTarget.src = "/logos/prueba.svg"; }} />
-              ) : (
-                rest.name[0]?.toUpperCase()
-              )}
-            </span>
-          )}
-          <div className="gx-text">
-            <div className="gx-name-row">
-              <h3 className="gx-name">{rest.name}</h3>
-              {opts.stat ?? (
-                <span className="gx-stat">
-                  <Star size={12} fill="currentColor" />
-                  {rest.rating}
-                </span>
-              )}
-            </div>
-            <p className="gx-meta">{opts.meta.filter(Boolean).join(" • ")}</p>
-            <div className="gx-tags">
-              <OpenBadge hours={(rest as any).openingHours} />
-              {rest.specialLabel && <span className="gx-tag">{rest.specialLabel}</span>}
-            </div>
+          <div className="gx-name-row">
+            <h3 className="gx-name">{rest.name}</h3>
+            {(rest.ratingCount ?? 0) > 0 && <StarAverage average={rest.ratingAverage} count={rest.ratingCount} />}
+          </div>
+          <div className="gx-meta-row">
+            <p className="gx-meta">{opts.stat ? `${opts.stat} · ${rest.category}` : rest.category}</p>
+            <OpenBadge hours={rest.openingHours} />
           </div>
         </div>
       </Link>
     );
   };
 
-  const renderRestaurantSection = (
-    title: string,
-    sectionRestaurants: AugmentedRestaurant[],
-    keyPrefix: string,
-    badge: string,
-    band: "white" | "peach" | "orange" | "blush" = "white"
-  ) => (
-    <section aria-label={title} className={`gx-band gx-band--${band}`} data-reveal>
+  const renderRestaurantSection = (title: string, list: AugmentedRestaurant[], keyPrefix: string) => (
+    <section aria-label={title} data-reveal>
       {renderSectionHead(title)}
       <div className="no-scrollbar gx-grid gx-grid--rail">
-        {sectionRestaurants.map((restaurant) => renderCard(restaurant, {
-          keyPrefix,
-          badge: { text: badge, tone: "yellow" },
-          meta: [restaurant.category, restaurant.deliveryTime],
-        }))}
+        {list.map((restaurant) => renderCard(restaurant, { keyPrefix }))}
       </div>
     </section>
   );
+
+  const browsing = activeCategory === "all" && !searchQuery.trim();
 
   // Las secciones aparecen al bajar, como en la landing; se vuelven a buscar al cambiar la lista
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -619,7 +560,7 @@ export const Aggregator: React.FC = () => {
       <nav className="aggregator-navbar" style={{
         position: "sticky",
         top: 0,
-        backgroundColor: "color-mix(in srgb, var(--brand-cream-soft) 88%, transparent)",
+        backgroundColor: "color-mix(in srgb, var(--surface) 92%, transparent)",
         backdropFilter: "saturate(1.4) blur(14px)",
         WebkitBackdropFilter: "saturate(1.4) blur(14px)",
         borderBottom: "1px solid rgba(0, 0, 0, 0.06)",
@@ -638,24 +579,24 @@ export const Aggregator: React.FC = () => {
           <div className="aggregator-search-bar" style={{
             display: "flex",
             alignItems: "center",
-            backgroundColor: "var(--surface)",
-            boxShadow: "0 1px 2px rgba(40, 25, 5, 0.06), 0 4px 14px rgba(40, 25, 5, 0.06)",
-            padding: "0 18px",
+            backgroundColor: "var(--po-soft)",
+            padding: "0 16px",
             height: "46px",
             borderRadius: "var(--r-ctl)",
             flex: 1,
             maxWidth: "480px",
             position: "relative"
           }}>
-            <Search size={16} style={{ color: "#d42518", marginRight: "10px" }} />
+            <Search size={18} style={{ color: "var(--text-secondary)", marginRight: "10px", flexShrink: 0 }} />
             <input
               type="text"
-              placeholder="Buscar comida, restaurante o antojo..."
+              aria-label="Buscar restaurantes"
+              placeholder="Buscar comida o restaurante"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: "100%",
-                fontSize: "14px",
+                fontSize: "16px",
                 color: "var(--text-primary)",
                 border: "none",
                 backgroundColor: "transparent",
@@ -1408,22 +1349,10 @@ export const Aggregator: React.FC = () => {
         {/* Pedido en curso del cliente: lo primero que ve al entrar */}
         <OpenOrderStrip />
 
-        {/* Banner de bienvenida con el amarillo de marca */}
         {!searchQuery.trim() && activeCategory === "all" && (
-          <div className="brand-hero-band">
-            <div style={{ minWidth: 0 }}>
-              <p className="brand-hero-eyebrow">GoEats Loja</p>
-              <p className="brand-hero-title brand-accent-text">
-                {isAuthenticated && user?.name ? `¡Hola, ${user.name.split(" ")[0]}! ` : ""}¿Qué se te antoja{" "}
-                <span className="ge-mark">hoy?</span>
-              </p>
-              <p className="brand-hero-text">Sabores locales, desde la cocina hasta tu puerta.</p>
-            </div>
-            {/* Sello amarillo con la boca, como el del inicio */}
-            <span className="rx-hero-seal" aria-hidden="true">
-              <img src="/brand/boca-negra.png" alt="" className="brand-hero-mouth" />
-            </span>
-          </div>
+          <p className="rx-hello">
+            {isAuthenticated && user?.name ? `${user.name.split(" ")[0]}, ¿qué` : "¿Qué"} se te antoja hoy?
+          </p>
         )}
 
         {/* Barra de categorias con flechas */}
@@ -1463,7 +1392,7 @@ export const Aggregator: React.FC = () => {
                   }}
                 >
                   <span className="cat-ico">
-                    <CategoryIcon size={26} strokeWidth={1.8} />
+                    <CategoryIcon size={18} strokeWidth={2} />
                   </span>
                   <span className="cat-name">{cat.name}</span>
                 </button>
@@ -1516,9 +1445,9 @@ export const Aggregator: React.FC = () => {
         {/* Loading State */}
         {loading ? (
           <div className="gx-grid" style={{ marginTop: "20px" }}>
-            {Array.from({ length: 4 }).map((_, i) => (
+            {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="gx-skel">
-                <div className="skeleton" style={{ width: "100%", height: "170px", borderRadius: "22px" }} />
+                <div className="skeleton gx-skel-photo" />
                 <div className="skeleton" style={{ width: "60%", height: "18px", borderRadius: "var(--r-ctl)" }} />
                 <div className="skeleton" style={{ width: "40%", height: "14px", borderRadius: "var(--r-ctl)" }} />
               </div>
@@ -1537,158 +1466,62 @@ export const Aggregator: React.FC = () => {
         ) : (
           <div className="gx-sections">
             
-            {/* SECTION 0: Recomendados para ti (Sistema de Preferencias Gastronómicas) */}
-            {activeCategory === "all" && !searchQuery && (
-              userPreferences.length > 0 && recommendedRestaurants.length > 0 ? (
-                <section className="rec-box" data-reveal>
-                  <div className="rec-head">
-                    <div style={{ minWidth: 0 }}>
-                      <div className="rec-eyebrow">
-                        <Sparkles size={14} /> Hecho para ti
-                      </div>
-                      <h2 className="rec-title">Recomendados según tus gustos</h2>
-                      <div className="rec-chips">
-                        {userPreferences.map((prefId) => {
-                          const cat = FOOD_PREFERENCE_CATEGORIES.find(c => c.id === prefId);
-                          if (!cat) return null;
-                          const CategoryIcon = cat.icon;
-                          return (
-                            <span key={prefId} className="rec-chip">
-                              <CategoryIcon size={14} /> {cat.name}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <button type="button" className="rec-change" onClick={() => setPreferencesModalOpen(true)}>
-                      <SlidersHorizontal size={15} />
-                      Cambiar gustos
-                    </button>
-                  </div>
-
-                  <div className="no-scrollbar gx-scroll">
-                    {recommendedRestaurants.map((rest) => renderCard(rest, {
-                      keyPrefix: "rec",
-                      slide: true,
-                      badge: { text: "Recomendado", tone: "yellow", icon: true },
-                      meta: [rest.category, rest.deliveryTime, rest.deliveryCost],
-                    }))}
-                  </div>
-                </section>
-              ) : (
-                /* Sin gustos (o sin sesion): invitacion amarilla con los mejor calificados */
-                <section className="rec-box" data-reveal>
-                  <div className="rec-head">
-                    <div style={{ minWidth: 0 }}>
-                      <div className="rec-eyebrow">
-                        <Sparkles size={14} /> Hecho para ti
-                      </div>
-                      <h2 className="rec-title">Cuéntanos qué se te antoja</h2>
-                      <p className="rec-lead">Elige tus comidas favoritas y te mostramos primero los restaurantes que van contigo.</p>
-                      <div className="rec-chips">
-                        {FOOD_PREFERENCE_CATEGORIES.map((cat) => {
-                          const CategoryIcon = cat.icon;
-                          return (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              className="rec-chip rec-chip--btn"
-                              onClick={() => setPreferencesModalOpen(true)}
-                            >
-                              <CategoryIcon size={14} /> {cat.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <button type="button" className="rec-change" onClick={() => setPreferencesModalOpen(true)}>
-                      <SlidersHorizontal size={15} />
-                      Elegir mis gustos
-                    </button>
-                  </div>
-
-                  {topRatedRestaurants.length > 0 && (
-                    <>
-                      <p className="rec-sub">Mientras tanto, los mejor calificados</p>
-                      <div className="no-scrollbar gx-scroll">
-                        {topRatedRestaurants.map((rest) => renderCard(rest, {
-                          keyPrefix: "top",
-                          slide: true,
-                          badge: { text: "Mejor calificado", tone: "black" },
-                          meta: [rest.category, rest.deliveryTime, rest.deliveryCost],
-                        }))}
-                      </div>
-                    </>
-                  )}
-                </section>
-              )
-            )}
-
-            {activeCategory === "all" && !searchQuery && newRestaurants.length > 0 &&
-              renderRestaurantSection("Nuevos restaurantes", newRestaurants, "new", "Nuevo en GoEats")}
-
-            {/* SECTION 1: Most ordered this week */}
-            {activeCategory === "all" && !searchQuery && filteredRestaurants.length > 0 && (
-              <section className="gx-band gx-band--blush" data-reveal>
-                {renderSectionHead("Lo más pedido esta semana", weeklyTopRestaurants.length > 0 ? scrollPopular : undefined)}
-                {weeklyTopRestaurants.length > 0 ? (
-                  <div ref={popularRef} className="no-scrollbar gx-scroll">
-                    {weeklyTopRestaurants.map((rest, index) => renderCard(rest, {
-                      keyPrefix: "weekly",
-                      slide: true,
-                      badge: index < 3 ? { text: `#${index + 1} de la semana`, tone: "black" } : undefined,
-                      stat: <span className="gx-stat">{rest.ordersThisWeek} pedidos</span>,
-                      meta: [rest.category, rest.deliveryTime],
-                      showLogo: true,
-                    }))}
-                  </div>
-                ) : (
-                  <div className="gx-soon">
-                    <img src="/brand/boca-roja.png" alt="" className="gx-soon-mouth" />
-                    <div style={{ minWidth: 0 }}>
-                      <span className="gx-soon-eyebrow">Muy pronto</span>
-                      <p className="gx-soon-title">Aquí verás lo que Loja más pide</p>
-                      <p className="gx-soon-text">
-                        Cada semana armamos el top con los restaurantes que más pedidos reciben.
-                        Haz tu pedido y ayuda a tu favorito a llegar al #1.
-                      </p>
-                    </div>
-                  </div>
-                )}
+            {browsing && recommendedRestaurants.length > 0 && (
+              <section data-reveal>
+                <div className="gx-head">
+                  <h2 className="gx-title">Según tus gustos</h2>
+                  <button type="button" className="gx-link" onClick={() => setPreferencesModalOpen(true)}>
+                    <SlidersHorizontal size={16} /> Cambiar gustos
+                  </button>
+                </div>
+                <div className="no-scrollbar gx-scroll">
+                  {recommendedRestaurants.map((rest) => renderCard(rest, { keyPrefix: "rec" }))}
+                </div>
               </section>
             )}
 
-            {activeCategory === "all" && !searchQuery && samePriceRestaurants.length > 0 &&
-              renderRestaurantSection("Mismo precio que en el local", samePriceRestaurants, "same-price", "Precio del local", "peach")}
-
-            {/* SECTION 2: Restaurant offers */}
-            {activeCategory === "all" && !searchQuery && offerRestaurants.length > 0 && (
-              <section id="popular-offers" className="gx-band gx-band--orange" data-reveal>
-                {renderSectionHead("Ofertas de restaurantes", scrollOffers)}
-                <div ref={offersRef} className="no-scrollbar gx-scroll">
-                  {offerRestaurants.map((rest) => renderCard(rest, {
-                    keyPrefix: "offer",
-                    slide: true,
-                    badge: rest.promoText ? { text: rest.promoText, tone: "red" } : undefined,
-                    meta: [rest.reviews, rest.deliveryTime, rest.deliveryCost],
-                    showLogo: true,
+            {browsing && weeklyTopRestaurants.length > 0 && (
+              <section data-reveal>
+                {renderSectionHead("Lo más pedido esta semana")}
+                <div className={`no-scrollbar gx-lead gx-lead--${Math.min(weeklyTopRestaurants.length, 3)}`}>
+                  {weeklyTopRestaurants.slice(0, 3).map((rest, index) => renderCard(rest, {
+                    keyPrefix: "weekly",
+                    badge: `N.º ${index + 1}`,
+                    stat: `${rest.ordersThisWeek} ${rest.ordersThisWeek === 1 ? "pedido" : "pedidos"}`,
                   }))}
                 </div>
               </section>
             )}
 
-            {/* SECTION 3: Grid General de Opciones */}
-            <section className="gx-band gx-band--white" data-reveal>
-              {renderSectionHead(activeCategory === "all" && !searchQuery ? "Todos los restaurantes" : "Resultados de búsqueda")}
+            {browsing && offerRestaurants.length > 0 && (
+              <section id="popular-offers" data-reveal>
+                {renderSectionHead("Ofertas de hoy", offerRestaurants.length > 3 ? scrollOffers : undefined)}
+                <div ref={offersRef} className="no-scrollbar gx-scroll">
+                  {offerRestaurants.map((rest) => renderCard(rest, { keyPrefix: "offer" }))}
+                </div>
+              </section>
+            )}
+
+            {browsing && samePriceRestaurants.length > 0 &&
+              renderRestaurantSection("Mismo precio que en el local", samePriceRestaurants, "same-price")}
+            {browsing && newRestaurants.length > 0 &&
+              renderRestaurantSection("Nuevos en GoEats", newRestaurants, "new")}
+
+            <section data-reveal>
+              <div className="gx-head">
+                <h2 className="gx-title">
+                  {browsing ? "Todos los restaurantes" : selectedMainCategory && !searchQuery ? selectedMainCategory.name : "Resultados"}
+                </h2>
+                {browsing && recommendedRestaurants.length === 0 ? (
+                  <button type="button" className="gx-link" onClick={() => setPreferencesModalOpen(true)}>
+                    <SlidersHorizontal size={16} /> Elegir mis gustos
+                  </button>
+                ) : (
+                  <span className="gx-count">{filteredRestaurants.length} {filteredRestaurants.length === 1 ? "local" : "locales"}</span>
+                )}
+              </div>
               <div className="gx-grid">
-                {filteredRestaurants.map((rest) => renderCard(rest, {
-                  keyPrefix: "grid",
-                  badge: rest.promoText ? { text: rest.promoText, tone: "red" } : undefined,
-                  meta: [rest.category, rest.deliveryTime, rest.deliveryCost],
-                  showLogo: true,
-                }))}
+                {filteredRestaurants.map((rest) => renderCard(rest, { keyPrefix: "grid" }))}
               </div>
             </section>
 

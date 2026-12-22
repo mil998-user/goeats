@@ -1749,16 +1749,6 @@ span.pos-takeaway-chip {
     padding: 0 14px !important;
     margin: 16px auto !important;
   }
-  .customer-dashboard-header {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 12px !important;
-    margin-bottom: 20px !important;
-  }
-  .customer-dashboard-pref-btn {
-    width: 100% !important;
-    justify-content: center !important;
-  }
   .customer-tab-btn {
     padding: 8px 14px !important;
     font-size: 13px !important;
@@ -4962,6 +4952,7 @@ span.pos-takeaway-chip {
 
 /* Cuadros propios de aviso, confirmacion y codigo (reemplazan los del navegador) */
 .app-dialog-overlay {
+  pointer-events: auto; /* la hoja del carrito apaga los toques de la pagina */
   position: fixed;
   inset: 0;
   z-index: 100000;
@@ -5437,71 +5428,6 @@ h1, h2, h3 {
   background: var(--brand-yellow);
 }
 
-/* ---- Banda de bienvenida amarilla con la boca del logo ---- */
-.brand-hero-band {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 18px 0 6px;
-  padding: 22px 26px;
-  border-radius: var(--radius-xl);
-  background: var(--brand-cream-mid);
-  color: var(--text-primary);
-}
-.brand-hero-band::before {
-  /* Toque naranja en la esquina, sin degradados genericos */
-  content: "";
-  position: absolute;
-  right: -40px;
-  top: -40px;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  background: var(--brand-yellow);
-  opacity: 1;
-}
-.brand-hero-eyebrow {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--brand-red);
-}
-.brand-hero-title {
-  margin: 4px 0 0;
-  font-size: clamp(22px, 4.5vw, 32px);
-  font-weight: 600;
-  line-height: 1.15;
-}
-.brand-hero-text {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--brand-black-80);
-}
-.brand-hero-mouth {
-  position: relative;
-  width: clamp(64px, 14vw, 110px);
-  height: auto;
-  flex-shrink: 0;
-  transform: rotate(-8deg);
-}
-@media (max-width: 640px) {
-  .brand-hero-band {
-    padding: 18px;
-    border-radius: var(--radius-lg);
-  }
-  .brand-hero-band::before {
-    width: 120px;
-    height: 120px;
-    right: -36px;
-    top: -36px;
-  }
-}
-
 /* ---- Pagina de inicio con la paleta del manual (antes en grises) ---- */
 .ge-landing {
   --ge-red: var(--brand-red);
@@ -5796,16 +5722,6 @@ body.has-tabbar .app-content {
 .price-pill:active {
   transform: scale(0.96);
 }
-.price-pill-plus {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--brand-red);
-  flex-shrink: 0;
-}
-
 /* Contador del carrito en la barra flotante */
 .cart-count {
   display: grid;

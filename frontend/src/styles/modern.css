@@ -305,9 +305,6 @@
   font-weight: 650 !important;
   letter-spacing: -0.03em;
 }
-.cd-stat-ico.tone-red { background: color-mix(in srgb, var(--brand-red) 11%, var(--surface)); color: var(--brand-red); border: 0; }
-.cd-stat-ico.tone-yellow { background: color-mix(in srgb, var(--brand-yellow) 22%, var(--surface)); color: #7a5a00; border: 0; }
-.cd-stat-ico.tone-black { background: var(--md-ink); color: var(--brand-yellow); border: 0; }
 
 /* ---------- Pestañas tipo segmento ---------- */
 .seg,

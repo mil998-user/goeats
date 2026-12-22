@@ -8,13 +8,14 @@ import { apiRequest } from "../utils/api";
 import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Utensils, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { appConfirm } from "../components/AppDialogs";
+import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
 import { useSocket } from "../context/SocketContext";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
 import { LocationPickerMap } from "../components/LocationPickerMap";
 import type { SavedAddress } from "../components/SavedAddresses";
 import { SupportModal } from "../components/SupportModal";
-import { systemIconForEmoji, systemTextWithIcons } from "../utils/systemIcons";
+import { systemIconForEmoji } from "../utils/systemIcons";
 import { getMapEmbedUrl } from "../utils/maps";
 import { StarAverage } from "../components/Stars";
 import { ReserveTable } from "../components/ReserveTable";
@@ -297,7 +298,9 @@ export const PublicCatalog: React.FC = () => {
   const shippingDistance = getShippingDistanceKm(restaurant?.mapLatitude, restaurant?.mapLongitude, deliveryLat, deliveryLng);
   // Platos sumados a un domicilio ya hecho: el envio no se cobra otra vez
   const addingToDelivery = orderType === "DELIVERY" && appendToOrderId !== null;
-  const currentShippingCost = (orderType === "DELIVERY" && !addingToDelivery && !isPlusUser && deliveryRate)
+  // Sin el punto en el mapa no se conoce el envio: no se muestra un valor supuesto
+  const needsLocation = orderType === "DELIVERY" && !addingToDelivery && (deliveryLat == null || deliveryLng == null);
+  const currentShippingCost = (orderType === "DELIVERY" && !addingToDelivery && !needsLocation && !isPlusUser && deliveryRate)
     ? calculateShippingCost(deliveryRate, shippingDistance)
     : 0;
 
@@ -697,6 +700,12 @@ export const PublicCatalog: React.FC = () => {
       return;
     }
 
+    if (needsLocation) {
+      alert("Marca en el mapa dónde te entregamos el pedido. Así calculamos el envío.");
+      document.querySelector(".pc-map-field")?.scrollIntoView({ block: "center" });
+      return;
+    }
+
     if (orderType === "DINE_IN" && !selectedTable) {
       alert("Por favor selecciona una mesa");
       return;
@@ -788,6 +797,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
       setCart([]);
       setOrderSuccess(true);
+      window.scrollTo({ top: 0 }); // la confirmacion queda arriba
       setIsCartMobileOpen(false);
     } catch (err: any) {
       alert("Error al enviar el pedido: " + err.message);
@@ -835,11 +845,11 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
   if (error || !restaurant) {
     return (
-      <div style={{ minHeight: "100vh", padding: "40px", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-primary)" }}>
-        <div className="glass-card" style={{ padding: "30px", textAlign: "center", color: "var(--accent-primary)" }}>
-          <AlertCircle size={40} style={{ marginBottom: "15px" }} />
-          <p>{error || "Restaurante no encontrado"}</p>
-        </div>
+      <div className="pc-missing">
+        <BrandLogo size={36} onClick={() => navigate("/restaurants")} />
+        <h1>No encontramos este restaurante</h1>
+        <p>{!error || /not found/i.test(error) ? "Puede que haya cambiado de enlace o que ya no esté disponible." : error}</p>
+        <Link to="/restaurants" className="glow-btn">Ver restaurantes</Link>
       </div>
     );
   }
@@ -992,20 +1002,20 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                             {/* Totals */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px", borderTop: "1px dashed var(--border-light)", paddingTop: "15px", marginBottom: "20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
-                    <span>Subtotal Productos:</span>
+                    <span>Productos</span>
                     <span>${getCartTotal().toFixed(2)}</span>
                   </div>
                   {orderType === "DELIVERY" && !addingToDelivery && (
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
-                      <span>Costo Envío:</span>
+                      <span>Envío</span>
                       <span style={{ color: isPlusUser ? "var(--success)" : "inherit", fontWeight: isPlusUser ? "bold" : "normal" }}>
-                        {isPlusUser ? "Gratis con Plus" : `$${currentShippingCost.toFixed(2)}`}
+                        {isPlusUser ? "Gratis con Plus" : needsLocation ? "Marca tu ubicación" : `$${currentShippingCost.toFixed(2)}`}
                       </span>
                     </div>
                   )}
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.1rem", fontWeight: 600, borderTop: "1px solid var(--border-light)", paddingTop: "6px" }}>
-                    <span>Total General:</span>
-                    <span style={{ color: "var(--accent-primary)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "20px", fontWeight: 800, letterSpacing: "-0.02em", borderTop: "1px solid var(--border-light)", paddingTop: "10px", marginTop: "4px" }}>
+                    <span>{needsLocation && !isPlusUser ? "Total sin envío" : "Total"}</span>
+                    <span>
                       ${(getCartTotal() + currentShippingCost).toFixed(2)}
                     </span>
                   </div>
@@ -1045,36 +1055,21 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </div>
                 ) : (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "20px" }}>
-                    <button type="button" className={orderType === "DELIVERY" ? "glow-btn" : "secondary-btn"} onClick={() => { if (orderType !== "DELIVERY") setAppendToOrderId(null); setOrderType("DELIVERY"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
-                      Llevar a Domicilio
+                    <button type="button" className="pc-pick" aria-pressed={orderType === "DELIVERY"} onClick={() => { if (orderType !== "DELIVERY") setAppendToOrderId(null); setOrderType("DELIVERY"); setPaymentMethod("CASH"); }}>
+                      A domicilio
                     </button>
-                    <button type="button" className={orderType === "TAKEOUT" ? "glow-btn" : "secondary-btn"} onClick={() => { if (orderType !== "TAKEOUT") setAppendToOrderId(null); setOrderType("TAKEOUT"); setPaymentMethod("CASH"); }} style={{ padding: "10px" }}>
-                      Recoger en Local
+                    <button type="button" className="pc-pick" aria-pressed={orderType === "TAKEOUT"} onClick={() => { if (orderType !== "TAKEOUT") setAppendToOrderId(null); setOrderType("TAKEOUT"); setPaymentMethod("CASH"); }}>
+                      Retirar en el local
                     </button>
                   </div>
                 )}
 
                 {/* Force Login Message for Off-Premise */}
                 {(orderType === "DELIVERY" || orderType === "TAKEOUT") && !isAuthenticated ? (
-                  <div style={{
-                    backgroundColor: "color-mix(in srgb, var(--brand-red) 5%, transparent)",
-                    border: "1px solid var(--accent-primary)",
-                    padding: "15px",
-                    borderRadius: "var(--radius-md)",
-                    marginBottom: "20px",
-                    textAlign: "center"
-                  }}>
-                    <AlertCircle size={24} style={{ color: "var(--accent-primary)", margin: "0 auto 8px auto" }} />
-                    <p style={{ fontSize: "13px", color: "var(--text-primary)", marginBottom: "12px", fontWeight: 500 }}>
-                      Inicia sesión para realizar tu pedido
-                    </p>
-                    <button
-                      type="button"
-                      className="glow-btn"
-                      onClick={() => navigate(loginPath)}
-                      style={{ width: "100%", padding: "8px", fontSize: "13px" }}
-                    >
-                      Iniciar Sesión / Registrarse
+                  <div className="pc-login">
+                    <p>Entra con tu cuenta para enviar el pedido. Tu carrito se conserva.</p>
+                    <button type="button" className="glow-btn" onClick={() => navigate(loginPath)}>
+                      Entrar o crear cuenta
                     </button>
                   </div>
                 ) : (
@@ -1100,7 +1095,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                             </select>
                           </div>
                         )}
-                        <div style={{ marginBottom: "15px" }}>
+                        <div className="pc-map-field" style={{ marginBottom: "15px" }}>
                           <label style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px", display: "block", color: "var(--text-primary)" }}>
                             {systemIconForEmoji("📍")} Ubicación de Entrega en el Mapa
                           </label>
@@ -1145,7 +1140,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                             <span style={{ fontSize: "13px", fontWeight: 600 }}>Distancia Calculada al Local:</span>
                             <span style={{ backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", padding: "2px 8px", borderRadius: "12px", fontSize: "13px", fontWeight: 700 }}>
-                              {shippingDistance.toFixed(1)} km
+                              {needsLocation ? "Falta tu ubicación" : `${shippingDistance.toFixed(1)} km`}
                             </span>
                           </div>
                           <div style={{ fontSize: "13px", color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: "4px" }}>
@@ -1160,7 +1155,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                             <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, borderTop: "1px dashed var(--border-light)", paddingTop: "6px", color: "var(--text-primary)" }}>
                               <span>Costo de Envío:</span>
                               <span style={{ color: isPlusUser ? "var(--success)" : "inherit" }}>
-                                {isPlusUser ? "Gratis con Plus" : `$${currentShippingCost.toFixed(2)}`}
+                                {isPlusUser ? "Gratis con Plus" : needsLocation ? "Marca tu ubicación" : `$${currentShippingCost.toFixed(2)}`}
                               </span>
                             </div>
                           </div>
@@ -1213,23 +1208,22 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                         <label style={{ fontSize: "13px", fontWeight: 500, marginBottom: "8px", display: "block" }}>
                           Método de Pago
                         </label>
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px", marginBottom: "12px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: "8px", marginBottom: "12px" }}>
                           <button
                             type="button"
-                            className={paymentMethod === "CASH" ? "glow-btn" : "secondary-btn"}
+                            className="pc-pick" aria-pressed={paymentMethod === "CASH"}
                             onClick={() => {
                               setPaymentMethod("CASH");
                               setPaymentReceipt("");
                               setPayphoneTransactionId("");
                             }}
-                            style={{ padding: "8px 4px", fontSize: "0.85rem" }}
                           >
                             Efectivo
                           </button>
                           
                           <button
                             type="button"
-                            className={paymentMethod === "CARD" ? "glow-btn" : "secondary-btn"}
+                            className="pc-pick" aria-pressed={paymentMethod === "CARD"}
                             disabled={!CARD_PAYMENTS_ENABLED}
                             title={CARD_PAYMENTS_ENABLED ? undefined : "El pago con tarjeta estará disponible pronto"}
                             onClick={() => {
@@ -1237,19 +1231,17 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                               setPaymentReceipt("");
                               setPayphoneTransactionId("");
                             }}
-                            style={{ padding: "8px 4px", fontSize: "0.85rem", opacity: CARD_PAYMENTS_ENABLED ? 1 : 0.5, cursor: CARD_PAYMENTS_ENABLED ? "pointer" : "not-allowed" }}
-                          >
+                            >
                             {CARD_PAYMENTS_ENABLED ? "Tarjeta" : "Tarjeta (pronto)"}
                           </button>
 
                           {activeBankAccounts.length > 0 && <button
                             type="button"
-                            className={paymentMethod === "TRANSFER" ? "glow-btn" : "secondary-btn"}
+                            className="pc-pick" aria-pressed={paymentMethod === "TRANSFER"}
                             onClick={() => {
                               setPaymentMethod("TRANSFER");
                               setPayphoneTransactionId("");
                             }}
-                            style={{ padding: "8px 4px", fontSize: "0.85rem" }}
                           >
                             Transferencia
                           </button>}
@@ -1408,7 +1400,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           </p>
                         )}
                         <button type="submit" className="glow-btn" style={{ width: "100%" }} disabled={submitting || closedNow}>
-                          {submitting ? "Procesando..." : closedNow ? "Restaurante cerrado" : "Confirmar Pedido"}
+                          {submitting ? "Procesando..." : closedNow ? "Restaurante cerrado" : "Confirmar pedido"}
                         </button>
                       </>
                     )}
@@ -1613,13 +1605,12 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               {!isMobile && (
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>{user.name}</div>
-                  <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>{user.role}</div>
                 </div>
               )}
 
               {user.role === "CUSTOMER" && (
                 <Link to="/customer/dashboard" className="pc-head-btn">
-                  {isMobile ? "Pedidos" : "Mis Pedidos"}
+                  {isMobile ? "Pedidos" : "Mis pedidos"}
                 </Link>
               )}
 
@@ -1821,84 +1812,25 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
           {orderSuccess ? (
             activeOrder?.type === "DELIVERY" ? (
-              /* LIVE TRACKER ESTILO PEDIDOSYA */
-              <div className="glass-card" style={{ padding: "30px", background: "var(--card-bg, #ffffff)", borderColor: "var(--border-light)", borderRadius: "18px", boxShadow: "0 8px 30px rgba(0,0,0,0.06)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border-light)", paddingBottom: "16px", marginBottom: "20px" }}>
-                  <div>
-                    <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--accent-primary)", textTransform: "uppercase", letterSpacing: "1px" }}>
-                      {systemIconForEmoji("🛵")} {activeOrder?.status === "DELIVERED" ? "Pedido entregado con éxito" : activeOrder?.status === "CANCELLED" ? "Pedido cancelado" : "Pedido a Domicilio en Curso"}
-                    </span>
-                    <h2 style={{ margin: "4px 0 0 0", fontSize: "1.5rem" }}>
-                      Orden #{activeOrder?.id || "---"}
-                    </h2>
-                  </div>
-                  <div style={{
-                    padding: "6px 14px",
-                    borderRadius: "var(--r-tag)",
-                    fontWeight: 700,
-                    fontSize: "0.85rem",
-                    backgroundColor: activeOrder?.status === "DELIVERED" ? "rgba(30, 143, 78, 0.15)" : activeOrder?.status === "DELIVERING" ? "var(--brand-black)" : "color-mix(in srgb, var(--brand-orange) 15%, transparent)",
-                    color: activeOrder?.status === "DELIVERED" ? "#1e8f4e" : activeOrder?.status === "DELIVERING" ? "var(--brand-yellow)" : "var(--brand-orange)"
-                  }}>
-                    {activeOrder?.status === "DELIVERED" ? "✓ ENTREGADO" : activeOrder?.status === "DELIVERING" ? "EN CAMINO" : activeOrder?.status === "READY" ? "EMPACADO" : "EN PREPARACIÓN"}
-                  </div>
+              /* A DOMICILIO: mismo seguimiento que en Mis pedidos */
+              <div className="pc-done">
+                <p className="pc-takeout-kicker">A domicilio · Pedido #{activeOrder.id}</p>
+                <div className="pc-takeout-track">
+                  <OrderTracker
+                    order={{
+                      ...activeOrder,
+                      items: activeOrder.items || [],
+                      restaurant: activeOrder.restaurant || restaurant,
+                      deliveryDriver: activeOrder.deliveryDriver || (activeOrder.deliveryDriverName ? { name: activeOrder.deliveryDriverName } : null),
+                    }}
+                  />
                 </div>
-
-                {/* PIN DE ENTREGA DESTACADO */}
-                {activeOrder?.deliveryPin && activeOrder?.status !== "DELIVERED" && activeOrder?.status !== "CANCELLED" && (
-                  <div style={{
-                    background: "var(--surface-warm)",
-                    border: "2px solid var(--brand-black)",
-                    borderRadius: "14px",
-                    padding: "20px",
-                    margin: "20px 0",
-                    textAlign: "center"
-                  }}>
-                    <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text-primary)", letterSpacing: "1.5px", textTransform: "uppercase" }}>
-                      {systemIconForEmoji("🔑")} CÓDIGO DE ENTREGA
-                    </div>
-                    <div style={{ fontSize: "3.2rem", fontWeight: 700, letterSpacing: "12px", color: "var(--text-primary)", margin: "10px 0", fontFamily: "monospace" }}>
-                      {activeOrder.deliveryPin}
-                    </div>
-                    <p style={{ margin: 0, fontSize: "1rem", color: "var(--text-primary)", lineHeight: 1.5 }}>
-                      <strong>Muéstrale este código al motorizado cuando te entregue el pedido.</strong> Sin el código no puede cerrar la entrega. También está en "Mis pedidos".
-                    </p>
-                  </div>
+                {activeOrder.deliveryPin && activeOrder.status !== "DELIVERED" && activeOrder.status !== "CANCELLED" && (
+                  <DeliveryPinBox pin={activeOrder.deliveryPin} />
                 )}
 
-                {/* STEPPER DE PROGRESO EN VIVO */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px", margin: "28px 0", textAlign: "center" }}>
-                  {[
-                    { label: "1. Confirmado", icon: "✓", active: true },
-                    { label: "2. En Cocina", icon: systemTextWithIcons("🔥"), active: activeOrder?.status !== "PENDING" },
-                    { label: "3. En Camino", icon: systemTextWithIcons("🛵"), active: activeOrder?.status === "DELIVERING" || activeOrder?.status === "DELIVERED" },
-                    { label: "4. Entregado", icon: systemTextWithIcons("🎉"), active: activeOrder?.status === "DELIVERED" }
-                  ].map((step, idx) => (
-                    <div key={idx} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
-                      <div style={{
-                        width: "36px",
-                        height: "36px",
-                        borderRadius: "50%",
-                        background: step.active ? "#1e8f4e" : "var(--brand-cream)",
-                        color: step.active ? "#fff" : "#a4b0be",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: 600,
-                        fontSize: "0.9rem",
-                        boxShadow: step.active ? "0 3px 10px rgba(46,213,115,0.3)" : "none"
-                      }}>
-                        {step.icon}
-                      </div>
-                      <span style={{ fontSize: "0.78rem", fontWeight: step.active ? "700" : "500", color: step.active ? "var(--text-primary)" : "var(--text-secondary)" }}>
-                        {step.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
                 {/* DETALLES DE ENTREGA */}
-                <div style={{ background: "rgba(0,0,0,0.02)", borderRadius: "12px", padding: "16px", margin: "20px 0", fontSize: "0.9rem", display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div className="pc-done-facts">
                   <div><strong>Destino:</strong> {activeOrder?.deliveryAddress || deliveryAddress || "Dirección indicada"}</div>
                   {(activeOrder?.deliveryObservation || deliveryReference) && (
                     <div><strong>Referencia:</strong> {activeOrder?.deliveryObservation || deliveryReference}</div>
@@ -1908,9 +1840,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                       <strong>Pagado al local:</strong> ${getPaymentSplit(activeOrder).toRestaurant.toFixed(2)}. {getShippingToDriverText(getPaymentSplit(activeOrder))}
                     </div>
                   ) : (
-                    <div><strong>Total a pagar:</strong> ${Number(activeOrder?.total || 0).toFixed(2)} (Efectivo contraentrega)</div>
+                    <div><strong>Total a pagar:</strong> ${Number(activeOrder?.total || 0).toFixed(2)} en efectivo al recibir</div>
                   )}
-                  <div><strong>Repartidor:</strong> {activeOrder?.deliveryDriverName || "Buscando repartidor cercano..."}</div>
+                  <div><strong>Motorizado:</strong> {activeOrder?.deliveryDriverName || "Lo verás aquí cuando un motorizado tome tu pedido"}</div>
                 </div>
 
                 <div className="pc-takeout-actions">
@@ -1943,7 +1875,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   : st === "PREPARING" ? "Te avisamos aquí cuando esté listo."
                   : "Te avisamos aquí cuando pase a cocina y cuando esté listo.";
                 return (
-                  <div className="glass-card pc-takeout-done">
+                  <div className="pc-done pc-takeout-done">
                     <p className="pc-takeout-kicker">Para llevar · Pedido #{activeOrder?.id}</p>
                     <div className="pc-takeout-track">
                       <OrderTracker order={{ ...activeOrder, items: activeOrder.items || [], restaurant: activeOrder.restaurant || restaurant }} />
@@ -2017,14 +1949,14 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   ))}
                 </nav>
               )}
-              {categories.map((cat, catIndex) => (
-                <section key={cat.id} id={`cat-${cat.id}`} className={`cat-section pc-band pc-band--${["sun", "white", "peach", "blush"][catIndex % 4]}`} data-reveal>
-                  <h2 className="brand-marker pc-band-title">{cat.name}</h2>
+              {categories.map((cat) => (
+                <section key={cat.id} id={`cat-${cat.id}`} className="cat-section pc-band" data-reveal>
+                  <h2 className="pc-band-title">{cat.name}</h2>
                   {cat.description && <p className="pc-band-desc">{cat.description}</p>}
 
                   <div className="pc-dishes">
                     {cat.items.map((item) => (
-                      <article key={item.id} className={item.image ? "pc-dish" : "pc-dish pc-dish--noimg"}>
+                      <article key={item.id} className={item.image ? "pc-dish pc-dish--photo" : "pc-dish"}>
                         <div className="pc-dish-text">
                           <h3 className="pc-dish-name">{item.name}</h3>
                           {item.description && <p className="pc-dish-desc">{item.description}</p>}
@@ -2033,8 +1965,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           <div className="pc-dish-prices">
                             {item.variants.map((v) => (
                               <button key={v.id} className="price-pill" onClick={(e) => { flyToCart(e.currentTarget); addToCart(v, item); }} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
-                                <span className="price-pill-plus"><Plus size={14} color="#ffffff" strokeWidth={3} /></span>
-                                <span>{v.name}: <strong>${v.price.toFixed(2)}</strong></span>
+                                <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+                                <span className="price-pill-name">{v.name === "Unidad" ? "Agregar" : v.name}</span>
+                                <strong>${v.price.toFixed(2)}</strong>
                                 {v.regularPrice && (
                                   <span data-testid="catalog-promo" style={{ fontSize: "0.85rem" }}>
                                     <s style={{ opacity: 0.7 }}>${v.regularPrice.toFixed(2)}</s>{" "}
@@ -2046,13 +1979,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           </div>
                         </div>
 
-                        {item.image ? (
-                          <img className="pc-dish-img" src={item.image} alt={item.name} loading="lazy" />
-                        ) : (
-                          <div className="pc-dish-img pc-dish-img--empty" aria-hidden="true">
-                            <Utensils size={28} />
-                          </div>
-                        )}
+                        {item.image && <img className="pc-dish-img" src={item.image} alt={item.name} loading="lazy" />}
                       </article>
                     ))}
                   </div>

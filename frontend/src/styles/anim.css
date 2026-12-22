@@ -102,15 +102,6 @@
 
   /* ---------- 4. Platos de la carta: se levantan al pasar el mouse ---------- */
   @media (hover: hover) {
-    .pc-dish {
-      transition: transform var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
-    }
-    .pc-dish:hover {
-      transform: translate3d(0, -3px, 0);
-      box-shadow: 0 14px 30px rgba(40, 28, 8, 0.1);
-    }
-    .pc-dish-img { transition: transform var(--dur-slow) var(--ease-soft); }
-    .pc-dish:hover .pc-dish-img { transform: scale(1.04) rotate(-1deg); }
     .pos-dish-card { transition: transform var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft); }
     .pos-dish-card:hover { transform: translate3d(0, -2px, 0); }
   }

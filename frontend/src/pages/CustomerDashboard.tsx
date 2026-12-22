@@ -6,15 +6,12 @@ import { createPortal } from "react-dom";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
 import { getPaymentSplit } from "../utils/orderMoney";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { 
   ShoppingBag, 
-  TrendingUp, 
-  Check, 
   RefreshCw, 
   Clock, 
   Award, 
-  ArrowLeft, 
   Loader2, 
   MapPin, 
   X,
@@ -24,6 +21,7 @@ import {
   HelpCircle
 } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
+import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
 import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
 import { CustomerProfileView } from "../components/CustomerProfileView";
@@ -99,31 +97,6 @@ interface Order {
 type CustomerTab = "orders" | "reservations" | "profile";
 const isCustomerTab = (value: string | null): value is CustomerTab =>
   value === "orders" || value === "reservations" || value === "profile";
-
-// The customer gives this code to the driver; it stays visible until the order is closed
-const DeliveryPinBox: React.FC<{ pin: string; large?: boolean }> = ({ pin, large }) => (
-  <div
-    data-testid="delivery-pin"
-    style={{
-      border: "2px dashed var(--text-primary)",
-      borderRadius: "8px",
-      padding: large ? "16px" : "12px",
-      textAlign: "center",
-      backgroundColor: "var(--bg-primary)",
-      marginBottom: large ? "20px" : 0,
-    }}
-  >
-    <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-secondary)" }}>
-      Código de entrega
-    </div>
-    <div style={{ fontSize: large ? "40px" : "32px", fontWeight: 700, letterSpacing: "12px", color: "var(--text-primary)" }}>
-      {pin}
-    </div>
-    <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-      Muéstraselo al motorizado cuando te entregue el pedido.
-    </div>
-  </div>
-);
 
 interface CustomerStats {
   totalOrders: number;
@@ -573,48 +546,149 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
     );
   }
 
+  const isActiveOrder = (order: (typeof orders)[number]) => order.status !== "DELIVERED" && order.status !== "CANCELLED";
+  const activeOrders = orders.filter(isActiveOrder);
+  const pastOrders = orders.filter((order) => !isActiveOrder(order));
+
+  const renderOrder = (order: (typeof orders)[number]) => {
+  const active = isActiveOrder(order);
+  const colors = getStatusColor(order.status);
+
   return (
-    <div style={{ maxWidth: "1000px", margin: "20px auto 40px auto", padding: "0 16px" }} className="customer-dashboard-container cd-page animate-fade-in">
-      {/* Header / Back */}
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-        <Link to="/restaurants" style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--text-secondary)", fontSize: "13.5px", fontWeight: 500, textDecoration: "none" }}>
-          <ArrowLeft size={16} />
-          Volver a Restaurantes
-        </Link>
+    <div 
+      key={order.id} 
+      className={`cd-order${active ? " is-active" : ""}`}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px" }}>
+        <div>
+          <h3 className="cd-order-name">{order.restaurant.name}</h3>
+          <div style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "2px" }}>
+            Pedido #{order.id} · {new Date(order.createdAt).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })}
+          </div>
+        </div>
+        
+        {!active && (
+          <span style={{
+            backgroundColor: colors.bg,
+            color: colors.text,
+            border: `1px solid ${colors.border}`,
+            fontSize: "13px",
+            fontWeight: 600,
+            padding: "4px 10px",
+            borderRadius: "var(--r-tag)"
+          }}>
+            {getStatusLabel(order.status)}
+          </span>
+        )}
       </div>
 
-      <div className="customer-dashboard-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "14px" }}>
-        <div>
-          <h1 style={{ fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 700, color: "var(--text-primary)", margin: 0, letterSpacing: "-0.5px" }}>
-            Hola, {user?.name?.split(" ")[0]}
-          </h1>
-          <p style={{ color: "var(--text-secondary)", margin: "4px 0 0 0", fontSize: "14px" }}>
-            Aquí ves tus pedidos, tus reservas y tu plan Plus.
-          </p>
+      {active && <OrderTracker order={order} />}
+
+      {active && order.type === "DELIVERY" && order.deliveryPin && (
+        <DeliveryPinBox pin={order.deliveryPin} />
+      )}
+
+      {/* Items summary */}
+      <div className="cd-order-items">
+        {order.items.map((item, idx) => (
+          <div key={idx} style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+            <span>
+              {item.quantity}x {item.variant.menuItem.name} {item.variant.name !== "Unidad" ? `(${item.variant.name})` : ""}
+            </span>
+            <span style={{ fontWeight: 500 }}>${(item.price * item.quantity).toFixed(2)}</span>
+          </div>
+        ))}
+        {order.shippingCost > 0 ? (
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--text-muted)", marginTop: "6px" }}>
+            <span>Costo de envío</span>
+            <span>${order.shippingCost.toFixed(2)}</span>
+          </div>
+        ) : (
+          order.type === "DELIVERY" && (
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--success)", fontWeight: 500, marginTop: "6px" }}>
+              <span>Costo de envío</span>
+              <span>Gratis</span>
+            </div>
+          )
+        )}
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+        <div className="cd-order-total">
+          Total <strong>${order.total.toFixed(2)}</strong>
+          {order.type === "DELIVERY" && order.status !== "CANCELLED" && (order.paymentMethodString || "CASH") !== "CASH" && (
+            <div style={{ fontSize: "13px", fontWeight: 400, color: "var(--text-secondary)", marginTop: "4px" }}>
+              Al local: ${getPaymentSplit(order).toRestaurant.toFixed(2)}.{getPaymentSplit(order).toDriver > 0 ? ` Envío en efectivo al motorizado: $${getPaymentSplit(order).toDriver.toFixed(2)}.` : ""}
+            </div>
+          )}
         </div>
 
-        <button
-          onClick={() => setPreferencesModalOpen(true)}
-          className="customer-dashboard-pref-btn"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "9px 18px",
-            backgroundColor: "var(--surface)",
-            border: "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)",
-            borderRadius: "var(--r-ctl)",
-            color: "var(--brand-red)",
-            fontWeight: 600,
-            fontSize: "13px",
-            cursor: "pointer",
-            boxShadow: "0 2px 6px color-mix(in srgb, var(--brand-red) 8%, transparent)",
-            transition: "all 0.2s ease",
-            whiteSpace: "nowrap"
-          }}
-        >
-          <Sparkles size={15} />
-          Mis Preferencias Gastronómicas
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          {/* Pedido en mesa abierto: volver a la carta de esa mesa para pedir más, llamar o pedir la cuenta */}
+          {active && order.type === "DINE_IN" && order.tableId && order.restaurant?.slug && (
+            <button
+              type="button"
+              onClick={() => navigate(`/r/${order.restaurant.slug}?tableId=${order.tableId}`)}
+              className="secondary-btn"
+            >
+              <Utensils size={16} aria-hidden="true" />
+              Volver a mi mesa
+            </button>
+          )}
+          {active ? (
+            <button
+              onClick={() => openTrackingModal(order)}
+              className="glow-btn"
+            >
+              <MapPin size={16} />
+              Ver seguimiento
+            </button>
+          ) : (
+            <button
+              onClick={() => handleOrderAgain(order)}
+              className="secondary-btn"
+            >
+              <RefreshCw size={16} />
+              Pedir de nuevo
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setSupportOrder(order);
+              setIsSupportOpen(true);
+            }}
+            className="cd-quiet-btn"
+            title="Reportar problema o solicitar asistencia con esta orden"
+          >
+            <HelpCircle size={16} />
+            Ayuda
+          </button>
+        </div>
+      </div>
+
+      {order.status === "DELIVERED" && (
+        <OrderRatingBox
+          orderId={order.id}
+          hasDriver={order.type === "DELIVERY" && !!order.deliveryDriver}
+          rating={order.rating}
+          onSaved={(rating) =>
+            setOrders((list) => list.map((o) => (o.id === order.id ? { ...o, rating } : o)))
+          }
+        />
+      )}
+    </div>
+  );
+  };
+
+  return (
+    <div style={{ maxWidth: "860px", margin: "20px auto 40px auto", padding: "0 16px" }} className="customer-dashboard-container cd-page animate-fade-in">
+      <div className="cd-head">
+        <h1>Hola, {user?.name?.split(" ")[0]}</h1>
+        <button type="button" onClick={() => setPreferencesModalOpen(true)} className="secondary-btn">
+          <Sparkles size={16} />
+          Mis gustos
         </button>
       </div>
 
@@ -1019,291 +1093,33 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       )}
           </div>
 
-      {/* Stats Cards Row */}
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-        gap: "14px",
-        marginBottom: "30px"
-      }}>
-        {/* Metric 1 */}
-        <div style={{
-          backgroundColor: "var(--bg-secondary)",
-          border: "1px solid var(--border-light)",
-          borderRadius: "var(--radius-md)",
-          padding: "20px",
-          display: "flex",
-          alignItems: "center",
-          gap: "16px"
-        }}>
-          <div className="cd-stat-ico tone-red">
-            <ShoppingBag size={24} />
-          </div>
-          <div>
-            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>PEDIDOS HECHOS</div>
-            <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>{stats.totalOrders}</div>
-            {(stats.cancelledOrders ?? 0) > 0 && (
-              <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
-                {stats.cancelledOrders === 1 ? "1 cancelado, no se cuenta" : `${stats.cancelledOrders} cancelados, no se cuentan`}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Metric 2 */}
-        <div style={{
-          backgroundColor: "var(--bg-secondary)",
-          border: "1px solid var(--border-light)",
-          borderRadius: "var(--radius-md)",
-          padding: "20px",
-          display: "flex",
-          alignItems: "center",
-          gap: "16px"
-        }}>
-          <div className="cd-stat-ico tone-yellow">
-            <TrendingUp size={24} />
-          </div>
-          <div>
-            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>TOTAL GASTADO</div>
-            <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>${stats.totalSpent.toFixed(2)}</div>
-            <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>Pedidos y envíos</div>
-          </div>
-        </div>
-
-        {/* Metric 3 */}
-        <div style={{
-          backgroundColor: "var(--bg-secondary)",
-          border: "1px solid var(--border-light)",
-          borderRadius: "var(--radius-md)",
-          padding: "20px",
-          display: "flex",
-          alignItems: "center",
-          gap: "16px"
-        }}>
-          <div className="cd-stat-ico tone-black">
-            <Check size={24} />
-          </div>
-          <div>
-            <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>LOCAL PREFERIDO</div>
-            <div style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "160px" }}>
-              {stats.favoriteRestaurant}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Orders History Section */}
-      <div style={{
-        backgroundColor: "var(--bg-secondary)",
-        border: "1px solid var(--border-light)",
-        borderRadius: "var(--radius-md)",
-        padding: "24px"
-      }}>
-        <h2 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 20px 0" }}>
-          Mis Pedidos Recientes
-        </h2>
-
-        {orders.length === 0 ? (
-          <EmptyState
-            title="¡Tu primera comida te espera!"
-            message="Aún no has hecho ningún pedido. Elige un restaurante de Loja y pide lo que se te antoje."
-            action={<button type="button" className="glow-btn" onClick={() => navigate("/restaurants")}>Ver restaurantes</button>}
-          />
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            {orders.map((order) => {
-              const active = order.status !== "DELIVERED" && order.status !== "CANCELLED";
-              const colors = getStatusColor(order.status);
-
-              return (
-                <div 
-                  key={order.id} 
-                  style={{
-                    border: "1px solid var(--border-light)",
-                    borderRadius: "var(--radius-sm)",
-                    padding: "16px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    backgroundColor: "var(--bg-secondary)",
-                    transition: "all 0.2s ease"
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px" }}>
-                    <div>
-                      <h4 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>
-                        {order.restaurant.name}
-                      </h4>
-                      <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "2px" }}>
-                        {new Date(order.createdAt).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })}
-                      </div>
-                    </div>
-                    
-                    {!active && (
-                      <span style={{
-                        backgroundColor: colors.bg,
-                        color: colors.text,
-                        border: `1px solid ${colors.border}`,
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        padding: "4px 10px",
-                        borderRadius: "var(--r-tag)"
-                      }}>
-                        {getStatusLabel(order.status)}
-                      </span>
-                    )}
-                  </div>
-
-                  {active && <OrderTracker order={order} compact />}
-
-                  {active && order.type === "DELIVERY" && order.deliveryPin && (
-                    <DeliveryPinBox pin={order.deliveryPin} />
-                  )}
-
-                  {/* Items summary */}
-                  <div style={{ fontSize: "13px", color: "var(--text-secondary)", borderTop: "1px solid var(--border-light)", borderBottom: "1px solid var(--border-light)", padding: "10px 0" }}>
-                    {order.items.map((item, idx) => (
-                      <div key={idx} style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                        <span>
-                          {item.quantity}x {item.variant.menuItem.name} {item.variant.name !== "Unidad" ? `(${item.variant.name})` : ""}
-                        </span>
-                        <span style={{ fontWeight: 500 }}>${(item.price * item.quantity).toFixed(2)}</span>
-                      </div>
-                    ))}
-                    {order.shippingCost > 0 ? (
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--text-muted)", marginTop: "6px" }}>
-                        <span>Costo de envío</span>
-                        <span>${order.shippingCost.toFixed(2)}</span>
-                      </div>
-                    ) : (
-                      order.type === "DELIVERY" && (
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--success)", fontWeight: 500, marginTop: "6px" }}>
-                          <span>Costo de envío</span>
-                          <span>Gratis</span>
-                        </div>
-                      )
-                    )}
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                    <div style={{ fontSize: "14px", fontWeight: 700 }}>
-                      Total: <span style={{ color: "var(--accent-primary)" }}>${order.total.toFixed(2)}</span>
-                      {order.type === "DELIVERY" && order.status !== "CANCELLED" && (order.paymentMethodString || "CASH") !== "CASH" && (
-                        <div style={{ fontSize: "13px", fontWeight: 400, color: "var(--text-secondary)", marginTop: "4px" }}>
-                          Al local: ${getPaymentSplit(order).toRestaurant.toFixed(2)}.{getPaymentSplit(order).toDriver > 0 ? ` Envío en efectivo al motorizado: $${getPaymentSplit(order).toDriver.toFixed(2)}.` : ""}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                      {/* Pedido en mesa abierto: volver a la carta de esa mesa para pedir más, llamar o pedir la cuenta */}
-                      {active && order.type === "DINE_IN" && order.tableId && order.restaurant?.slug && (
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/r/${order.restaurant.slug}?tableId=${order.tableId}`)}
-                          style={{
-                            backgroundColor: "var(--ink-block)",
-                            color: "var(--brand-white)",
-                            border: "none",
-                            padding: "6px 14px",
-                            borderRadius: "4px",
-                            fontSize: "13px",
-                            fontWeight: 600,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px"
-                          }}
-                        >
-                          <Utensils size={13} style={{ color: "var(--brand-yellow)" }} aria-hidden="true" />
-                          Volver a mi mesa
-                        </button>
-                      )}
-                      {active ? (
-                        <button
-                          onClick={() => openTrackingModal(order)}
-                          style={{
-                            backgroundColor: "var(--accent-primary)",
-                            color: "#ffffff",
-                            border: "none",
-                            padding: "6px 14px",
-                            borderRadius: "4px",
-                            fontSize: "13px",
-                            fontWeight: 500,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px"
-                          }}
-                        >
-                          <MapPin size={13} />
-                          Seguimiento
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleOrderAgain(order)}
-                          style={{
-                            backgroundColor: "rgba(0, 0, 0, 0.05)",
-                            color: "var(--text-primary)",
-                            border: "1px solid var(--border-light)",
-                            padding: "6px 14px",
-                            borderRadius: "4px",
-                            fontSize: "13px",
-                            fontWeight: 500,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px"
-                          }}
-                        >
-                          <RefreshCw size={12} />
-                          Pedir de Nuevo
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSupportOrder(order);
-                          setIsSupportOpen(true);
-                        }}
-                        style={{
-                          backgroundColor: "var(--surface-warm)",
-                          color: "var(--text-secondary)",
-                          border: "1px solid var(--border-light)",
-                          padding: "6px 12px",
-                          borderRadius: "4px",
-                          fontSize: "13px",
-                          fontWeight: 500,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "4px"
-                        }}
-                        title="Reportar problema o solicitar asistencia con esta orden"
-                      >
-                        <HelpCircle size={13} color="#000000" />
-                        Ayuda
-                      </button>
-                    </div>
-                  </div>
-
-                  {order.status === "DELIVERED" && (
-                    <OrderRatingBox
-                      orderId={order.id}
-                      hasDriver={order.type === "DELIVERY" && !!order.deliveryDriver}
-                      rating={order.rating}
-                      onSaved={(rating) =>
-                        setOrders((list) => list.map((o) => (o.id === order.id ? { ...o, rating } : o)))
-                      }
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {orders.length === 0 ? (
+        <EmptyState
+          title="¡Tu primera comida te espera!"
+          message="Aún no has hecho ningún pedido. Elige un restaurante de Loja y pide lo que se te antoje."
+          action={<button type="button" className="glow-btn" onClick={() => navigate("/restaurants")}>Ver restaurantes</button>}
+        />
+      ) : (
+        <>
+          {activeOrders.length > 0 && (
+            <section className="cd-section">
+              <h2>En curso</h2>
+              <div className="cd-list">{activeOrders.map(renderOrder)}</div>
+            </section>
+          )}
+          {pastOrders.length > 0 && (
+            <section className="cd-section">
+              <h2>Pedidos anteriores</h2>
+              <p className="cd-facts">
+                <strong>{stats.totalOrders}</strong> {stats.totalOrders === 1 ? "pedido" : "pedidos"} por <strong>${stats.totalSpent.toFixed(2)}</strong>, con envíos.
+                {(stats.cancelledOrders ?? 0) > 0 && ` No se cuentan los cancelados (${stats.cancelledOrders}).`}
+                {stats.favoriteRestaurant && stats.favoriteRestaurant !== "Ninguno" && <> Tu preferido: <strong>{stats.favoriteRestaurant}</strong>.</>}
+              </p>
+              <div className="cd-list">{pastOrders.map(renderOrder)}</div>
+            </section>
+          )}
+        </>
+      )}
 
       {/* Tracking Modal */}
       {isModalOpen && trackingOrder && createPortal(

@@ -244,8 +244,8 @@
   box-sizing: border-box;
   width: 100%;
   margin: 16px 0;
-  padding: 16px;
-  border: 1px solid var(--border-light);
+  padding: 18px 20px;
+  border: 2px solid var(--text-primary);
   border-radius: var(--r-sheet);
   background: var(--surface);
 }
@@ -270,4 +270,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .order-alert { animation: none; }
+}
+
+/* Telefonos angostos: "Preparando" en una sola linea */
+@media (max-width: 360px) {
+  .otk-label { font-size: 11.5px; letter-spacing: -0.03em; white-space: nowrap; }
 }

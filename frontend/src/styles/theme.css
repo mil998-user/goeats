@@ -219,8 +219,7 @@ html[data-theme="dark"] [style*="background-color: var(--brand-yellow-soft)"] {
 }
 
 /* Cifras: el icono "negro" pasa a bloque oscuro con el icono amarillo */
-html[data-theme="dark"] .app-shell .stat-tile.tone-black .stat-tile-icon,
-html[data-theme="dark"] .cd-stat-ico.tone-black {
+html[data-theme="dark"] .app-shell .stat-tile.tone-black .stat-tile-icon {
   background: var(--ink-block) !important;
   color: var(--brand-yellow) !important;
 }
@@ -242,8 +241,7 @@ html[data-theme="dark"] .qr-print-card {
   --surface: #ffffff;
 }
 html[data-theme="dark"] .app-shell .stat-tile.tone-yellow .stat-tile-icon,
-html[data-theme="dark"] .app-shell .stat-tile.tone-cream .stat-tile-icon,
-html[data-theme="dark"] .cd-stat-ico.tone-yellow {
+html[data-theme="dark"] .app-shell .stat-tile.tone-cream .stat-tile-icon {
   color: var(--brand-yellow) !important;
 }
 html[data-theme="dark"] .app-shell .stat-tile.tone-orange .stat-tile-icon {
@@ -251,7 +249,7 @@ html[data-theme="dark"] .app-shell .stat-tile.tone-orange .stat-tile-icon {
 }
 
 /* Sobre amarillo el texto va siempre negro, tambien en oscuro */
-html[data-theme="dark"] :is(.pc-cart-head, .yellow-btn, .pc-chip--action, [style*="background-color: var(--brand-yellow)"], [style*="background: var(--brand-yellow)"]) :is(h1, h2, h3, h4, p, span, strong, svg) {
+html[data-theme="dark"] :is(.yellow-btn, [style*="background-color: var(--brand-yellow)"], [style*="background: var(--brand-yellow)"]) :is(h1, h2, h3, h4, p, span, strong, svg) {
   color: var(--brand-black) !important;
 }
 
@@ -263,15 +261,6 @@ html[data-theme="dark"] {
 }
 /* Descripcion de los platos legible en oscuro */
 html[data-theme="dark"] .pc-page { --pc-muted: var(--text-secondary); }
-html[data-theme="dark"] .pc-band-desc {
-  color: var(--text-secondary) !important;
-}
-@media (max-width: 640px) {
-  html[data-theme="dark"] .pc-chip--rating,
-  html[data-theme="dark"] .pc-chip--rating * {
-    color: var(--brand-black) !important;
-  }
-}
 
 /* =====================================================================
    Letra de la app: Manrope (la de la plantilla RestroPOS), guardada en el

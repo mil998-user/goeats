@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 
 // Cuadros propios de la app en lugar de los del navegador (alert, confirm, prompt)
 type DialogKind = "alert" | "confirm" | "prompt";
@@ -48,6 +49,7 @@ export const AppDialogHost: React.FC = () => {
   const [value, setValue] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
   const okRef = React.useRef<HTMLButtonElement>(null);
+  const overlayRef = React.useRef<HTMLDivElement>(null);
   const current = queue[0];
 
   React.useEffect(() => {
@@ -62,10 +64,25 @@ export const AppDialogHost: React.FC = () => {
     if (!current) return;
     setValue("");
     const timer = window.setTimeout(() => {
+      // Soltar primero el foco: si pasa directo, la hoja del carrito lo recupera
+      (document.activeElement as HTMLElement | null)?.blur();
       if (current.kind === "prompt") inputRef.current?.focus();
       else okRef.current?.focus();
     }, 30);
     return () => window.clearTimeout(timer);
+  }, [current?.id]);
+
+  // Con la hoja del carrito abierta, ella se cierra o recupera el foco al tocar fuera: el aviso no cuenta como "fuera"
+  React.useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+    const stop = (e: Event) => e.stopPropagation();
+    overlay.addEventListener("pointerdown", stop);
+    overlay.addEventListener("focusin", stop);
+    return () => {
+      overlay.removeEventListener("pointerdown", stop);
+      overlay.removeEventListener("focusin", stop);
+    };
   }, [current?.id]);
 
   if (!current) return null;
@@ -88,8 +105,8 @@ export const AppDialogHost: React.FC = () => {
 
   const options = current.options || {};
 
-  return (
-    <div className="app-dialog-overlay" onKeyDown={onKeyDown} role="dialog" aria-modal="true">
+  return createPortal(
+    <div ref={overlayRef} className="app-dialog-overlay" onKeyDown={onKeyDown} role="dialog" aria-modal="true" aria-label="Aviso">
       <div className="app-dialog">
         <p className="app-dialog-message">{current.message}</p>
 
@@ -117,6 +134,7 @@ export const AppDialogHost: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

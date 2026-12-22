@@ -82,9 +82,9 @@
      Naranja: en proceso / en camino / avisos.
      Amarillo: resaltar (contadores, etiquetas, seleccion sobre negro).
      Crema: fondos calidos. Negro: texto y elementos fuertes. Blanco: tarjetas. */
-  --brand-font-logo: "TAN St Canard", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-  --brand-font-accent: "More Sugar", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --brand-font-text: "Cocomat Pro", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --brand-font-logo: "TAN St Canard", "Manrope", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  --brand-font-accent: "More Sugar", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --brand-font-text: "Cocomat Pro", "Manrope", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   /* ---------- 4. Logo (variaciones del manual) ---------- */
   --brand-logo-black: url("/brand/boca-negra.png");

@@ -328,6 +328,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   // Update selected coordinates, calculate street route & trigger parent callback
   const updateLocation = async (lat: number, lng: number) => {
     setCurrentCoords({ lat, lng });
+    const pinLabel = markerRef.current?.getElement()?.querySelector(".pin-label");
+    if (pinLabel) pinLabel.textContent = "Tu entrega";
 
     let distance = 0;
     if (showRestaurantLocation && restaurantLat && restaurantLng) {
@@ -407,12 +409,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
             const ok = await tryIpGeolocation();
             setLocating(false);
             if (!ok) {
-              const fallbackLat = showRestaurantLocation ? restaurantLat || initialLat || DEFAULT_LAT : initialLat || DEFAULT_LAT;
-              const fallbackLng = showRestaurantLocation ? restaurantLng || initialLng || DEFAULT_LNG : initialLng || DEFAULT_LNG;
-              if (mapInstanceRef.current) {
-                mapInstanceRef.current.flyTo([fallbackLat, fallbackLng], 15, { animate: true });
-              }
-              updateLocation(fallbackLat, fallbackLng);
+              // Nunca se inventa el punto de entrega
+              alert("No pudimos leer tu ubicación. Toca el mapa para marcar dónde te entregamos.");
             }
           },
           { enableHighAccuracy: false, timeout: 6000 }
@@ -429,6 +427,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     if (!mapInstanceRef.current) {
       const lat = initialLat || DEFAULT_LAT;
       const lng = initialLng || DEFAULT_LNG;
+      const chosen = Boolean(initialLat && initialLng);
 
       const map = L.map(mapContainerRef.current, {
         center: [lat, lng],
@@ -447,8 +446,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       // Custom user marker pin (black badge)
       const userPinHtml = `
         <div style="position: relative; display: flex; flex-direction: column; align-items: center; cursor: grab; transform: translate(-50%, -100%);">
-          <div style="background: #000000; color: #ffffff; padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); white-space: nowrap; margin-bottom: 2px; border: 1px solid #ffffff;">
-            Tu Entrega
+          <div class="pin-label" style="background: #000000; color: #ffffff; padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); white-space: nowrap; margin-bottom: 2px; border: 1px solid #ffffff;">
+            ${chosen ? "Tu entrega" : "Mueve este pin"}
           </div>
           <div style="width: 24px; height: 24px; background: #000000; border: 2.5px solid #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4);">
             <div style="width: 8px; height: 8px; background: #ffffff; border-radius: 50%;"></div>
@@ -523,8 +522,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         }).addTo(map);
         routeLineRef.current = route;
 
-        // Fetch street route immediately
-        fetchStreetRoute(restaurantLat, restaurantLng, lat, lng).then((routeData) => {
+        // Sin un punto elegido solo se encuadra el mapa, sin ruta ni distancia
+        if (!chosen) map.fitBounds(L.latLngBounds([[restaurantLat, restaurantLng], [lat, lng]]), { padding: [40, 40] });
+        else fetchStreetRoute(restaurantLat, restaurantLng, lat, lng).then((routeData) => {
           // El mapa pudo cerrarse mientras llegaba la ruta (por ejemplo al cerrar la hoja del carrito)
           if (mapInstanceRef.current !== map) return;
           route.setLatLngs(routeData.coordinates);
@@ -540,7 +540,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       }
 
       mapInstanceRef.current = map;
-      reverseGeocode(lat, lng);
+      if (chosen) reverseGeocode(lat, lng);
     }
 
     return () => {
@@ -763,7 +763,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         <div style={{ display: "flex", alignItems: "center", gap: "6px", flex: "1 1 180px", overflow: "hidden" }}>
           <MapPin size={15} color="#000000" style={{ flexShrink: 0 }} />
           <span style={{ color: "var(--text-primary, #ffffff)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {addressLoading ? "Detectando calle..." : detectedAddress || "Mueve el pin por las calles"}
+            {addressLoading ? "Detectando calle..." : detectedAddress || "Toca el mapa para marcar el punto"}
           </span>
         </div>
 
