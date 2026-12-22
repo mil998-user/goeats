@@ -206,3 +206,8 @@ Reemplaza las secciones anteriores sobre la landing. Código: `components/Landin
 - El buscador y los antojos abren `/restaurants?q=...`. Los antojos salen de las categorías reales de los locales.
 - Las imágenes de `public/pantallas/` son capturas reales de cocina y caja con datos de prueba. Si esas pantallas cambian, hay que tomarlas de nuevo.
 - La página siempre se ve clara, también con el equipo en modo oscuro.
+
+## Fondo blanco en todas las pantallas (22/12, pedido del usuario)
+
+- Todas las pantallas van con fondo blanco, también con el equipo en modo oscuro. Se quitó el modo oscuro y su selector del menú.
+- Las tarjetas se separan del fondo con una línea fina, no con un fondo gris o crema.

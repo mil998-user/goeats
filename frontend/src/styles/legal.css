@@ -2,7 +2,7 @@
 .lg {
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--brand-cream-soft);
+  background: var(--brand-white);
   color: var(--brand-black);
   font-family: var(--brand-font-text);
 }

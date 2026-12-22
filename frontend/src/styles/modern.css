@@ -24,7 +24,7 @@
   --md-muted: #6b6a66;
   --md-line: #e7e5e0;
   --md-line-strong: #d9d6cf;
-  --md-canvas: #f5f4f1;
+  --md-canvas: var(--canvas);
   --md-rail: #f0efeb;
   --md-side: #131211;
   --md-side-2: #1d1b19;
@@ -878,11 +878,6 @@
 .ord-status--delivered { --st: #1e8f4e; }
 .ord-status--cancelled { --st: #8c867c; }
 .ord-age { --st: var(--brand-red); }
-html[data-theme="dark"] .ord-status,
-html[data-theme="dark"] .ord-age {
-  color: color-mix(in srgb, var(--st) 70%, white);
-  background: color-mix(in srgb, var(--st) 18%, var(--surface));
-}
 @media (max-width: 900px) {
   .ord-row {
     grid-template-columns: 1fr;
@@ -965,10 +960,6 @@ html[data-theme="dark"] .ord-age {
 }
 .tabbar-item.is-active svg {
   color: var(--brand-red) !important;
-}
-html[data-theme="dark"] .tabbar-item.is-active,
-html[data-theme="dark"] .tabbar-item.is-active svg {
-  color: #ff7a6e !important;
 }
 
 /* Cliente, pestaña Pedidos: el plan Plus baja al final, despues del historial */

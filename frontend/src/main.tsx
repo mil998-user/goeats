@@ -8,7 +8,7 @@ import './styles/anim.css'
 import App from './App.tsx'
 import { applyTheme } from './utils/theme'
 
-// Tema antes de pintar: evita el destello blanco al abrir en modo oscuro
+// Letra de la pantalla antes de pintar
 applyTheme()
 
 createRoot(document.getElementById('root')!).render(

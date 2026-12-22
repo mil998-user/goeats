@@ -303,7 +303,7 @@
    Solo cambia variables y piezas compartidas: cada pantalla las hereda.
    ===================================================================== */
 .app-shell[data-panel="staff"] {
-  --panel-bg: color-mix(in srgb, var(--brand-cream) 10%, color-mix(in srgb, var(--brand-black) 3%, var(--surface)));
+  --panel-bg: var(--canvas);
   --panel-sunken: color-mix(in srgb, var(--brand-black) 5%, var(--surface));
   --panel-line: color-mix(in srgb, var(--brand-black) 10%, var(--surface));
   --panel-line-strong: color-mix(in srgb, var(--brand-black) 18%, var(--surface));

@@ -1,7 +1,7 @@
 
 :root {
   /* Colores: todos salen de styles/brand.css (manual de marca) */
-  --bg-primary: var(--brand-cream-soft);   /* Fondo calido de pantalla */
+  --bg-primary: var(--brand-white);        /* Fondo de pantalla: siempre blanco */
   --bg-secondary: var(--brand-white);      /* Tarjetas y cabeceras */
   --bg-tertiary: var(--brand-cream-mid);   /* Botones secundarios, entradas */
 

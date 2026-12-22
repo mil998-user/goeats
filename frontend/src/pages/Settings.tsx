@@ -2219,16 +2219,15 @@ export const Settings: React.FC = () => {
             zIndex: 1000,
             marginTop: "30px",
             padding: "16px 24px",
-            backgroundColor: "rgba(20, 24, 33, 0.95)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(255, 255, 255, 0.15)",
-            borderRadius: "16px",
+            backgroundColor: "var(--surface)",
+            border: "1px solid var(--border-hover)",
+            borderRadius: "var(--r-card)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
             gap: "12px",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.6)"
+            boxShadow: "0 8px 24px rgba(20, 18, 16, 0.12)"
           }}>
             <div className="settings-save-note" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <CheckCircle size={16} color="#1e8f4e" />

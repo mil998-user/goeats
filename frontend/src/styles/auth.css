@@ -6,13 +6,13 @@
   --au-ink: var(--brand-black);
   --au-muted: var(--brand-black-55);
   --au-line: color-mix(in srgb, var(--brand-black) 10%, transparent);
-  --au-field: var(--brand-cream-soft);
+  --au-field: #faf9f7;
   --au-ease: cubic-bezier(0.32, 0.72, 0, 1);
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--brand-cream-soft);
+  background: var(--brand-white);
   color: var(--au-ink);
   font-family: var(--brand-font-text);
 }
@@ -34,8 +34,8 @@
   height: 100vh;
   height: 100dvh;
   padding: 40px clamp(32px, 4vw, 64px);
-  /* 22 nov: durazno suave como el inicio de la landing, en vez de amarillo entero */
-  background: var(--ge-peach);
+  background: var(--brand-white);
+  border-right: 1px solid var(--au-line);
   overflow: hidden;
 }
 .au-side::after {

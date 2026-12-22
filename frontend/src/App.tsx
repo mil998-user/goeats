@@ -38,7 +38,6 @@ import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
 import { useThemeSync } from "./utils/theme";
 import { metaForPath, setPageMeta } from "./utils/seo";
-import { ThemeToggle } from "./components/ThemeToggle";
 
 // Protected Route Guard
 interface ProtectedRouteProps {
@@ -356,7 +355,6 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         {/* Footer Profile & Logout */}
         <div className="pos-sidebar-footer">
-          <ThemeToggle />
           <div className="pos-sidebar-profile">
             <div className="pos-sidebar-avatar">{initials}</div>
             <div className="pos-sidebar-profile-info">

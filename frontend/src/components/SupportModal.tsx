@@ -21,10 +21,13 @@ export interface SupportModalProps {
   defaultRole?: "CUSTOMER" | "RESTAURANT" | "MOTORIZADO";
   orderId?: string | number;
   restaurantName?: string;
+  /** En /support va sobre fondo blanco, debajo de la cabecera, no como ventana */
+  asPage?: boolean;
 }
 
 export const SupportModal: React.FC<SupportModalProps> = ({
   isOpen,
+  asPage = false,
   onClose,
   defaultRole = "CUSTOMER",
   orderId,
@@ -147,14 +150,12 @@ export const SupportModal: React.FC<SupportModalProps> = ({
     <div
       style={{
         position: "fixed",
-        top: 0,
+        top: asPage ? "72px" : 0,
         left: 0,
         right: 0,
         bottom: 0,
-        width: "100vw",
-        height: "100dvh",
-        backgroundColor: "rgba(15, 23, 42, 0.65)",
-        backdropFilter: "blur(6px)",
+        backgroundColor: asPage ? "var(--surface)" : "rgba(15, 23, 42, 0.65)",
+        backdropFilter: asPage ? undefined : "blur(6px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -163,7 +164,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
         boxSizing: "border-box",
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!asPage && e.target === e.currentTarget) onClose();
       }}
     >
       <div
@@ -172,10 +173,10 @@ export const SupportModal: React.FC<SupportModalProps> = ({
           borderRadius: "24px",
           width: "100%",
           maxWidth: "480px",
-          maxHeight: "90dvh",
+          maxHeight: asPage ? "100%" : "90dvh",
           display: "flex",
           flexDirection: "column",
-          boxShadow: "0 25px 60px -15px rgba(0, 0, 0, 0.35)",
+          boxShadow: asPage ? "none" : "0 25px 60px -15px rgba(0, 0, 0, 0.35)",
           border: "1px solid var(--brand-cream)",
           overflow: "hidden",
         }}

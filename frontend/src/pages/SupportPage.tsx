@@ -15,7 +15,7 @@ export const SupportPage: React.FC = () => {
       : "CUSTOMER";
 
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "var(--surface-warm)" }}>
+    <div style={{ minHeight: "100vh", backgroundColor: "var(--surface)" }}>
       {/* Top bar */}
       <div
         style={{
@@ -52,6 +52,7 @@ export const SupportPage: React.FC = () => {
 
       <SupportModal
         isOpen={true}
+        asPage
         onClose={() => navigate(-1)}
         defaultRole={defaultRole}
         restaurantName={user?.restaurantName || undefined}

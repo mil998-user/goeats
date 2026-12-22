@@ -20,8 +20,9 @@
   max-width: 1200px;
   margin: 24px auto 0;
   padding: clamp(40px, 6vw, 80px) clamp(24px, 5vw, 64px);
-  border-radius: 36px;
-  background: var(--ge-peach);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-sheet);
+  background: var(--surface);
   color: var(--text-primary);
 }
 .px-hero-copy {
