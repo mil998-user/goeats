@@ -30,16 +30,6 @@ interface Driver {
   walletBalance: number;
 }
 
-interface Balance {
-  restaurantId: number;
-  name: string;
-  orders: number;
-  commission: number;
-  shipping: number;
-  tips: number;
-  total: number;
-}
-
 const row: React.CSSProperties = {
   display: "flex",
   justifyContent: "space-between",
@@ -55,7 +45,7 @@ const small: React.CSSProperties = { minHeight: "40px", padding: "6px 12px", fon
 const askReason = (title: string) =>
   appPrompt(`${title}\nEscribe el motivo (se guarda con el pedido).`, { placeholder: "Ej. el cliente pidió cancelar por teléfono", confirmLabel: "Confirmar" });
 
-// Administrator: ready deliveries nobody took, orders on the way and what restaurants owe.
+// Administrator: ready deliveries nobody took, and orders on the way.
 // Every order can be assigned, released or cancelled, so none is left hanging
 export const UnassignedDeliveries: React.FC = () => {
   const { socket } = useSocket();
@@ -211,80 +201,6 @@ export const UnassignedDeliveries: React.FC = () => {
           </div>
         )}
       </div>
-
-      <RestaurantBalances />
     </>
   );
 };
-
-// What each restaurant owes GoEats for deliveries paid straight to it (engineers, 25 nov)
-const RestaurantBalances: React.FC = () => {
-  const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  // The last 7 days, computed once when the panel opens
-  const [from, setFrom] = useState(() => iso(new Date(Date.now() - 7 * 864e5)));
-  const [to, setTo] = useState(() => iso(new Date()));
-  const [rows, setRows] = useState<Balance[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    apiRequest(`/delivery/restaurant-balances?from=${from}&to=${to}`)
-      .then((res) => {
-        setRows(res.restaurants || []);
-        setError(null);
-      })
-      .catch((err: unknown) => setError((err instanceof Error && err.message) || "No se pudo cargar."));
-  }, [from, to]);
-
-  const total = rows.reduce((sum, r) => sum + r.total, 0);
-  return (
-    <div className="glass-card" data-testid="restaurant-balances" style={{ padding: "20px", marginBottom: "24px" }}>
-      <h2 style={{ fontSize: "18px", margin: "0 0 4px" }}>Por cobrar a los locales</h2>
-      <p style={{ margin: "0 0 12px", fontSize: "14px", color: "var(--text-secondary)" }}>
-        Domicilios pagados por transferencia o tarjeta: el dinero llegó al local y debe la comisión, el envío y la propina que GoEats ya le pagó al motorizado.
-      </p>
-      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "12px" }}>
-        <label style={{ fontSize: "14px" }}>
-          Desde <input type="date" className="input-field" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label style={{ fontSize: "14px" }}>
-          Hasta <input type="date" className="input-field" value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
-      </div>
-      {error && <p style={{ color: "var(--accent-primary)" }}>{error}</p>}
-      {rows.length === 0 ? (
-        <p style={{ color: "var(--text-secondary)", margin: 0 }}>Nada por cobrar en esas fechas.</p>
-      ) : (
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
-            <thead>
-              <tr style={{ textAlign: "left" }}>
-                <th>Local</th>
-                <th>Pedidos</th>
-                <th>Comisión</th>
-                <th>Envío</th>
-                <th>Propinas</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.restaurantId} style={{ borderTop: "1px solid var(--border-light)" }}>
-                  <td>{r.name}</td>
-                  <td>{r.orders}</td>
-                  <td>${r.commission.toFixed(2)}</td>
-                  <td>${r.shipping.toFixed(2)}</td>
-                  <td>${r.tips.toFixed(2)}</td>
-                  <td>
-                    <strong>${r.total.toFixed(2)}</strong>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p style={{ margin: "10px 0 0", fontWeight: 600 }}>Total por cobrar: ${total.toFixed(2)}</p>
-        </div>
-      )}
-    </div>
-  );
-};
-

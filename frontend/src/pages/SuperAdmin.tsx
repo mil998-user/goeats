@@ -1,4 +1,4 @@
-import { appConfirm, appPrompt } from "../components/AppDialogs";
+import { appConfirm } from "../components/AppDialogs";
 import React, { useEffect, useState } from "react";
 import { DeliveryIncidentsPanel } from "../components/DeliveryIncidentsPanel";
 import { UnassignedDeliveries } from "../components/UnassignedDeliveries";
@@ -680,13 +680,6 @@ export const SuperAdmin: React.FC = () => {
       alert(err.message || "No se pudo guardar.");
     }
   };
-  const handleCommission = async (restaurant: Restaurant) => {
-    const current = (restaurant as any).deliveryCommissionPercentage ?? 10;
-    const value = await appPrompt(`Comisión de GoEats en domicilios de ${restaurant.name} (de 0 a 50 %)`, { numeric: true, placeholder: String(current), confirmLabel: "Guardar" });
-    if (value === null || value === "") return;
-    await saveRestaurantOption(restaurant, { deliveryCommissionPercentage: Number(value) });
-  };
-
   const handleToggleActive = async (restaurant: Restaurant) => {
     try {
       const updatedStatus = !restaurant.isActive;
@@ -1539,15 +1532,6 @@ export const SuperAdmin: React.FC = () => {
                                     type="button"
                                     className="secondary-btn"
                                     style={{ padding: "6px 12px", fontSize: "13px" }}
-                                    onClick={() => handleCommission(restaurant)}
-                                    title="Comisión de GoEats en domicilios"
-                                  >
-                                    Comisión {(restaurant as any).deliveryCommissionPercentage ?? 10}%
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="secondary-btn"
-                                    style={{ padding: "6px 12px", fontSize: "13px" }}
                                     onClick={() => saveRestaurantOption(restaurant, { qrOrderingEnabled: !((restaurant as any).qrOrderingEnabled ?? true) })}
                                     title="Si está apagado, en la mesa el cliente solo ve la carta y pide al mesero"
                                   >
@@ -1987,7 +1971,7 @@ export const SuperAdmin: React.FC = () => {
                 </div>
 
                 <div className="input-group">
-                  <label>Bono de Conductor GoEats Plus ($)</label>
+                  <label>Bono por pedido Plus ($)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -2019,7 +2003,7 @@ export const SuperAdmin: React.FC = () => {
                   </div>
                 </div>
                 <small style={{ color: "var(--text-muted)", fontSize: "13px", margin: "-6px 0 14px", display: "block" }}>
-                  Un pedido listo se ofrece primero a los motorizados dentro del radio durante 1 minuto. Después lo ven todos y, si sigue sin motorizado, llega una alerta a este panel. El saldo del motorizado nunca queda en negativo: necesita saldo para la comisión y para la parte de GoEats del efectivo que cobra.
+                  Un pedido listo se ofrece primero a los motorizados dentro del radio durante 1 minuto. Después lo ven todos y, si sigue sin motorizado, llega una alerta a este panel. El saldo del motorizado nunca queda en negativo: necesita saldo para la comisión por tomar cada pedido. El bono solo se paga en pedidos Plus.
                 </small>
 
 
@@ -2213,6 +2197,11 @@ export const SuperAdmin: React.FC = () => {
                             <span style={{ fontSize: "13px", color: "var(--success)", fontWeight: 600 }}>
                               A FAVOR
                             </span>
+                          )}
+                          {!!driver.walletDifference && (
+                            <div data-testid="wallet-difference" style={{ fontSize: "13px", color: "var(--brand-red)", fontWeight: 600 }}>
+                              No coincide con sus movimientos: {driver.walletDifference < 0 ? "-" : ""}${Math.abs(driver.walletDifference).toFixed(2)}
+                            </div>
                           )}
                         </td>
                         <td style={{ padding: "18px 20px", textAlign: "center" }}>

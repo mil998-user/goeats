@@ -60,7 +60,6 @@ interface WaiterStat {
   name: string;
   orderCount: number;
   salesTotal: number;
-  tipsTotal?: number;
 }
 
 interface ProductStat {
@@ -319,13 +318,12 @@ export const Reports: React.FC = () => {
                   <th style={{ padding: "10px" }}>Mesero</th>
                   <th style={{ padding: "10px", textAlign: "center" }}>Pedidos Servidos</th>
                   <th style={{ padding: "10px", textAlign: "right" }}>Total Ventas (USD)</th>
-                  <th style={{ padding: "10px", textAlign: "right" }}>Propinas (USD)</th>
                 </tr>
               </thead>
               <tbody>
                 {waiters.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)" }}>
+                    <td colSpan={3} style={{ padding: "20px", textAlign: "center", color: "var(--text-muted)" }}>
                       Sin datos en el rango seleccionado
                     </td>
                   </tr>
@@ -336,9 +334,6 @@ export const Reports: React.FC = () => {
                       <td style={{ padding: "10px", textAlign: "center" }}>{waiter.orderCount}</td>
                       <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 600 }}>
                         ${waiter.salesTotal.toFixed(2)}
-                      </td>
-                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 600 }}>
-                        ${(waiter.tipsTotal || 0).toFixed(2)}
                       </td>
                     </tr>
                   ))

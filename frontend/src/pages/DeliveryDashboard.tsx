@@ -18,15 +18,15 @@ import {
   Ticket,
   Map,
   ShoppingCart,
-  DollarSign,
-  Gift,
   CreditCard,
   Building2
 } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { isDeliverySimulationRunning } from "../utils/deliverySimulator";
 import { SupportModal } from "../components/SupportModal";
+import { DriverMoneyPanel } from "../components/DriverMoneyPanel";
 import { DriverOrderActions } from "../components/DriverOrderActions";
+import { getDriverMoneyText, type DriverMoney } from "../utils/orderMoney";
 import { StarAverage } from "../components/Stars";
 import { RateCustomerModal } from "../components/RateCustomerModal";
 
@@ -51,17 +51,7 @@ interface Order {
   paymentMethodString?: string;
   requiresPin?: boolean;
   pickedUpAt?: string | null;
-  financialBreakdown?: {
-    foodSubtotal: number;
-    commissionPct: number;
-    appCommissionFromProvider: number;
-    providerPayAmount: number;
-    prepaid?: boolean;
-    driverBonus: number;
-    driverEarnings: number;
-    tip?: number;
-    customerTotal: number;
-  };
+  financialBreakdown?: DriverMoney;
   dispatch?: {
     distanceKm: number | null;
     nearby: boolean;
@@ -74,7 +64,6 @@ interface Order {
     phone: string | null;
     mapLatitude?: number | null;
     mapLongitude?: number | null;
-    deliveryCommissionPercentage?: number;
   };
   items: Array<{
     id: number;
@@ -587,21 +576,13 @@ export const DeliveryDashboard: React.FC = () => {
                         <div style={{ textAlign: "right" }}>
                           <span style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>Ganancia Conductor</span>
                           <div style={{ fontSize: "20px", fontWeight: 600, color: "var(--success)" }}>
-                            +${(order.financialBreakdown
-                              ? order.financialBreakdown.driverEarnings + (order.financialBreakdown.tip || 0)
-                              : order.shippingCost
-                            ).toFixed(2)}
+                            +${(order.financialBreakdown?.driverEarnings ?? order.shippingCost).toFixed(2)}
                           </div>
-                          {(order.financialBreakdown?.tip || 0) > 0 && (
-                            <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                              Incluye propina de ${order.financialBreakdown!.tip!.toFixed(2)}
-                            </div>
-                          )}
                         </div>
                       </div>
-                      {order.financialBreakdown?.prepaid && (
-                        <p data-testid="prepaid-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--ink-block)", color: "var(--surface)", fontSize: "14px", fontWeight: 500 }}>
-                          Ya está pagado: no pagas nada en el local ni le cobras al cliente.
+                      {order.financialBreakdown && (
+                        <p data-testid="money-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--ink-block)", color: "var(--surface)", fontSize: "14px", fontWeight: 500 }}>
+                          {getDriverMoneyText(order.financialBreakdown)}
                         </p>
                       )}
 
@@ -684,12 +665,12 @@ export const DeliveryDashboard: React.FC = () => {
                           <h4 style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px" }}>Detalle del Cobro</h4>
                           <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px", color: "var(--text-secondary)" }}>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
-                              <span>{(order.paymentMethodString || "CASH") === "CASH" ? "Total del pedido (lo cobras al cliente):" : "Total del pedido (ya pagado en línea):"}</span>
-                              <span>${order.total.toFixed(2)}</span>
+                              <span>Pagas en el local:</span>
+                              <span>${(order.financialBreakdown?.providerPay ?? 0).toFixed(2)}</span>
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between" }}>
-                              <span>Envío (incluido en el total):</span>
-                              <span style={{ color: "var(--success)", fontWeight: 600 }}>${order.shippingCost.toFixed(2)}</span>
+                              <span>Cobras al cliente:</span>
+                              <span style={{ color: "var(--success)", fontWeight: 600 }}>${(order.financialBreakdown?.collectFromCustomer ?? 0).toFixed(2)}</span>
                             </div>
                             <div style={{
                               display: "flex",
@@ -870,74 +851,7 @@ export const DeliveryDashboard: React.FC = () => {
                             </div>
                           </div>
 
-                            {/* Panel estilo Zaymi */}
-                            {order.financialBreakdown?.prepaid && (
-                              <div data-testid="prepaid-note" style={{ marginTop: "14px", padding: "14px", borderRadius: "var(--radius-md)", background: "var(--ink-block)", color: "var(--surface)", fontSize: "15px", lineHeight: 1.45 }}>
-                                <strong>Ya está pagado.</strong> No pagues nada en el local y no le cobres al cliente. Al entregar, GoEats te suma ${order.financialBreakdown.driverEarnings.toFixed(2)}
-                                {(order.financialBreakdown.tip || 0) > 0 ? ` más $${order.financialBreakdown.tip!.toFixed(2)} de propina` : ""} a tu saldo.
-                              </div>
-                            )}
-                            {order.financialBreakdown && !order.financialBreakdown.prepaid && (
-                              <div style={{
-                                marginTop: "14px",
-                                padding: "14px",
-                                backgroundColor: "var(--surface-warm)",
-                                border: "1px solid var(--border-light)",
-                                borderRadius: "var(--radius-md)",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "8px",
-                              }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                  <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)" }}><DollarSign size={15} aria-hidden="true" /> Pagas en el local:</span>
-                                  <span style={{ fontSize: "20px", fontWeight: 600, color: "var(--text-primary)" }}>
-                                    ${order.financialBreakdown.providerPayAmount.toFixed(2)}
-                                  </span>
-                                </div>
-                                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0, lineHeight: 1.4 }}>
-                                  La comida cuesta ${order.financialBreakdown.foodSubtotal.toFixed(2)}. El local te cobra ${order.financialBreakdown.appCommissionFromProvider.toFixed(2)} menos ({order.financialBreakdown.commissionPct}%), que es la comisión de GoEats.
-                                </p>
-
-                                <div style={{ fontSize: "13px", color: "var(--text-primary)", marginTop: "4px" }}>
-                                  <Gift size={14} aria-hidden="true" /> GoEats te paga <strong>${order.financialBreakdown.driverBonus.toFixed(2)} extra</strong> por este pedido. Cobra al cliente exactamente lo que marca abajo.
-                                </div>
-
-                                <div style={{
-                                  borderTop: "1px dashed var(--border-light)",
-                                  paddingTop: "6px",
-                                  marginTop: "4px",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: "13px",
-                                  fontWeight: 600,
-                                  color: "var(--text-primary)"
-                                }}>
-                                  <span>Ganas por esta entrega:</span>
-                                  <span style={{ color: "var(--text-primary)", fontSize: "15px" }}>${order.financialBreakdown.driverEarnings.toFixed(2)}</span>
-                                </div>
-                                {(order.financialBreakdown.tip || 0) > 0 && (
-                                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--text-primary)" }}>
-                                    <span>Propina del cliente (es toda tuya):</span>
-                                    <span style={{ color: "var(--text-primary)" }}>+${order.financialBreakdown.tip!.toFixed(2)}</span>
-                                  </div>
-                                )}
-
-                                <div style={{
-                                  backgroundColor: "var(--ink-block)",
-                                  padding: "12px 14px",
-                                  borderRadius: "6px",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  marginTop: "4px"
-                                }}>
-                                  <span style={{ fontSize: "15px", fontWeight: 600, color: "#ffffff" }}>Cobras al cliente:</span>
-                                  <span style={{ fontSize: "20px", fontWeight: 600, color: "#ffffff" }}>
-                                    ${(order.financialBreakdown.customerTotal + (order.paymentMethodString === "CASH" ? order.financialBreakdown.tip || 0 : 0)).toFixed(2)}
-                                  </span>
-                                </div>
-                              </div>
-                            )}
+                            {order.financialBreakdown && <DriverMoneyPanel money={order.financialBreakdown} />}
 
                             {order.deliveryObservation && (
                               <div style={{
@@ -1045,9 +959,7 @@ export const DeliveryDashboard: React.FC = () => {
                             onComplete={() => handleCompleteOrder(
                               order.id,
                               order.requiresPin,
-                              order.financialBreakdown && !order.financialBreakdown.prepaid && order.paymentMethodString === "CASH"
-                                ? order.financialBreakdown.customerTotal + (order.financialBreakdown.tip || 0)
-                                : undefined
+                              order.financialBreakdown?.collectFromCustomer
                             )}
                             onChanged={(message) => {
                               alert(message);
@@ -1128,7 +1040,7 @@ export const DeliveryDashboard: React.FC = () => {
                 }}>
                   <AlertTriangle size={20} color={!canTakeOrders ? "var(--brand-red)" : "#000000"} style={{ flexShrink: 0 }} />
                   <div>
-                    <strong>Cómo funciona tu saldo:</strong> cada pedido que tomas descuenta <strong>${costPerOrder.toFixed(2)}</strong>. Si el cliente paga en efectivo, al entregar también se descuenta la parte de GoEats que cobraste. Tu saldo nunca queda en negativo: para tomar un pedido debe alcanzar para las dos cosas.
+                    <strong>Cómo funciona tu saldo:</strong> cada pedido que tomas descuenta <strong>${costPerOrder.toFixed(2)}</strong>. El envío te lo paga el cliente al recibir y es todo tuyo. Los pedidos Plus no descuentan nada: el envío te lo paga GoEats.
                     {!canTakeOrders && takeBlockedMessage && (
                       <div style={{ color: "var(--brand-red)", marginTop: "6px", fontWeight: 600 }}>
                         {takeBlockedMessage}
@@ -1138,7 +1050,7 @@ export const DeliveryDashboard: React.FC = () => {
                 </div>
 
                 <div style={{ marginTop: "20px", fontSize: "13px", color: "var(--text-muted)" }}>
-                  Los pedidos pagados en línea acreditan tu ganancia en el saldo al entregarlos.
+                  En los pedidos Plus, tu ganancia se suma a tu saldo al entregar.
                 </div>
               </div>
 
@@ -1202,9 +1114,9 @@ export const DeliveryDashboard: React.FC = () => {
                   {deliveryHistory.filter((o) => o.status === "DELIVERED").length} entregadas · ganaste $
                   {deliveryHistory
                     .filter((o) => o.status === "DELIVERED")
-                    .reduce((sum, o) => sum + Number(o.shippingCost || 0) + Number(o.tipAmount || 0), 0)
+                    .reduce((sum, o) => sum + Number(o.driverEarnings ?? o.shippingCost ?? 0), 0)
                     .toFixed(2)}{" "}
-                  en envíos y propinas (últimas 50)
+                  por tus entregas (últimas 50)
                 </p>
                 {deliveryHistory.length === 0 ? (
                   <EmptyState size={48} title="Aún no hay entregas" message="Aquí verás cada pedido que entregues." />
@@ -1221,11 +1133,8 @@ export const DeliveryDashboard: React.FC = () => {
                         {o.status === "DELIVERED" ? (
                           <div style={{ textAlign: "right", flexShrink: 0 }}>
                             <div style={{ fontSize: "15px", fontWeight: 600, color: "#1e8f4e" }}>
-                              +${(Number(o.shippingCost || 0) + Number(o.tipAmount || 0)).toFixed(2)}
+                              +${Number(o.driverEarnings ?? o.shippingCost ?? 0).toFixed(2)}
                             </div>
-                            {Number(o.tipAmount) > 0 && (
-                              <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>incluye propina ${Number(o.tipAmount).toFixed(2)}</div>
-                            )}
                           </div>
                         ) : (
                           <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-secondary)", flexShrink: 0 }}>Cancelado</span>

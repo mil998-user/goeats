@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
 import { printComanda } from "../utils/comanda";
+import { getPaymentSplit } from "../utils/orderMoney";
 
 
 export interface WaiterNotification {
@@ -243,9 +244,6 @@ export const POS: React.FC = () => {
   const [selectedDocTypeId, setSelectedDocTypeId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("01"); // 01 = Cash, 20 = Card
   const [discount, setDiscount] = useState("0.00");
-  // Optional tip for the waiter: charged with the bill but kept out of the sale and the invoice
-  const [tip, setTip] = useState("0.00");
-  const tipValue = orderType === "DELIVERY" ? 0 : Math.max(0, Math.round((parseFloat(tip) || 0) * 100) / 100);
   // Off by default: the SRI connection is not set up yet, so the cashier turns it on only when the restaurant has it
   const [fiscalEmit, setFiscalEmit] = useState(false);
   // Blocks a second click while the order is being sent, so it is not saved twice
@@ -1006,7 +1004,6 @@ export const POS: React.FC = () => {
     setNewClientAddress("");
     setNewClientEmail("");
     setNewClientPhone("");
-    setTip("0.00");
     setShowCheckout(true);
   };
 
@@ -1018,11 +1015,7 @@ export const POS: React.FC = () => {
     }
 
     try {
-      if (tipValue > 100) {
-        alert("La propina puede ser de $0 a $100.");
-        return;
-      }
-      const totalAmt = Math.round((calculateTotal() + tipValue) * 100) / 100;
+      const totalAmt = Math.round(calculateTotal() * 100) / 100;
       // A discount always says why (it stays with the order)
       let discountReason: string | null = null;
       if ((parseFloat(discount) || 0) > 0) {
@@ -1037,7 +1030,6 @@ export const POS: React.FC = () => {
         paymentCash: paymentMethod === "01" ? totalAmt : 0,
         paymentCard: paymentMethod === "20" ? totalAmt : 0,
         discount: parseFloat(discount) || 0,
-        tip: tipValue > 0 ? tipValue : undefined,
         clientId: selectedClient?.id || undefined,
         fiscalEmit
       };
@@ -2789,23 +2781,6 @@ export const POS: React.FC = () => {
               />
             </div>
 
-            {orderType !== "DELIVERY" && (
-              <div className="input-group" style={{ marginBottom: "20px" }}>
-                <label htmlFor="pos-tip">Propina para el mesero (opcional, no va en la factura)</label>
-                <input
-                  id="pos-tip"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  inputMode="decimal"
-                  className="input-field"
-                  value={tip}
-                  onChange={(e) => setTip(e.target.value)}
-                />
-              </div>
-            )}
-
             {/* SRI electronic toggle */}
             <div style={{
               display: "flex",
@@ -2838,13 +2813,12 @@ export const POS: React.FC = () => {
               <div>
                 <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Total a Pagar</div>
                 <div style={{ fontSize: "32px", fontWeight: 700, color: "var(--success)" }}>
-                  ${(calculateTotal() + tipValue).toFixed(2)}
+                  ${calculateTotal().toFixed(2)}
                 </div>
               </div>
               <div style={{ fontSize: "13px", color: "var(--text-muted)", textAlign: "right" }}>
                 <div>Subtotal: ${calculateSubtotal().toFixed(2)}</div>
                 <div>Desc: -${(parseFloat(discount) || 0).toFixed(2)}</div>
-                {tipValue > 0 && <div>Propina: +${tipValue.toFixed(2)}</div>}
               </div>
             </div>
 
@@ -2877,7 +2851,8 @@ export const POS: React.FC = () => {
             </h2>
 
             <div style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
-              Orden <strong>#{activeOrderObj.id}</strong> • Cliente: <strong>{activeOrderObj.customerName}</strong> • Total: <strong style={{ color: "var(--success)" }}>${activeOrderObj.total.toFixed(2)}</strong>
+              Orden <strong>#{activeOrderObj.id}</strong> • Cliente: <strong>{activeOrderObj.customerName}</strong> • Debes haber recibido: <strong style={{ color: "var(--success)" }}>${getPaymentSplit(activeOrderObj).toRestaurant.toFixed(2)}</strong>
+              {getPaymentSplit(activeOrderObj).toDriver > 0 && ` • El envío de $${getPaymentSplit(activeOrderObj).toDriver.toFixed(2)} lo cobra el motorizado.`}
             </div>
 
             {/* Receipt Image Display */}

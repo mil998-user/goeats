@@ -8,6 +8,8 @@ interface Incident {
   createdAt: string;
   reviewedAt: string | null;
   reviewNote: string | null;
+  // Money of the driver waiting for this decision
+  heldAmount: number;
   driver: { id: number; name: string; phone: string | null };
   order: {
     id: number;
@@ -137,10 +139,10 @@ export const DeliveryIncidentsPanel: React.FC = () => {
                     onChange={(e) => setNotes((prev) => ({ ...prev, [incident.id]: e.target.value }))}
                     style={{ flex: "1 1 220px" }}
                   />
-                  {incident.type === "NO_CODE" ? (
+                  {incident.heldAmount > 0 ? (
                     <>
                       <button type="button" className="glow-btn" style={{ padding: "10px 16px" }} disabled={busyId !== null} onClick={() => review(incident.id, "PAY")}>
-                        Pagar al motorizado
+                        Pagar ${incident.heldAmount.toFixed(2)} al motorizado
                       </button>
                       <button type="button" className="secondary-btn" style={{ padding: "10px 16px" }} disabled={busyId !== null} onClick={() => review(incident.id, "NO_PAY")}>
                         No pagar

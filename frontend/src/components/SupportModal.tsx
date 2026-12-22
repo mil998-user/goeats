@@ -88,7 +88,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
       "Demora excesiva en cocina del local",
       "Dirección de entrega incorrecta",
       "Incidente o avería mecánica en ruta",
-      "Dudas sobre comisiones o propinas",
+      "Dudas sobre cobros",
       "Otro asunto",
     ],
   };

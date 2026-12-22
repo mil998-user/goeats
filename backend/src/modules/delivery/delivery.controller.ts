@@ -542,6 +542,7 @@ export async function getDriverDeliveryHistory(req: Request, res: Response, next
         status: true,
         total: true,
         shippingCost: true,
+        driverEarnings: true,
         paymentMethodString: true,
         updatedAt: true,
         restaurant: { select: { name: true } },
