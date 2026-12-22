@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
+import { roundMoney } from "../../utils/validation";
 
 // The owner picks whole days of Ecuador (UTC-5, no daylight saving).
 // "2026-11-08" goes from 00:00 to 23:59:59.999 of that day there, whatever the server time zone
@@ -49,7 +50,7 @@ export async function getDashboardData(req: Request, res: Response, next: NextFu
       },
     });
 
-    // Pedidos en linea ya entregados: no pasan por caja, asi que no tienen venta registrada.
+    // Pedidos en linea entregados antes del 22 dic: no tienen venta registrada.
     // Cuenta la comida; el envio es del motorizado
     const deliveredOnline = await prisma.order.findMany({
       where: {
@@ -184,26 +185,33 @@ export async function getSalesReport(req: Request, res: Response, next: NextFunc
       orderBy: { createdAt: "desc" },
     });
 
-    const totalSales = sales.reduce((sum, s) => sum + s.total, 0);
     const totalDiscounts = sales.reduce((sum, s) => sum + s.discount, 0);
     const totalTaxes = sales.reduce((sum, s) => sum + s.taxValue, 0);
 
-    // Online orders already delivered never go through the register: they count too, apart (same as the dashboard)
+    // Online orders delivered before 22 Dec have no sale: they count too (same as the dashboard)
     const online = await prisma.order.findMany({
       where: { restaurantId, status: "DELIVERED", sale: null, type: { in: ["DELIVERY", "TAKEOUT"] }, updatedAt: { gte: start, lte: end } },
-      select: { total: true, shippingCost: true },
+      select: { type: true, total: true, shippingCost: true },
     });
-    const onlineTotal = Math.round(online.reduce((sum, o) => sum + Math.max(0, o.total - (o.shippingCost || 0)), 0) * 100) / 100;
+    const channels = { REGISTER: { count: 0, total: 0 }, TAKEOUT: { count: 0, total: 0 }, DELIVERY: { count: 0, total: 0 } };
+    const add = (channel: keyof typeof channels, total: number) => {
+      channels[channel].count += 1;
+      channels[channel].total = roundMoney(channels[channel].total + total);
+    };
+    for (const sale of sales) add(sale.channel, sale.total);
+    for (const order of online) add(order.type === "DELIVERY" ? "DELIVERY" : "TAKEOUT", Math.max(0, order.total - (order.shippingCost || 0)));
+    const onlineTotal = roundMoney(channels.TAKEOUT.total + channels.DELIVERY.total);
 
     return res.status(200).json({
       success: true,
       summary: {
         count: sales.length + online.length,
-        registerCount: sales.length,
-        registerTotal: Math.round(totalSales * 100) / 100,
-        onlineCount: online.length,
+        registerCount: channels.REGISTER.count,
+        registerTotal: channels.REGISTER.total,
+        onlineCount: channels.TAKEOUT.count + channels.DELIVERY.count,
         onlineTotal,
-        total: Math.round((totalSales + onlineTotal) * 100) / 100,
+        channels,
+        total: roundMoney(channels.REGISTER.total + onlineTotal),
         discounts: totalDiscounts,
         taxes: totalTaxes,
       },

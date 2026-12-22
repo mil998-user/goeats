@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
-import { parseAmount } from "../../utils/validation";
+import { parseAmount, roundMoney } from "../../utils/validation";
+import { lockRestaurant } from "../sales/closeOrder";
+import { findOpenSession } from "./cashSession";
 
 // CASH REGISTERS
 
@@ -26,7 +28,14 @@ export async function getCashRegisters(req: Request, res: Response, next: NextFu
       },
     });
 
-    return res.status(200).json({ success: true, registers });
+    // Cash left by drivers while every register was closed: it enters the next one opened
+    const pending = await prisma.income.aggregate({ where: { restaurantId, cashSessionId: null }, _count: true, _sum: { amount: true } });
+
+    return res.status(200).json({
+      success: true,
+      registers,
+      pendingIncomes: { count: pending._count, total: roundMoney(pending._sum.amount ?? 0) },
+    });
   } catch (error) {
     next(error);
   }
@@ -199,12 +208,14 @@ export async function openCashSession(req: Request, res: Response, next: NextFun
       return res.status(404).json({ success: false, message: "Cash register not found" });
     }
 
-    // One open session per register, even with two clicks at the same time: the register row is locked
+    // One open session per register, even with two clicks at the same time: they go one at a time
     const opened = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM CashRegister WHERE id = ${parsedRegisterId} FOR UPDATE`;
+      await lockRestaurant(tx, restaurantId);
       const already = await tx.cashSession.findFirst({ where: { cashRegisterId: parsedRegisterId, status: "OPEN" }, select: { id: true } });
       if (already) return null;
-      return tx.cashSession.create({ data: { cashRegisterId: parsedRegisterId, userId, openAmount: parsedOpenAmount, status: "OPEN" }, select: { id: true } });
+      const created = await tx.cashSession.create({ data: { cashRegisterId: parsedRegisterId, userId, openAmount: parsedOpenAmount, status: "OPEN" }, select: { id: true } });
+      await tx.income.updateMany({ where: { restaurantId, cashSessionId: null }, data: { cashSessionId: created.id } });
+      return created;
     });
 
     // Check if the register already has an open session (e.g. opened by Admin/Owner)
@@ -297,52 +308,43 @@ export async function closeCashSession(req: Request, res: Response, next: NextFu
       }
     }
 
-    // Find the active open session
-    const session = await prisma.cashSession.findFirst({
-      where: mine ? { id: mine.id } : sessionWhere,
-      orderBy: { openTime: "desc" },
-      include: {
-        sales: { include: { order: { select: { tipAmount: true } } } },
-        expenses: true,
-        incomes: true,
-      },
+    // Charges and driver payments wait for this lock: nothing enters the register while it is being closed
+    const closed = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
+      const session = await tx.cashSession.findFirst({
+        where: mine ? { id: mine.id, status: "OPEN" } : sessionWhere,
+        orderBy: { openTime: "desc" },
+        include: {
+          sales: { include: { order: { select: { tipAmount: true } } } },
+          expenses: true,
+          incomes: true,
+        },
+      });
+      if (!session) return null;
+
+      // Only the cash part of each sale is in the drawer
+      const cashSales = roundMoney(session.sales.reduce((sum, s) => sum + s.paymentCash, 0));
+      const expenses = roundMoney(session.expenses.reduce((sum, e) => sum + e.amount, 0));
+      const incomes = roundMoney(session.incomes.reduce((sum, i) => sum + i.amount, 0));
+      // There are no tips since 22 Dec, but a session opened before may still hold some in the drawer
+      const cashTips = roundMoney(session.sales.filter((s) => s.paymentMethod === "01").reduce((sum, s) => sum + (s.order?.tipAmount ?? 0), 0));
+      const systemAmount = roundMoney(session.openAmount + cashSales + cashTips - expenses + incomes);
+
+      const updated = await tx.cashSession.update({
+        where: { id: session.id },
+        data: { closeTime: new Date(), closeAmount: parsedCloseAmount, systemAmount, status: "CLOSED" },
+        include: {
+          cashRegister: true,
+          user: { select: { id: true, name: true, role: true } },
+        },
+      });
+      return { session: updated, cashSales, cashTips, expenses, incomes, systemAmount };
     });
 
-    if (!session) {
+    if (!closed) {
       return res.status(404).json({ success: false, message: "No active cash session found to close" });
     }
-
-    // Calculate system amount: openAmount + totalSales(cash) - totalExpenses + totalIncomes
-    const cashSalesTotal = session.sales
-      .filter((s) => s.paymentMethod === "01") // Cash sales only
-      .reduce((sum, s) => sum + s.paymentCash, 0);
-
-    const expensesTotal = session.expenses.reduce((sum, e) => sum + e.amount, 0);
-    const incomesTotal = session.incomes.reduce((sum, i) => sum + i.amount, 0);
-
-    // There are no tips since 22 Dec, but a session opened before may still hold some in the drawer
-    const cashTipsTotal = session.sales
-      .filter((s) => s.paymentMethod === "01")
-      .reduce((sum, s) => sum + (s.order?.tipAmount ?? 0), 0);
-
-    const systemAmount = session.openAmount + cashSalesTotal + cashTipsTotal - expensesTotal + incomesTotal;
-
-    // Closed only once, even with two clicks
-    const closing = await prisma.cashSession.updateMany({ where: { id: session.id, status: "OPEN" }, data: { status: "CLOSING" } });
-    if (closing.count === 0) return res.status(409).json({ success: false, message: "Esta caja ya se cerró." });
-    const updatedSession = await prisma.cashSession.update({
-      where: { id: session.id },
-      data: {
-        closeTime: new Date(),
-        closeAmount: parsedCloseAmount,
-        systemAmount,
-        status: "CLOSED",
-      },
-      include: {
-        cashRegister: true,
-        user: { select: { id: true, name: true, role: true } },
-      },
-    });
+    const { session, systemAmount } = closed;
 
     // Notify clients via socket
     const io = req.app.get("io");
@@ -356,16 +358,16 @@ export async function closeCashSession(req: Request, res: Response, next: NextFu
     return res.status(200).json({
       success: true,
       message: "Cash session closed successfully",
-      session: updatedSession,
+      session,
       summary: {
         openAmount: session.openAmount,
-        cashSales: cashSalesTotal,
-        cashTips: cashTipsTotal,
-        expenses: expensesTotal,
-        incomes: incomesTotal,
+        cashSales: closed.cashSales,
+        cashTips: closed.cashTips,
+        expenses: closed.expenses,
+        incomes: closed.incomes,
         expectedSystemAmount: systemAmount,
         realReportedAmount: parsedCloseAmount,
-        discrepancy: parsedCloseAmount - systemAmount, // positive = sobra, negative = falta
+        discrepancy: roundMoney(parsedCloseAmount - systemAmount), // positive = sobra, negative = falta
       },
     });
   } catch (error) {
@@ -390,23 +392,15 @@ export async function createExpense(req: Request, res: Response, next: NextFunct
     }
 
     // The session of whoever registers it; otherwise the newest open one of the restaurant
-    const session =
-      (await prisma.cashSession.findFirst({ where: { status: "OPEN", userId, cashRegister: { restaurantId } }, orderBy: { openTime: "desc" } })) ??
-      (await prisma.cashSession.findFirst({ where: { status: "OPEN", cashRegister: { restaurantId } }, orderBy: { openTime: "desc" } }));
-    if (!session) {
+    const expense = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
+      const session = await findOpenSession(tx, restaurantId, userId);
+      if (!session) return null;
+      return tx.expense.create({ data: { cashSessionId: session.id, userId, amount: parsedAmount, description, category, restaurantId } });
+    });
+    if (!expense) {
       return res.status(400).json({ success: false, message: "You must have an open cash session to register expenses" });
     }
-
-    const expense = await prisma.expense.create({
-      data: {
-        cashSessionId: session.id,
-        userId,
-        amount: parsedAmount,
-        description,
-        category,
-        restaurantId,
-      },
-    });
 
     return res.status(201).json({ success: true, message: "Expense registered successfully", expense });
   } catch (error) {
@@ -431,22 +425,15 @@ export async function createIncome(req: Request, res: Response, next: NextFuncti
     }
 
     // The session of whoever registers it; otherwise the newest open one of the restaurant
-    const session =
-      (await prisma.cashSession.findFirst({ where: { status: "OPEN", userId, cashRegister: { restaurantId } }, orderBy: { openTime: "desc" } })) ??
-      (await prisma.cashSession.findFirst({ where: { status: "OPEN", cashRegister: { restaurantId } }, orderBy: { openTime: "desc" } }));
-    if (!session) {
+    const income = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
+      const session = await findOpenSession(tx, restaurantId, userId);
+      if (!session) return null;
+      return tx.income.create({ data: { cashSessionId: session.id, userId, amount: parsedAmount, description, restaurantId } });
+    });
+    if (!income) {
       return res.status(400).json({ success: false, message: "You must have an open cash session to register incomes" });
     }
-
-    const income = await prisma.income.create({
-      data: {
-        cashSessionId: session.id,
-        userId,
-        amount: parsedAmount,
-        description,
-        restaurantId,
-      },
-    });
 
     return res.status(201).json({ success: true, message: "Income registered successfully", income });
   } catch (error) {

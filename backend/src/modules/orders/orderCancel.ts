@@ -5,6 +5,7 @@ import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
 import { refundTakeCommission } from "../delivery/deliveryWallet";
+import { lockRestaurant, recordWaste } from "../sales/closeOrder";
 import { NotificationService } from "../notifications/notification.service";
 
 // Who cancelled. The text goes before the reason, so customer, restaurant and driver read the same
@@ -32,6 +33,7 @@ export function readCancelReason(value: unknown) {
 
 interface CancellableOrder {
   id: number;
+  restaurantId: number;
   type: OrderType;
   status: OrderStatus;
   tableId: number | null;
@@ -57,6 +59,7 @@ export async function cancelOrderAndNotify(
   const note = [CANCELLED_BY[options.by], options.reason].filter(Boolean).join(": ").slice(0, NOTE_MAX);
 
   const updatedOrder = await prisma.$transaction(async (tx) => {
+    await lockRestaurant(tx, order.restaurantId);
     const claimed = await tx.order.updateMany({
       where: { id: order.id, status: order.status, deliveryDriverId: order.deliveryDriverId },
       data: {
@@ -75,6 +78,8 @@ export async function cancelOrderAndNotify(
     if (order.status === OrderStatus.DELIVERING && order.deliveryDriverId) {
       await refundTakeCommission(tx, order.id, order.deliveryDriverId, `Devolución por cancelación de Pedido #${order.id}`);
     }
+
+    await recordWaste(tx, order.id);
 
     return tx.order.findUnique({
       where: { id: order.id },

@@ -11,6 +11,7 @@ import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
 import { disconnectUser, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
+import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { cancelOrderAndNotify, CANCEL_REASON_MESSAGE, readCancelReason } from "../orders/orderCancel";
 
 const MAX_PIN_ATTEMPTS = 5;
@@ -428,12 +429,14 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
     const held = withoutPin && settlement.amount > 0;
 
     const updatedOrder = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, order.restaurantId);
       // Complete order. A repeated request finds nothing to update and pays nothing
       const claimed = await tx.order.updateMany({
         where: { id: orderId, deliveryDriverId: userId, status: OrderStatus.DELIVERING },
         data: { status: OrderStatus.DELIVERED, paymentStatus: "APPROVED", pickedUpAt: order.pickedUpAt ?? new Date() },
       });
       if (claimed.count === 0) return null;
+      await closeOrder(tx, { orderId, channel: "DELIVERY" });
 
       if (withoutPin && noCodeReason) {
         await tx.deliveryIncident.create({

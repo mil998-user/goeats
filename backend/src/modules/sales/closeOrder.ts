@@ -1,0 +1,152 @@
+import { OrderItemStatus, Prisma, SaleChannel } from "@prisma/client";
+import { hasRealEmail, isValidIdentification, normalizeIdentification } from "../../utils/validation";
+import { getSaleTotals, getSriPaymentMethod, type PaymentParts, splitPayment } from "./saleMoney";
+
+// Every sold order becomes one sale here, whatever way it was paid (spec 22 Dec 2026, section 5).
+// These functions run inside the caller's transaction, which must call lockRestaurant first.
+// Lock order everywhere: Restaurant, User (driver), Order, Supply (by id)
+
+type Tx = Prisma.TransactionClient;
+
+// Closings of one restaurant go one at a time. It has to be the first query of the transaction:
+// everything read afterwards is already up to date
+export async function lockRestaurant(tx: Tx, restaurantId: number) {
+  await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
+}
+
+// Internal number of the sale, one sequence per restaurant and document type. The highest number counts,
+// not the newest sale: an old ticket invoiced later takes a new number
+export async function getNextNumber(tx: Tx, restaurantId: number, docTypeId: number, first = 1) {
+  const last = await tx.sale.findFirst({ where: { restaurantId, docTypeId }, orderBy: { numberDoc: "desc" }, select: { numberDoc: true } });
+  return (last ? parseInt(last.numberDoc, 10) + 1 : first).toString().padStart(9, "0");
+}
+
+export async function getFinalConsumerId(db: Pick<Tx, "client">, restaurantId: number) {
+  const identification = "9999999999999";
+  const client = await db.client.upsert({
+    where: { identification_restaurantId: { identification, restaurantId } },
+    update: {},
+    create: { name: "CONSUMIDOR FINAL", typeId: "07", identification, address: "S/N", email: "", phone: "0999999999", restaurantId },
+  });
+  return client.id;
+}
+
+interface Account {
+  name: string;
+  cedula: string | null;
+  email: string | null;
+  phone: string | null;
+  deliveryAddress: string | null;
+}
+
+// Client of an online sale: the account that ordered, if it has a valid cédula or RUC
+async function getAccountClientId(tx: Tx, restaurantId: number, account: Account | null) {
+  const identification = normalizeIdentification(account?.cedula ?? "");
+  if (!account || !identification || !isValidIdentification(identification)) return getFinalConsumerId(tx, restaurantId);
+  const client = await tx.client.upsert({
+    where: { identification_restaurantId: { identification, restaurantId } },
+    update: {},
+    create: {
+      name: account.name,
+      typeId: identification.length === 13 ? "04" : "05",
+      identification,
+      address: account.deliveryAddress || "S/N",
+      email: hasRealEmail(account.email) ? account.email.trim() : "",
+      phone: account.phone || "0999999999",
+      restaurantId,
+    },
+  });
+  return client.id;
+}
+
+const itemsWithRecipe = { include: { variant: { include: { recipeIngredients: true } } } } satisfies Prisma.Order$itemsArgs;
+type ItemWithRecipe = Prisma.OrderItemGetPayload<typeof itemsWithRecipe>;
+
+// One movement per supply, with what it cost at that moment. The stock may go below zero:
+// a sale is never stopped by an inventory that was not updated
+async function deductSupplies(tx: Tx, orderId: number, items: ItemWithRecipe[], reason: "VENTA" | "DESPERDICIO") {
+  const used = new Map<number, number>();
+  for (const item of items) {
+    for (const recipe of item.variant.recipeIngredients) {
+      used.set(recipe.supplyId, (used.get(recipe.supplyId) ?? 0) + recipe.quantity * item.quantity);
+    }
+  }
+  for (const [supplyId, quantity] of [...used].sort(([a], [b]) => a - b)) {
+    if (quantity <= 0) continue;
+    const supply = await tx.supply.update({ where: { id: supplyId }, data: { stock: { decrement: quantity } }, select: { cost: true } });
+    await tx.inventoryMovement.create({ data: { supplyId, orderId, type: "OUT", quantity, reason, costUnit: supply.cost } });
+  }
+}
+
+export interface CloseOrderInput {
+  orderId: number;
+  channel: SaleChannel;
+  // Only the register sends these. An online order takes them from the order itself
+  payment?: PaymentParts;
+  discount?: number;
+  clientId?: number;
+  docTypeId?: number;
+  cashSessionId?: number;
+}
+
+// Creates the sale and deducts the recipes. Returns null when the order already had its sale
+export async function closeOrder(tx: Tx, input: CloseOrderInput) {
+  const order = await tx.order.findUniqueOrThrow({
+    where: { id: input.orderId },
+    include: {
+      sale: { select: { id: true } },
+      items: itemsWithRecipe,
+      customer: { select: { name: true, cedula: true, email: true, phone: true, deliveryAddress: true } },
+      restaurant: { select: { taxRate: true, issuer: true } },
+    },
+  });
+  if (order.sale) return null;
+
+  const { restaurantId } = order;
+  const { taxRate, issuer } = order.restaurant;
+  const discount = input.discount ?? 0;
+  const totals = getSaleTotals({ orderTotal: order.total, shippingCost: order.shippingCost, discount, taxRate });
+  if (!totals) throw new Error(`Discount bigger than order ${order.id}`);
+
+  const method = order.paymentMethodString || "CASH";
+  const payment = splitPayment(input.payment ?? { [method === "TRANSFER" ? "transfer" : method === "CASH" ? "cash" : "card"]: totals.total }, totals.total);
+  if (!payment) throw new Error(`Payment of order ${order.id} does not add up`);
+
+  // Online sales are kept as an internal ticket until someone invoices them
+  const docType = input.docTypeId
+    ? await tx.documentType.findUniqueOrThrow({ where: { id: input.docTypeId } })
+    : await tx.documentType.findFirstOrThrow({ where: { name: "TICKET" }, orderBy: { id: "asc" } });
+  const firstNumber = docType.name === "TICKET" ? 1 : parseInt(issuer?.startSecuencial ?? "1", 10);
+
+  const sale = await tx.sale.create({
+    data: {
+      orderId: order.id,
+      restaurantId,
+      clientId: input.clientId ?? (await getAccountClientId(tx, restaurantId, order.customer)),
+      docTypeId: docType.id,
+      cashSessionId: input.cashSessionId ?? null,
+      channel: input.channel,
+      serialDoc: `${issuer?.establecimiento ?? "001"}-${issuer?.puntoEmision ?? "001"}`,
+      numberDoc: await getNextNumber(tx, restaurantId, docType.id, firstNumber),
+      paymentCash: payment.cash,
+      paymentCard: payment.card,
+      paymentTransfer: payment.transfer,
+      paymentMethod: getSriPaymentMethod(payment),
+      discount,
+      taxRate,
+      ...totals,
+    },
+  });
+  await deductSupplies(tx, order.id, order.items, "VENTA");
+  return sale;
+}
+
+// A cancelled order wastes the supplies of the dishes the kitchen had already finished. Only once
+export async function recordWaste(tx: Tx, orderId: number) {
+  if (await tx.inventoryMovement.count({ where: { orderId } })) return;
+  const items = await tx.orderItem.findMany({
+    where: { orderId, status: { in: [OrderItemStatus.READY, OrderItemStatus.SERVED] } },
+    ...itemsWithRecipe,
+  });
+  await deductSupplies(tx, orderId, items, "DESPERDICIO");
+}

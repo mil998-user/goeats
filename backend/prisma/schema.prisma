@@ -32,6 +32,13 @@ enum OrderStatus {
   CANCELLED
 }
 
+// De dónde salió la venta
+enum SaleChannel {
+  REGISTER // Cobrada en caja, o mesa pagada por transferencia
+  TAKEOUT // Para llevar, ya pagada desde la app
+  DELIVERY
+}
+
 enum OrderItemStatus {
   PENDING
   PREPARING
@@ -352,12 +359,14 @@ model Order {
   driverEarnings            Float? // Ganancia neta total para el motorizado (flete + incentivo)
   appCommissionFromProvider Float? // Comisión retenida por GoEats al restaurante
 
-  restaurantId Int
-  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  items        OrderItem[]
-  sale         Sale?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  restaurantId       Int
+  restaurant         Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items              OrderItem[]
+  sale               Sale?
+  income             Income? // Efectivo que dejó el motorizado al retirar
+  inventoryMovements InventoryMovement[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 }
 
 model OrderItem {
@@ -414,28 +423,31 @@ model Client {
 }
 
 model Sale {
-  id            Int          @id @default(autoincrement())
-  orderId       Int          @unique
-  order         Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  clientId      Int
-  client        Client       @relation(fields: [clientId], references: [id])
-  docTypeId     Int
-  docType       DocumentType @relation(fields: [docTypeId], references: [id])
-  cashSessionId Int
-  cashSession   CashSession  @relation(fields: [cashSessionId], references: [id])
-  serialDoc     String // Serie e.g. "001-001"
-  numberDoc     String // Correlativo de venta e.g. "000000001"
-  paymentCash   Float        @default(0.0)
-  paymentCard   Float        @default(0.0)
-  discount      Float        @default(0.0)
-  taxRate       Float        @default(15.0) // IVA del local al momento de cobrar
-  subtotal0     Float        @default(0.0)
-  subtotalTax   Float        @default(0.0)
-  taxValue      Float        @default(0.0)
-  total         Float
-  paymentMethod String // "01" (Efectivo/Sin sistema fin), "20" (Tarjeta/Otros)
-  restaurantId  Int
-  restaurant    Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  id              Int          @id @default(autoincrement())
+  orderId         Int          @unique
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  clientId        Int
+  client          Client       @relation(fields: [clientId], references: [id])
+  docTypeId       Int
+  docType         DocumentType @relation(fields: [docTypeId], references: [id])
+  // Vacía si el dinero no entró por la caja (pedidos de la app)
+  cashSessionId   Int?
+  cashSession     CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  channel         SaleChannel  @default(REGISTER)
+  serialDoc       String // Serie e.g. "001-001"
+  numberDoc       String // Correlativo de venta e.g. "000000001"
+  paymentCash     Float        @default(0.0)
+  paymentCard     Float        @default(0.0)
+  paymentTransfer Decimal      @default(0) @db.Decimal(10, 2)
+  discount        Float        @default(0.0)
+  taxRate         Float        @default(15.0) // IVA del local al momento de cobrar
+  subtotal0       Float        @default(0.0)
+  subtotalTax     Float        @default(0.0)
+  taxValue        Float        @default(0.0)
+  total           Float
+  paymentMethod   String // "01" (Efectivo/Sin sistema fin), "20" (Tarjeta/Otros)
+  restaurantId    Int
+  restaurant      Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   invoice   Invoice?
   createdAt DateTime @default(now())
@@ -492,16 +504,19 @@ model Expense {
 }
 
 model Income {
-  id            Int         @id @default(autoincrement())
-  cashSessionId Int
-  cashSession   CashSession @relation(fields: [cashSessionId], references: [id])
+  id            Int          @id @default(autoincrement())
+  // Vacía: espera a la siguiente caja que se abra
+  cashSessionId Int?
+  cashSession   CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  orderId       Int?         @unique // Solo el efectivo que deja un motorizado
+  order         Order?       @relation(fields: [orderId], references: [id])
   userId        Int
-  user          User        @relation(fields: [userId], references: [id])
+  user          User         @relation(fields: [userId], references: [id])
   amount        Float
   description   String
   restaurantId  Int
-  restaurant    Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  createdAt     DateTime    @default(now())
+  restaurant    Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
 }
 
 model Supplier {
@@ -566,6 +581,8 @@ model InventoryMovement {
   quantity  Float
   costUnit  Float    @default(0.0)
   reason    String // COMPRA, VENTA, AJUSTE_MANUAL, DESPERDICIO
+  orderId   Int?
+  order     Order?   @relation(fields: [orderId], references: [id])
   createdAt DateTime @default(now())
 }
 

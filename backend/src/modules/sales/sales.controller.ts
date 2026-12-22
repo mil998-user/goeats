@@ -5,8 +5,12 @@ import { emitElectronicInvoice } from "../../services/sri/sri-billing.service";
 import { hasRealEmail, isValidEmail, parseAmount, roundMoney } from "../../utils/validation";
 import { getChargeError } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
+import { findOpenSession } from "../cash/cashSession";
+import { closeOrder, getFinalConsumerId, getNextNumber, lockRestaurant } from "./closeOrder";
+import { splitPayment } from "./saleMoney";
 
 const PAYMENT_METHODS = ["01", "20"];
+const NO_CASH_SESSION = "Debe haber una sesión de caja abierta en el restaurante antes de emitir ventas";
 
 export async function emitSale(req: Request, res: Response, next: NextFunction) {
   try {
@@ -23,18 +27,19 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       clientData, // Optional: { name, typeId, identification, address, email, phone }
       paymentCash,
       paymentCard,
+      paymentTransfer,
       discount,
-      paymentMethod, // "01" (cash), "20" (card)
+      paymentMethod, // Only sent by older web versions: the parts say how it was paid
       docTypeId, // ID from DocumentType model
       fiscalEmit, // boolean: emit electronic invoice
       discountReason,
     } = req.body;
 
-    if (!orderId || !docTypeId || !paymentMethod) {
-      return res.status(400).json({ success: false, message: "orderId, docTypeId, and paymentMethod are required" });
+    if (!orderId || !docTypeId) {
+      return res.status(400).json({ success: false, message: "orderId and docTypeId are required" });
     }
 
-    if (!PAYMENT_METHODS.includes(paymentMethod)) {
+    if (paymentMethod !== undefined && !PAYMENT_METHODS.includes(paymentMethod)) {
       return res.status(400).json({ success: false, message: "Forma de pago no válida" });
     }
 
@@ -44,17 +49,8 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     }
 
     // 1. Verify restaurant has an active open cash session
-    let cashSession = await prisma.cashSession.findFirst({
-      where: { userId, status: "OPEN", cashRegister: { restaurantId } },
-    });
-    if (!cashSession) {
-      cashSession = await prisma.cashSession.findFirst({
-        where: { status: "OPEN", cashRegister: { restaurantId } },
-        orderBy: { openTime: "desc" },
-      });
-    }
-    if (!cashSession) {
-      return res.status(400).json({ success: false, message: "Debe haber una sesión de caja abierta en el restaurante antes de emitir ventas" });
+    if (!(await findOpenSession(prisma, restaurantId, userId))) {
+      return res.status(400).json({ success: false, message: NO_CASH_SESSION });
     }
 
     // 2. Load order and items
@@ -63,16 +59,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       include: {
         sale: { select: { id: true } },
         restaurant: { select: { payBeforeEating: true } },
-        items: {
-          include: {
-            variant: {
-              include: {
-                recipeIngredients: true,
-                menuItem: true,
-              },
-            },
-          },
-        },
       },
     });
 
@@ -100,8 +86,9 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     }
 
     // The register always records the amount owed, never what the browser says
-    const receivedAmount = (parseAmount(paymentCash ?? 0, { allowZero: true }) ?? -1) + (parseAmount(paymentCard ?? 0, { allowZero: true }) ?? -1);
-    if (Math.abs(receivedAmount - saleTotal) > 0.01) {
+    const part = (value: unknown) => parseAmount(value ?? 0, { allowZero: true }) ?? -1;
+    const payment = splitPayment({ cash: part(paymentCash), card: part(paymentCard), transfer: part(paymentTransfer) }, saleTotal);
+    if (!payment) {
       return res.status(409).json({
         success: false,
         message: `El total del pedido es ${saleTotal.toFixed(2)}. Revisa el pedido antes de cobrar.`,
@@ -109,7 +96,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     }
 
     // 3. Load or create Client
-    let finalClientId: number;
+    let finalClientId: number | undefined;
 
     if (clientId) {
       const client = await prisma.client.findFirst({
@@ -148,28 +135,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         });
         finalClientId = newClient.id;
       }
-    } else {
-      // Default to Consumidor Final
-      const cfClient = await prisma.client.findFirst({
-        where: { identification: "9999999999999", restaurantId },
-      });
-
-      if (cfClient) {
-        finalClientId = cfClient.id;
-      } else {
-        const newCf = await prisma.client.create({
-          data: {
-            name: "CONSUMIDOR FINAL",
-            typeId: "07",
-            identification: "9999999999999",
-            address: "S/N",
-            email: "",
-            phone: "0999999999",
-            restaurantId,
-          },
-        });
-        finalClientId = newCf.id;
-      }
     }
 
     // 4. Verify Document Type exists
@@ -180,59 +145,11 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       return res.status(404).json({ success: false, message: "Document type not found" });
     }
 
-    // 5. The issuer is only needed to invoice, not to charge
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: restaurantId },
-      include: { issuer: true },
-    });
-    const issuer = restaurant?.issuer;
-    const serialDoc = `${issuer?.establecimiento ?? "001"}-${issuer?.puntoEmision ?? "001"}`;
-
-    // 6. Calculate subtotal & tax totals
-    // IVA chosen by the restaurant (15 % by default). Menu prices already include it
-    const taxRate = restaurant?.taxRate ?? 15;
-
-    // In GoEats: We assume prices include tax, or exclude tax.
-    // Let's assume prices in Menu items already include tax, so we calculate backward.
-    // Price = Subtotal + Tax
-    // Subtotal = Price / (1 + TaxRate/100)
-    // Tax = Price - Subtotal
-    let subtotalTaxTotal = 0;
-    let subtotal0Total = 0;
-    let taxValueTotal = 0;
-
-    for (const item of order.items) {
-      // Food served by a restaurant pays IVA; a restaurant at 0 % leaves everything without it
-      const isTaxable = taxRate > 0;
-      const itemTotal = item.price * item.quantity;
-
-      if (isTaxable) {
-        const subtotal = itemTotal / (1 + taxRate / 100);
-        const tax = itemTotal - subtotal;
-        subtotalTaxTotal += subtotal;
-        taxValueTotal += tax;
-      } else {
-        subtotal0Total += itemTotal;
-      }
-    }
-
-    // The discount lowers the base and the IVA in the same proportion: the invoice adds up to what was charged
-    const itemsTotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    if (disc > 0 && itemsTotal > 0) {
-      const factor = Math.max(0, (itemsTotal - disc) / itemsTotal);
-      subtotalTaxTotal *= factor;
-      subtotal0Total *= factor;
-      taxValueTotal *= factor;
-    }
-    subtotalTaxTotal = roundMoney(subtotalTaxTotal);
-    subtotal0Total = roundMoney(subtotal0Total);
-    taxValueTotal = roundMoney(taxValueTotal);
-
-    // 7. Execute Transaction: inventory deduction + sale + order update
+    // 5. Execute Transaction: sale + inventory deduction + order update
     let paidStatus: OrderStatus = order.status;
     const sale = await prisma.$transaction(async (tx) => {
       // Charges of one restaurant go one at a time: same order or same number never repeat
-      await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
+      await lockRestaurant(tx, restaurantId);
 
       const currentOrder = await tx.order.findUnique({
         where: { id: order.id },
@@ -242,64 +159,22 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         return null;
       }
 
-      const lastSale = await tx.sale.findFirst({
-        where: { restaurantId, docTypeId: docType.id },
-        orderBy: { id: "desc" },
+      // The register may have been closed in the meantime
+      const cashSession = await findOpenSession(tx, restaurantId, userId);
+      if (!cashSession) return NO_CASH_SESSION;
+
+      const newSale = await closeOrder(tx, {
+        orderId: order.id,
+        channel: "REGISTER",
+        payment,
+        discount: disc,
+        clientId: finalClientId ?? (await getFinalConsumerId(tx, restaurantId)),
+        docTypeId: docType.id,
+        cashSessionId: cashSession.id,
       });
-      const nextNumber = lastSale ? parseInt(lastSale.numberDoc, 10) + 1 : parseInt(issuer?.startSecuencial ?? "1", 10);
-      const numberDoc = nextNumber.toString().padStart(9, "0");
+      if (!newSale) return null;
 
-      // A. Inventory deduction based on recipe
-      for (const item of order.items) {
-        for (const recipe of item.variant.recipeIngredients) {
-          const totalDeduction = recipe.quantity * item.quantity;
-
-          // Decrement Supply stock
-          await tx.supply.update({
-            where: { id: recipe.supplyId },
-            data: {
-              stock: {
-                decrement: totalDeduction,
-              },
-            },
-          });
-
-          // Create inventory movement record
-          await tx.inventoryMovement.create({
-            data: {
-              supplyId: recipe.supplyId,
-              type: "OUT",
-              quantity: totalDeduction,
-              reason: "VENTA",
-              costUnit: 0.0, // Can link cost from supply later
-            },
-          });
-        }
-      }
-
-      // B. Create Sale
-      const newSale = await tx.sale.create({
-        data: {
-          orderId: order.id,
-          clientId: finalClientId,
-          docTypeId: docType.id,
-          cashSessionId: cashSession.id,
-          serialDoc,
-          numberDoc,
-          paymentCash: paymentMethod === "01" ? saleTotal : 0,
-          paymentCard: paymentMethod === "20" ? saleTotal : 0,
-          discount: disc,
-          taxRate,
-          subtotal0: subtotal0Total,
-          subtotalTax: subtotalTaxTotal,
-          taxValue: taxValueTotal,
-          total: saleTotal,
-          paymentMethod,
-          restaurantId,
-        },
-      });
-
-      // C. Update Order status
+      // Update Order status
       // A served table and a ready takeout are finished once paid.
       // Paid before eating: the table order goes to the kitchen and the table stays occupied
       const paidBeforeCooking = order.type === OrderType.DINE_IN && order.status === OrderStatus.PENDING;
@@ -323,7 +198,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       });
       paidStatus = targetStatus;
 
-      // D. Free table if dine-in, unless the customers are still about to eat
+      // Free table if dine-in, unless the customers are still about to eat
       if (order.type === OrderType.DINE_IN && order.tableId && !paidBeforeCooking) {
         await releaseTable(tx, order.tableId, order.id);
       }
@@ -331,7 +206,10 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       return newSale;
     });
 
-    if (!sale) {
+    if (sale === NO_CASH_SESSION) {
+      return res.status(400).json({ success: false, message: NO_CASH_SESSION });
+    }
+    if (!sale || typeof sale === "string") {
       return res.status(409).json({ success: false, message: "El pedido cambió mientras se cobraba. Revísalo e intenta de nuevo." });
     }
 
@@ -351,7 +229,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       });
     }
 
-    // 8. Electronic Invoice emission
+    // 6. Electronic Invoice emission
     let fiscalResult = null;
     if (docType.code === "01" && fiscalEmit) {
       console.log(`[Billing] Emitting electronic invoice for sale ${sale.id}...`);
@@ -473,7 +351,7 @@ export async function retryBilling(req: Request, res: Response, next: NextFuncti
 
     const sale = await prisma.sale.findFirst({
       where: { id: saleId, restaurantId },
-      include: { invoice: true },
+      include: { invoice: true, docType: true },
     });
 
     if (!sale) {
@@ -488,6 +366,24 @@ export async function retryBilling(req: Request, res: Response, next: NextFuncti
     // Delete failed/stale invoice record first to avoid double entries
     if (sale.invoice) {
       await prisma.invoice.delete({ where: { id: sale.invoice.id } });
+    }
+
+    // A ticket becomes an invoice: it needs a number of the invoices, not its internal one
+    if (sale.docType.code !== "01") {
+      const [invoiceType, restaurant] = await Promise.all([
+        prisma.documentType.findFirst({ where: { code: "01" }, orderBy: { id: "asc" } }),
+        prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { issuer: true } }),
+      ]);
+      if (!invoiceType) return res.status(404).json({ success: false, message: "Document type not found" });
+      const issuer = restaurant?.issuer;
+      if (!issuer) return res.status(409).json({ success: false, message: "Falta configurar los datos de facturación del restaurante" });
+      await prisma.$transaction(async (tx) => {
+        await lockRestaurant(tx, restaurantId);
+        const current = await tx.sale.findUniqueOrThrow({ where: { id: saleId }, select: { docTypeId: true } });
+        if (current.docTypeId === invoiceType.id) return;
+        const numberDoc = await getNextNumber(tx, restaurantId, invoiceType.id, parseInt(issuer.startSecuencial, 10));
+        await tx.sale.update({ where: { id: saleId }, data: { docTypeId: invoiceType.id, numberDoc } });
+      });
     }
 
     console.log(`[Billing] Retrying electronic invoice for sale ${sale.id}...`);

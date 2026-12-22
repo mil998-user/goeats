@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { parseAmount } from "../../utils/validation";
+import { findOpenSession } from "../cash/cashSession";
+import { lockRestaurant } from "../sales/closeOrder";
 
 // SUPPLIERS
 
@@ -217,6 +219,7 @@ export async function createPurchase(req: Request, res: Response, next: NextFunc
 
     // Run transaction
     const purchase = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
       // 1. Calculate totals and validate items
       let purchaseTotal = 0;
       const purchaseItemsData = [];
@@ -299,10 +302,7 @@ export async function createPurchase(req: Request, res: Response, next: NextFunc
         });
       } else {
         // If it's cash purchase (CONTADO), we can automatically log it as an expense in the active cashSession
-        const session = await tx.cashSession.findFirst({
-          where: { status: "OPEN", cashRegister: { restaurantId } },
-          orderBy: { openTime: "desc" },
-        });
+        const session = await findOpenSession(tx, restaurantId);
 
         if (session) {
           await tx.expense.create({
@@ -380,15 +380,10 @@ export async function payCreditInstallment(req: Request, res: Response, next: Ne
     }
 
     // Must have an open cash session in the restaurant to register the expense
-    const session = await prisma.cashSession.findFirst({
-      where: { status: "OPEN", cashRegister: { restaurantId } },
-      orderBy: { openTime: "desc" },
-    });
-    if (!session) {
-      return res.status(400).json({ success: false, message: "You must open a cash session to pay credits" });
-    }
-
     const updated = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, restaurantId);
+      const session = await findOpenSession(tx, restaurantId);
+      if (!session) return null;
       const newPaidAmount = credit.paidAmount + parsedAmount;
       const isFullyPaid = newPaidAmount >= credit.totalAmount;
 
@@ -416,6 +411,7 @@ export async function payCreditInstallment(req: Request, res: Response, next: Ne
       return updatedCredit;
     });
 
+    if (!updated) return res.status(400).json({ success: false, message: "You must open a cash session to pay credits" });
     return res.status(200).json({ success: true, message: "Payment registered successfully", credit: updated });
   } catch (error) {
     next(error);

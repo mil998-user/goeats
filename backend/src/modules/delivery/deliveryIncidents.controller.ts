@@ -7,6 +7,8 @@ import { refundTakeCommission } from "./deliveryWallet";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { DRIVER_HIDDEN, getActiveDeliveryRate } from "./delivery.controller";
 import { getSettlement } from "./deliveryMoney";
+import { recordDriverCash } from "../cash/cashSession";
+import { lockRestaurant, recordWaste } from "../sales/closeOrder";
 
 export const INCIDENT_TYPES = ["PASS", "CANCEL", "NO_SHOW", "NO_CODE"] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
@@ -44,14 +46,21 @@ export async function startTrip(req: Request, res: Response, next: NextFunction)
 
     const order = await prisma.order.findFirst({
       where: { id: ids.orderId, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING },
+      include: { deliveryDriver: { select: { id: true, name: true } } },
     });
-    if (!order) return res.status(404).json({ success: false, message: "Pedido activo no encontrado" });
+    if (!order?.deliveryDriver) return res.status(404).json({ success: false, message: "Pedido activo no encontrado" });
 
     if (!order.pickedUpAt) {
-      await prisma.order.updateMany({
-        where: { id: order.id, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING, pickedUpAt: null },
-        data: { pickedUpAt: new Date() },
+      const driver = order.deliveryDriver;
+      const cashIn = await prisma.$transaction(async (tx) => {
+        await lockRestaurant(tx, order.restaurantId);
+        const claimed = await tx.order.updateMany({
+          where: { id: order.id, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING, pickedUpAt: null },
+          data: { pickedUpAt: new Date() },
+        });
+        return claimed.count > 0 && (await recordDriverCash(tx, order, driver));
       });
+      if (cashIn) req.app.get("io")?.to(`restaurant-${order.restaurantId}`).emit("cash-session-changed", { action: "DRIVER_CASH", orderId: order.id });
       emitStatus(req, order.restaurantId, order.id, { status: OrderStatus.DELIVERING, pickedUp: true });
     }
 
@@ -145,6 +154,7 @@ export async function cancelByDriver(req: Request, res: Response, next: NextFunc
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, order.restaurantId);
       await tx.$queryRaw`SELECT id FROM User WHERE id = ${ids.userId} FOR UPDATE`;
 
       const claimed = await tx.order.updateMany({
@@ -162,6 +172,7 @@ export async function cancelByDriver(req: Request, res: Response, next: NextFunc
       await tx.deliveryIncident.create({
         data: { orderId: order.id, driverId: ids.userId, type: "CANCEL", reason },
       });
+      await recordWaste(tx, order.id);
       return { refunded };
     });
 
@@ -205,6 +216,7 @@ export async function reportNoShow(req: Request, res: Response, next: NextFuncti
     }
 
     const done = await prisma.$transaction(async (tx) => {
+      await lockRestaurant(tx, order.restaurantId);
       const claimed = await tx.order.updateMany({
         where: { id: order.id, deliveryDriverId: ids.userId, status: OrderStatus.DELIVERING },
         data: { status: OrderStatus.CANCELLED, deliveryObservation: `Cliente no salió: ${reason}`.slice(0, 191) },
@@ -213,6 +225,8 @@ export async function reportNoShow(req: Request, res: Response, next: NextFuncti
       await tx.deliveryIncident.create({
         data: { orderId: order.id, driverId: ids.userId, type: "NO_SHOW", reason },
       });
+      // No sale, but the food is lost. The cash the driver left stays in the register
+      await recordWaste(tx, order.id);
       return true;
     });
 

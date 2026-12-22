@@ -9,6 +9,7 @@ import { canEditOrder, getCancelError, getStatusChangeError, hideDeliveryPin, is
 import { CANCEL_REASON_MESSAGE, cancelOrderAndNotify, readCancelReason } from "./orderCancel";
 import { OPEN_TABLE_STATUSES, releaseTable, resolveOrderTable } from "../../utils/tables";
 import { notifyDeliveryBoard } from "../../config/realtime";
+import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
 
@@ -370,8 +371,14 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     }
 
     const updatedOrder = await prisma.$transaction(async (tx) => {
+      if (status === OrderStatus.DELIVERED) await lockRestaurant(tx, restaurantId);
       const claimed = await tx.order.updateMany({ where: { id, status: order.status }, data: updateData });
       if (claimed.count === 0) return null;
+
+      // Paid from the app: it becomes a sale when it is handed over. One charged at the register already is
+      if (status === OrderStatus.DELIVERED) {
+        await closeOrder(tx, { orderId: id, channel: order.type === OrderType.TAKEOUT ? "TAKEOUT" : "REGISTER" });
+      }
 
       if (status === OrderStatus.READY) {
         // Whoever closes the whole order in the kitchen prepared the dishes nobody had taken
