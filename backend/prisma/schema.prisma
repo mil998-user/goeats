@@ -342,6 +342,7 @@ model Order {
   payphoneTransactionId String?
   tipAmount             Float              @default(0) // Solo historial: GoEats no maneja propinas desde el 22 dic
   shippingPaidToDriver  Boolean            @default(false) // El cliente paga el envio al motorizado; false en pedidos anteriores al 22 dic
+  isPlusOrder           Boolean? // Si el cliente era Plus al pedir; vacio en pedidos anteriores al 22 dic
   readyAt               DateTime? // Cuando cocina lo dejó listo; arranca el temporizador del motorizado
   dispatchAlertAt       DateTime? // Cuando se avisó al administrador que nadie lo tomó
   rating                OrderRating?

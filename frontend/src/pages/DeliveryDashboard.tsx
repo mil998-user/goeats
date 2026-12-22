@@ -313,12 +313,12 @@ export const DeliveryDashboard: React.FC = () => {
     try {
       let res;
       try {
-        res = await apiRequest(`/delivery/take/${orderId}`, { method: "POST" });
+        res = await apiRequest(`/delivery/take/${orderId}`, { method: "POST", body: JSON.stringify({ shippingToDriver: true }) });
       } catch (err: any) {
         // From the 3rd order on, the driver confirms he can carry one more (engineers, 25 nov)
         if (!/¿Puedes llevar uno más/.test(err?.message || "")) throw err;
         if (!(await appConfirm(err.message, "Sí, puedo"))) return;
-        res = await apiRequest(`/delivery/take/${orderId}`, { method: "POST", body: JSON.stringify({ acceptExtra: true }) });
+        res = await apiRequest(`/delivery/take/${orderId}`, { method: "POST", body: JSON.stringify({ acceptExtra: true, shippingToDriver: true }) });
       }
       if (res.success) {
         alert("¡Pedido tomado con éxito!");

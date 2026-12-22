@@ -498,9 +498,9 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
   - Si una web antigua envía propina, el pedido se acepta y la propina se ignora.
   - Sin código en un pedido normal no hay pago retenido, así que la revisión no pide decidir.
 - **Pantallas:** el cliente ve cuánto transfiere al local y cuánto paga al motorizado; el local ve cuánto debió recibir y cuánto devolver; el motorizado ve qué paga, qué cobra y qué gana; el administrador ve si un saldo no coincide con sus movimientos.
-- **Base de datos:** migración `20261222120000_envio_al_motorizado` (`Order.shippingPaidToDriver`, `WalletTransaction.orderId`). Solo añade columnas.
+- **Base de datos:** migración `20261222120000_envio_al_motorizado` (`Order.shippingPaidToDriver`, `WalletTransaction.orderId`) y `20261222180000_pedido_plus` (`Order.isPlusOrder`). Solo añaden columnas.
 - **Pedidos anteriores:** terminan con las condiciones con que se hicieron.
-- **Publicar:** migración, servidor y web, seguidos y en un momento sin pedidos. La web antigua todavía pide transferir también el envío.
+- **Publicar:** migración, servidor y web, seguidos y en un momento sin pedidos. Si queda abierta una página antigua, su transferencia conserva las condiciones anteriores y el motorizado recibe el aviso de actualizar antes de tomar un pedido por transferencia. La web nueva no funciona con el servidor antiguo.
 - **Pruebas:** `npm run test:unit` (reglas de dinero) y `npm run test:api`, que ahora usa también `TEST_ADMIN_USER` y `TEST_ADMIN_PASSWORD`.
 
 ### v0.9.36 — 2026-12-18 (Puntos menores de la auditoría)

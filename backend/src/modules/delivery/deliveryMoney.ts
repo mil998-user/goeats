@@ -27,6 +27,7 @@ export interface SettleOrder extends PayoutOrder {
   id: number;
   providerPayAmount: number | null;
   driverEarnings: number | null;
+  isPlusOrder?: boolean | null;
   customer?: { isPlus?: boolean | null } | null;
 }
 
@@ -54,8 +55,10 @@ export function isPrepaidOrder(order: { paymentMethodString?: string | null }) {
   return !!order.paymentMethodString && order.paymentMethodString !== "CASH";
 }
 
-// Plus only when the order was placed without a shipping charge; if the customer joined Plus later, the paid shipping is used
-export function isPlusDelivery(order: { shippingCost: number | null; customer?: { isPlus?: boolean | null } | null }) {
+// What the customer was when ordering: Plus may start or end while the food is cooking.
+// Orders placed before that was saved use the customer's current status, if they paid no shipping
+export function isPlusDelivery(order: { isPlusOrder?: boolean | null; shippingCost: number | null; customer?: { isPlus?: boolean | null } | null }) {
+  if (order.isPlusOrder != null) return order.isPlusOrder;
   return order.customer?.isPlus === true && !((order.shippingCost || 0) > 0);
 }
 
@@ -94,13 +97,18 @@ export function getFinancialBreakdown(order: SettleOrder, rate: DeliveryRateRule
     providerPay: order.providerPayAmount ?? payout.providerPay,
     driverEarnings: order.driverEarnings ?? payout.driverEarnings,
     customerTotal: order.total,
+    // Names read by driver screens left open since before 22 Dec 2026. Remove them in the next release
+    providerPayAmount: order.providerPayAmount ?? payout.providerPay,
+    appCommissionFromProvider: 0,
+    commissionPct: 0,
+    driverBonus: payout.bonus,
   };
 }
 
 // What a delivered order moves in the driver's wallet: what he should end up with, minus the cash he already has.
 // One rule for the delivery and for the later review
 export function getSettlement(order: SettleOrder, rate: DeliveryRateRule): Settlement {
-  const isPlusOrder = isPlusDelivery({ shippingCost: order.shippingCost, customer: order.customer });
+  const isPlusOrder = isPlusDelivery(order);
   const payout = getDeliveryPayout(order, rate, isPlusOrder);
   // The amounts fixed when the driver took the order are kept
   const providerPay = toCents(order.providerPayAmount ?? payout.providerPay);

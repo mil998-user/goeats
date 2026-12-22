@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getDeliveryPayout, getSettlement } from "../../src/modules/delivery/deliveryMoney";
+import { getDeliveryPayout, getFinancialBreakdown, getSettlement } from "../../src/modules/delivery/deliveryMoney";
 
 const rate = { basePrice: 1, pricePerKm: 0.5, plusDriverBonus: 0.5 };
 // $20 of food and $2 of shipping. Without coordinates the distance is 2.5 km: a Plus fare of $2.25
@@ -56,5 +56,16 @@ test("pedidos anteriores terminan con sus condiciones", () => {
 test("los centavos no se desvían", () => {
   const o = order({ total: 4.85, shippingCost: 0.95 });
   assert.equal(getDeliveryPayout(o, rate, false).providerPay, 3.9);
+  assert.equal(getSettlement(o, rate).amount, 0);
+});
+
+test("si el Plus vence antes de que lo tomen, el pedido sigue siendo Plus", () => {
+  const o = plus({ isPlusOrder: true, customer: { isPlus: false } });
+  assert.equal(getFinancialBreakdown(o, rate).driverEarnings, 2.75);
+  assert.equal(getSettlement(o, rate).amount, 2.75);
+});
+
+test("un pedido normal no pasa a ser Plus si el cliente se suscribe después", () => {
+  const o = order({ total: 20, shippingCost: 0, isPlusOrder: false, customer: { isPlus: true } });
   assert.equal(getSettlement(o, rate).amount, 0);
 });

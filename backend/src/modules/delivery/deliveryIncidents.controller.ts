@@ -243,6 +243,7 @@ export async function getIncidents(req: Request, res: Response, next: NextFuncti
             providerPayAmount: true,
             total: true,
             shippingPaidToDriver: true,
+            isPlusOrder: true,
             deliveryLat: true,
             deliveryLng: true,
             paymentMethodString: true,

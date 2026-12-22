@@ -939,7 +939,9 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           customerName: cleanName,
           comments: orderNote,
           shippingCost: costEnvio,
-          shippingPaidToDriver: typeEnum === OrderType.DELIVERY,
+          // A page left open since before 22 Dec 2026 asked to transfer the shipping too: that order keeps the old terms
+          shippingPaidToDriver: typeEnum === OrderType.DELIVERY && (method === "CASH" || req.body?.shippingToDriver === true),
+          isPlusOrder: typeEnum === OrderType.DELIVERY && isPlusClient,
           total: roundMoney(calculatedTotal + costEnvio),
           deliveryAddress: deliveryText?.address ?? null,
           deliveryObservation: deliveryText?.observation ?? null,

@@ -34,7 +34,7 @@ const wallet = async (who) => ok(await api("GET", "/api/delivery/wallet", { toke
 const standAtRestaurant = async (who) =>
   ok(await api("POST", "/api/delivery/location", { token: who.token, body: { latitude: restaurant.mapLatitude, longitude: restaurant.mapLongitude } }));
 
-async function placeReady({ method = "CASH", plus = false, amount } = {}) {
+async function placeReady({ method = "CASH", plus = false, amount, oldWeb = false } = {}) {
   const body = {
     type: "DELIVERY",
     customerName: "Prueba domicilio",
@@ -45,6 +45,7 @@ async function placeReady({ method = "CASH", plus = false, amount } = {}) {
     deliveryLng: point.lng,
     items: [{ variantId: variant.id, quantity: amount ?? ++quantity }],
     ...(method === "TRANSFER" ? { paymentReceipt: PHOTO } : {}),
+    ...(oldWeb ? {} : { shippingToDriver: true }),
   };
   const { order } = ok(await api("POST", ORDER, { token: (plus ? plusCustomer : customer).token, body }), 201);
   const accept = method === "TRANSFER" ? { status: "PREPARING", paymentStatus: "APPROVED" } : { status: "PREPARING" };
@@ -57,7 +58,7 @@ async function deliver({ withoutPin = false, ...options } = {}) {
   const order = await placeReady(options);
   const before = (await wallet(driver)).walletBalance;
   const offers = ok(await api("GET", "/api/delivery/available", { token: driver.token })).orders;
-  ok(await api("POST", `/api/delivery/take/${order.id}`, { token: driver.token, body: {} }));
+  ok(await api("POST", `/api/delivery/take/${order.id}`, { token: driver.token, body: { shippingToDriver: true } }));
   const active = ok(await api("GET", "/api/delivery/active", { token: driver.token })).orders.find((o) => o.id === order.id);
   ok(await api("POST", `/api/delivery/start/${order.id}`, { token: driver.token, body: {} }));
   const complete = await api("POST", `/api/delivery/complete/${order.id}`, {
@@ -194,4 +195,58 @@ test("el saldo de un motorizado nuevo coincide con sus movimientos", opts, async
   ok(await api("POST", `/api/delivery/complete/${order.id}`, { token: fresh.token, body: { pin: order.deliveryPin } }));
   const { drivers } = ok(await api("GET", "/api/delivery/drivers", { token: admin.token }));
   assert.equal(drivers.find((d) => d.id === fresh.user.id).walletDifference, 0);
+});
+
+test("si el Plus termina antes de que lo tomen, el motorizado gana lo mismo y no paga por tomar", opts, async () => {
+  const toggle = () => api("POST", `/api/saas/customers/${plusCustomer.user.id}/toggle-plus`, { token: admin.token });
+  const order = await placeReady({ plus: true });
+  const start = (await wallet(driver)).walletBalance;
+  ok(await toggle());
+  try {
+    ok(await api("POST", `/api/delivery/take/${order.id}`, { token: driver.token, body: {} }));
+    assert.equal((await wallet(driver)).walletBalance, start);
+    const active = ok(await api("GET", "/api/delivery/active", { token: driver.token })).orders.find((o) => o.id === order.id);
+    assert.ok(active.financialBreakdown.driverEarnings > 0);
+    ok(await api("POST", `/api/delivery/start/${order.id}`, { token: driver.token, body: {} }));
+    ok(await api("POST", `/api/delivery/complete/${order.id}`, { token: driver.token, body: { pin: order.deliveryPin } }));
+    assert.equal(cents((await wallet(driver)).walletBalance - start), active.financialBreakdown.driverEarnings);
+  } finally {
+    ok(await toggle());
+  }
+});
+
+test("un domicilio del local sin envío usa la tarifa base, y con envío 0 no cuesta tomarlo", opts, async () => {
+  const place = async (extra) => {
+    const body = { type: "DELIVERY", customerName: "Por teléfono", deliveryAddress: "Calle de prueba", deliveryPhone: "0991112233", items: [{ variantId: variant.id, quantity: ++quantity }], ...extra };
+    const { order } = ok(await api("POST", "/api/orders", { token: owner.token, body }), 201);
+    ok(await api("PUT", `/api/orders/${order.id}/status`, { token: owner.token, body: { status: "READY" } }));
+    return order;
+  };
+  const { rate } = ok(await api("GET", "/api/delivery/available", { token: driver.token }));
+  assert.equal((await place({})).shippingCost, rate.basePrice);
+  const free = await place({ shippingCost: 0 });
+  const start = (await wallet(driver)).walletBalance;
+  ok(await api("POST", `/api/delivery/take/${free.id}`, { token: driver.token, body: { shippingToDriver: true } }));
+  assert.equal((await wallet(driver)).walletBalance, start);
+  ok(await api("POST", `/api/delivery/pass/${free.id}`, { token: driver.token, body: { reason: "Prueba de pedido sin envío" } }));
+  assert.equal((await wallet(driver)).walletBalance, start);
+});
+
+test("transferencia desde una web antigua: el envío ya fue al local y nadie lo cobra dos veces", opts, async () => {
+  const r = await deliver({ method: "TRANSFER", oldWeb: true });
+  assert.equal(r.active.financialBreakdown.collectFromCustomer, 0);
+  assert.equal(cents(r.after - r.before), cents(r.order.shippingCost - costPerOrder));
+});
+
+test("un motorizado con la pantalla antigua debe actualizar antes de tomar una transferencia", opts, async () => {
+  const order = await placeReady({ method: "TRANSFER" });
+  const take = (body) => api("POST", `/api/delivery/take/${order.id}`, { token: driver.token, body });
+  const old = await take({});
+  assert.equal(old.status, 409);
+  assert.match(old.json.message, /Actualiza la página/);
+  ok(await take({ shippingToDriver: true }));
+  const active = ok(await api("GET", "/api/delivery/active", { token: driver.token })).orders.find((o) => o.id === order.id);
+  // The old screen reads these names; without them it goes blank
+  for (const name of ["providerPayAmount", "appCommissionFromProvider", "driverBonus"]) assert.equal(typeof active.financialBreakdown[name], "number", name);
+  ok(await api("POST", `/api/delivery/pass/${order.id}`, { token: driver.token, body: { reason: "Fin de la prueba" } }));
 });

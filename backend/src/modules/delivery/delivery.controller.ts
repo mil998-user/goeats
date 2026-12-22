@@ -236,11 +236,17 @@ async function performTake(
     }
 
     // These amounts stay fixed on the order from now on
-    const { providerPay, driverEarnings } = getDeliveryPayout(order, rate, isPlusOrder);
+    const { prepaid, collectFromCustomer, providerPay, driverEarnings } = getDeliveryPayout(order, rate, isPlusOrder);
+
+    // A screen left open since before 22 Dec 2026 would tell him not to charge the customer: he would lose the shipping
+    if (!options.admin && prepaid && collectFromCustomer > 0 && req.body?.shippingToDriver !== true) {
+      return res.status(409).json({ success: false, message: "Actualiza la página antes de tomar este pedido: ahora el envío lo cobras tú al cliente." });
+    }
 
     // The wallet never goes negative: the balance must cover the take commission (not on Plus),
     // the GoEats share of this order's cash, and that of the cash orders already on the way
-    const takeCost = isPlusOrder ? 0 : rate.costPerOrder;
+    // Nobody pays for taking an order that earns him nothing
+    const takeCost = isPlusOrder || driverEarnings <= 0 ? 0 : rate.costPerOrder;
     const orderHoldback = isCashOrder ? getCashHoldback(order.total, providerPay, driverEarnings) : 0;
 
     // Execute wallet deduction and order assignment in transaction
@@ -275,13 +281,13 @@ async function performTake(
       });
       if (claimed.count === 0) return null;
 
-      if (!isPlusOrder) {
+      if (takeCost > 0) {
         // Deduct take commission from wallet. The driver row is locked, so the balance read above still holds
         await tx.user.update({
           where: { id: userId },
           data: {
             walletBalance: {
-              decrement: rate.costPerOrder,
+              decrement: takeCost,
             },
           },
         });
@@ -290,7 +296,7 @@ async function performTake(
         await tx.walletTransaction.create({
           data: {
             userId,
-            amount: -rate.costPerOrder,
+            amount: -takeCost,
             type: "COMMISSION_DEDUCTION",
             description: getTakeCommissionDescription(orderId),
             orderId,

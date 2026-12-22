@@ -739,6 +739,8 @@ export const PublicCatalog: React.FC = () => {
         paymentReceipt: !appending && paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
         payphoneTransactionId: !appending && paymentMethod === "CARD" ? payphoneTransactionId : undefined,
         addToOrderId: appending ? appendToOrderId : undefined,
+        // El cliente vio que el envío se paga al motorizado
+        shippingToDriver: true,
       };
 
       // Call public endpoint

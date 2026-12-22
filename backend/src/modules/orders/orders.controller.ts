@@ -9,6 +9,7 @@ import { canEditOrder, getCancelError, getStatusChangeError, hideDeliveryPin, is
 import { CANCEL_REASON_MESSAGE, cancelOrderAndNotify, readCancelReason } from "./orderCancel";
 import { OPEN_TABLE_STATUSES, releaseTable, resolveOrderTable } from "../../utils/tables";
 import { notifyDeliveryBoard } from "../../config/realtime";
+import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
 
 
@@ -37,7 +38,9 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       return res.status(403).json({ success: false, message: "El mesero solo toma pedidos de mesa. Elige una mesa." });
     }
 
-    const costEnvio = type === OrderType.DELIVERY ? parseAmount(shippingCost ?? 0, { allowZero: true }) : 0;
+    // A delivery entered by the staff without shipping uses the base rate: the driver lives on it
+    const costEnvio =
+      type === OrderType.DELIVERY ? parseAmount(shippingCost ?? (await getActiveDeliveryRate()).basePrice, { allowZero: true }) : 0;
     if (costEnvio === null || costEnvio > 20) {
       return res.status(400).json({ success: false, message: "Costo de envío no válido (de $0 a $20)" });
     }
@@ -133,6 +136,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           comments: readOrderNote(comments),
           shippingCost: costEnvio,
           shippingPaidToDriver: type === OrderType.DELIVERY,
+          isPlusOrder: false,
           total: roundMoney(calculatedTotal + costEnvio),
           deliveryAddress: deliveryText?.address ?? null,
           deliveryObservation: deliveryText?.observation ?? null,
