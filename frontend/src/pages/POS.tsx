@@ -2781,7 +2781,7 @@ export const POS: React.FC = () => {
                   <option value="cash">Efectivo</option>
                   <option value="card">Tarjeta (Débito/Crédito)</option>
                   <option value="transfer">Transferencia</option>
-                  <option value="mixed">Pago dividido</option>
+                  <option value="mixed">Dividido</option>
                 </select>
               </div>
             </div>

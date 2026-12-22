@@ -14,6 +14,11 @@ export async function lockRestaurant(tx: Tx, restaurantId: number) {
   await tx.$queryRaw`SELECT id FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
 }
 
+// The wallet of the driver is next, before touching his order
+export async function lockDriver(tx: Tx, driverId: number) {
+  await tx.$queryRaw`SELECT id FROM User WHERE id = ${driverId} FOR UPDATE`;
+}
+
 // Internal number of the sale, one sequence per restaurant and document type. The highest number counts,
 // not the newest sale: an old ticket invoiced later takes a new number
 export async function getNextNumber(tx: Tx, restaurantId: number, docTypeId: number, first = 1) {

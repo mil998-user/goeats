@@ -11,7 +11,7 @@ import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
 import { disconnectUser, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
-import { closeOrder, lockRestaurant } from "../sales/closeOrder";
+import { closeOrder, lockDriver, lockRestaurant } from "../sales/closeOrder";
 import { cancelOrderAndNotify, CANCEL_REASON_MESSAGE, readCancelReason } from "../orders/orderCancel";
 
 const MAX_PIN_ATTEMPTS = 5;
@@ -430,6 +430,7 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
 
     const updatedOrder = await prisma.$transaction(async (tx) => {
       await lockRestaurant(tx, order.restaurantId);
+      await lockDriver(tx, userId);
       // Complete order. A repeated request finds nothing to update and pays nothing
       const claimed = await tx.order.updateMany({
         where: { id: orderId, deliveryDriverId: userId, status: OrderStatus.DELIVERING },

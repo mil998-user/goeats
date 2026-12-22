@@ -5,7 +5,7 @@ import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
 import { refundTakeCommission } from "../delivery/deliveryWallet";
-import { lockRestaurant, recordWaste } from "../sales/closeOrder";
+import { lockDriver, lockRestaurant, recordWaste } from "../sales/closeOrder";
 import { NotificationService } from "../notifications/notification.service";
 
 // Who cancelled. The text goes before the reason, so customer, restaurant and driver read the same
@@ -60,6 +60,7 @@ export async function cancelOrderAndNotify(
 
   const updatedOrder = await prisma.$transaction(async (tx) => {
     await lockRestaurant(tx, order.restaurantId);
+    if (order.deliveryDriverId) await lockDriver(tx, order.deliveryDriverId);
     const claimed = await tx.order.updateMany({
       where: { id: order.id, status: order.status, deliveryDriverId: order.deliveryDriverId },
       data: {

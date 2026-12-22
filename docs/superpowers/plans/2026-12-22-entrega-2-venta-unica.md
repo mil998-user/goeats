@@ -16,7 +16,7 @@
 |---|---|
 | `backend/src/modules/sales/saleMoney.ts` | Cálculo puro: total, base, IVA y reparto del pago |
 | `backend/src/modules/sales/closeOrder.ts` | Venta + insumos dentro de la transacción de quien llama; desperdicio |
-| `backend/src/modules/cash/driverCash.ts` | Ingreso de caja por el efectivo del motorizado |
+| `backend/src/modules/cash/cashSession.ts` | Caja abierta e ingreso de caja por el efectivo del motorizado |
 | `backend/prisma/migrations/20261222200000_venta_unica` | Columnas nuevas y tipo `TICKET` |
 
 ### `saleMoney.ts`

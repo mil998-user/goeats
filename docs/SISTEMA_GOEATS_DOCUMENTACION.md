@@ -489,6 +489,22 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 
 ## 📝 Historial de Cambios
 
+### v0.9.38 — 2026-12-22 (Una venta por cada pedido, con su caja y su inventario)
+- **Regla nueva:** todo pedido vendido crea una sola venta y descuenta sus insumos. Lo cobrado en caja, al cobrar; lo pagado por la app, al entregarlo; el domicilio, al confirmar la entrega. La venta es solo la comida, sin el envío.
+- **Servidor:**
+  - `sales/closeOrder.ts` hace la venta y el descuento dentro de la misma operación, con el restaurante bloqueado: confirmar dos veces deja una sola venta.
+  - `sales/saleMoney.ts` calcula total, IVA y reparto del pago en centavos.
+  - `cash/cashSession.ts`: al empezar el traslado entra en caja lo que pagó el motorizado, una vez por pedido. Sin caja abierta, espera a la siguiente.
+  - Cancelar un pedido, o que el cliente no salga, registra como `DESPERDICIO` los platos que la cocina ya terminó.
+  - Cada salida de insumos guarda el pedido y el costo de ese momento. El inventario puede quedar en negativo: no frena la venta.
+  - El cierre de caja cuenta solo la parte en efectivo de cada venta.
+- **Pantallas:** la caja cobra en efectivo, tarjeta, transferencia o dividido; Caja muestra lo que dejaron los motorizados; Reportes separa local, para llevar y domicilio.
+- **Comprobante:** las ventas de la app quedan como `TICKET`, a nombre de la cuenta si tiene cédula o RUC. Si se facturan, toman un número de factura.
+- **Base de datos:** migración `20261222200000_venta_unica`. Añade `Sale.channel`, `Sale.paymentTransfer`, `Income.orderId` e `InventoryMovement.orderId`, y la caja pasa a ser opcional en `Sale` e `Income`.
+- **Pedidos anteriores:** no se recalculan. Los domicilios entregados antes no tienen venta y los reportes los siguen sumando.
+- **Publicar:** migración, servidor y web, en ese orden. La caja nueva no cobra con el servidor antiguo.
+- **Pruebas:** `tests/api/cierre.test.mjs` usa un segundo local (`TEST_OTHER_OWNER_USER`, `TEST_OTHER_OWNER_PASSWORD`, `TEST_OTHER_SLUG`) y abre y cierra su caja.
+
 ### v0.9.37 — 2026-12-22 (El envío lo cobra el motorizado; sin comisión al local ni propinas)
 - **Regla nueva:** el cliente paga el envío al motorizado al recibir, también si pagó la comida por transferencia. El local recibe el 100 % de la comida. No hay propinas.
 - **Servidor:**
