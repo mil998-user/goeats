@@ -59,6 +59,9 @@ function useCustomerOrders(): CustomerOrder[] | null {
   return customerId && loaded?.customerId === Number(customerId) ? loaded.orders : null;
 }
 
+// Collecting the food keeps the same status, but the customer has to know
+const phaseOf = (order: CustomerOrder) => (order.status === "DELIVERING" && order.pickedUpAt !== null ? "ON_THE_WAY" : order.status);
+
 interface Notice {
   orderId: number;
   title: string;
@@ -78,6 +81,7 @@ function noticeFor(order: CustomerOrder): Notice | null {
       if (order.type === "DELIVERY") return { ...base, title: "Tu pedido está listo", text: "Buscamos un motorizado para llevártelo.", Icon: ShoppingBag };
       return { ...base, title: "¡Tu pedido está listo!", text: "Ya te lo llevan a la mesa.", Icon: ShoppingBag };
     case "DELIVERING":
+      if (order.pickedUpAt === null) return { ...base, title: "Ya tienes motorizado", text: `${order.deliveryDriver?.name?.split(" ")[0] || "El motorizado"} va a retirar tu pedido en ${place}.`, Icon: Bike };
       return { ...base, title: "Tu pedido va en camino", text: "Ten a mano tu código de entrega.", Icon: Bike, stays: true };
     case "DELIVERED":
       return { ...base, title: order.type === "TAKEOUT" ? "Pedido retirado" : "Pedido entregado", text: "¡Buen provecho!", Icon: PartyPopper };
@@ -122,10 +126,10 @@ export const CustomerOrderAlerts: React.FC = () => {
       return;
     }
     const before = known.current;
-    known.current = new Map(orders.map((order) => [order.id, order.status]));
+    known.current = new Map(orders.map((order) => [order.id, phaseOf(order)]));
     // The first answer is only the starting point. An order placed later starts as pending
     if (!before) return;
-    const changed = orders.find((order) => (before.get(order.id) ?? "PENDING") !== order.status);
+    const changed = orders.find((order) => (before.get(order.id) ?? "PENDING") !== phaseOf(order));
     const next = changed && noticeFor(changed);
     if (next) {
       setNotice(next);

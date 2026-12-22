@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { rideMinutes, rideMinutesStraight } from "../utils/rideTime";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Bike, Navigation, ExternalLink, Compass, RefreshCw, Radio, Play, MapPin, Store } from "lucide-react";
+import { Bike, Navigation, ExternalLink, Compass, RefreshCw, Radio, Play, MapPin } from "lucide-react";
 import { escapeHtml } from "../utils/html";
 import { SIMULATOR_ENABLED, SIM_STEPS, SIM_TICK_MS, resamplePath, setDeliverySimulationRunning } from "../utils/deliverySimulator";
 
@@ -350,25 +350,14 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   };
 
   // Google Maps Navigation
-  const openGoogleMapsNavigation = (target: "CUSTOMER" | "RESTAURANT" = "CUSTOMER") => {
-    const originCoords = currentGps
-      ? `${currentGps.lat},${currentGps.lng}`
-      : `${restL},${restG}`;
-    const destCoords = target === "CUSTOMER"
-      ? `${delivL},${delivG}`
-      : `${restL},${restG}`;
-
-    const url = `https://www.google.com/maps/dir/?api=1&origin=${originCoords}&destination=${destCoords}&travelmode=driving`;
-    window.open(url, "_blank");
+  const openGoogleMapsNavigation = () => {
+    const origin = currentGps ? `${currentGps.lat},${currentGps.lng}` : `${restL},${restG}`;
+    window.open(`https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${delivL},${delivG}&travelmode=driving`, "_blank");
   };
 
   // Waze Navigation
-  const openWazeNavigation = (target: "CUSTOMER" | "RESTAURANT" = "CUSTOMER") => {
-    const destCoords = target === "CUSTOMER"
-      ? `${delivL},${delivG}`
-      : `${restL},${restG}`;
-    const url = `https://waze.com/ul?ll=${destCoords}&navigate=yes`;
-    window.open(url, "_blank");
+  const openWazeNavigation = () => {
+    window.open(`https://waze.com/ul?ll=${delivL},${delivG}&navigate=yes`, "_blank");
   };
 
   // Initialize Route Map with Street Network from Restaurant to Customer
@@ -506,8 +495,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       borderRadius: "16px",
       overflow: "hidden",
       border: "1px solid var(--border-light, rgba(255,255,255,0.08))",
-      boxShadow: "0 8px 24px rgba(0,0,0,0.18)"
-    }}>
+        }}>
       {/* CSS Pulse Style for Driver Radar */}
       <style>{`
         @keyframes leaflet-radar-pulse {
@@ -540,7 +528,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           fontSize: "13px",
           fontWeight: 600,
           whiteSpace: "nowrap",
-          maxWidth: "calc(100% - 66px)",
+          maxWidth: isDriverView ? "calc(100% - 108px)" : "calc(100% - 66px)",
           overflow: "hidden",
           pointerEvents: "none"
         }}>
@@ -551,7 +539,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           <span style={{ opacity: 0.4 }}>•</span>
           <span>~{etaMinutes} min</span>
 
-          {hasLiveDriverLocation ? (
+          {isDriverView ? null : hasLiveDriverLocation ? (
             <span style={{
               display: "inline-flex",
               alignItems: "center",
@@ -649,12 +637,12 @@ export const RouteMap: React.FC<RouteMapProps> = ({
               {simState === "RUNNING"
                 ? `Prueba: en camino al cliente (${simProgress}%)`
                 : simState === "ARRIVED"
-                ? "Prueba: llegaste donde el cliente. Pide el PIN para entregar."
+                ? "Prueba: llegaste donde el cliente. Pide el código para entregar."
                 : gpsStatus === "ACTIVE"
-                ? `GPS Activo (${currentGps?.lat.toFixed(4)}, ${currentGps?.lng.toFixed(4)})`
+                ? "El cliente ve tu ubicación en vivo"
                 : gpsStatus === "UPDATING"
-                ? "Buscando satélites GPS..."
-                : "Esperando permisos GPS del dispositivo"}
+                ? "Buscando tu ubicación..."
+                : "Activa la ubicación del teléfono para que el cliente te vea"}
             </span>
           </div>
 
@@ -672,7 +660,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         </div>
       )}
 
-      {/* Clean Bottom Action Strip with Google Maps & Waze Navigation */}
+      {/* The driver has these links in big buttons above the map */}
+      {!isDriverView && (
       <div style={{
         padding: "12px 16px",
         backgroundColor: "var(--bg-tertiary, #000000)",
@@ -698,33 +687,9 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
         {/* Navigation Action Buttons */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: "1 1 auto", minWidth: 0, flexWrap: "wrap" }}>
-          {isDriverView && (
-            <button
-              type="button"
-              onClick={() => openGoogleMapsNavigation("RESTAURANT")}
-              title="Ir al restaurante a recoger pedido"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                backgroundColor: "rgba(248, 96, 21, 0.15)",
-                color: "#f86015",
-                border: "1px solid rgba(248, 96, 21, 0.4)",
-                padding: "7px 12px",
-                borderRadius: "8px",
-                fontSize: "13px",
-                fontWeight: 600,
-                cursor: "pointer",
-                transition: "background 0.2s ease",
-              }}
-            >
-              <span><Store size={14} aria-hidden="true" /> Ir al Local</span>
-            </button>
-          )}
-
           <button
             type="button"
-            onClick={() => openGoogleMapsNavigation("CUSTOMER")}
+            onClick={openGoogleMapsNavigation}
             title="Abrir destino en Google Maps"
             style={{
               display: "inline-flex",
@@ -748,7 +713,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
           <button
             type="button"
-            onClick={() => openWazeNavigation("CUSTOMER")}
+            onClick={openWazeNavigation}
             title="Abrir destino en Waze"
             style={{
               display: "inline-flex",
@@ -771,6 +736,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 };

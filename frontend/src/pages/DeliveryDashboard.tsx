@@ -1,32 +1,18 @@
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSocket } from "../context/SocketContext";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
-import {
-  Truck,
-  Wallet,
-  Clock,
-  MapPin,
-  AlertTriangle,
-  CheckCircle,
-  FileText,
-  RefreshCw,
-  HelpCircle,
-  Ticket,
-  Map,
-  ShoppingCart,
-  CreditCard,
-  Building2
-} from "lucide-react";
+import { HelpCircle, RefreshCw } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { isDeliverySimulationRunning } from "../utils/deliverySimulator";
 import { SupportModal } from "../components/SupportModal";
-import { DriverMoneyPanel } from "../components/DriverMoneyPanel";
-import { DriverOrderActions } from "../components/DriverOrderActions";
-import { getDriverMoneyText, type DriverMoney } from "../utils/orderMoney";
+import { ActiveDelivery } from "../components/ActiveDelivery";
+import { getDriverMoneyText } from "../utils/orderMoney";
+import { hasRoutePoints, type DriverOrder } from "../utils/driverOrder";
+import "../styles/driver.css";
 import { StarAverage } from "../components/Stars";
 import { RateCustomerModal } from "../components/RateCustomerModal";
 
@@ -34,49 +20,7 @@ import { RateCustomerModal } from "../components/RateCustomerModal";
 const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
 
 
-interface Order {
-  id: number;
-  customerName: string;
-  deliveryAddress: string;
-  deliveryPhone?: string;
-  deliveryLat?: number | null;
-  deliveryLng?: number | null;
-  driverLat?: number | null;
-  driverLng?: number | null;
-  shippingCost: number;
-  total: number;
-  comments: string | null;
-  status: string;
-  deliveryObservation: string | null;
-  paymentMethodString?: string;
-  requiresPin?: boolean;
-  pickedUpAt?: string | null;
-  financialBreakdown?: DriverMoney;
-  dispatch?: {
-    distanceKm: number | null;
-    nearby: boolean;
-    openToAll: boolean;
-  };
-  restaurant: {
-    id: number;
-    name: string;
-    address: string | null;
-    phone: string | null;
-    mapLatitude?: number | null;
-    mapLongitude?: number | null;
-  };
-  items: Array<{
-    id: number;
-    quantity: number;
-    price: number;
-    variant: {
-      name: string;
-      menuItem: {
-        name: string;
-      };
-    };
-  }>;
-}
+type Order = DriverOrder;
 
 interface WalletTransaction {
   id: number;
@@ -106,12 +50,13 @@ export const DeliveryDashboard: React.FC = () => {
   const [takeBlockedMessage, setTakeBlockedMessage] = useState<string | null>(null);
   const [costPerOrder, setCostPerOrder] = useState<number>(0);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
-  const [deliveryRate, setDeliveryRate] = useState<any>(null);
+  // Which of the active deliveries is on screen
+  const [focusId, setFocusId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(true);
+  const openedRef = useRef(false);
+  const pageRef = useRef<HTMLDivElement>(null);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
-  const [observationText, setObservationText] = useState<{ [key: number]: string }>({});
-  const [showObsInput, setShowObsInput] = useState<{ [key: number]: boolean }>({});
   const [showMapForOrder, setShowMapForOrder] = useState<{ [key: number]: boolean }>({});
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [supportOrderId, setSupportOrderId] = useState<number | undefined>(undefined);
@@ -215,7 +160,6 @@ export const DeliveryDashboard: React.FC = () => {
       const availRes = await apiRequest("/delivery/available");
       if (availRes.success) {
         setAvailableOrders(availRes.orders || []);
-        setDeliveryRate(availRes.rate);
         setHasRecentLocation(availRes.hasRecentLocation !== false);
       }
 
@@ -223,6 +167,9 @@ export const DeliveryDashboard: React.FC = () => {
       const activeRes = await apiRequest("/delivery/active");
       if (activeRes.success) {
         setActiveOrders(activeRes.orders || []);
+        // With a delivery in progress, the screen opens on it
+        if (!openedRef.current && activeRes.orders?.length) setActiveTab("active");
+        openedRef.current = true;
       }
 
       // 3. Load wallet balance & history
@@ -321,8 +268,10 @@ export const DeliveryDashboard: React.FC = () => {
         res = await apiRequest(`/delivery/take/${orderId}`, { method: "POST", body: JSON.stringify({ acceptExtra: true, shippingToDriver: true }) });
       }
       if (res.success) {
-        alert("¡Pedido tomado con éxito!");
-        loadData();
+        await loadData(true);
+        setFocusId(orderId);
+        setActiveTab("active");
+        pageRef.current?.scrollIntoView({ block: "start" });
       }
     } catch (err: any) {
       alert(err.message || "Error al tomar el pedido");
@@ -366,11 +315,10 @@ export const DeliveryDashboard: React.FC = () => {
     }
   };
 
-  const handleAddObservation = async (orderId: number) => {
-    const text = observationText[orderId];
-    if (!text || !text.trim()) {
+  const handleAddObservation = async (orderId: number, text: string) => {
+    if (!text.trim()) {
       alert("Por favor escribe una observación");
-      return;
+      return false;
     }
 
     setActionLoading(orderId);
@@ -379,13 +327,13 @@ export const DeliveryDashboard: React.FC = () => {
         method: "POST",
         body: JSON.stringify({ observation: text }),
       });
-      if (res.success) {
-        alert("Observación registrada correctamente.");
-        setShowObsInput(prev => ({ ...prev, [orderId]: false }));
-        loadData();
-      }
-    } catch (err: any) {
-      alert(err.message || "Error al guardar observación");
+      if (!res.success) return false;
+      alert("Observación guardada.");
+      loadData(true);
+      return true;
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error al guardar observación");
+      return false;
     } finally {
       setActionLoading(null);
     }
@@ -417,951 +365,419 @@ export const DeliveryDashboard: React.FC = () => {
     }
   };
 
-  const commissionCost = deliveryRate?.costPerOrder || 0.50;
+  // Every customer with a delivery in progress sees the driver, not only the one on screen
+  const activeOrdersRef = useRef<Order[]>([]);
+  useEffect(() => {
+    activeOrdersRef.current = activeOrders;
+  }, [activeOrders]);
+  const shareLocation = useCallback((lat: number, lng: number) => {
+    activeOrdersRef.current.forEach((o) => handleDriverLocationUpdate(o.id, lat, lng));
+  }, []);
+
+  // Food already picked up goes first; then the oldest order
+  const deliveries = [...activeOrders].sort((a, b) => Number(!!b.pickedUpAt) - Number(!!a.pickedUpAt) || a.id - b.id);
+  const current = deliveries.find((o) => o.id === focusId) ?? deliveries[0];
+
+  // The map shares the position; without map points the screen does it
+  const watchWithoutMap = activeTab === "active" && !!current && !hasRoutePoints(current);
+  useEffect(() => {
+    if (!watchWithoutMap || !("geolocation" in navigator)) return;
+    const id = navigator.geolocation.watchPosition(
+      (pos) => shareLocation(pos.coords.latitude, pos.coords.longitude),
+      () => {},
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [watchWithoutMap, shareLocation]);
+
+  const day = (value: string) => new Date(value).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" });
+  const payName = (method?: string) => (method === "CASH" ? "Efectivo" : method === "TRANSFER" ? "Transferencia" : method === "CARD" ? "Tarjeta" : "Sin dato");
+  const delivered = deliveryHistory.filter((o) => o.status === "DELIVERED");
+  const earningsOf = (o: any) => Number(o.driverEarnings ?? o.shippingCost ?? 0);
+  const openHelp = (orderId?: number) => {
+    setSupportOrderId(orderId);
+    setIsSupportOpen(true);
+  };
 
   return (
-    <div className="delivery-page" style={{ padding: "30px", maxWidth: "1200px", margin: "0 auto", background: "var(--bg-primary)" }}>
-      {/* Header */}
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: "30px",
-        flexWrap: "wrap",
-        gap: "15px"
-      }}>
+    <div ref={pageRef} className="delivery-page drv-page">
+      <header className="drv-head">
         <div>
-          <h1 style={{ fontSize: "24px", color: "var(--text-primary)", fontWeight: 600 }}>Panel de Motorizado</h1>
-          <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
-            Hola, <strong style={{ color: "var(--text-primary)" }}>{user?.name}</strong>. Gestiona tus entregas y billetera virtual.
-          </p>
+          <h1>Hola, {user?.name?.split(" ")[0]}</h1>
           {myRating && (
-            <div data-testid="driver-rating" style={{ marginTop: "4px" }}>
-              Tu calificación: <StarAverage average={myRating.average} count={myRating.count} />
+            <div data-testid="driver-rating" className="drv-muted">
+              <StarAverage average={myRating.average} count={myRating.count} />
             </div>
           )}
         </div>
-        <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
-          {/* Virtual Wallet Quick Display */}
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            backgroundColor: "var(--brand-cream-soft)",
-            border: "1px solid var(--border-light)",
-            padding: "8px 16px",
-            borderRadius: "var(--radius-md)"
-          }}>
-            <Wallet size={18} color="#d42518" />
-            <div>
-              <div style={{ fontSize: "12px", color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Tu saldo</div>
-              <div style={{ fontSize: "18px", fontWeight: 600, whiteSpace: "nowrap", color: canTakeOrders ? "var(--brand-black)" : "var(--brand-red)" }}>
-                ${Math.max(0, walletBalance).toFixed(2)}
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={() => {
-              setSupportOrderId(undefined);
-              setIsSupportOpen(true);
-            }}
-            style={{
-              padding: "8px 16px",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--brand-red)",
-              border: "none",
-              color: "var(--brand-white)",
-              fontWeight: 600,
-              fontSize: "13px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px"
-            }}
-            title="Línea de emergencia y ayuda para motorizados"
-          >
-            <HelpCircle size={16} />
-            Necesito ayuda
+        <div className="drv-head-side">
+          <button type="button" className={`drv-balance${canTakeOrders ? "" : " is-low"}`} onClick={() => setActiveTab("wallet")}>
+            Tu saldo
+            <strong>${Math.max(0, walletBalance).toFixed(2)}</strong>
           </button>
-
-          <button
-            onClick={() => loadData()}
-            style={{
-              padding: "10px",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--bg-secondary)",
-              border: "1px solid var(--border-light)",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center"
-            }}
-          >
-            <RefreshCw size={16} />
+          <button type="button" className="drv-icon" onClick={() => openHelp()} aria-label="Necesito ayuda" title="Necesito ayuda">
+            <HelpCircle size={22} aria-hidden="true" />
+          </button>
+          <button type="button" className="drv-icon" onClick={() => loadData()} aria-label="Actualizar" title="Actualizar">
+            <RefreshCw size={20} aria-hidden="true" />
           </button>
         </div>
+      </header>
+
+      <div className="scrollable-tabs delivery-tabs seg" style={{ marginBottom: "20px" }}>
+        {([
+          ["available", `Pedidos (${availableOrders.length})`],
+          ["active", `En curso (${activeOrders.length})`],
+          ["wallet", "Saldo"],
+          ["saas_plans", "Recargar"],
+        ] as const).map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setActiveTab(id)} className={`seg-btn${activeTab === id ? " is-on" : ""}`} aria-pressed={activeTab === id}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* Tabs Selector */}
-      <div className="scrollable-tabs delivery-tabs seg" style={{ marginBottom: "24px" }}>
-        {[
-          { id: "available", label: `Pedidos (${availableOrders.length})`, icon: Clock },
-          { id: "active", label: `Mis Entregas (${activeOrders.length})`, icon: Truck },
-          { id: "wallet", label: "Billetera", icon: Wallet },
-          { id: "saas_plans", label: "Recargar", icon: Ticket }
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id as any)}
-              className={`seg-btn${activeTab === t.id ? " is-on" : ""}`}
-              aria-pressed={activeTab === t.id}
-            >
-              <Icon size={16} />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab Content */}
       {loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: "50px" }}>
-          <div className="skeleton" style={{ width: "100%", height: "200px", borderRadius: "var(--radius-lg)" }} />
-        </div>
+        <div className="skeleton" style={{ width: "100%", height: "320px", borderRadius: "var(--r-sheet)" }} />
       ) : (
-        <div>
-          {/* Tab 1: Available Orders */}
+        <>
           {activeTab === "available" && (
-            <div>
+            <div className="drv-list">
               {!hasRecentLocation && (
-                <p role="status" style={{ padding: "12px 14px", border: "1px solid var(--border-light)", borderRadius: "var(--radius-md)", fontSize: "14px", marginBottom: "16px" }}>
-                  Activa la ubicación del teléfono: los pedidos cercanos se ofrecen primero a los motorizados que están cerca.
+                <p role="status" className="drv-notice">
+                  Activa la ubicación del teléfono. Los pedidos se ofrecen primero a quien está cerca.
                 </p>
               )}
+              {!canTakeOrders && (
+                <div className="drv-notice" role="status">
+                  <p style={{ margin: "0 0 12px" }}>{takeBlockedMessage || "Necesitas saldo para tomar pedidos."}</p>
+                  <button type="button" className="drv-btn is-dark" onClick={() => setActiveTab("saas_plans")}>Recargar saldo</button>
+                </div>
+              )}
               {availableOrders.length === 0 ? (
-                <EmptyState
-                  title="Todo tranquilo por ahora"
-                  message="No hay pedidos disponibles. Los nuevos pedidos listos aparecerán aquí al instante."
-                />
+                <EmptyState title="Todo tranquilo por ahora" message="Cuando haya un pedido listo, aparecerá aquí al instante." />
               ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "20px" }}>
-                  {availableOrders.map((order) => {
-                    const takeCost = order.financialBreakdown?.takeCost ?? commissionCost;
-                    // Un pedido que no cuesta nada se puede tomar aunque no haya saldo
-                    const canTake = canTakeOrders || takeCost === 0;
-                    return (
-                    <div key={order.id} className="delivery-order-card" style={{
-                      backgroundColor: "var(--bg-secondary)",
-                      borderRadius: "var(--radius-lg)",
-                      border: "1px solid var(--border-light)",
-                      padding: "24px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "20px"
-                    }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", borderBottom: "1px solid var(--border-light)", paddingBottom: "15px" }}>
+                availableOrders.map((order) => {
+                  const money = order.financialBreakdown;
+                  const takeCost = money?.takeCost ?? costPerOrder;
+                  // Un pedido que no cuesta nada se puede tomar aunque no haya saldo
+                  const canTake = canTakeOrders || takeCost === 0;
+                  return (
+                    <article key={order.id} className="drv-card" data-testid={`offer-${order.id}`}>
+                      <div className="drv-card-top">
                         <div>
-                          <span style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>Pedido</span>
-                          <h3 style={{ fontSize: "18px", color: "var(--text-primary)" }}>#{order.id} - {order.restaurant.name}</h3>
-                          {order.dispatch && (
-                            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "4px", fontSize: "13px" }}>
-                              {order.dispatch.distanceKm !== null && (
-                                <span>A {order.dispatch.distanceKm.toFixed(1)} km del local</span>
-                              )}
-                              {order.dispatch.nearby && !order.dispatch.openToAll && (
-                                <span data-testid={`nearby-${order.id}`} style={{ fontWeight: 600, color: "var(--success)" }}>Pedido cercano</span>
-                              )}
-                            </div>
-                          )}
+                          <h2>{order.restaurant.name}</h2>
+                          <p className="drv-muted">
+                            Pedido #{order.id}
+                            {order.dispatch && order.dispatch.distanceKm !== null && (order.dispatch.distanceKm < 0.1 ? " · estás en el local" : ` · a ${order.dispatch.distanceKm.toFixed(1)} km de ti`)}
+                            {order.dispatch?.nearby && !order.dispatch.openToAll && <strong data-testid={`nearby-${order.id}`}> · Pedido cercano</strong>}
+                          </p>
                         </div>
-                        <div style={{ textAlign: "right" }}>
-                          <span style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>Ganancia Conductor</span>
-                          <div style={{ fontSize: "20px", fontWeight: 600, color: "var(--success)" }}>
-                            +${(order.financialBreakdown?.driverEarnings ?? order.shippingCost).toFixed(2)}
-                          </div>
+                        <div className="drv-earn">
+                          <strong>${(money?.driverEarnings ?? order.shippingCost).toFixed(2)}</strong>
+                          ganas
                         </div>
                       </div>
-                      {order.financialBreakdown && (
-                        <p data-testid="money-available" style={{ margin: "10px 0 0", padding: "10px 12px", borderRadius: "8px", background: "var(--ink-block)", color: "var(--surface)", fontSize: "14px", fontWeight: 500 }}>
-                          {getDriverMoneyText(order.financialBreakdown)}
-                        </p>
+
+                      <dl>
+                        <div>
+                          <dt>Retiras en</dt>
+                          <dd>{order.restaurant.address || "Dirección no registrada"}</dd>
+                        </div>
+                        <div>
+                          <dt>Entregas en</dt>
+                          <dd>{order.deliveryAddress}</dd>
+                        </div>
+                        {money && (
+                          <div>
+                            <dt>Pagas en el local</dt>
+                            <dd>${money.providerPay.toFixed(2)}</dd>
+                          </div>
+                        )}
+                        {money && (
+                          <div>
+                            <dt>Cobras al cliente</dt>
+                            <dd>${money.collectFromCustomer.toFixed(2)}</dd>
+                          </div>
+                        )}
+                      </dl>
+                      {money && <p data-testid="money-available" className="drv-muted">{getDriverMoneyText(money)}</p>}
+                      {order.comments && <p className="drv-reference" style={{ margin: 0 }}>Nota del cliente: {order.comments}</p>}
+
+                      <button type="button" className="drv-main" onClick={() => handleTakeOrder(order.id, takeCost)} disabled={actionLoading === order.id || !canTake}>
+                        {actionLoading === order.id ? "Tomando..." : canTake ? "Tomar pedido" : "Sin saldo para tomarlo"}
+                      </button>
+                      <p className="drv-muted" style={{ textAlign: "center" }}>
+                        {takeCost > 0 ? `Se descuentan $${takeCost.toFixed(2)} de tu saldo` : "No se descuenta nada de tu saldo"}
+                      </p>
+
+                      {hasRoutePoints(order) && (
+                        <button type="button" className="drv-btn" aria-expanded={!!showMapForOrder[order.id]} onClick={() => setShowMapForOrder((prev) => ({ ...prev, [order.id]: !prev[order.id] }))}>
+                          {showMapForOrder[order.id] ? "Ocultar mapa" : "Ver ruta en el mapa"}
+                        </button>
                       )}
-
-                      {/* Map Toggle Button */}
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => setShowMapForOrder(prev => ({ ...prev, [order.id]: !prev[order.id] }))}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            backgroundColor: showMapForOrder[order.id] ? "rgba(30, 143, 78, 0.15)" : "var(--bg-tertiary)",
-                            color: showMapForOrder[order.id] ? "#1e8f4e" : "var(--text-secondary)",
-                            border: "1px solid var(--border-light)",
-                            padding: "7px 16px",
-                            borderRadius: "var(--r-ctl)",
-                            fontSize: "13px",
-                            fontWeight: 600,
-                            cursor: "pointer",
-                            transition: "all 0.2s ease"
-                          }}
-                        >
-                          <span><Map size={15} aria-hidden="true" /> {showMapForOrder[order.id] ? "Ocultar Mapa" : "Ver Ruta en Mapa"}</span>
-                        </button>
-                      </div>
-
-                      {/* Content Grid (Square Map if open + Details) */}
-                      <div style={{
-                        display: "grid",
-                        gridTemplateColumns: showMapForOrder[order.id] ? "repeat(auto-fit, minmax(min(320px, 100%), 1fr))" : "repeat(auto-fit, minmax(min(280px, 100%), 1fr))",
-                        gap: "24px",
-                        alignItems: "start"
-                      }}>
-                        {showMapForOrder[order.id] && (
-                          <div style={{ width: "100%", maxWidth: "460px", margin: "0 auto" }}>
-                            <RouteMap
-                              orderId={order.id}
-                              restaurantName={order.restaurant.name}
-                              restaurantAddress={order.restaurant.address}
-                              restaurantLat={order.restaurant.mapLatitude || -3.9965}
-                              restaurantLng={order.restaurant.mapLongitude || -79.2030}
-                              deliveryAddress={order.deliveryAddress}
-                              customerName={order.customerName}
-                              deliveryLat={order.deliveryLat || -3.99313}
-                              deliveryLng={order.deliveryLng || -79.20422}
-                              driverName={user?.name}
-                              status={order.status}
-                              height="360px"
-                            />
-                          </div>
-                        )}
-
-                        <div>
-                          <h4 style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px" }}>Puntos de Ruta</h4>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                            <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
-                              <MapPin size={16} color="var(--accent-secondary)" style={{ marginTop: "2px", flexShrink: 0 }} />
-                              <div>
-                                <strong style={{ fontSize: "13px", color: "var(--text-muted)" }}>Origen (Restaurante):</strong>
-                                <div style={{ fontSize: "14px" }}>{order.restaurant.address || "Dirección no registrada"}</div>
-                                {order.restaurant.phone && (
-                                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Tlf: {order.restaurant.phone}</div>
-                                )}
-                              </div>
-                            </div>
-                            <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
-                              <MapPin size={16} color="var(--accent-primary)" style={{ marginTop: "2px", flexShrink: 0 }} />
-                              <div>
-                                <strong style={{ fontSize: "13px", color: "var(--text-muted)" }}>Destino (Cliente):</strong>
-                                <div style={{ fontSize: "14px" }}>{order.deliveryAddress}</div>
-                                {/* El telefono del cliente aparece cuando tomas el pedido */}
-                                <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{order.customerName}</div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div>
-                          <h4 style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px" }}>Detalle del Cobro</h4>
-                          <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px", color: "var(--text-secondary)" }}>
-                            <div style={{ display: "flex", justifyContent: "space-between" }}>
-                              <span>Pagas en el local:</span>
-                              <span>${(order.financialBreakdown?.providerPay ?? 0).toFixed(2)}</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between" }}>
-                              <span>Cobras al cliente:</span>
-                              <span style={{ color: "var(--success)", fontWeight: 600 }}>${(order.financialBreakdown?.collectFromCustomer ?? 0).toFixed(2)}</span>
-                            </div>
-                            <div style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              fontWeight: 600,
-                              borderTop: "1px dashed var(--border-light)",
-                              paddingTop: "6px",
-                              color: "var(--text-primary)",
-                              marginTop: "4px"
-                            }}>
-                              <span>Comisión por tomar el pedido:</span>
-                              <span style={{ color: "var(--accent-primary)" }}>{takeCost > 0 ? `-$${takeCost.toFixed(2)}` : "$0.00"}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        borderTop: "1px solid var(--border-light)",
-                        paddingTop: "15px",
-                        flexWrap: "wrap",
-                        gap: "10px"
-                      }}>
-                        <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                          {order.comments && <span><strong>Obs:</strong> {order.comments}</span>}
-                        </div>
-                        {!canTake && (
-                          <div style={{ flexBasis: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap", padding: "12px 14px", borderRadius: "var(--radius-md)", border: "1px solid var(--brand-black)", backgroundColor: "var(--surface-warm)", color: "var(--text-primary)", fontSize: "14px" }}>
-                            <span>{takeBlockedMessage || "Necesitas saldo para tomar pedidos."}</span>
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab("saas_plans")}
-                              style={{ padding: "10px 20px", minHeight: "44px", borderRadius: "var(--radius-md)", backgroundColor: "var(--ink-block)", color: "var(--surface)", border: "none", fontWeight: 600, cursor: "pointer" }}
-                            >
-                              Recargar saldo
-                            </button>
-                          </div>
-                        )}
-                        <button
-                          onClick={() => handleTakeOrder(order.id, takeCost)}
-                          disabled={actionLoading === order.id || !canTake}
-                          title={canTake ? undefined : takeBlockedMessage || undefined}
-                          style={{
-                            padding: "10px 24px",
-                            borderRadius: "var(--radius-md)",
-                            backgroundColor: canTake ? "var(--text-primary)" : "var(--border-light)",
-                            color: canTake ? "var(--bg-primary)" : "var(--text-muted)",
-                            border: "none",
-                            fontWeight: 600,
-                            cursor: canTake ? "pointer" : "not-allowed",
-                            transition: "all var(--transition-fast)"
-                          }}
-                        >
-                          {actionLoading === order.id ? "Aceptando..." : !canTake ? "Sin saldo para tomar pedidos" : takeCost > 0 ? "Aceptar y Descontar Comisión" : "Aceptar sin costo"}
-                        </button>
-                      </div>
-                    </div>
-                    );
-                  })}
-                </div>
+                      {hasRoutePoints(order) && showMapForOrder[order.id] && (
+                        <RouteMap
+                          orderId={order.id}
+                          restaurantName={order.restaurant.name}
+                          restaurantAddress={order.restaurant.address}
+                          restaurantLat={order.restaurant.mapLatitude}
+                          restaurantLng={order.restaurant.mapLongitude}
+                          deliveryAddress={order.deliveryAddress}
+                          customerName={order.customerName}
+                          deliveryLat={order.deliveryLat}
+                          deliveryLng={order.deliveryLng}
+                          driverName={user?.name}
+                          status={order.status}
+                          height="300px"
+                        />
+                      )}
+                    </article>
+                  );
+                })
               )}
             </div>
           )}
 
-          {/* Tab 2: Active Deliveries */}
           {activeTab === "active" && (
-            <div>
-              {activeOrders.length === 0 ? (
-                <EmptyState
-                  title="Sin entregas en curso"
-                  message='Toma un pedido desde la pestaña "Pedidos" para empezar.'
+            !current ? (
+              <EmptyState
+                title="Sin entregas en curso"
+                message="Toma un pedido y aquí te guiamos paso a paso."
+                action={<button type="button" className="drv-btn is-dark" onClick={() => setActiveTab("available")}>Ver pedidos</button>}
+              />
+            ) : (
+              <>
+                {deliveries.length > 1 && (
+                  <div className="drv-switch" role="group" aria-label="Tus entregas">
+                    {deliveries.map((o) => (
+                      <button key={o.id} type="button" className="drv-pick" aria-pressed={o.id === current.id} onClick={() => setFocusId(o.id)}>
+                        #{o.id} · {o.pickedUpAt ? `entregar a ${o.customerName.split(" ")[0]}` : `retirar en ${o.restaurant.name}`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <ActiveDelivery
+                  key={current.id}
+                  order={current}
+                  driverName={user?.name}
+                  busy={actionLoading === current.id}
+                  onLocation={shareLocation}
+                  onComplete={() => handleCompleteOrder(current.id, current.requiresPin, current.financialBreakdown?.collectFromCustomer)}
+                  onChanged={(message) => {
+                    alert(message);
+                    loadData(true);
+                    pageRef.current?.scrollIntoView({ block: "start" }); // the next step starts at the top
+                  }}
+                  onSaveNote={(text) => handleAddObservation(current.id, text)}
+                  onHelp={() => openHelp(current.id)}
                 />
-              ) : (
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "20px" }}>
-                  {activeOrders.map((order) => (
-                    <div key={order.id} className="delivery-order-card" style={{
-                      backgroundColor: "var(--bg-secondary)",
-                      borderRadius: "var(--radius-lg)",
-                      border: "1px solid var(--border-light)",
-                      padding: "24px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "20px"
-                    }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", borderBottom: "1px solid var(--border-light)", paddingBottom: "15px" }}>
-                        <div>
-                          <span style={{
-                            fontSize: "13px",
-                            backgroundColor: "var(--brand-cream-mid)",
-                            color: "var(--text-primary)",
-                            padding: "3px 8px",
-                            borderRadius: "var(--r-tag)",
-                            fontWeight: 600,
-                            marginRight: "10px"
-                          }}>
-                            EN RUTA
-                          </span>
-                          <h3 style={{ fontSize: "18px", color: "var(--text-primary)", display: "inline-block" }}>
-                            #{order.id} - {order.restaurant.name}
-                          </h3>
-                        </div>
-                        <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--success)" }}>
-                          Ganas: +${(order.financialBreakdown?.driverEarnings ?? order.shippingCost).toFixed(2)}
-                        </div>
-                      </div>
-
-                      {/* 2-Column Responsive Grid (Square Map + Details) */}
-                      <div style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
-                        gap: "24px",
-                        alignItems: "start"
-                      }}>
-                        {/* Column 1: Square Map */}
-                        <div style={{ width: "100%", maxWidth: "480px", margin: "0 auto" }}>
-                          <RouteMap
-                            orderId={order.id}
-                            restaurantName={order.restaurant.name}
-                            restaurantAddress={order.restaurant.address}
-                            restaurantLat={order.restaurant.mapLatitude || -3.9965}
-                            restaurantLng={order.restaurant.mapLongitude || -79.2030}
-                            deliveryAddress={order.deliveryAddress}
-                            customerName={order.customerName}
-                            deliveryLat={order.deliveryLat || -3.99313}
-                            deliveryLng={order.deliveryLng || -79.20422}
-                            driverLat={order.driverLat}
-                            driverLng={order.driverLng}
-                            driverName={user?.name}
-                            status={order.status}
-                            isDriverView={true}
-                            onDriverLocationUpdate={(lat, lng) => handleDriverLocationUpdate(order.id, lat, lng)}
-                            height="380px"
-                          />
-                        </div>
-
-                        {/* Column 2: Details & Financials */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-                          <div>
-                            <h4 style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px" }}>Direcciones de Entrega</h4>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                              <div style={{ display: "flex", gap: "8px" }}>
-                                <MapPin size={16} color="var(--accent-secondary)" style={{ flexShrink: 0, marginTop: "2px" }} />
-                                <div>
-                                  <strong style={{ fontSize: "13px", color: "var(--text-muted)" }}>Retiro en local:</strong>
-                                  <div style={{ fontSize: "14px" }}>{order.restaurant.address}</div>
-                                  {order.restaurant.phone && (
-                                    <a href={`tel:${order.restaurant.phone}`} style={{ fontSize: "13px", color: "var(--accent-secondary)", textDecoration: "underline", display: "inline-block", marginTop: "3px" }}>
-                                      Llamar local: {order.restaurant.phone}
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                              <div style={{ display: "flex", gap: "8px" }}>
-                                <MapPin size={16} color="var(--accent-primary)" style={{ flexShrink: 0, marginTop: "2px" }} />
-                                <div>
-                                  <strong style={{ fontSize: "13px", color: "var(--text-muted)" }}>Entrega final:</strong>
-                                  <div style={{ fontSize: "14px" }}>{order.deliveryAddress}</div>
-                                  <div style={{ fontSize: "14px", fontWeight: 600 }}>{order.customerName}</div>
-                                  <a href={`tel:${order.deliveryPhone}`} style={{ fontSize: "13px", color: "var(--accent-primary)", textDecoration: "underline", display: "inline-block", marginTop: "3px" }}>
-                                    Llamar cliente: {order.deliveryPhone}
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div>
-                            <h4 style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "12px" }}>Productos del Pedido</h4>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px" }}>
-                              {order.items.map((it) => (
-                                <div key={it.id} style={{ display: "flex", justifyContent: "space-between" }}>
-                                  <span><ShoppingCart size={14} aria-hidden="true" /> {it.quantity}x {it.variant.menuItem.name} ({it.variant.name})</span>
-                                  <span>${(it.price * it.quantity).toFixed(2)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                            {order.financialBreakdown && <DriverMoneyPanel money={order.financialBreakdown} />}
-
-                            {order.deliveryObservation && (
-                              <div style={{
-                                marginTop: "12px",
-                                padding: "10px",
-                                backgroundColor: "rgba(241, 196, 15, 0.05)",
-                                border: "1px solid rgba(241, 196, 15, 0.2)",
-                                borderRadius: "var(--radius-sm)",
-                                fontSize: "13px",
-                                color: "var(--text-primary)"
-                              }}>
-                                <strong>Observación guardada:</strong> {order.deliveryObservation}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                      {/* Observations form / completion */}
-                      <div style={{
-                        borderTop: "1px solid var(--border-light)",
-                        paddingTop: "20px",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "15px"
-                      }}>
-                        {showObsInput[order.id] ? (
-                          <div style={{ display: "flex", gap: "10px" }}>
-                            <input
-                              type="text"
-                              className="input-field"
-                              placeholder="Escribe la novedad o novedad del envío..."
-                              value={observationText[order.id] || ""}
-                              onChange={(e) => setObservationText(prev => ({ ...prev, [order.id]: e.target.value }))}
-                            />
-                            <button
-                              onClick={() => handleAddObservation(order.id)}
-                              className="glow-btn"
-                              style={{ padding: "10px 20px" }}
-                              disabled={actionLoading === order.id}
-                            >
-                              Guardar
-                            </button>
-                            <button
-                              onClick={() => setShowObsInput(prev => ({ ...prev, [order.id]: false }))}
-                              className="secondary-btn"
-                              style={{ padding: "10px" }}
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        ) : (
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-                            <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
-                              <button
-                                onClick={() => setShowObsInput(prev => ({ ...prev, [order.id]: true }))}
-                                style={{
-                                  background: "transparent",
-                                  border: "none",
-                                  color: "var(--text-secondary)",
-                                  textDecoration: "underline",
-                                  cursor: "pointer",
-                                  fontSize: "13px",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "4px"
-                                }}
-                              >
-                                <FileText size={14} />
-                                Añadir Observación
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSupportOrderId(order.id);
-                                  setIsSupportOpen(true);
-                                }}
-                                style={{
-                                  background: "color-mix(in srgb, var(--brand-red) 8%, transparent)",
-                                  border: "1px solid color-mix(in srgb, var(--brand-red) 25%, transparent)",
-                                  borderRadius: "6px",
-                                  padding: "6px 12px",
-                                  color: "var(--brand-red)",
-                                  cursor: "pointer",
-                                  fontSize: "13px",
-                                  fontWeight: 500,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "4px"
-                                }}
-                                title="Reportar retraso en cocina, cliente no responde o avería"
-                              >
-                                <HelpCircle size={14} />
-                                Incidencia en Ruta
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                        {!showObsInput[order.id] && (
-                          <DriverOrderActions
-                            orderId={order.id}
-                            pickedUpAt={order.pickedUpAt}
-                            requiresPin={order.requiresPin}
-                            busy={actionLoading === order.id}
-                            onComplete={() => handleCompleteOrder(
-                              order.id,
-                              order.requiresPin,
-                              order.financialBreakdown?.collectFromCustomer
-                            )}
-                            onChanged={(message) => {
-                              alert(message);
-                              loadData();
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+              </>
+            )
           )}
 
-          {/* Tab 3: Wallet */}
           {activeTab === "wallet" && (
-            <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "30px", alignItems: "start", flexWrap: "wrap" }}>
-              {/* Wallet Info Card */}
-              <div style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderRadius: "var(--radius-lg)",
-                border: "1px solid var(--border-light)",
-                padding: "24px",
-                textAlign: "center"
-              }}>
-                <Wallet size={40} style={{ color: canTakeOrders ? "var(--success)" : "var(--accent-primary)", marginBottom: "15px" }} />
-                <h3 style={{ fontSize: "16px", color: "var(--text-secondary)", textTransform: "uppercase" }}>
-                  Tu saldo
-                </h3>
-                <div style={{
-                  fontSize: "36px",
-                  fontWeight: 600,
-                  margin: "10px 0",
-                  color: canTakeOrders ? "var(--success)" : "var(--brand-red)"
-                }}>
-                  ${Math.max(0, walletBalance).toFixed(2)}
-                </div>
+            <div className="drv-panels">
+              <section className="drv-panel">
+                <h3>Tu saldo</h3>
+                <p className={`drv-total${canTakeOrders ? "" : " is-low"}`}>${Math.max(0, walletBalance).toFixed(2)}</p>
+                <p>
+                  {canTakeOrders ? "Puedes tomar pedidos." : takeBlockedMessage || "Necesitas saldo para tomar pedidos."}
+                </p>
                 {walletBalance < 0 && (
-                  <p style={{ margin: "0 0 12px", fontSize: "13px", color: "var(--brand-red)", fontWeight: 500 }}>
+                  <p className="drv-notice">
                     Tienes ${Math.abs(walletBalance).toFixed(2)} pendientes con GoEats de antes. Recarga para cubrirlos y volver a tomar pedidos.
                   </p>
                 )}
                 {heldAmount > 0 && (
-                  <p data-testid="held-amount" style={{ margin: "6px 0 0", fontSize: "14px" }}>
+                  <p data-testid="held-amount" className="drv-notice">
                     ${heldAmount.toFixed(2)} de entregas sin código esperan la revisión de GoEats.
                   </p>
                 )}
                 {reservedBalance > 0 && (
-                  <p style={{ margin: "0 0 12px", fontSize: "13px", color: "var(--text-secondary)" }}>
+                  <p className="drv-notice">
                     ${reservedBalance.toFixed(2)} de tu saldo están apartados para la parte de GoEats del efectivo que vas a cobrar.
                   </p>
                 )}
-
-                <div style={{
-                  display: "inline-block",
-                  padding: "4px 12px",
-                  borderRadius: "var(--r-tag)",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  backgroundColor: !canTakeOrders ? "rgba(231, 76, 60, 0.15)" : "rgba(46, 204, 113, 0.15)",
-                  color: !canTakeOrders ? "var(--brand-red)" : "#2ecc71",
-                  marginBottom: "15px"
-                }}>
-                  {!canTakeOrders ? <><AlertTriangle size={14} aria-hidden="true" /> SIN SALDO PARA TOMAR PEDIDOS</> : <><CheckCircle size={14} aria-hidden="true" /> ESTADO ACTIVO</>}
-                </div>
-
-                <div style={{
-                  padding: "15px",
-                  backgroundColor: !canTakeOrders ? "color-mix(in srgb, var(--brand-red) 8%, transparent)" : "var(--brand-cream-mid)",
-                  border: !canTakeOrders ? "1px solid color-mix(in srgb, var(--brand-red) 30%, transparent)" : "1px solid var(--border-light)",
-                  borderRadius: "var(--radius-md)",
-                  fontSize: "13px",
-                  color: "var(--text-secondary)",
-                  display: "flex",
-                  gap: "10px",
-                  textAlign: "left"
-                }}>
-                  <AlertTriangle size={20} color={!canTakeOrders ? "var(--brand-red)" : "#000000"} style={{ flexShrink: 0 }} />
-                  <div>
-                    <strong>Cómo funciona tu saldo:</strong> cada pedido que tomas descuenta <strong>${costPerOrder.toFixed(2)}</strong>. El envío te lo paga el cliente al recibir y es todo tuyo. Los pedidos Plus no descuentan nada: el envío te lo paga GoEats.
-                    {!canTakeOrders && takeBlockedMessage && (
-                      <div style={{ color: "var(--brand-red)", marginTop: "6px", fontWeight: 600 }}>
-                        {takeBlockedMessage}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ marginTop: "20px", fontSize: "13px", color: "var(--text-muted)" }}>
-                  En los pedidos Plus, tu ganancia se suma a tu saldo al entregar.
-                </div>
-              </div>
-
-              {/* Transactions List */}
-              <div style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderRadius: "var(--radius-lg)",
-                border: "1px solid var(--border-light)",
-                padding: "24px"
-              }}>
-                <h3 style={{ fontSize: "18px", marginBottom: "20px", color: "var(--text-primary)" }}>Historial de Transacciones</h3>
-                
-                {transactions.length === 0 ? (
-                  <p style={{ color: "var(--text-secondary)", textAlign: "center", padding: "40px" }}>
-                    No hay movimientos registrados en tu billetera.
-                  </p>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "12px", maxHeight: "400px", overflowY: "auto" }}>
-                    {transactions.map((tx) => (
-                      <div key={tx.id} style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: "12px",
-                        padding: "12px 16px",
-                        backgroundColor: "var(--bg-primary)",
-                        borderRadius: "var(--radius-sm)",
-                        border: "1px solid var(--border-light)"
-                      }}>
-                        <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-                          <div style={{ fontSize: "14px", fontWeight: 600 }}>{tx.description}</div>
-                          <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
-                            {new Date(tx.createdAt).toLocaleString("es-EC")} - Tipo: {tx.type}
-                          </div>
-                        </div>
-                        <div style={{
-                          flexShrink: 0,
-                          whiteSpace: "nowrap",
-                          fontSize: "16px",
-                          fontWeight: 600,
-                          color: tx.amount > 0 ? "var(--success)" : "var(--accent-primary)"
-                        }}>
-                          {tx.amount > 0 ? `+$${tx.amount.toFixed(2)}` : `-$${Math.abs(tx.amount).toFixed(2)}`}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Historial de entregas */}
-              <div style={{
-                backgroundColor: "var(--bg-secondary)",
-                borderRadius: "var(--radius-lg)",
-                padding: "24px",
-                boxShadow: "var(--shadow-md)",
-                marginTop: "20px"
-              }}>
-                <h3 style={{ fontSize: "18px", marginBottom: "6px", color: "var(--text-primary)" }}>Mis entregas</h3>
-                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 16px" }}>
-                  {deliveryHistory.filter((o) => o.status === "DELIVERED").length} entregadas · ganaste $
-                  {deliveryHistory
-                    .filter((o) => o.status === "DELIVERED")
-                    .reduce((sum, o) => sum + Number(o.driverEarnings ?? o.shippingCost ?? 0), 0)
-                    .toFixed(2)}{" "}
-                  por tus entregas (últimas 50)
+                <button type="button" className="drv-main" onClick={() => setActiveTab("saas_plans")}>Recargar saldo</button>
+                <p style={{ marginTop: "16px" }}>
+                  Cada pedido que tomas descuenta ${costPerOrder.toFixed(2)}. El envío te lo paga el cliente al recibir y es todo tuyo. Los pedidos Plus no descuentan nada: el envío te lo paga GoEats y se suma a tu saldo al entregar.
                 </p>
+              </section>
+
+              <section className="drv-panel">
+                <h3>Mis entregas</h3>
                 {deliveryHistory.length === 0 ? (
-                  <EmptyState size={48} title="Aún no hay entregas" message="Aquí verás cada pedido que entregues." />
+                  <EmptyState title="Aún no hay entregas" message="Aquí verás cada pedido que entregues." />
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxHeight: "400px", overflowY: "auto" }}>
-                    {deliveryHistory.map((o) => (
-                      <div key={o.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "12px 14px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)" }}>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: "14px", fontWeight: 600 }}>#{o.id} · {o.restaurant?.name}</div>
-                          <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                            {new Date(o.updatedAt).toLocaleString("es-EC")} · {o.paymentMethodString || "—"}
+                  <>
+                    <p>
+                      {delivered.length} {delivered.length === 1 ? "entregada" : "entregadas"}. Ganaste ${delivered.reduce((sum, o) => sum + earningsOf(o), 0).toFixed(2)} (de tus últimos 50 pedidos).
+                    </p>
+                    <ul className="drv-rows">
+                      {deliveryHistory.map((o) => (
+                        <li key={o.id}>
+                          <div>
+                            #{o.id} · {o.restaurant?.name}
+                            <small>{day(o.updatedAt)} · {payName(o.paymentMethodString)}</small>
                           </div>
-                        </div>
-                        {o.status === "DELIVERED" ? (
-                          <div style={{ textAlign: "right", flexShrink: 0 }}>
-                            <div style={{ fontSize: "15px", fontWeight: 600, color: "#1e8f4e" }}>
-                              +${Number(o.driverEarnings ?? o.shippingCost ?? 0).toFixed(2)}
-                            </div>
-                          </div>
-                        ) : (
-                          <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-secondary)", flexShrink: 0 }}>Cancelado</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                          {o.status === "DELIVERED" ? (
+                            <span className="drv-amount is-plus">+${earningsOf(o).toFixed(2)}</span>
+                          ) : (
+                            <span className="is-side">Cancelado</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
-              </div>
+              </section>
+
+              <section className="drv-panel">
+                <h3>Movimientos del saldo</h3>
+                {transactions.length === 0 ? (
+                  <p>Todavía no hay movimientos.</p>
+                ) : (
+                  <ul className="drv-rows">
+                    {transactions.map((tx) => (
+                      <li key={tx.id}>
+                        <div>
+                          {tx.description}
+                          <small>{day(tx.createdAt)}</small>
+                        </div>
+                        <span className={`drv-amount${tx.amount > 0 ? " is-plus" : ""}`}>
+                          {tx.amount > 0 ? "+" : "-"}${Math.abs(tx.amount).toFixed(2)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
           )}
 
-          {/* Tab 4: Planes de Recarga */}
           {activeTab === "saas_plans" && (
-            <div className="mobile-column-stack animate-fade-in" style={{ display: "grid", gridTemplateColumns: "1fr 350px", gap: "30px", alignItems: "start" }}>
-              {/* Plans list */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-                <h3 style={{ fontSize: "18px", color: "var(--text-primary)", margin: 0 }}>Tarjetas de Recarga de Saldo</h3>
-                <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: 0 }}>
-                  Adquiere saldo virtual al instante pagando con tu tarjeta de crédito/débito o subiendo el comprobante de tu transferencia bancaria.
-                </p>
+            <div className="drv-panels">
+              <section className="drv-panel">
+                <h3>Recargar saldo</h3>
                 {pendingRecharge && (
-                  <div role="status" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "14px 16px", borderRadius: "var(--radius-md)", backgroundColor: "rgba(255, 202, 38, 0.25)", border: "1px solid #f86015" }}>
-                    <div style={{ minWidth: 0, fontSize: "14px" }}>
-                      <strong>Tu recarga de ${Number(pendingRecharge.amount || 0).toFixed(2)} está en revisión</strong> (enviada el{" "}
-                      {new Date(pendingRecharge.createdAt).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })}). Cuando GoEats la apruebe podrás enviar otra.
-                    </div>
-                    <button type="button" className="secondary-btn" style={{ padding: "8px 14px", fontSize: "13px" }} onClick={() => cancelRecharge(pendingRecharge.id)}>
-                      Cancelar solicitud
-                    </button>
+                  <div role="status" className="drv-notice" style={{ marginBottom: "16px" }}>
+                    <strong>Tu recarga de ${Number(pendingRecharge.amount || 0).toFixed(2)} está en revisión.</strong> La enviaste el {day(pendingRecharge.createdAt)}. Cuando GoEats la apruebe podrás enviar otra.{" "}
+                    <button type="button" className="drv-link" onClick={() => cancelRecharge(pendingRecharge.id)}>Cancelar solicitud</button>
                   </div>
                 )}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px" }}>
-                  {plans.filter(p => p.type === "RECHARGE").map((card, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => setSelectedCard(card)}
-                      style={{
-                        backgroundColor: "var(--bg-secondary)",
-                        border: `2px solid ${selectedCard?.amount === card.amount ? "var(--accent-secondary)" : "var(--border-light)"}`,
-                        borderRadius: "var(--radius-lg)",
-                        padding: "20px",
-                        cursor: "pointer",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "10px",
-                        transition: "all 0.2s ease"
-                      }}
-                    >
-                      <div style={{ fontWeight: 600, fontSize: "15px" }}>{card.name}</div>
-                      <div style={{ fontSize: "28px", fontWeight: 700, color: "var(--success)" }}>
-                        ${card.amount.toFixed(2)}
-                      </div>
-                      <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0 }}>{card.description}</p>
-                    </div>
+                <p>Elige cuánto quieres recargar.</p>
+                <div className="drv-amounts">
+                  {plans.filter((p) => p.type === "RECHARGE").map((card) => (
+                    <button key={`${card.name}-${card.amount}`} type="button" className="drv-pick" aria-pressed={selectedCard?.name === card.name && selectedCard?.amount === card.amount} onClick={() => setSelectedCard(card)}>
+                      <strong>${card.amount.toFixed(2)}</strong>
+                      <span>{card.name}</span>
+                    </button>
                   ))}
                 </div>
-              </div>
+              </section>
 
-              {/* Checkout Form */}
-              <div className="glass-card" style={{ padding: "24px" }}>
-                <h3 style={{ fontSize: "16px", marginBottom: "15px" }}>Confirmar Compra</h3>
-                {selectedCard ? (
-                  <form onSubmit={handleBuyRecharge}>
-                    <div style={{ marginBottom: "15px", padding: "10px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-light)" }}>
-                      <div style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>PLAN SELECCIONADO:</div>
-                      <div style={{ fontWeight: 600, fontSize: "14px" }}>{selectedCard.name}</div>
-                      <div style={{ fontSize: "18px", fontWeight: 600, color: "var(--success)" }}>${selectedCard.amount.toFixed(2)}</div>
-                    </div>
-
-                    <div className="input-group">
-                      <label style={{ fontSize: "13px", fontWeight: 500, marginBottom: "8px", display: "block" }}>Método de Pago</label>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "15px" }}>
-                        <button
-                          type="button"
-                          className={rechargeMethod === "CARD" ? "glow-btn" : "secondary-btn"}
-                          disabled={!CARD_PAYMENTS_ENABLED}
-                          title={CARD_PAYMENTS_ENABLED ? undefined : "El pago con tarjeta estará disponible pronto"}
-                          onClick={() => {
-                            setRechargeMethod("CARD");
-                            setPaymentReceipt("");
-                            setPayphoneTransactionId("");
-                          }}
-                          style={{ padding: "8px", fontSize: "0.85rem" }}
-                        >
-                          <CreditCard size={16} aria-hidden="true" /> {CARD_PAYMENTS_ENABLED ? "Tarjeta" : "Tarjeta (pronto)"}
-                        </button>
-                        <button
-                          type="button"
-                          className={rechargeMethod === "TRANSFER" ? "glow-btn" : "secondary-btn"}
-                          onClick={() => {
-                            setRechargeMethod("TRANSFER");
-                            setPayphoneTransactionId("");
-                          }}
-                          style={{ padding: "8px", fontSize: "0.85rem" }}
-                        >
-                          <Building2 size={16} aria-hidden="true" /> Transferencia
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Payphone CARD flow */}
-                    {rechargeMethod === "CARD" && (
-                      <div style={{ marginBottom: "20px" }}>
-                        {payphoneTransactionId ? (
-                          <div style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            backgroundColor: "rgba(30, 143, 78, 0.05)",
-                            border: "1px solid var(--success)",
-                            padding: "10px",
-                            borderRadius: "var(--radius-sm)",
-                            color: "var(--success)",
-                            fontSize: "0.85rem"
-                          }}>
-                            <CheckCircle size={16} />
-                            <div>
-                              <div style={{ fontWeight: 600 }}>Pago Exitoso</div>
-                              <div style={{ fontSize: "13px" }}>Transacción: {payphoneTransactionId}</div>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="glow-btn"
-                            onClick={() => setShowPayphoneSimulator(true)}
-                            style={{ width: "100%", padding: "10px", backgroundColor: "var(--brand-orange)", borderColor: "var(--brand-orange)" }}
-                          >
-                            Pagar con Tarjeta (Payphone)
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Transfer flow */}
-                    {rechargeMethod === "TRANSFER" && (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
-                        <PlatformBankInfo />
-
-                        <div className="input-group" style={{ marginBottom: 0 }}>
-                          <label style={{ fontSize: "13px", fontWeight: 500 }}>Subir Foto del Comprobante</label>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            required
-                            className="input-field"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                const reader = new FileReader();
-                                reader.onloadend = () => {
-                                  setPaymentReceipt(reader.result as string);
-                                };
-                                reader.readAsDataURL(file);
-                              }
-                            }}
-                            style={{ padding: "4px", fontSize: "0.85rem" }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
+              {selectedCard && (
+                <form className="drv-pay" onSubmit={handleBuyRecharge}>
+                  {selectedCard.description && <p className="drv-muted">{selectedCard.description}</p>}
+                  <div className="drv-go" role="group" aria-label="Forma de pago">
                     <button
-                      type="submit"
-                      className="glow-btn"
-                      style={{ width: "100%", padding: "12px" }}
-                      disabled={submittingRecharge || (rechargeMethod === "TRANSFER" && !!pendingRecharge) || (rechargeMethod === "CARD" && !payphoneTransactionId) || (rechargeMethod === "TRANSFER" && !paymentReceipt)}
+                      type="button"
+                      className="drv-pick"
+                      style={{ flex: 1 }}
+                      aria-pressed={rechargeMethod === "TRANSFER"}
+                      onClick={() => {
+                        setRechargeMethod("TRANSFER");
+                        setPayphoneTransactionId("");
+                      }}
                     >
-                      {submittingRecharge ? "Procesando..." : rechargeMethod === "TRANSFER" && pendingRecharge ? "Ya tienes una recarga en revisión" : "Confirmar Compra"}
+                      Transferencia
                     </button>
-                  </form>
-                ) : (
-                  <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: 0, textAlign: "center", padding: "20px 0" }}>
-                    Selecciona una tarjeta de recarga para iniciar.
-                  </p>
-                )}
-              </div>
-
-              {/* Estado de mis solicitudes de recarga */}
-              <div style={{ gridColumn: "1 / -1", backgroundColor: "var(--bg-secondary)", borderRadius: "var(--radius-lg)", padding: "24px", boxShadow: "var(--shadow-md)" }}>
-                <h3 style={{ fontSize: "18px", margin: "0 0 14px", color: "var(--text-primary)" }}>Mis solicitudes de recarga</h3>
-                {rechargeRequests.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)" }}>Todavía no has pedido recargas.</p>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                    {rechargeRequests.slice(0, 20).map((r) => {
-                      const st =
-                        r.status === "APPROVED"
-                          ? { text: "Aprobada", bg: "rgba(30, 143, 78, 0.12)", color: "#1e8f4e" }
-                          : r.status === "REJECTED"
-                          ? { text: "Rechazada", bg: "rgba(212, 37, 24, 0.1)", color: "#d42518" }
-                          : r.status === "CANCELLED"
-                          ? { text: "Cancelada por ti", bg: "var(--bg-tertiary)", color: "var(--text-secondary)" }
-                          : { text: "En revisión", bg: "rgba(255, 202, 38, 0.3)", color: "var(--text-primary)" };
-                      return (
-                        <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "12px 14px", backgroundColor: "var(--bg-primary)", borderRadius: "var(--radius-sm)" }}>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: "14px", fontWeight: 600 }}>{r.planName || "Recarga"} · ${Number(r.amount || 0).toFixed(2)}</div>
-                            <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                              {new Date(r.createdAt).toLocaleString("es-EC")} · {r.paymentMethod === "TRANSFER" ? "Transferencia" : "Tarjeta"}
-                            </div>
-                          </div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-                            <span style={{ padding: "3px 10px", borderRadius: "var(--r-tag)", fontSize: "12px", fontWeight: 600, backgroundColor: st.bg, color: st.color }}>
-                              {st.text}
-                            </span>
-                            {r.status === "PENDING" && (
-                              <button type="button" onClick={() => cancelRecharge(r.id)} style={{ background: "none", border: "none", padding: "4px", color: "var(--brand-red)", fontSize: "12px", fontWeight: 600, cursor: "pointer", textDecoration: "underline" }}>
-                                Cancelar
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                    <button
+                      type="button"
+                      className="drv-pick"
+                      style={{ flex: 1 }}
+                      aria-pressed={rechargeMethod === "CARD"}
+                      disabled={!CARD_PAYMENTS_ENABLED}
+                      onClick={() => {
+                        setRechargeMethod("CARD");
+                        setPaymentReceipt("");
+                        setPayphoneTransactionId("");
+                      }}
+                    >
+                      {CARD_PAYMENTS_ENABLED ? "Tarjeta" : "Tarjeta (pronto)"}
+                    </button>
                   </div>
+
+                  {rechargeMethod === "CARD" && (
+                    payphoneTransactionId ? (
+                      <p className="drv-notice">Pago recibido. Transacción: {payphoneTransactionId}</p>
+                    ) : (
+                      <button type="button" className="drv-btn is-dark" onClick={() => setShowPayphoneSimulator(true)}>
+                        Pagar con tarjeta (Payphone)
+                      </button>
+                    )
+                  )}
+
+                  {rechargeMethod === "TRANSFER" && (
+                    <>
+                      <PlatformBankInfo />
+                      <div className="input-group" style={{ marginBottom: 0 }}>
+                        <label htmlFor="drv-receipt">Foto del comprobante</label>
+                        <input
+                          id="drv-receipt"
+                          type="file"
+                          accept="image/*"
+                          required
+                          className="input-field"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const reader = new FileReader();
+                              reader.onloadend = () => {
+                                setPaymentReceipt(reader.result as string);
+                              };
+                              reader.readAsDataURL(file);
+                            }
+                          }}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="drv-main"
+                    disabled={submittingRecharge || (rechargeMethod === "TRANSFER" && !!pendingRecharge) || (rechargeMethod === "CARD" && !payphoneTransactionId) || (rechargeMethod === "TRANSFER" && !paymentReceipt)}
+                  >
+                    {submittingRecharge ? "Enviando..." : rechargeMethod === "TRANSFER" && pendingRecharge ? "Ya tienes una en revisión" : `Recargar $${selectedCard.amount.toFixed(2)}`}
+                  </button>
+                </form>
+              )}
+
+              <section className="drv-panel">
+                <h3>Mis solicitudes</h3>
+                {rechargeRequests.length === 0 ? (
+                  <p>Todavía no has pedido recargas.</p>
+                ) : (
+                  <ul className="drv-rows">
+                    {rechargeRequests.slice(0, 20).map((r) => (
+                      <li key={r.id}>
+                        <div>
+                          {r.planName || "Recarga"} · ${Number(r.amount || 0).toFixed(2)}
+                          <small>{day(r.createdAt)} · {payName(r.paymentMethod)}</small>
+                        </div>
+                        <div className="is-side">
+                          {r.status === "APPROVED" ? <span style={{ color: "var(--success)" }}>Aprobada</span> : r.status === "REJECTED" ? <span style={{ color: "var(--brand-red)" }}>Rechazada</span> : r.status === "CANCELLED" ? "Cancelada por ti" : "En revisión"}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
+              </section>
             </div>
           )}
-        </div>
+        </>
       )}
 
       {/* Payphone Simulator Modal */}

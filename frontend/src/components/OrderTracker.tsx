@@ -13,6 +13,7 @@ export interface TrackableOrder {
   type: OrderType;
   status: OrderStatus;
   createdAt: string;
+  pickedUpAt?: string | null; // null: a driver took it but has not collected the food yet
   items: { quantity: number }[];
   deliveryDriver?: { name: string } | null;
   deliveryLat?: number | null;
@@ -92,6 +93,10 @@ function getTrackerView(order: TrackableOrder, now: number): TrackerView {
       if (order.type === "TAKEOUT") return { step: 2, progress: at(2, 0), title: "¡Listo para retirar!", eta: null, detail: "Pasa por el local" };
       return { step: 2, progress: at(2, 0), title: "¡Tu pedido está listo!", eta: null, detail: "Ya te lo llevan a la mesa" };
     case "DELIVERING": {
+      if (order.pickedUpAt === null) {
+        const name = order.deliveryDriver?.name?.split(" ")[0] || "El motorizado";
+        return { step: 2, progress: at(1, 0.95), title: "Tu pedido está listo", eta: `Llega en ~${ride} min`, detail: `${name} va a retirarlo` };
+      }
       const hasDriver = order.driverLat != null && order.driverLng != null && order.deliveryLat != null && order.deliveryLng != null;
       const leftKm = hasDriver ? km(order.driverLat!, order.driverLng!, order.deliveryLat!, order.deliveryLng!) : routeKm;
       const done = routeKm && leftKm != null ? 1 - leftKm / routeKm : 0.1;

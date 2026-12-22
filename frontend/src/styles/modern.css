@@ -958,26 +958,6 @@ html[data-theme="dark"] .ord-age {
   .cash-total { flex-direction: column; align-items: flex-start; }
 }
 
-/* ---------- Celular: pestañas del motorizado en una fila (icono arriba, texto abajo) ---------- */
-@media (max-width: 640px) {
-  .delivery-tabs.seg {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    flex-wrap: nowrap !important;
-    overflow: visible;
-  }
-  .delivery-tabs .seg-btn {
-    flex-direction: column;
-    gap: 3px;
-    min-height: 54px;
-    padding: 6px 4px !important;
-    font-size: 11.5px !important;
-    line-height: 1.15;
-    white-space: normal;
-    text-align: center;
-  }
-}
-
 /* Barra de abajo del cliente: la pestaña elegida en rojo suave, como el menu */
 .tabbar-item.is-active {
   background: color-mix(in srgb, var(--brand-red) 10%, var(--surface)) !important;

@@ -83,6 +83,7 @@ interface Order {
     role: string;
   } | null;
   createdAt: string;
+  pickedUpAt?: string | null;
   restaurant: RestaurantInfo;
   items: OrderItem[];
   tableId?: number | null;

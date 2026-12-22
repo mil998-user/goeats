@@ -152,7 +152,7 @@
   font-weight: 500;
   line-height: 1.2;
   color: var(--text-muted);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .otk--compact .otk-label {
   font-size: 11px;
@@ -274,5 +274,5 @@
 
 /* Telefonos angostos: "Preparando" en una sola linea */
 @media (max-width: 360px) {
-  .otk-label { font-size: 11.5px; letter-spacing: -0.03em; white-space: nowrap; }
+  .otk-label { font-size: 11.5px; letter-spacing: -0.03em; }
 }

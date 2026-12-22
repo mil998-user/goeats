@@ -5038,23 +5038,6 @@ span.pos-takeaway-chip {
   .app-dialog-btn { width: 100%; }
 }
 
-/* Panel del motorizado en celular: pestañas en 2 columnas y tarjetas sin desbordar */
-@media (max-width: 640px) {
-  .scrollable-tabs.delivery-tabs {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px !important;
-    padding-bottom: 4px !important;
-  }
-  .scrollable-tabs.delivery-tabs button {
-    white-space: normal !important;
-    min-height: 44px;
-    padding: 8px 6px !important;
-    font-size: 13px !important;
-    line-height: 1.25;
-  }
-}
-
 /* Panel del motorizado: menos margen lateral en celular */
 @media (max-width: 640px) {
   .delivery-page {
@@ -5064,10 +5047,6 @@ span.pos-takeaway-chip {
   /* Ninguna caja se ensancha mas que la pantalla; el texto baja de linea */
   .delivery-page :where(div, section, article, header, footer, form, label, p, a, button) {
     min-width: 0;
-  }
-  /* Tarjetas de pedido con menos relleno para ganar ancho */
-  .delivery-page .delivery-order-card {
-    padding: 14px !important;
   }
 }
 
@@ -5861,15 +5840,3 @@ body.has-tabbar .app-content {
   }
 }
 
-/* Motorizado en celulares angostos: las pestañas van en 2 columnas y las palabras no se parten a la mitad */
-@media (max-width: 420px) {
-  .delivery-page .scrollable-tabs.delivery-tabs.seg {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-  }
-  .delivery-page .scrollable-tabs.delivery-tabs.seg button {
-    flex-direction: row !important;
-    overflow-wrap: normal;
-    word-break: normal;
-  }
-}
