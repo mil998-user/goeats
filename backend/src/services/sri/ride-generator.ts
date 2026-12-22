@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { getAccessKeyBars } from "./barcode";
 
 interface RideInvoiceData {
   secuencial: string;
@@ -115,10 +116,21 @@ export function generateRidePdf(data: RideInvoiceData): Promise<Buffer> {
     doc.text(`EMISIÓN: ${data.tipoEmision === "1" ? "NORMAL" : "NORMAL"}`, rightColX + 10, doc.y + 5);
     
     doc.fontSize(8).font("Helvetica-Bold");
-    doc.text(`CLAVE DE ACCESO:`, rightColX + 10, doc.y + 8);
-    // Simular un código de barras con rectángulos simples o texto
-    doc.rect(rightColX + 10, doc.y + 2, 245, 12).fill(primaryColor);
-    doc.fillColor(primaryColor).fontSize(6).font("Helvetica").text(data.claveAcceso, rightColX + 10, doc.y + 16, { width: 245, align: "center" });
+    doc.text(`CLAVE DE ACCESO:`, rightColX + 10, doc.y + 5);
+    // Código de barras Code 128 de la clave, en negro y con margen blanco a los lados para que se pueda leer
+    const barsY = doc.y + 1;
+    const barsHeight = 26;
+    if (/^\d{49}$/.test(data.claveAcceso)) {
+      const bars = getAccessKeyBars(data.claveAcceso);
+      const unit = 245 / bars.reduce((sum, width) => sum + width, 0);
+      let x = rightColX + 10;
+      bars.forEach((width, i) => {
+        if (i % 2 === 0) doc.rect(x, barsY, width * unit, barsHeight);
+        x += width * unit;
+      });
+      doc.fill("#000000");
+    }
+    doc.fillColor(primaryColor).fontSize(6).font("Helvetica").text(data.claveAcceso, rightColX + 10, barsY + barsHeight + 2, { width: 245, align: "center" });
 
     // --- INFORMACIÓN DEL COMPRADOR ---
     const clientY = 230;

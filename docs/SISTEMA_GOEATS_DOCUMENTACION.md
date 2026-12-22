@@ -498,6 +498,7 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
   - `billing/invoiceQueue.ts` envía, consulta y reintenta. Reserva cada factura en la base: dos servidores no envían la misma.
   - Estados: `PENDIENTE`, `SIN_FIRMA`, `EN_PROCESO` (el SRI ya la tiene, solo se consulta), `AUTORIZADA`, `DEVUELTA` y `RECHAZADA`.
   - Reintentar conserva el registro, el número y la clave. Cambian la clave si la factura devuelta se corrige otro día, y el número si cambió la serie o el número inicial.
+  - El PDF lleva el código de barras de la clave de acceso (Code 128, `services/sri/barcode.ts`).
   - La firma `.p12` se comprueba al subirla (clave y vencimiento), se guarda cifrada y no se devuelve nunca.
 - **Pantallas:** Ajustes → Facturación (solo el dueño) y Ventas (dueño y cajero), donde se factura una venta de la app, se ve el motivo de un rechazo, se reintenta y se descarga el PDF.
 - **Consumidor final:** hasta $50. Por encima, la caja pide el cliente antes de cobrar. El monto está por confirmar con el contador.
@@ -506,7 +507,7 @@ SISTEMA ACTUAL (Single-Tenant)          SISTEMA NUEVO (Multi-Tenant SaaS)
 - **Se quitó:** `POST /api/sales/:id/retry-billing`, que borraba la factura anterior. Ahora es `POST /api/sales/:id/invoice`.
 - **Publicar:** migración, servidor y web, en ese orden.
 - **Pruebas:** `tests/api/factura.test.mjs` levanta un SRI simulado. La API se inicia con `SRI_TEST_URL=http://127.0.0.1:PUERTO` y la prueba usa `TEST_SRI_PORT=PUERTO`.
-- **Falta:** autorizar una factura en el ambiente de pruebas real del SRI, con la firma válida de un restaurante. El código de barras del PDF sigue siendo un dibujo.
+- **Falta:** autorizar una factura en el ambiente de pruebas real del SRI, con la firma válida de un restaurante.
 
 ### v0.9.38 — 2026-12-22 (Una venta por cada pedido, con su caja y su inventario)
 - **Regla nueva:** todo pedido vendido crea una sola venta y descuenta sus insumos. Lo cobrado en caja, al cobrar; lo pagado por la app, al entregarlo; el domicilio, al confirmar la entrega. La venta es solo la comida, sin el envío.

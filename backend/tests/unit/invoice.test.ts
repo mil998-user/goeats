@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getInvoiceAmounts } from "../../src/services/sri/invoiceLines";
 import { generateClaveAcceso, getMod11Dv } from "../../src/services/sri/sri-utils";
+import { getAccessKeyBars } from "../../src/services/sri/barcode";
 import forge from "node-forge";
 import { readSignature, signXml } from "../../src/services/sri/sri-signer";
 import { getRetryDelayMinutes } from "../../src/modules/billing/retryDelay";
@@ -99,4 +100,11 @@ test("firma con el certificado del dueño aunque el archivo traiga primero el de
   const der = xml.match(/<ds:X509Certificate>([^<]+)</)?.[1].replace(/\s/g, "") ?? "";
   const used = forge.pki.certificateFromAsn1(forge.asn1.fromDer(forge.util.decode64(der)));
   assert.equal(used.publicKey.n.toString(), owner.cert.publicKey.n.toString());
+});
+
+test("el código de barras de la clave es el mismo que hace otro programa", () => {
+  // Widths of each bar and space, taken from the Code 128 of MuPDF for the same key
+  const expected = "2112322231121122322212313212212221222312122141212122222122222122222122222312122122222213122221222122222122222122221223121411224111132214111412212132121141312232111411222331112";
+  assert.equal(getAccessKeyBars("2212202601119000000000110010010000000767976168212").join(""), expected);
+  assert.throws(() => getAccessKeyBars("123"));
 });
