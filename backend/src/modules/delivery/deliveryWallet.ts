@@ -3,7 +3,7 @@ import { getTakeCommissionDescription } from "../../utils/orderRules";
 
 // The driver wallet never goes below $0 (bosses, 17 nov).
 // To take an order the balance must already cover everything that order will deduct:
-// the take commission and, on cash orders, the GoEats share of the cash the driver collects.
+// the take commission and, on cash orders placed before 22 Dec, the GoEats share of the cash the driver collects.
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -23,16 +23,16 @@ export function getInsufficientBalanceMessage(required: number, balance: number)
 
 // Gives back the take commission this driver still has paid for the order.
 // Charges minus refunds, so a pass followed by a new take never refunds twice.
-// Refund descriptions must end with "Pedido #<id>" to be counted.
+// Movements before 22 Dec have no order saved: those are found by their description, which ends with "Pedido #<id>".
 export async function refundTakeCommission(tx: Prisma.TransactionClient, orderId: number, driverId: number, description: string) {
   const [charged, refunded] = await Promise.all([
     tx.walletTransaction.aggregate({
       _sum: { amount: true },
-      where: { userId: driverId, type: "COMMISSION_DEDUCTION", description: getTakeCommissionDescription(orderId) },
+      where: { userId: driverId, type: "COMMISSION_DEDUCTION", OR: [{ orderId }, { orderId: null, description: getTakeCommissionDescription(orderId) }] },
     }),
     tx.walletTransaction.aggregate({
       _sum: { amount: true },
-      where: { userId: driverId, type: "COMMISSION_REFUND", description: { endsWith: `Pedido #${orderId}` } },
+      where: { userId: driverId, type: "COMMISSION_REFUND", OR: [{ orderId }, { orderId: null, description: { endsWith: `Pedido #${orderId}` } }] },
     }),
   ]);
 
@@ -44,7 +44,7 @@ export async function refundTakeCommission(tx: Prisma.TransactionClient, orderId
     data: { walletBalance: { increment: pending } },
   });
   await tx.walletTransaction.create({
-    data: { userId: driverId, amount: pending, type: "COMMISSION_REFUND", description },
+    data: { userId: driverId, amount: pending, type: "COMMISSION_REFUND", description, orderId },
   });
   return pending;
 }

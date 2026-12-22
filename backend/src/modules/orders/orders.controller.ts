@@ -132,6 +132,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           customerName: cleanName,
           comments: readOrderNote(comments),
           shippingCost: costEnvio,
+          shippingPaidToDriver: type === OrderType.DELIVERY,
           total: roundMoney(calculatedTotal + costEnvio),
           deliveryAddress: deliveryText?.address ?? null,
           deliveryObservation: deliveryText?.observation ?? null,

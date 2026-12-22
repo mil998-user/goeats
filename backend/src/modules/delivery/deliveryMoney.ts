@@ -86,6 +86,17 @@ export function getDeliveryPayout(order: PayoutOrder, rate: DeliveryRateRule, is
   };
 }
 
+// What the driver sees: the amounts fixed when he took the order, or the current ones if nobody took it yet
+export function getFinancialBreakdown(order: SettleOrder, rate: DeliveryRateRule) {
+  const payout = getDeliveryPayout(order, rate, isPlusDelivery(order));
+  return {
+    ...payout,
+    providerPay: order.providerPayAmount ?? payout.providerPay,
+    driverEarnings: order.driverEarnings ?? payout.driverEarnings,
+    customerTotal: order.total,
+  };
+}
+
 // What a delivered order moves in the driver's wallet: what he should end up with, minus the cash he already has.
 // One rule for the delivery and for the later review
 export function getSettlement(order: SettleOrder, rate: DeliveryRateRule): Settlement {

@@ -5,7 +5,8 @@ import { NotificationService } from "../notifications/notification.service";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { refundTakeCommission } from "./deliveryWallet";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
-import { DRIVER_HIDDEN, getActiveDeliveryRate, getSettlement } from "./delivery.controller";
+import { DRIVER_HIDDEN, getActiveDeliveryRate } from "./delivery.controller";
+import { getSettlement } from "./deliveryMoney";
 
 export const INCIDENT_TYPES = ["PASS", "CANCEL", "NO_SHOW", "NO_CODE"] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
@@ -241,17 +242,29 @@ export async function getIncidents(req: Request, res: Response, next: NextFuncti
             driverEarnings: true,
             providerPayAmount: true,
             total: true,
+            shippingPaidToDriver: true,
+            deliveryLat: true,
+            deliveryLng: true,
             paymentMethodString: true,
             paymentStatus: true,
             customerName: true,
-            restaurant: { select: { id: true, name: true } },
+            customer: { select: { isPlus: true } },
+            restaurant: { select: { id: true, name: true, mapLatitude: true, mapLongitude: true } },
           },
         },
       },
       orderBy: { createdAt: "desc" },
       take: 200,
     });
-    return res.status(200).json({ success: true, incidents });
+    const rate = await getActiveDeliveryRate();
+    return res.status(200).json({
+      success: true,
+      // Money waiting for the decision: without it there is nothing to pay or refuse
+      incidents: incidents.map((incident) => ({
+        ...incident,
+        heldAmount: incident.type === "NO_CODE" && !incident.reviewedAt ? Math.max(0, getSettlement(incident.order, rate).amount) : 0,
+      })),
+    });
   } catch (error) {
     next(error);
   }
@@ -275,15 +288,15 @@ export async function reviewIncident(req: Request, res: Response, next: NextFunc
       return res.status(404).json({ success: false, message: "La incidencia no existe o ya fue revisada" });
     }
 
-    // Delivered without the code: GoEats decides whether the driver gets what was held back
-    const decision = req.body?.decision;
-    if (incident.type === "NO_CODE" && decision !== "PAY" && decision !== "NO_PAY") {
+    // Delivered without the code: GoEats decides whether the driver gets what was held back.
+    // On a normal order the customer already paid him, so there is nothing to decide
+    const settlement = incident.type === "NO_CODE" ? getSettlement(incident.order, await getActiveDeliveryRate()) : null;
+    const held = !!settlement && settlement.amount > 0;
+    const decision = held ? req.body?.decision : undefined;
+    if (held && decision !== "PAY" && decision !== "NO_PAY") {
       return res.status(400).json({ success: false, message: "Elige si se le paga o no al motorizado." });
     }
-    const rate = incident.type === "NO_CODE" ? await getActiveDeliveryRate() : null;
-    const settlement = rate ? getSettlement(incident.order, rate) : null;
-    const label =
-      incident.type === "NO_CODE" ? (decision === "PAY" ? "Pagado" : "No pagado") : incident.type === "NO_SHOW" ? "Resuelto entre motorizados" : "Revisado";
+    const label = held ? (decision === "PAY" ? "Pagado" : "No pagado") : incident.type === "NO_SHOW" ? "Resuelto entre motorizados" : "Revisado";
     const note = [label, rawNote].filter(Boolean).join(": ");
 
     const done = await prisma.$transaction(async (tx) => {
@@ -292,10 +305,10 @@ export async function reviewIncident(req: Request, res: Response, next: NextFunc
         data: { reviewedAt: new Date(), reviewedById: req.user?.userId ?? null, reviewNote: note },
       });
       if (marked.count === 0) return false;
-      if (decision === "PAY" && settlement && settlement.amount > 0) {
+      if (decision === "PAY" && settlement) {
         await tx.user.update({ where: { id: incident.driverId }, data: { walletBalance: { increment: settlement.amount } } });
         await tx.walletTransaction.create({
-          data: { userId: incident.driverId, amount: settlement.amount, type: settlement.type, description: `${settlement.description} · aprobado por GoEats` },
+          data: { userId: incident.driverId, amount: settlement.amount, type: settlement.type, description: `${settlement.description} · aprobado por GoEats`, orderId: incident.orderId },
         });
       }
       return true;

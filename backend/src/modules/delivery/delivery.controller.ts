@@ -6,7 +6,7 @@ import { parseAmount } from "../../utils/validation";
 import { AttemptLimiter, sendTooManyAttempts } from "../../utils/rateLimit";
 import { getTakeCommissionDescription, hideDeliveryPin } from "../../utils/orderRules";
 import { canCoverOrder, getCashHoldback, getInsufficientBalanceMessage, refundTakeCommission } from "./deliveryWallet";
-import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
+import { getDeliveryPayout, getFinancialBreakdown, getSettlement, isPlusDelivery } from "./deliveryMoney";
 import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
@@ -25,6 +25,7 @@ class InsufficientBalanceError extends Error {
 type Db = Prisma.TransactionClient | typeof prisma;
 
 // GoEats share of the cash the driver will collect on cash orders still on the way.
+// Zero on orders placed since 22 Dec: it only remains for the ones that were already on the way
 // It is deducted on delivery, so the balance has to keep it covered
 async function getPendingCashHoldback(db: Db, driverId: number) {
   const active = await db.order.findMany({
@@ -46,92 +47,6 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 export const DRIVER_HIDDEN = { paymentReceipt: true, payphoneTransactionId: true } as const;
 // Antes de tomar un pedido tampoco ve el telefono del cliente
 const OFFER_HIDDEN = { ...DRIVER_HIDDEN, deliveryPhone: true } as const;
-
-interface PayoutOrder {
-  paymentMethodString?: string | null;
-  total: number;
-  shippingCost: number | null;
-  tipAmount?: number | null;
-  deliveryLat?: number | null;
-  deliveryLng?: number | null;
-  restaurant?: { deliveryCommissionPercentage?: number | null; mapLatitude?: number | null; mapLongitude?: number | null } | null;
-}
-
-// Plus only when the order was placed without a shipping charge; if the customer joined Plus later, the paid shipping is used
-export function isPlusDelivery(order: { shippingCost: number | null; customer?: { isPlus?: boolean | null } | null }) {
-  return order.customer?.isPlus === true && !((order.shippingCost || 0) > 0);
-}
-
-// One place for the money of a delivery: what the restaurant gets, what GoEats keeps and what the driver earns.
-// On a Plus order the customer paid no shipping, so GoEats pays the driver the fare of the real distance.
-// Paid by card or transfer: the money went straight to the restaurant (engineers, 25 nov)
-export function isPrepaidOrder(order: { paymentMethodString?: string | null }) {
-  return !!order.paymentMethodString && order.paymentMethodString !== "CASH";
-}
-
-export function getDeliveryPayout(
-  order: PayoutOrder,
-  rate: { basePrice: number; pricePerKm: number; plusDriverBonus: number },
-  isPlusOrder: boolean
-) {
-  const commissionPct = order.restaurant?.deliveryCommissionPercentage ?? 10.0;
-  const foodSubtotal = Math.max(0, order.total - (order.shippingCost || 0));
-  const appCommission = round2((foodSubtotal * commissionPct) / 100);
-  // Already paid to the restaurant: the driver pays nothing there
-  const prepaid = isPrepaidOrder(order);
-  const providerPay = prepaid ? 0 : round2(foodSubtotal - appCommission);
-  const fare = isPlusOrder
-    ? calculateShippingCost(
-        rate,
-        getShippingDistanceKm(order.restaurant?.mapLatitude, order.restaurant?.mapLongitude, order.deliveryLat, order.deliveryLng)
-      )
-    : order.shippingCost || 0;
-  const bonus = isPlusOrder ? rate.plusDriverBonus || 0 : rate.plusDriverBonus || 0.10;
-  const tip = round2(order.tipAmount || 0);
-  return { commissionPct, foodSubtotal, appCommission, providerPay, fare, bonus, tip, prepaid, driverEarnings: round2(fare + bonus) };
-}
-
-type SettleOrder = PayoutOrder & {
-  id: number;
-  providerPayAmount: number | null;
-  driverEarnings: number | null;
-  customer?: { isPlus?: boolean | null } | null;
-};
-
-// What a delivered order moves in the driver's wallet. One rule for delivery and for the later review
-export function getSettlement(order: SettleOrder, rate: { basePrice: number; pricePerKm: number; plusDriverBonus: number }) {
-  const isPlusOrder = isPlusDelivery({ shippingCost: order.shippingCost, customer: order.customer });
-  const payout = getDeliveryPayout(order, rate, isPlusOrder);
-  // The amounts fixed when the driver took the order are kept
-  const providerPay = order.providerPayAmount ?? payout.providerPay;
-  const driverEarnings = order.driverEarnings ?? payout.driverEarnings;
-  const tip = payout.tip;
-
-  if ((order.paymentMethodString || "CASH") === "CASH") {
-    // He paid the restaurant and collected the total: what he kept beyond his earnings belongs to GoEats
-    const debt = round2(order.total - providerPay - driverEarnings);
-    if (debt > 0) {
-      return {
-        amount: -debt,
-        type: "CASH_COLLECTED_DEDUCTION",
-        description: `Comisión retenida de Pedido #${order.id} (Cobró $${order.total.toFixed(2)} efectivo, pagó $${providerPay.toFixed(2)} en local, ganancia $${driverEarnings.toFixed(2)})`,
-      };
-    }
-    return {
-      amount: Math.abs(debt),
-      type: isPlusOrder ? "PLUS_BONUS" : "DELIVERY_EARNINGS",
-      description: isPlusOrder
-        ? `Tarifa y bono GoEats Plus por Pedido #${order.id} (ganancia $${driverEarnings.toFixed(2)} menos la comisión retenida en efectivo)`
-        : `Bono neto a favor por Pedido #${order.id}`,
-    };
-  }
-  // Paid online: what he paid at the restaurant (only in orders taken before 25 nov), his earnings and the tip
-  return {
-    amount: round2(providerPay + driverEarnings + tip),
-    type: isPlusOrder ? "PLUS_BONUS" : "DELIVERY_EARNINGS",
-    description: `${providerPay > 0 ? `Reembolso de compra ($${providerPay.toFixed(2)}) + ` : ""}Ganancia flete ($${driverEarnings.toFixed(2)})${tip > 0 ? ` + Propina ($${tip.toFixed(2)})` : ""} de Pedido #${order.id} (pagado al local)`,
-  };
-}
 
 // Money held back from deliveries without the customer's code, until GoEats reviews them
 export async function getHeldAmount(driverId: number) {
@@ -195,7 +110,6 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
             phone: true,
             mapLatitude: true,
             mapLongitude: true,
-            deliveryCommissionPercentage: true,
           },
         },
         customer: { select: { isPlus: true } },
@@ -214,7 +128,6 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
 
     const rate = await getActiveDeliveryRate();
 
-    // Map orders with Zaymi financial breakdown
     // Nearby drivers see a ready order first; after the wait, all of them. Closest first
     const now = new Date();
     const visibleOrders = orders
@@ -223,8 +136,6 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
       .sort((a, b) => (a.dispatch.distanceKm ?? Infinity) - (b.dispatch.distanceKm ?? Infinity));
 
     const enrichedOrders = visibleOrders.map(({ order, dispatch }) => {
-      const payout = getDeliveryPayout(order, rate, isPlusDelivery(order));
-
       const { deliveryPin, customer, ...safeOrder } = order as any;
 
       return {
@@ -236,17 +147,7 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
           openToAll: dispatch.openToAll,
           openToAllAt: dispatch.openToAllAt,
         },
-        financialBreakdown: {
-          prepaid: payout.prepaid,
-          foodSubtotal: payout.foodSubtotal,
-          commissionPct: payout.commissionPct,
-          appCommissionFromProvider: payout.appCommission,
-          providerPayAmount: payout.providerPay,
-          driverBonus: payout.bonus,
-          driverEarnings: payout.driverEarnings,
-          tip: payout.tip,
-          customerTotal: order.total,
-        },
+        financialBreakdown: getFinancialBreakdown(order, rate),
       };
     });
 
@@ -334,8 +235,8 @@ async function performTake(
       });
     }
 
-    // Calculate Zaymi breakdown
-    const { appCommission, providerPay, driverEarnings } = getDeliveryPayout(order, rate, isPlusOrder);
+    // These amounts stay fixed on the order from now on
+    const { providerPay, driverEarnings } = getDeliveryPayout(order, rate, isPlusOrder);
 
     // The wallet never goes negative: the balance must cover the take commission (not on Plus),
     // the GoEats share of this order's cash, and that of the cash orders already on the way
@@ -369,7 +270,7 @@ async function performTake(
           deliveryDriverId: userId,
           providerPayAmount: providerPay,
           driverEarnings: driverEarnings,
-          appCommissionFromProvider: appCommission,
+          appCommissionFromProvider: 0,
         },
       });
       if (claimed.count === 0) return null;
@@ -392,6 +293,7 @@ async function performTake(
             amount: -rate.costPerOrder,
             type: "COMMISSION_DEDUCTION",
             description: getTakeCommissionDescription(orderId),
+            orderId,
           },
         });
       }
@@ -514,8 +416,11 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
       pinAttempts.reset(pinKey);
     }
 
-    const isPlusOrder = isPlusDelivery(order);
     const rate = await getActiveDeliveryRate();
+    // Money of this delivery. Without the code, what GoEats owes him waits for the review;
+    // what he owes GoEats (cash of older orders) is taken at once
+    const settlement = getSettlement(order, rate);
+    const held = withoutPin && settlement.amount > 0;
 
     const updatedOrder = await prisma.$transaction(async (tx) => {
       // Complete order. A repeated request finds nothing to update and pays nothing
@@ -531,13 +436,9 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
         });
       }
 
-      // Money of this delivery. Without the code, what GoEats owes him waits for the review;
-      // what he owes GoEats (cash) is taken at once
-      const settlement = getSettlement(order, rate);
-      const held = withoutPin && settlement.amount > 0;
-      if (!held && Math.abs(settlement.amount) >= 0.005) {
+      if (!held && settlement.amount !== 0) {
         await tx.user.update({ where: { id: userId }, data: { walletBalance: { increment: settlement.amount } } });
-        await tx.walletTransaction.create({ data: { userId, amount: settlement.amount, type: settlement.type, description: settlement.description } });
+        await tx.walletTransaction.create({ data: { userId, amount: settlement.amount, type: settlement.type, description: settlement.description, orderId } });
       }
 
       return tx.order.findUnique({ where: { id: orderId }, omit: DRIVER_HIDDEN });
@@ -568,7 +469,7 @@ export async function completeDelivery(req: Request, res: Response, next: NextFu
 
     return res.status(200).json({
       success: true,
-      message: withoutPin ? "Entregado sin código. Tu pago queda en revisión de GoEats." : "Pedido entregado correctamente",
+      message: held ? "Entregado sin código. Tu pago queda en revisión de GoEats." : withoutPin ? "Entregado sin código. GoEats revisará el motivo." : "Pedido entregado correctamente",
       order: hideDeliveryPin(updatedOrder),
     });
   } catch (error) {
@@ -676,9 +577,9 @@ export async function getDriverActiveOrders(req: Request, res: Response, next: N
             phone: true,
             mapLatitude: true,
             mapLongitude: true,
-            deliveryCommissionPercentage: true,
           },
         },
+        customer: { select: { isPlus: true } },
         items: {
           include: {
             variant: {
@@ -695,29 +596,12 @@ export async function getDriverActiveOrders(req: Request, res: Response, next: N
     const rate = await getActiveDeliveryRate();
 
     const enrichedOrders = orders.map((order) => {
-      const payout = getDeliveryPayout(order, rate, false);
-      const prepaid = payout.prepaid;
-      const { commissionPct, foodSubtotal, bonus } = payout;
-      const appCommission = order.appCommissionFromProvider ?? payout.appCommission;
-      const providerPay = order.providerPayAmount ?? payout.providerPay;
-      const driverEarnings = order.driverEarnings ?? payout.driverEarnings;
-
-      const { deliveryPin, ...safeOrder } = order as any;
+      const { deliveryPin, customer, ...safeOrder } = order as any;
 
       return {
         ...safeOrder,
         requiresPin: !!deliveryPin,
-        financialBreakdown: {
-          prepaid,
-          foodSubtotal,
-          commissionPct,
-          appCommissionFromProvider: appCommission,
-          providerPayAmount: providerPay,
-          driverBonus: bonus,
-          driverEarnings,
-          tip: payout.tip,
-          customerTotal: order.total,
-        },
+        financialBreakdown: getFinancialBreakdown(order, rate),
       };
     });
 

@@ -958,6 +958,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           customerName: cleanName,
           comments: orderNote,
           shippingCost: costEnvio,
+          shippingPaidToDriver: typeEnum === OrderType.DELIVERY,
           total: roundMoney(calculatedTotal + costEnvio),
           tipAmount: tip,
           deliveryAddress: deliveryText?.address ?? null,

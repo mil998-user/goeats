@@ -3,6 +3,7 @@
 // Run them only against a TEST database with the demo seed loaded, never against real data:
 //   API_URL=http://127.0.0.1:5001 TEST_OWNER_USER=... TEST_OWNER_PASSWORD=... npm run test:api
 //
+// TEST_ADMIN_USER / TEST_ADMIN_PASSWORD (administrator) are needed for the delivery money tests.
 // Optional: TEST_RESTAURANT_SLUG (default el-artesanal, must belong to the test owner),
 // TEST_OTHER_OWNER_USER / TEST_OTHER_OWNER_PASSWORD for the isolation tests between restaurants.
 
@@ -94,4 +95,24 @@ export async function catalogVariant() {
   const variant = (res.json?.menuCategories || []).flatMap((c) => c.items).flatMap((i) => i.variants)[0];
   if (!variant) throw new Error(`El catálogo ${SLUG} no tiene platos.`);
   return { restaurant: res.json.restaurant, variant };
+}
+
+export async function adminSession() {
+  const user = process.env.TEST_ADMIN_USER;
+  const password = process.env.TEST_ADMIN_PASSWORD;
+  if (!user || !password) return null;
+  return login(user, password);
+}
+
+// A new driver already approved by the administrator, with an empty wallet
+export async function newDriver(admin, tag) {
+  const username = `m${tag}${Date.now()}`;
+  const res = await api("POST", "/api/auth/register-driver", {
+    body: { username, name: `Motorizado ${tag} Prueba`, email: `${username}@example.test`, password: TEST_PASSWORD, cedula: testCedula(), phone: "0991234567" },
+  });
+  const id = res.json?.driver?.id ?? res.json?.user?.id;
+  if (!id) throw new Error(`No se pudo registrar el motorizado: ${res.status} ${res.text.slice(0, 160)}`);
+  const approved = await api("POST", `/api/delivery/drivers/${id}/toggle-active`, { token: admin.token, body: { isActive: true } });
+  if (approved.status !== 200) throw new Error(`No se pudo aprobar el motorizado: ${approved.status}`);
+  return login(username, TEST_PASSWORD);
 }
