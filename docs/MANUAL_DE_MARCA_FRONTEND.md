@@ -193,3 +193,15 @@ Hoja `frontend/src/styles/anim.css`, cargada después de `panel.css`. Efectos co
 - Los controles de ubicacion, guardado, inventario, mapas, POS de mesero, pantalla GoEats Plus para clientes y paneles motorizado/superadministrador usan iconos SVG de `lucide-react` en lugar de emojis. Los iconos son decorativos y no cambian el comportamiento de estas pantallas.
 - GoEats Plus usa fondo blanco y crema suave, tarjetas claras con sombras discretas, titulos con la fuente de marca y acciones principales rojas en pastilla. Los planes y modales se adaptan a movil, con controles tactiles y foco visible; los flujos de autenticacion y pago se mantienen sin cambios.
 - Restaurantes y GoEats Plus reutilizan el estilo `.gl-footer-bottom` solo para el copyright. Sus pies no agregan la firma G(boca)EATS ni el boton "Volver arriba"; el pie de inicio conserva su diseno original.
+
+## Página de inicio nueva (22/12)
+
+Reemplaza las secciones anteriores sobre la landing. Código: `components/LandingExperience.tsx` y `styles/home.css` (clases `.hm-*`). Se borraron `landing.css`, `landing-sections.css`, `landing-template.css` y `landing-photos.css`.
+
+- Se mantiene: campo coral en el inicio y el pie, titular "La comida de Loja, a tu puerta." con la boca como "o", fotos reales, fondos suaves y ningún bloque grande de negro, rojo o amarillo puro.
+- Letra: Manrope 800 en los títulos, sin mayúsculas sostenidas. Las letras anteriores solo existían en Windows y en otros equipos se veían distintas.
+- Botones: negros, esquina de 8 px. Rojo solo en "Buscar".
+- Orden: buscador, antojos, restaurantes (abiertos primero), tres pasos, seguimiento, Plus, para tu local, repartir y pie.
+- El buscador y los antojos abren `/restaurants?q=...`. Los antojos salen de las categorías reales de los locales.
+- Las imágenes de `public/pantallas/` son capturas reales de cocina y caja con datos de prueba. Si esas pantallas cambian, hay que tomarlas de nuevo.
+- La página siempre se ve clara, también con el equipo en modo oscuro.

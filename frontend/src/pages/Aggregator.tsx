@@ -165,7 +165,8 @@ export const Aggregator: React.FC = () => {
   // Filter States
   const [activeCategory, setActiveCategory] = useState("all");
   const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  // The main page sends what was typed there as ?q=
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
   
   // Favorites Local State
   const [favorites, setFavorites] = useState<number[]>([]);
@@ -440,11 +441,10 @@ export const Aggregator: React.FC = () => {
     if (!matchesCategory(rest, activeCategory)) return false;
     if (activeSubcategory && !matchesCategory(rest, activeSubcategory)) return false;
 
-    if (searchQuery.trim() &&
-        !rest.name.toLowerCase().includes(searchQuery.toLowerCase()) && 
-        !rest.category.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !rest.categories?.some((category) => category.name.toLowerCase().includes(searchQuery.toLowerCase())) &&
-        !rest.subcategories?.some((subcategory) => subcategory.name.toLowerCase().includes(searchQuery.toLowerCase()))) {
+    // Without accents or capitals: "pizzeria" finds "Pizzería"
+    const wanted = normalizeCategoryText(searchQuery);
+    if (wanted && ![rest.name, rest.category, ...(rest.categories || []).map((c) => c.name), ...(rest.subcategories || []).map((c) => c.name)]
+      .some((text) => normalizeCategoryText(text).includes(wanted))) {
       return false;
     }
 

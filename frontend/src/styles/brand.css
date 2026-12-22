@@ -105,3 +105,11 @@
 .brand-accent-text {
   font-family: var(--brand-font-accent);
 }
+
+/* Foto real de la marca (components/Photo.tsx y LoopVideo.tsx): llena su contenedor y recorta sin deformar */
+.ge-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

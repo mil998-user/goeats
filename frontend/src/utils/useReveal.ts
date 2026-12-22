@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { CSSProperties, RefObject } from "react";
+import type { RefObject } from "react";
 
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -38,6 +38,3 @@ export const useReveal = (rootRef: RefObject<HTMLElement | null>, key: unknown =
     };
   }, [rootRef, key]);
 };
-
-/** Retraso escalonado para los hijos que aparecen uno tras otro */
-export const revealDelay = (i: number) => ({ "--i": i }) as CSSProperties;
