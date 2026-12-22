@@ -201,7 +201,8 @@ Reemplaza las secciones anteriores sobre la landing. Código: `components/Landin
 - Se mantiene: campo coral en el inicio y el pie, titular "La comida de Loja, a tu puerta." con la boca como "o", fotos reales, fondos suaves y ningún bloque grande de negro, rojo o amarillo puro.
 - Letra: Manrope 800 en los títulos, sin mayúsculas sostenidas. Las letras anteriores solo existían en Windows y en otros equipos se veían distintas.
 - Botones: negros, esquina de 8 px. Rojo solo en "Buscar".
-- Orden: buscador, antojos, restaurantes (abiertos primero), tres pasos, seguimiento, Plus, para tu local, repartir y pie.
+- Portada comercial: oferta real de un local sobre la foto, con botón; si nadie tiene, sale GoEats Plus. Nunca se inventan ofertas ni se muestra la de un local cerrado.
+- Orden: buscador, antojos, ofertas, restaurantes (abiertos primero), tres pasos, seguimiento, Plus, para tu local, repartir y pie.
 - El buscador y los antojos abren `/restaurants?q=...`. Los antojos salen de las categorías reales de los locales.
 - Las imágenes de `public/pantallas/` son capturas reales de cocina y caja con datos de prueba. Si esas pantallas cambian, hay que tomarlas de nuevo.
 - La página siempre se ve clara, también con el equipo en modo oscuro.

@@ -136,7 +136,7 @@ const LandingHeader: React.FC = () => {
           {/* With a session open, /login takes each role to its own screen */}
           <Link to="/login" onClick={close}>{isAuthenticated ? "Mi cuenta" : "Iniciar sesión"}</Link>
         </nav>
-        <Link to="/restaurants" className="hm-btn is-small" onClick={close}>Pedir</Link>
+        <Link to="/restaurants" className="hm-btn is-small" onClick={close}>Pedir<span className="hm-now">&nbsp;ahora</span></Link>
         <button type="button" className="hm-menu" onClick={() => setMenuOpen((o) => !o)} aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={menuOpen} aria-controls="hm-links">
           {menuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
@@ -236,6 +236,21 @@ const RestaurantCard: React.FC<{ item: Listed }> = ({ item: { r, status } }) => 
   );
 };
 
+// The offer on the hero photo: a real one from a restaurant, or GoEats Plus when nobody has one
+const HeroOffer: React.FC<{ item?: Listed }> = ({ item }) => {
+  const cover = item && (safeImage(item.r.coverImage) || safeImage(item.r.logo));
+  return (
+    <Link to={item ? `/r/${encodeURIComponent(item.r.slug)}` : "/plus"} className="hm-offer">
+      {cover && <img src={cover} alt="" decoding="async" />}
+      <span className="hm-offer-text">
+        <span>{item ? item.r.name : "GoEats Plus"}</span>
+        <strong>{item ? item.r.promoText : "Envío $0 en todos tus pedidos"}</strong>
+      </span>
+      <span className="hm-offer-go">{item ? "Pedir" : "Ver"} <ArrowRight size={20} aria-hidden="true" /></span>
+    </Link>
+  );
+};
+
 export const LandingExperience: React.FC = () => {
   // null while they load
   const [restaurants, setRestaurants] = useState<PublicRestaurant[] | null>(null);
@@ -258,6 +273,8 @@ export const LandingExperience: React.FC = () => {
   const foods = useMemo(() => getFoods(restaurants || []), [restaurants]);
   const loading = restaurants === null;
   const total = listed.length;
+  // A closed restaurant's offer cannot be ordered now
+  const offers = listed.filter((x) => x.r.promoText && x.status?.isOpen !== false).slice(0, 4);
   const openNow = listed.filter((x) => x.status?.isOpen).length;
 
   return (
@@ -275,18 +292,21 @@ export const LandingExperience: React.FC = () => {
               a tu puerta.
             </h1>
             <SearchBox id="hm-search-top" />
-            <p className="hm-hero-note">
-              {openNow > 0 ? (
-                <Link to="/restaurants"><i aria-hidden="true" />{openNow === 1 ? "1 local abierto ahora" : `${openNow} locales abiertos ahora`}</Link>
-              ) : total > 1 ? (
-                <Link to="/restaurants">{total} restaurantes de Loja</Link>
-              ) : (
-                "A domicilio o para retirar en el local"
+            <ul className="hm-perks">
+              {total > 0 && (
+                <li>
+                  <Link to="/restaurants">
+                    {openNow > 0 && <i aria-hidden="true" />}
+                    {openNow > 0 ? `${openNow} ${openNow === 1 ? "local abierto" : "locales abiertos"} ahora` : `${total} ${total === 1 ? "restaurante" : "restaurantes"} de Loja`}
+                  </Link>
+                </li>
               )}
-            </p>
+              <li>Paga en efectivo o transferencia</li>
+            </ul>
           </div>
           <div className="hm-hero-photo">
             <Photo name="inicio-hamburguesa" alt="Bandeja con hamburguesas, papas y pollo crujiente" priority />
+            {!loading && <HeroOffer item={offers[0]} />}
           </div>
         </section>
 
@@ -304,6 +324,31 @@ export const LandingExperience: React.FC = () => {
                     </li>
                   ))}
             </ul>
+          </section>
+        )}
+
+        {offers.length > 0 && (
+          <section className="hm-offers" id="ofertas">
+            <div className="hm-wrap">
+              <h2>Ofertas para pedir hoy</h2>
+              <ul>
+                {offers.map(({ r }) => {
+                  const cover = safeImage(r.coverImage) || safeImage(r.logo);
+                  return (
+                    <li key={r.id}>
+                      <Link to={`/r/${encodeURIComponent(r.slug)}`}>
+                        <span className="hm-offers-text">
+                          <strong>{r.promoText}</strong>
+                          <span>{r.name}</span>
+                          <span className="hm-btn is-small">Pedir ahora</span>
+                        </span>
+                        {cover && <img src={cover} alt="" loading="lazy" decoding="async" />}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </section>
         )}
 
