@@ -21,6 +21,7 @@ import { CustomerDashboard } from "./pages/CustomerDashboard";
 import { PlusPromo } from "./pages/PlusPromo";
 import { Orders } from "./pages/Orders";
 import { TablesPage } from "./pages/TablesPage";
+import { Sales } from "./pages/Sales";
 import { Reservations } from "./pages/Reservations";
 import { KitchenNotificationManager } from "./components/KitchenNotificationManager";
 import { SupportPage } from "./pages/SupportPage";
@@ -31,7 +32,7 @@ import { MobileTableLabels } from "./components/MobileTableLabels";
 import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
 import { CustomerOrderAlerts } from "./components/CustomerOrderAlerts";
-import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, User, HelpCircle, CalendarDays } from "lucide-react";
+import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, Receipt, User, HelpCircle, CalendarDays } from "lucide-react";
 import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada pagina
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
@@ -207,6 +208,12 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO",
     },
     {
+      to: "/sales",
+      label: "Ventas",
+      icon: Receipt,
+      visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO",
+    },
+    {
       to: "/menu",
       label: "Menú (Carta)",
       icon: BookOpen,
@@ -223,6 +230,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/settings?tab=tables", label: "Salones y Mesas" },
         { to: "/settings?tab=personal", label: "Personal / Empleados" },
         { to: "/settings?tab=cajas", label: "Cajas Registradoras" },
+        { to: "/settings?tab=facturacion", label: "Facturación" },
         { to: "/settings?tab=clientes", label: "Clientes" },
         { to: "/settings?tab=inventario", label: "Insumos / Inventario" },
       ]
@@ -561,6 +569,13 @@ function App() {
               <ProtectedRoute allowedRoles={["RESTAURANT_OWNER", "CAJERO", "MOZO"]}>
                 <AppLayout>
                   <Reservations />
+                </AppLayout>
+              </ProtectedRoute>
+            } />
+            <Route path="/sales" element={
+              <ProtectedRoute allowedRoles={["RESTAURANT_OWNER", "CAJERO"]}>
+                <AppLayout>
+                  <Sales />
                 </AppLayout>
               </ProtectedRoute>
             } />

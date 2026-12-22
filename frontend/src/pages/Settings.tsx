@@ -1,4 +1,5 @@
 import { WifiQR } from "../components/WifiQR";
+import { InvoicingSettings } from "../components/InvoicingSettings";
 import { OpeningHoursEditor } from "../components/OpeningHoursEditor";
 import { appConfirm } from "../components/AppDialogs";
 import React, { useEffect, useState } from "react";
@@ -66,7 +67,7 @@ export const Settings: React.FC = () => {
   
   // Tabs
   const [searchParams] = useSearchParams();
-  const activeTab = (searchParams.get("tab") || "general") as "general" | "payments" | "tables" | "personal" | "clientes" | "inventario" | "cajas";
+  const activeTab = (searchParams.get("tab") || "general") as "general" | "payments" | "tables" | "personal" | "clientes" | "inventario" | "cajas" | "facturacion";
   const [slug, setSlug] = useState("");
 
   // General restaurant form states
@@ -3119,6 +3120,8 @@ export const Settings: React.FC = () => {
           </div>
         </div>
       )}
+
+      {activeTab === "facturacion" && <InvoicingSettings />}
 
       {/* TAB 5: CLIENTES DE LA PLATAFORMA */}
       {activeTab === "clientes" && (

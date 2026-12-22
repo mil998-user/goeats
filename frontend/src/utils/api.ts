@@ -90,3 +90,22 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {})
     throw err;
   }
 }
+
+// Files need the session too, so they can't be a plain link
+export async function downloadFile(endpoint: string, fileName: string) {
+  const response = await fetch(`${getBaseApiUrl()}${endpoint}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("goeats_token") ?? ""}` },
+  }).catch(() => {
+    throw new Error(OFFLINE_MESSAGE);
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "No se pudo descargar el archivo.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

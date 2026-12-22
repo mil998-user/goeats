@@ -1054,7 +1054,9 @@ export const POS: React.FC = () => {
       });
 
       if (res.fiscal && !res.fiscal.success) {
-        alert(`Pago registrado. La factura electrónica no se emitió: ${res.fiscal.error}`);
+        alert(`Pago registrado. La factura no se creó: ${res.fiscal.error}`);
+      } else if (res.fiscal) {
+        alert("Pago registrado. La factura se envía sola al SRI; mira cómo va en Ventas.");
       } else {
         alert("Pago registrado con éxito.");
       }
@@ -2845,7 +2847,7 @@ export const POS: React.FC = () => {
                 style={{ width: "18px", height: "18px", accentColor: "var(--accent-primary)" }}
               />
               <label htmlFor="sri-invoice" style={{ fontSize: "14px", cursor: "pointer" }}>
-                Emitir factura electrónica autorizada SRI (Ecuador)
+                Emitir factura electrónica del SRI
               </label>
             </div>
 
