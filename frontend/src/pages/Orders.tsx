@@ -18,6 +18,7 @@ import {
   Printer
 } from "lucide-react";
 import { comandaFromOrder, printComanda } from "../utils/comanda";
+import { getPaymentSplit, getRefundAmount } from "../utils/orderMoney";
 
 export const Orders: React.FC = () => {
   const navigate = useNavigate();
@@ -171,7 +172,7 @@ export const Orders: React.FC = () => {
   };
 
   const handleRefundDone = async (order: any) => {
-    if (!(await appConfirm(`¿Ya le devolviste $${order.total.toFixed(2)} a ${order.customerName}?`, "Sí, ya devolví"))) return;
+    if (!(await appConfirm(`¿Ya le devolviste $${getRefundAmount(order).toFixed(2)} a ${order.customerName}?`, "Sí, ya devolví"))) return;
     try {
       await apiRequest(`/orders/${order.id}/refund-done`, { method: "POST" });
       fetchOrders();
@@ -564,7 +565,13 @@ export const Orders: React.FC = () => {
             <div style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
               Pedido <strong>#{selectedOrderForReceipt.id}</strong> • Cliente: <strong>{selectedOrderForReceipt.customerName}</strong>
               <br />
-              Total a cobrar: <strong style={{ color: "var(--accent-primary)" }}>${selectedOrderForReceipt.total.toFixed(2)}</strong>
+              Debes haber recibido: <strong style={{ color: "var(--accent-primary)" }}>${getPaymentSplit(selectedOrderForReceipt).toRestaurant.toFixed(2)}</strong>
+              {getPaymentSplit(selectedOrderForReceipt).toDriver > 0 && (
+                <>
+                  <br />
+                  El envío de ${getPaymentSplit(selectedOrderForReceipt).toDriver.toFixed(2)} lo cobra el motorizado.
+                </>
+              )}
             </div>
 
             {/* Receipt Image */}

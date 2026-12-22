@@ -5,6 +5,7 @@ import { PlatformBankInfo } from "../components/PlatformBankInfo";
 import { createPortal } from "react-dom";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
+import { getPaymentSplit } from "../utils/orderMoney";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { 
   ShoppingBag, 
@@ -90,7 +91,8 @@ interface Order {
   table?: { id: number; number: string; } | null;
   paymentMethod?: "CASH" | "CARD" | "TRANSFER";
   deliveryPin?: string | null;
-  tipAmount?: number;
+  paymentMethodString?: string | null;
+  shippingPaidToDriver?: boolean;
   rating?: OrderRating | null;
 }
 
@@ -1064,7 +1066,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           <div>
             <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 500 }}>TOTAL GASTADO</div>
             <div style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)" }}>${stats.totalSpent.toFixed(2)}</div>
-            <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>Pedidos y envíos, sin propinas</div>
+            <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>Pedidos y envíos</div>
           </div>
         </div>
 
@@ -1181,17 +1183,16 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                         </div>
                       )
                     )}
-                    {Number(order.tipAmount || 0) > 0 && (
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "var(--text-muted)", marginTop: "6px" }}>
-                        <span>Propina al motorizado</span>
-                        <span>${Number(order.tipAmount).toFixed(2)}</span>
-                      </div>
-                    )}
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                     <div style={{ fontSize: "14px", fontWeight: 700 }}>
-                      Total: <span style={{ color: "var(--accent-primary)" }}>${(order.total + Number(order.tipAmount || 0)).toFixed(2)}</span>
+                      Total: <span style={{ color: "var(--accent-primary)" }}>${order.total.toFixed(2)}</span>
+                      {order.type === "DELIVERY" && order.status !== "CANCELLED" && (order.paymentMethodString || "CASH") !== "CASH" && (
+                        <div style={{ fontSize: "13px", fontWeight: 400, color: "var(--text-secondary)", marginTop: "4px" }}>
+                          Al local: ${getPaymentSplit(order).toRestaurant.toFixed(2)}.{getPaymentSplit(order).toDriver > 0 ? ` Envío en efectivo al motorizado: $${getPaymentSplit(order).toDriver.toFixed(2)}.` : ""}
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>

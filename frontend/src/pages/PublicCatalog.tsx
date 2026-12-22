@@ -25,14 +25,11 @@ import { Drawer } from "vaul";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
 import { flyToCart } from "../utils/motionFx";
+import { getPaymentSplit, getShippingToDriverText } from "../utils/orderMoney";
 import "../styles/catalog.css";
 
 // Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
 const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
-
-
-// Fixed tip choices for the driver; 0 means no tip
-const TIP_CHOICES = [0, 0.5, 1, 2];
 
 
 interface Variant {
@@ -294,7 +291,6 @@ export const PublicCatalog: React.FC = () => {
   const [selectedBankAccId, setSelectedBankAccId] = useState<string>("");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
-  const [tipAmount, setTipAmount] = useState(0);
   const [reserveOpen, setReserveOpen] = useState(false);
 
   const isPlusUser = isAuthenticated && user?.isPlus === true;
@@ -304,8 +300,6 @@ export const PublicCatalog: React.FC = () => {
   const currentShippingCost = (orderType === "DELIVERY" && !addingToDelivery && !isPlusUser && deliveryRate)
     ? calculateShippingCost(deliveryRate, shippingDistance)
     : 0;
-  // The tip only applies to deliveries and is paid together with the order
-  const currentTip = orderType === "DELIVERY" && !addingToDelivery ? tipAmount : 0;
 
   // Only the restaurant's real accounts; without them, transfer is not offered
   const activeBankAccounts = bankAccounts;
@@ -667,6 +661,15 @@ export const PublicCatalog: React.FC = () => {
     return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   };
 
+  // What goes to the restaurant's account and what is paid to the driver at the door
+  const paymentSplit = getPaymentSplit({
+    type: orderType,
+    total: getCartTotal() + currentShippingCost,
+    shippingCost: currentShippingCost,
+    paymentMethodString: paymentMethod,
+    shippingPaidToDriver: true,
+  });
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
@@ -735,7 +738,6 @@ export const PublicCatalog: React.FC = () => {
         paymentMethod: appending ? "CASH" : paymentMethod,
         paymentReceipt: !appending && paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
         payphoneTransactionId: !appending && paymentMethod === "CARD" ? payphoneTransactionId : undefined,
-        tipAmount: !appending && currentTip > 0 ? currentTip : undefined,
         addToOrderId: appending ? appendToOrderId : undefined,
       };
 
@@ -999,16 +1001,10 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                       </span>
                     </div>
                   )}
-                  {currentTip > 0 && (
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
-                      <span>Propina motorizado:</span>
-                      <span>${currentTip.toFixed(2)}</span>
-                    </div>
-                  )}
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "1.1rem", fontWeight: 600, borderTop: "1px solid var(--border-light)", paddingTop: "6px" }}>
                     <span>Total General:</span>
                     <span style={{ color: "var(--accent-primary)" }}>
-                      ${(getCartTotal() + currentShippingCost + currentTip).toFixed(2)}
+                      ${(getCartTotal() + currentShippingCost).toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -1081,7 +1077,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </div>
                 ) : (
                   <>
-                    {/* Conditionally Render Fields. Sumando platos a un domicilio: ya tiene direccion, envio y propina */}
+                    {/* Conditionally Render Fields. Sumando platos a un domicilio: ya tiene direccion y envio */}
                     {orderType === "DELIVERY" && appendToOrderId === null && (
                       <>
                         {savedAddresses.length > 1 && (
@@ -1168,27 +1164,6 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           </div>
                         </div>
 
-                        {/* Optional tip for the driver */}
-                        <fieldset style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius-md)", padding: "12px 14px", marginBottom: "20px" }}>
-                          <legend style={{ fontSize: "13px", fontWeight: 600, padding: "0 4px" }}>Propina para el motorizado (opcional)</legend>
-                          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "8px" }}>
-                            {TIP_CHOICES.map((value) => (
-                              <button
-                                key={value}
-                                type="button"
-                                aria-pressed={tipAmount === value}
-                                className={tipAmount === value ? "glow-btn" : "secondary-btn"}
-                                onClick={() => setTipAmount(value)}
-                                style={{ minHeight: "44px", padding: "6px 4px" }}
-                              >
-                                {value === 0 ? "Sin propina" : `$${value.toFixed(2)}`}
-                              </button>
-                            ))}
-                          </div>
-                          <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: "8px 0 0" }}>
-                            Va completa al motorizado que te entrega.
-                          </p>
-                        </fieldset>
                       </>
                     )}
 
@@ -1315,6 +1290,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                         {/* Bank TRANSFER flow */}
                         {paymentMethod === "TRANSFER" && activeBankAccounts.length > 0 && (
                           <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                            <p data-testid="payment-split" style={{ margin: 0, fontSize: "14px", lineHeight: 1.45, color: "var(--text-primary)" }}>
+                              <strong>Transfiere ${paymentSplit.toRestaurant.toFixed(2)} al local.</strong> {getShippingToDriverText(paymentSplit)}
+                            </p>
                             <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
                               Seleccionar Cuenta Bancaria:
                             </label>
@@ -1923,10 +1901,13 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   {(activeOrder?.deliveryObservation || deliveryReference) && (
                     <div><strong>Referencia:</strong> {activeOrder?.deliveryObservation || deliveryReference}</div>
                   )}
-                  {Number(activeOrder?.tipAmount || 0) > 0 && (
-                    <div><strong>Propina al motorizado:</strong> ${Number(activeOrder.tipAmount).toFixed(2)}</div>
+                  {activeOrder && activeOrder.paymentMethodString !== "CASH" ? (
+                    <div>
+                      <strong>Pagado al local:</strong> ${getPaymentSplit(activeOrder).toRestaurant.toFixed(2)}. {getShippingToDriverText(getPaymentSplit(activeOrder))}
+                    </div>
+                  ) : (
+                    <div><strong>Total a pagar:</strong> ${Number(activeOrder?.total || 0).toFixed(2)} (Efectivo contraentrega)</div>
                   )}
-                  <div><strong>Total a pagar:</strong> ${(Number(activeOrder?.total || 0) + Number(activeOrder?.tipAmount || 0)).toFixed(2)} ({activeOrder?.paymentMethodString === "CASH" ? "Efectivo contraentrega" : "Pagado digitalmente"})</div>
                   <div><strong>Repartidor:</strong> {activeOrder?.deliveryDriverName || "Buscando repartidor cercano..."}</div>
                 </div>
 
@@ -2217,7 +2198,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "8px" }}>
-                Estás realizando un pago simulado por un total de <strong>${(getCartTotal() + currentShippingCost + currentTip).toFixed(2)}</strong> a favor de {restaurant.name}.
+                Estás realizando un pago simulado por un total de <strong>${paymentSplit.toRestaurant.toFixed(2)}</strong> a favor de {restaurant.name}. {getShippingToDriverText(paymentSplit)}
               </div>
 
               <div className="input-group">
@@ -2299,7 +2280,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               <span key={cart.reduce((sum, item) => sum + item.quantity, 0)} className="cart-count anim-pop">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
               Ver mi pedido
             </span>
-            <strong>${(getCartTotal() + currentShippingCost + currentTip).toFixed(2)}</strong>
+            <strong>${(getCartTotal() + currentShippingCost).toFixed(2)}</strong>
           </button>
         </div>
       )}
