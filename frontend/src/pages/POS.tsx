@@ -242,7 +242,8 @@ export const POS: React.FC = () => {
   const [showCheckout, setShowCheckout] = useState(false);
   const [documentTypes, setDocumentTypes] = useState<any[]>([]);
   const [selectedDocTypeId, setSelectedDocTypeId] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("01"); // 01 = Cash, 20 = Card
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "card" | "transfer" | "mixed">("cash");
+  const [mixedParts, setMixedParts] = useState({ cash: "", card: "", transfer: "" });
   const [discount, setDiscount] = useState("0.00");
   // Off by default: the SRI connection is not set up yet, so the cashier turns it on only when the restaurant has it
   const [fiscalEmit, setFiscalEmit] = useState(false);
@@ -1007,6 +1008,19 @@ export const POS: React.FC = () => {
     setShowCheckout(true);
   };
 
+  // Lo que se paga en cada forma. Con pago dividido, las partes que escribe el cajero
+  const getPaymentParts = () => {
+    if (paymentMethod === "mixed") {
+      return { cash: parseFloat(mixedParts.cash) || 0, card: parseFloat(mixedParts.card) || 0, transfer: parseFloat(mixedParts.transfer) || 0 };
+    }
+    return { cash: 0, card: 0, transfer: 0, [paymentMethod]: Math.round(calculateTotal() * 100) / 100 };
+  };
+  // Centavos que faltan (o sobran, en negativo) para llegar al total
+  const getMissingCents = () => {
+    const { cash, card, transfer } = getPaymentParts();
+    return Math.round(calculateTotal() * 100) - Math.round(cash * 100) - Math.round(card * 100) - Math.round(transfer * 100);
+  };
+
   // Checkout / Payment Process
   const handleCheckout = async () => {
     if (!activeOrderId) {
@@ -1015,7 +1029,7 @@ export const POS: React.FC = () => {
     }
 
     try {
-      const totalAmt = Math.round(calculateTotal() * 100) / 100;
+      const parts = getPaymentParts();
       // A discount always says why (it stays with the order)
       let discountReason: string | null = null;
       if ((parseFloat(discount) || 0) > 0) {
@@ -1026,9 +1040,9 @@ export const POS: React.FC = () => {
         discountReason,
         orderId: activeOrderId.toString(),
         docTypeId: selectedDocTypeId,
-        paymentMethod,
-        paymentCash: paymentMethod === "01" ? totalAmt : 0,
-        paymentCard: paymentMethod === "20" ? totalAmt : 0,
+        paymentCash: parts.cash,
+        paymentCard: parts.card,
+        paymentTransfer: parts.transfer,
         discount: parseFloat(discount) || 0,
         clientId: selectedClient?.id || undefined,
         fiscalEmit
@@ -1046,6 +1060,8 @@ export const POS: React.FC = () => {
       }
       
       setShowCheckout(false);
+      setPaymentMethod("cash");
+      setMixedParts({ cash: "", card: "", transfer: "" });
       setCart([]);
       setSelectedTable(null);
       setActiveOrderId(null);
@@ -2754,18 +2770,51 @@ export const POS: React.FC = () => {
               </div>
 
               <div className="input-group">
-                <label>Forma de Pago</label>
+                <label htmlFor="pos-payment">Forma de Pago</label>
                 <select
+                  id="pos-payment"
                   value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
                   className="input-field"
                   style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-primary)" }}
                 >
-                  <option value="01">Efectivo</option>
-                  <option value="20">Tarjeta (Débito/Crédito)</option>
+                  <option value="cash">Efectivo</option>
+                  <option value="card">Tarjeta (Débito/Crédito)</option>
+                  <option value="transfer">Transferencia</option>
+                  <option value="mixed">Pago dividido</option>
                 </select>
               </div>
             </div>
+
+            {paymentMethod === "mixed" && (
+              <div style={{ marginBottom: "20px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "12px" }}>
+                  {([["cash", "Efectivo"], ["card", "Tarjeta"], ["transfer", "Transferencia"]] as const).map(([key, label]) => (
+                    <div key={key} className="input-group" style={{ marginBottom: 0 }}>
+                      <label htmlFor={`pos-part-${key}`}>{label} (USD)</label>
+                      <input
+                        id={`pos-part-${key}`}
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        className="input-field"
+                        value={mixedParts[key]}
+                        onChange={(e) => setMixedParts((prev) => ({ ...prev, [key]: e.target.value }))}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p role="status" style={{ margin: "10px 0 0", fontSize: "14px", fontWeight: 600, color: getMissingCents() === 0 ? "var(--success)" : "var(--danger)" }}>
+                  {getMissingCents() === 0
+                    ? "Las partes suman el total."
+                    : getMissingCents() > 0
+                      ? `Faltan $${(getMissingCents() / 100).toFixed(2)} por repartir.`
+                      : `Sobran $${(-getMissingCents() / 100).toFixed(2)}. Revisa las partes.`}
+                </p>
+              </div>
+            )}
 
             {/* Discount */}
             <div className="input-group" style={{ marginBottom: "20px" }}>
@@ -2832,8 +2881,9 @@ export const POS: React.FC = () => {
               </button>
               <button
                 onClick={handleCheckout}
+                disabled={getMissingCents() !== 0}
                 className="glow-btn"
-                style={{ flex: 1, padding: "12px" }}
+                style={{ flex: 1, padding: "12px", opacity: getMissingCents() === 0 ? 1 : 0.5, cursor: getMissingCents() === 0 ? "pointer" : "not-allowed" }}
               >
                 Confirmar Pago ($)
               </button>

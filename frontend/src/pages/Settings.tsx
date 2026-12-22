@@ -3743,8 +3743,8 @@ export const Settings: React.FC = () => {
                             <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: 500 }}>${totalVal.toFixed(2)}</td>
                             <td style={{ padding: "12px 10px", fontWeight: 500, color: "var(--text-secondary)" }}>
                               {mov.reason === "COMPRA" && <><ShoppingCart size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Factura de Compra</>}
-                              {mov.reason === "VENTA" && <><ShoppingBag size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Descuento por Venta POS</>}
-                              {mov.reason === "DESPERDICIO" && <><Trash2 size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Merma / Desperdicio</>}
+                              {mov.reason === "VENTA" && <><ShoppingBag size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Venta{mov.orderId ? ` · Pedido #${mov.orderId}` : ""}</>}
+                              {mov.reason === "DESPERDICIO" && <><Trash2 size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Merma / Desperdicio{mov.orderId ? ` · Pedido #${mov.orderId}` : ""}</>}
                               {mov.reason === "AJUSTE_MANUAL" && <><SettingsIcon size={15} style={{ verticalAlign: "middle", marginRight: "5px" }} aria-hidden="true" />Ajuste de Inventario</>}
                               {!["COMPRA", "VENTA", "DESPERDICIO", "AJUSTE_MANUAL"].includes(mov.reason) && mov.reason}
                             </td>

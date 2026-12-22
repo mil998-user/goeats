@@ -30,14 +30,27 @@ interface Transaction {
   amount: number;
   cashAmount?: number;
   cashTip?: number;
+  fromDriver?: boolean;
   description: string;
   createdAt: string;
 }
+
+// "Efectivo", "Tarjeta"... o cada parte con su monto si el pago fue dividido
+const describePayment = (sale: { paymentCash?: number; paymentCard?: number; paymentTransfer?: number | string }) => {
+  const parts = [
+    ["Efectivo", Number(sale.paymentCash || 0)],
+    ["Tarjeta", Number(sale.paymentCard || 0)],
+    ["Transferencia", Number(sale.paymentTransfer || 0)],
+  ].filter(([, amount]) => (amount as number) > 0) as [string, number][];
+  if (parts.length === 0) return "Sin cobro";
+  return parts.length === 1 ? parts[0][0] : parts.map(([name, amount]) => `${name} $${amount.toFixed(2)}`).join(" + ");
+};
 
 export const Cash: React.FC = () => {
   const { socket } = useSocket();
   const [activeSession, setActiveSession] = useState<CashSession | null>(null);
   const [registers, setRegisters] = useState<CashRegister[]>([]);
+  const [pendingIncomes, setPendingIncomes] = useState({ count: 0, total: 0 });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -74,7 +87,7 @@ export const Cash: React.FC = () => {
               cashAmount: s.paymentCash,
               // Tip paid in cash: it is in the drawer but belongs to the waiter, not to the sale
               cashTip: s.paymentMethod === "01" ? Number(s.order?.tipAmount || 0) : 0,
-              description: `Venta #${s.id} (${s.paymentCard > 0 ? "Tarjeta" : "Efectivo"})${Number(s.order?.tipAmount || 0) > 0 ? ` + propina $${Number(s.order.tipAmount).toFixed(2)}` : ""}`,
+              description: `Venta #${s.id} (${describePayment(s)})${Number(s.order?.tipAmount || 0) > 0 ? ` + propina $${Number(s.order.tipAmount).toFixed(2)}` : ""}`,
               createdAt: s.createdAt
             });
           });
@@ -95,6 +108,7 @@ export const Cash: React.FC = () => {
               type: "INCOME",
               amount: inc.amount,
               description: inc.description,
+              fromDriver: !!inc.orderId,
               createdAt: inc.createdAt
             });
           });
@@ -108,6 +122,7 @@ export const Cash: React.FC = () => {
         // Load cash registers to open one
         const regRes = await apiRequest("/cash/registers");
         setRegisters(regRes.registers || []);
+        setPendingIncomes(regRes.pendingIncomes || { count: 0, total: 0 });
       }
     } catch (error) {
       console.error("Error loading cash session data:", error);
@@ -214,7 +229,7 @@ export const Cash: React.FC = () => {
   };
 
   const calculateTotals = () => {
-    if (!activeSession) return { cashSales: 0, cashTips: 0, expenses: 0, incomes: 0, expected: 0 };
+    if (!activeSession) return { cashSales: 0, cashTips: 0, expenses: 0, incomes: 0, driverCash: 0, expected: 0 };
     const cashSales = transactions
       .filter(t => t.type === "SALE")
       .reduce((sum, t) => sum + (t.cashAmount ?? 0), 0);
@@ -227,9 +242,10 @@ export const Cash: React.FC = () => {
     const incomes = transactions
       .filter(t => t.type === "INCOME")
       .reduce((sum, t) => sum + t.amount, 0);
+    const driverCash = transactions.filter(t => t.fromDriver).reduce((sum, t) => sum + t.amount, 0);
     const expected = activeSession.openAmount + cashSales + cashTips - expenses + incomes;
 
-    return { cashSales, cashTips, expenses, incomes, expected };
+    return { cashSales, cashTips, expenses, incomes, driverCash, expected };
   };
 
   const totals = calculateTotals();
@@ -275,6 +291,13 @@ export const Cash: React.FC = () => {
                 Registre el saldo inicial en efectivo para comenzar a operar.
               </p>
             </div>
+
+            {pendingIncomes.count > 0 && (
+              <p role="status" style={{ margin: "0 0 20px", padding: "12px 14px", borderRadius: "var(--radius-sm)", backgroundColor: "var(--warning-glow)", fontSize: "14px", lineHeight: 1.5 }}>
+                Los motorizados dejaron <strong>${pendingIncomes.total.toFixed(2)}</strong> de {pendingIncomes.count} pedido{pendingIncomes.count === 1 ? "" : "s"} con la caja cerrada.
+                Se sumarán solos a la caja que abras: no los incluyas en el monto de apertura.
+              </p>
+            )}
 
             <form onSubmit={handleOpenSession}>
               <div className="input-group">
@@ -396,12 +419,18 @@ export const Cash: React.FC = () => {
                   </div>
                 </div>
                 <div className="cash-cell">
-                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ingresos Varios</div>
+                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Otros Ingresos</div>
                   <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--warning)", marginTop: "4px" }}>
                     +${totals.incomes.toFixed(2)}
                   </div>
                 </div>
               </div>
+
+              {totals.driverCash > 0 && (
+                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 15px" }}>
+                  Los ingresos incluyen <strong>${totals.driverCash.toFixed(2)}</strong> que pagaron los motorizados al retirar pedidos a domicilio.
+                </p>
+              )}
 
               {totals.cashTips > 0 && (
                 <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 15px" }}>

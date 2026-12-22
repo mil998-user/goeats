@@ -69,11 +69,29 @@ interface ProductStat {
   salesTotal: number;
 }
 
+interface ChannelStat {
+  count: number;
+  total: number;
+}
+
+interface SalesSummary {
+  count: number;
+  total: number;
+  channels: Record<"REGISTER" | "TAKEOUT" | "DELIVERY", ChannelStat>;
+}
+
+const CHANNELS = [
+  ["REGISTER", "En el local"],
+  ["TAKEOUT", "Para llevar por la app"],
+  ["DELIVERY", "A domicilio"],
+] as const;
+
 export const Reports: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [waiters, setWaiters] = useState<WaiterStat[]>([]);
   const [cooks, setCooks] = useState<CookStat[]>([]);
   const [products, setProducts] = useState<ProductStat[]>([]);
+  const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Date filters
@@ -94,6 +112,9 @@ export const Reports: React.FC = () => {
       const wait = await apiRequest("/reports/waiters", { params });
       setWaiters(wait.waiters || []);
       setCooks(wait.cooks || []);
+
+      const sales = await apiRequest("/reports/sales", { params });
+      setSummary(sales.summary?.channels ? sales.summary : null);
 
       const prod = await apiRequest("/reports/products", { params });
       setProducts(prod.products || []);
@@ -197,7 +218,7 @@ export const Reports: React.FC = () => {
           tone="yellow"
           label="Ventas del Día"
           value={<CountUp value={indicators.todaySales} decimals={2} prefix="$" />}
-          hint="Efectivo + Tarjeta hoy"
+          hint="Local, para llevar y domicilio"
           icon={<DollarSign size={20} />}
         />
         <StatTile
@@ -215,6 +236,27 @@ export const Reports: React.FC = () => {
           icon={<Clock size={20} />}
         />
       </div>
+
+      {summary && (
+        <div className="glass-card" data-testid="sales-by-channel" style={{ padding: "25px", borderRadius: "var(--radius-md)", marginBottom: "30px" }}>
+          <h3 style={{ fontSize: "16px", marginBottom: "4px", display: "flex", alignItems: "center", gap: "8px" }}>
+            <ShoppingBag size={18} aria-hidden="true" />
+            Ventas por canal
+          </h3>
+          <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 16px" }}>
+            En las fechas elegidas. Solo la comida: el envío es del motorizado.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "16px" }}>
+            {[...CHANNELS.map(([key, label]) => ({ label, ...summary.channels[key] })), { label: "Total", count: summary.count, total: summary.total }].map((row) => (
+              <div key={row.label}>
+                <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{row.label}</div>
+                <div style={{ fontSize: "22px", fontWeight: 600, marginTop: "2px" }}>${row.total.toFixed(2)}</div>
+                <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>{row.count} venta{row.count === 1 ? "" : "s"}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Main Section: Sales History Chart */}
       <div className="reports-grid" style={{
