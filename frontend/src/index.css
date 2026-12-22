@@ -4955,7 +4955,7 @@ span.pos-takeaway-chip {
   pointer-events: auto; /* la hoja del carrito apaga los toques de la pagina */
   position: fixed;
   inset: 0;
-  z-index: 100000;
+  z-index: 1000000; /* por encima de .global-modal-overlay (999999): un aviso siempre se ve y se puede tocar */
   display: flex;
   align-items: center;
   justify-content: center;

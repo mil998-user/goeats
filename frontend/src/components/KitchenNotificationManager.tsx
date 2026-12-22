@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Sparkles, Utensils, XCircle, MousePointerClick, Receipt } from "lucide-react";
+import { isKitchenSoundOn, setKitchenSound } from "../utils/kitchenSound";
+import "../styles/restaurant.css";
+import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Utensils, MousePointerClick, Receipt } from "lucide-react";
 
 
 export interface KitchenNotification {
@@ -39,7 +41,7 @@ export const KitchenNotificationManager: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeToast, setActiveToast] = useState<KitchenNotification | null>(null);
   const [showDrawer, setShowDrawer] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(isKitchenSoundOn);
   const [pushPermission, setPushPermission] = useState<NotificationPermission>(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
       return Notification.permission;
@@ -47,21 +49,6 @@ export const KitchenNotificationManager: React.FC = () => {
     return "denied";
   });
   // Closing the notice is remembered on this device, so it doesn't come back on every reload
-  const [dismissedPushBanner, setDismissedPushBanner] = useState(() => {
-    try {
-      return localStorage.getItem("goeats_push_notice_closed") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const closePushBanner = () => {
-    setDismissedPushBanner(true);
-    try {
-      localStorage.setItem("goeats_push_notice_closed", "1");
-    } catch {
-      /* private mode: closes only for this visit */
-    }
-  };
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 1. Register Service Worker on mount for real native background Push Notifications
@@ -327,108 +314,12 @@ export const KitchenNotificationManager: React.FC = () => {
     }
   };
 
-  // The push notice lives in the layout slot above the page, so it never covers buttons
-  const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setNoticeSlot(document.getElementById("layout-notices"));
-  }, []);
-
   // Only render for roles that attend tables or supervise (waiter, cashier, owner)
   const isRelevantRole = user && (user.role === "MOZO" || user.role === "CAJERO" || user.role === "RESTAURANT_OWNER");
   if (!isRelevantRole) return null;
 
   return (
     <>
-      {/* 1. Request Push Permission Top Bar (if not yet granted) */}
-      {pushPermission !== "granted" && !dismissedPushBanner && noticeSlot && createPortal(
-        <div
-          data-testid="push-notice"
-          style={{
-            backgroundColor: "var(--brand-yellow-soft)",
-            color: "var(--brand-black)",
-            borderBottom: "1px solid var(--border-light)",
-            padding: "12px 16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "10px",
-            animation: "slideDown 0.3s ease-out"
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "50%",
-              backgroundColor: "var(--ink-block)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "var(--brand-yellow)",
-              flexShrink: 0
-            }}>
-              <BellRing size={18} />
-            </div>
-            <div>
-              <strong style={{ fontSize: "15px", color: "var(--brand-black)", display: "block" }}>
-                Avisos de cocina
-              </strong>
-              <span style={{ fontSize: "14px", color: "var(--brand-black-80)" }}>
-                {pushPermission === "denied"
-                  ? "Las notificaciones están bloqueadas en tu navegador. Haz clic en el candado de la dirección para permitirlas."
-                  : "Permite los avisos para enterarte al instante cuando un plato esté casi listo o el cocinero te llame."}
-              </span>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            {pushPermission !== "denied" && (
-              <button
-                type="button"
-                onClick={handleRequestPushPermission}
-                style={{
-                  background: "var(--ink-block)",
-                  color: "var(--brand-yellow)",
-                  border: "none",
-                  minHeight: "44px",
-                  padding: "10px 16px",
-                  fontSize: "14px",
-                  borderRadius: "var(--r-ctl)",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px"
-                }}
-              >
-                <Sparkles size={14} />
-                Activar avisos
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={closePushBanner}
-              aria-label="Cerrar aviso"
-              style={{
-                background: "none",
-                border: "1px solid color-mix(in srgb, var(--brand-black) 30%, transparent)",
-                borderRadius: "var(--r-ctl)",
-                color: "var(--text-primary)",
-                cursor: "pointer",
-                padding: "10px",
-                minWidth: "44px",
-                minHeight: "44px"
-              }}
-              title="Cerrar aviso"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>,
-        noticeSlot
-      )}
-
       {/* 2. Top-Layer Floating Toast Banner via createPortal */}
       {activeToast && createPortal(
         <div
@@ -559,10 +450,12 @@ export const KitchenNotificationManager: React.FC = () => {
               position: "relative",
               transition: "all var(--transition-fast)"
             }}
-            title="Avisos de Cocina"
+            title="Avisos de cocina"
+            aria-label={unreadCount > 0 ? `Avisos de cocina: ${unreadCount} sin leer` : "Avisos de cocina"}
           >
             {/* Con cada aviso nuevo la campana se mueve y el numero salta */}
             <span key={unreadCount} className={unreadCount > 0 ? "anim-ring" : undefined}><Bell size={22} /></span>
+            {unreadCount === 0 && pushPermission === "default" && <span className="bell-dot" aria-hidden="true" />}
             {unreadCount > 0 && (
               <span key={`n-${unreadCount}`} className="anim-pop" style={{
                 position: "absolute",
@@ -617,7 +510,7 @@ export const KitchenNotificationManager: React.FC = () => {
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <button
                     type="button"
-                    onClick={() => setSoundEnabled(prev => !prev)}
+                    onClick={() => { setKitchenSound(!soundEnabled); setSoundEnabled(!soundEnabled); }}
                     title={soundEnabled ? "Silenciar sonido" : "Activar sonido"}
                     style={{ background: "none", border: "none", cursor: "pointer", color: soundEnabled ? "var(--success)" : "var(--text-muted)" }}
                   >
@@ -629,7 +522,7 @@ export const KitchenNotificationManager: React.FC = () => {
                     title="Enviar notificación de prueba a tu sistema"
                     style={{ background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: "var(--accent-primary)", fontWeight: 500 }}
                   >
-                    Probar Push
+                    Probar
                   </button>
                   {notifications.length > 0 && (
                     <button
@@ -653,37 +546,16 @@ export const KitchenNotificationManager: React.FC = () => {
                 </div>
               </div>
 
-              {/* Status bar */}
-              <div style={{
-                padding: "6px 16px",
-                fontSize: "13px",
-                backgroundColor: pushPermission === "granted" ? "rgba(30, 143, 78, 0.1)" : "color-mix(in srgb, var(--brand-red) 10%, transparent)",
-                color: pushPermission === "granted" ? "var(--success)" : "var(--danger)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between"
-              }}>
-                <span>
-                  {pushPermission === "granted" ? <><CheckCircle2 size={14} aria-hidden="true" /> Push: Activadas</> : <><XCircle size={14} aria-hidden="true" /> Push: Desactivadas</>}
-                </span>
-                {pushPermission !== "granted" && (
-                  <button
-                    type="button"
-                    onClick={handleRequestPushPermission}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent-primary)",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      fontSize: "13px",
-                      textDecoration: "underline"
-                    }}
-                  >
-                    Activar
-                  </button>
-                )}
-              </div>
+              {pushPermission !== "granted" && (
+                <div className="bell-ask">
+                  <p>
+                    {pushPermission === "denied"
+                      ? "Este navegador tiene bloqueados los avisos. Tócalo en el candado de la dirección para permitirlos."
+                      : "Entérate cuando un plato esté listo o cocina te llame, aunque estés en otra ventana."}
+                  </p>
+                  {pushPermission !== "denied" && <button type="button" onClick={handleRequestPushPermission}>Activar avisos</button>}
+                </div>
+              )}
 
               {/* Drawer List */}
               <div style={{ flex: 1, overflowY: "auto", maxHeight: "360px" }}>

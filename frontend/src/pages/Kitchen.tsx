@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
-import { EmptyState } from "../components/EmptyState";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
-import { CheckCircle, Loader2, ChefHat, BellRing, CheckCircle2, Timer, History, ArrowLeft } from "lucide-react";
+import { ArrowLeft, BellRing, Check, History } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
 import { KitchenHistory } from "../components/KitchenHistory";
-import { BASE_MINUTES, MINUTES_PER_EXTRA_DISH, MAX_MINUTES, estimateMinutes } from "../utils/kitchenTime";
+import { estimateMinutes } from "../utils/kitchenTime";
+import "../styles/restaurant.css";
 
 interface OrderItem {
   id: number;
@@ -47,6 +47,12 @@ export const Kitchen: React.FC = () => {
   const [view, setView] = useState<"live" | "history">("live");
   const [callingWaiterOrderId, setCallingWaiterOrderId] = useState<number | null>(null);
   const [calledSuccessMap, setCalledSuccessMap] = useState<Record<number, boolean>>({});
+  // Orders and dishes being saved, so a second tap does nothing
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const busyRef = useRef(new Set<string>());
+  // The last dish marked ready can go back for a few seconds
+  const [undo, setUndo] = useState<{ text: string; items: OrderItem[] } | null>(null);
+  const undoTimer = useRef<number | undefined>(undefined);
   // Clock for the countdowns
   const [now, setNow] = useState(() => Date.now());
 
@@ -145,209 +151,197 @@ export const Kitchen: React.FC = () => {
     };
   }, [socket]);
 
-  const handleUpdateStatus = async (itemId: number, newStatus: "PREPARING" | "READY" | "SERVED") => {
+  const setMany = async (list: OrderItem[], status: "PENDING" | "READY" | "SERVED", undoText?: string) => {
+    const done: number[] = [];
     try {
-      await apiRequest(`/kitchen/items/${itemId}/status`, {
-        method: "PUT",
-        body: JSON.stringify({ status: newStatus }),
-      });
-      setItems(prev => prev.map(item => (item.id === itemId ? { ...item, status: newStatus } : item)));
-    } catch {
-      alert("Error al actualizar el estado del producto");
+      // One by one: each change can move the whole order, so they don't go at the same time
+      for (const item of list) {
+        await apiRequest(`/kitchen/items/${item.id}/status`, { method: "PUT", body: JSON.stringify({ status }) });
+        done.push(item.id);
+      }
+    } catch (error) {
+      alert((error instanceof Error && error.message) || "No se pudo guardar. Revisa la conexión.");
     }
+    setItems((prev) => prev.map((item) => (done.includes(item.id) ? { ...item, status } : item)));
+    window.clearTimeout(undoTimer.current);
+    setUndo(undoText && done.length ? { text: undoText, items: list.filter((i) => done.includes(i.id)) } : null);
+    if (undoText) undoTimer.current = window.setTimeout(() => setUndo(null), 10000);
   };
 
-  const KDS_COLUMNS = [
-    { id: "late", label: "Atrasados", empty: "Ningún pedido atrasado." },
-    { id: "doing", label: "En preparación", empty: "Nada por preparar ahora." },
-    { id: "ready", label: "Listos", empty: "Aún no hay platos listos." },
-  ] as const;
+  const change = async (key: string, list: OrderItem[], status: "PENDING" | "READY" | "SERVED", undoText?: string) => {
+    if (busyRef.current.has(key)) return;
+    busyRef.current.add(key);
+    setBusy(new Set(busyRef.current));
+    await setMany(list, status, undoText);
+    busyRef.current.delete(key);
+    setBusy(new Set(busyRef.current));
+  };
 
-  // One card per order, oldest first
+  // One card per order
   const ordersMap = new Map<number, { order: OrderItem["order"]; items: OrderItem[] }>();
-  items.forEach(item => {
+  items.filter((item) => item.status !== "SERVED").forEach((item) => {
     if (!ordersMap.has(item.orderId)) ordersMap.set(item.orderId, { order: item.order, items: [] });
     ordersMap.get(item.orderId)!.items.push(item);
   });
 
-  const activeOrders = Array.from(ordersMap.values())
-    .map(group => {
-      const pending = group.items.filter(i => i.status === "PENDING" || i.status === "PREPARING");
-      // The clock starts with the oldest dish still to make: dishes added later to a table start their own time
-      const startedAt = pending.length
-        ? Math.min(...pending.map(i => new Date(i.createdAt || group.order.createdAt).getTime()))
-        : new Date(group.order.createdAt).getTime();
-      const dishes = pending.reduce((sum, i) => sum + i.quantity, 0);
-      const estimate = estimateMinutes(dishes);
-      const left = Math.ceil((startedAt + estimate * 60000 - now) / 60000);
-      return { ...group, pending, startedAt, estimate, left };
-    })
-    // Orders still to make first (oldest on top); finished ones go to the end until they are delivered
-    .sort((a, b) => Number(a.pending.length === 0) - Number(b.pending.length === 0) || a.startedAt - b.startedAt);
+  const groups = Array.from(ordersMap.values()).map((group) => {
+    const pending = group.items.filter((i) => i.status === "PENDING" || i.status === "PREPARING");
+    // The clock starts with the oldest dish still to make: dishes added later to a table start their own time
+    const startedAt = pending.length
+      ? Math.min(...pending.map((i) => new Date(i.createdAt || group.order.createdAt).getTime()))
+      : new Date(group.order.createdAt).getTime();
+    // Dishes of that same round, finished or not: marking one ready must not make the rest look later
+    const round = group.items.filter((i) => new Date(i.createdAt || group.order.createdAt).getTime() >= startedAt - 60000);
+    const estimate = estimateMinutes(round.reduce((sum, i) => sum + i.quantity, 0));
+    return { ...group, pending, left: Math.ceil((startedAt + estimate * 60000 - now) / 60000) };
+  });
+  // The most urgent first
+  const toMake = groups.filter((g) => g.pending.length > 0).sort((a, b) => a.left - b.left);
+  const ready = groups.filter((g) => g.pending.length === 0).sort((a, b) => b.order.id - a.order.id);
+  const late = toMake.filter((g) => g.left < 0).length;
 
-  // Columna de cada comanda: lista si no queda nada por hacer, atrasada si se paso del tiempo
-  const kdsColumnOf = (g: { pending: unknown[]; left: number }) =>
-    g.pending.length === 0 ? "ready" : g.left < 0 ? "late" : "doing";
+  const nameOf = (order: OrderItem["order"]) => (order.type === "DINE_IN" && order.table ? `Mesa ${order.table.number}` : order.customerName);
+  const timeOf = (minutes: number) => (minutes >= 120 ? `${Math.floor(minutes / 60)} h` : `${minutes} min`);
+
+  const callButton = (order: OrderItem["order"]) =>
+    order.type === "DINE_IN" && (
+      <button type="button" className="rst-btn" onClick={() => handleCallWaiter(order.id)} disabled={callingWaiterOrderId === order.id}>
+        <BellRing size={20} aria-hidden="true" />
+        {callingWaiterOrderId === order.id ? "Llamando…" : calledSuccessMap[order.id] ? "Mesero avisado" : "Llamar al mesero"}
+      </button>
+    );
 
   return (
-    <div className="kds-page">
-      <header className="kds-header">
+    <div className="kit">
+      <header className="kit-head">
         <div>
-          <div className="kds-title">
-            <ChefHat size={28} aria-hidden="true" />
-            <h1>{view === "history" ? "Historial de cocina" : "Cocina"}</h1>
-          </div>
-          <p className="kds-subtitle">
-            {view === "live" && <><strong>{activeOrders.filter(o => o.pending.length).length}</strong> pedidos por preparar · </>}
-            {isConnected ? <span className="kds-online">● En vivo</span> : <span className="kds-offline">● Sin conexión</span>}
+          <h1>{view === "history" ? "Historial de cocina" : "Cocina"}</h1>
+          <p>
+            {view === "live" && (
+              <>
+                <strong>{toMake.length} por preparar</strong>
+                {late > 0 && <strong className="kit-late">{late === 1 ? "1 atrasado" : `${late} atrasados`}</strong>}
+              </>
+            )}
+            {!isConnected && <strong className="kit-late">Sin conexión: los pedidos nuevos no están llegando</strong>}
           </p>
-          {view === "live" && staleOrders > 0 && (
-            <p role="status" style={{ margin: "8px 0 0", padding: "8px 12px", borderRadius: "var(--radius-sm)", backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", fontSize: "14px", fontWeight: 600 }}>
-              {staleOrders === 1 ? "1 pedido de hace más de 12 h no se muestra aquí" : `${staleOrders} pedidos de hace más de 12 h no se muestran aquí`}: la caja debe cobrarlo o cancelarlo en Pedidos.
-            </p>
-          )}
         </div>
-        <button
-          type="button"
-          className="secondary-btn kds-history-btn"
-          onClick={() => setView(view === "live" ? "history" : "live")}
-        >
-          {view === "live" ? <><History size={16} /> Historial</> : <><ArrowLeft size={16} /> Volver a los pedidos</>}
+        <button type="button" className="rst-btn" onClick={() => setView(view === "live" ? "history" : "live")}>
+          {view === "live" ? <><History size={20} aria-hidden="true" /> Historial</> : <><ArrowLeft size={20} aria-hidden="true" /> Volver a los pedidos</>}
         </button>
       </header>
+
+      {view === "live" && staleOrders > 0 && (
+        <p role="status" className="rst-note">
+          {staleOrders === 1 ? "1 pedido de hace más de 12 horas no se muestra aquí." : `${staleOrders} pedidos de hace más de 12 horas no se muestran aquí.`} La caja debe cobrarlos o cancelarlos en Pedidos.
+        </p>
+      )}
 
       {view === "history" ? (
         <KitchenHistory />
       ) : loading ? (
-        <div style={{ display: "flex", justifyContent: "center", padding: "100px" }}>
-          <BrandLoader label="Cargando la cocina..." />
-        </div>
-      ) : activeOrders.length === 0 ? (
-        <div className="glass-card" style={{ textAlign: "center", padding: "60px 20px", maxWidth: "500px", margin: "40px auto", borderRadius: "var(--radius-lg)" }}>
-          <EmptyState title="¡Todo listo en cocina!" message="No hay platos pendientes por preparar en este momento." />
-        </div>
+        <div className="kit-empty"><BrandLoader label="Cargando la cocina..." /></div>
       ) : (
-        <>
-          <p className="kds-help">
-            <Timer size={14} aria-hidden="true" /> Tiempo aproximado: {BASE_MINUTES} min por pedido y {MINUTES_PER_EXTRA_DISH} más por cada plato extra (máximo {MAX_MINUTES}).
-          </p>
-          {/* Tablero por estado, como un KDS de verdad: atrasados, en preparacion y listos */}
-          <div className="kds-board">
-            {KDS_COLUMNS.map(col => {
-              const list = activeOrders.filter(g => kdsColumnOf(g) === col.id);
-              return (
-              <section key={col.id} className={`kds-col kds-col--${col.id}`} aria-label={`${col.label}: ${list.length}`}>
-                <header className="kds-col-head">
-                  <span className="kds-col-dot" aria-hidden="true" />
-                  <span>{col.label}</span>
-                  <span className="kds-col-count">{list.length}</span>
+        <div className={`kit-board ${ready.length ? "" : "is-single"}`}>
+          <section aria-label={`Por preparar: ${toMake.length}`} className="kit-todo">
+            {toMake.length === 0 && (
+              <div className="kit-empty">
+                <h2>Nada por preparar</h2>
+                <p>Los pedidos nuevos aparecen aquí solos, con un sonido.</p>
+              </div>
+            )}
+            {toMake.map(({ order, items: dishes, pending, left }) => (
+              <article key={order.id} className={`kit-card ${left < 0 ? "is-late" : left <= 3 ? "is-soon" : ""}`} aria-label={`Pedido ${order.id}, ${SERVICE_LABEL[order.type]}, ${nameOf(order)}`}>
+                <header>
+                  <div>
+                    <h2>{nameOf(order)}</h2>
+                    <span>{SERVICE_LABEL[order.type]} · #{order.id}</span>
+                  </div>
+                  <p className="kit-time">
+                    <strong>{timeOf(Math.max(Math.abs(left), left < 0 ? 1 : 0) || 1)}</strong>
+                    {left < 0 ? "tarde" : "quedan"}
+                  </p>
                 </header>
-                <div className="kds-col-list">
-            {list.length === 0 && <p className="kds-col-empty">{col.empty}</p>}
-            {list.map(group => {
-              const { order } = group;
-              const readyCount = group.items.filter(i => i.status === "READY" || i.status === "SERVED").length;
-              const isAllReady = group.pending.length === 0;
-              const timeState = isAllReady ? "ready" : group.left < 0 ? "late" : group.left <= 3 ? "soon" : "ok";
-              const isCalling = callingWaiterOrderId === order.id;
-              const isCalled = !!calledSuccessMap[order.id];
-              const who = order.type === "DINE_IN" && order.table ? `Mesa ${order.table.number}` : order.customerName;
 
-              return (
-                <article key={order.id} className={`kds-card kds-card--${timeState}`} aria-label={`Pedido ${order.id}, ${SERVICE_LABEL[order.type]}, ${who}`}>
-                  <div className="kds-card-head">
-                    <div className="kds-card-who">
-                      <span className={`kds-service kds-service--${order.type.toLowerCase()}`}>{SERVICE_LABEL[order.type]}</span>
-                      <h2>{who}</h2>
-                      <span className="kds-order-number">Pedido #{order.id}</span>
-                    </div>
-                    <div className={`kds-timer kds-timer--${timeState}`}>
-                      {isAllReady ? (
-                        <>Listo</>
-                      ) : group.left < 0 ? (
-                        <>Atrasado<strong>{Math.abs(group.left) >= 120 ? `${Math.floor(Math.abs(group.left) / 60)} h` : `${Math.abs(group.left)} min`}</strong></>
-                      ) : (
-                        <>Listo en<strong>~{Math.max(group.left, 1)} min</strong></>
-                      )}
-                    </div>
-                  </div>
+                {order.comments && <p className="kit-note">{order.comments}</p>}
 
-                  {order.comments && <p className="kds-order-note">Obs: {order.comments}</p>}
-
-                  <ul className="kds-items">
-                    {group.items.map(item => {
-                      const { takeAway, note } = splitTakeAway(item.comments);
-                      return (
-                        <li key={item.id} className={`kds-item kds-item--${item.status.toLowerCase()}`}>
-                          <div className="kds-item-line">
-                            <span className="kds-qty">{item.quantity}×</span>
-                            <div className="kds-item-name">
-                              <strong>{item.variant.menuItem.name}</strong>
-                              <span>{item.variant.name}</span>
-                            </div>
-                            <span className="kds-item-state">
-                              {item.status === "PENDING" || item.status === "PREPARING" ? "En cocina" : "Listo"}
-                            </span>
-                          </div>
-                          {takeAway && order.type === "DINE_IN" && <span className="pos-takeaway-chip active kds-item-takeaway">PARA LLEVAR</span>}
-                          {note && <p className="kds-item-note">* {note}</p>}
-                          <div className="kds-item-actions">
-                            {/* Un solo paso en cocina: el plato pasa directo a Listo */}
-                            {(item.status === "PENDING" || item.status === "PREPARING") && (
-                              <button type="button" className="glow-btn kds-btn-ready" onClick={() => handleUpdateStatus(item.id, "READY")}>
-                                <CheckCircle size={14} /> Listo
-                              </button>
-                            )}
-                            {item.status === "READY" && order.type === "DELIVERY" && (
-                              <span className="kds-waiting">Esperando al motorizado</span>
-                            )}
-                            {item.status === "READY" && order.type !== "DELIVERY" && (
-                              <button type="button" className="secondary-btn kds-btn-serve" onClick={() => handleUpdateStatus(item.id, "SERVED")}>
-                                {order.type === "TAKEOUT" ? "Entregado al cliente" : "Entregar"}
-                              </button>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  <div className="kds-card-foot">
-                    <span>{readyCount} de {group.items.length} listos</span>
-                    {order.type === "DINE_IN" && (
-                      <button
-                        type="button"
-                        className={`kds-call ${isAllReady || isCalled ? "kds-call--ready" : ""}`}
-                        onClick={() => handleCallWaiter(order.id)}
-                        disabled={isCalling}
-                      >
-                        {isCalling ? (
-                          <><Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> Llamando…</>
-                        ) : isCalled ? (
-                          <><CheckCircle2 size={16} /> Mesero avisado</>
+                <ul>
+                  {dishes.map((item) => {
+                    const { takeAway, note } = splitTakeAway(item.comments);
+                    const isReady = item.status === "READY";
+                    return (
+                      <li key={item.id} className={isReady ? "is-ready" : ""}>
+                        <span className="kit-qty">{item.quantity}</span>
+                        <div>
+                          <strong>{item.variant.menuItem.name}</strong>
+                          <span>{item.variant.name}</span>
+                          {takeAway && order.type === "DINE_IN" && <em>Para llevar</em>}
+                          {note && <p className="kit-note">{note}</p>}
+                        </div>
+                        {isReady && order.type === "DINE_IN" ? (
+                          <button type="button" className="rst-btn" disabled={busy.has(`i${item.id}`)} onClick={() => change(`i${item.id}`, [item], "SERVED")}>Servido</button>
+                        ) : isReady ? (
+                          <Check size={30} aria-label="Listo" />
                         ) : (
-                          <><BellRing size={16} /> {isAllReady ? "Llamar al mesero: mesa lista" : "Llamar al mesero"}</>
+                          <button
+                            type="button"
+                            className="kit-check"
+                            aria-label={`Listo: ${item.quantity} ${item.variant.menuItem.name}`}
+                            disabled={busy.has(`i${item.id}`) || busy.has(`o${order.id}`)}
+                            onClick={() => change(`i${item.id}`, [item], "READY", `${item.variant.menuItem.name} de ${nameOf(order)}: listo`)}
+                          >
+                            <Check size={30} aria-hidden="true" />
+                          </button>
                         )}
-                      </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <footer>
+                  <button type="button" className="rst-btn is-dark" disabled={busy.has(`o${order.id}`)} onClick={() => change(`o${order.id}`, pending, "READY", `${nameOf(order)}: todo listo`)}>
+                    {busy.has(`o${order.id}`) ? "Guardando…" : "Todo listo"}
+                  </button>
+                  {callButton(order)}
+                </footer>
+              </article>
+            ))}
+          </section>
+
+          {ready.length > 0 && (
+            <section aria-label={`Listos: ${ready.length}`} className="kit-ready">
+              <h2>Listos <span>{ready.length}</span></h2>
+              <ul>
+                {ready.map(({ order, items: dishes }) => (
+                  <li key={order.id}>
+                    <strong>{nameOf(order)}</strong>
+                    <span>#{order.id} · {dishes.map((i) => `${i.quantity} ${i.variant.menuItem.name}`).join(", ")}</span>
+                    {order.type === "DELIVERY" ? (
+                      <span>Esperando al motorizado</span>
+                    ) : (
+                      <div>
+                        <button type="button" className="rst-btn" disabled={busy.has(`o${order.id}`)} onClick={() => change(`o${order.id}`, dishes, "SERVED")}>
+                          {order.type === "TAKEOUT" ? "Entregado" : "Servido"}
+                        </button>
+                        {callButton(order)}
+                      </div>
                     )}
-                  </div>
-                </article>
-              );
-            })}
-                </div>
-              </section>
-              );
-            })}
-          </div>
-        </>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
 
-      <style>{`
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-      `}</style>
+      <div role="status">
+        {undo && (
+          <div className="kit-undo">
+            <span>{undo.text}</span>
+            <button type="button" onClick={() => change("undo", undo.items, "PENDING")}>Deshacer</button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

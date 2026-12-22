@@ -1,9 +1,11 @@
 import { appConfirm } from "../components/AppDialogs";
+import { useAuth } from "../context/AuthContext";
 import { CountUp } from "../components/CountUp";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
-import { ArrowUpRight, ArrowDownRight, Wallet, Calendar, DollarSign, PlusCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import "../styles/restaurant.css";
 
 interface CashRegister {
   id: number;
@@ -21,7 +23,7 @@ interface CashSession {
   openTime: string;
   status: "OPEN" | "CLOSED";
   cashRegister: { name: string };
-  user: { name: string };
+  user: { id: number; name: string };
 }
 
 interface Transaction {
@@ -54,11 +56,14 @@ export const Cash: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [showAll, setShowAll] = useState(false);
+
   // Opening form states
   const [selectedRegisterId, setSelectedRegisterId] = useState("");
   const [openAmount, setOpenAmount] = useState("");
 
   // Closing form states
+  const { user } = useAuth();
   const [closeAmount, setCloseAmount] = useState("");
 
   // Expense/Income form states
@@ -122,6 +127,9 @@ export const Cash: React.FC = () => {
         // Load cash registers to open one
         const regRes = await apiRequest("/cash/registers");
         setRegisters(regRes.registers || []);
+        // With a single register there is nothing to choose
+        const usable = (regRes.registers || []).filter((r: CashRegister) => r.isActive);
+        if (usable.length === 1) setSelectedRegisterId(String(usable[0].id));
         setPendingIncomes(regRes.pendingIncomes || { count: 0, total: 0 });
       }
     } catch (error) {
@@ -176,11 +184,11 @@ export const Cash: React.FC = () => {
   const handleCloseSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!closeAmount) return;
-    if (!(await appConfirm("¿Está seguro de que desea cerrar la sesión de caja actual?"))) return;
+    if (!(await appConfirm("¿Cerrar la caja? Las ventas nuevas necesitarán abrir otra.", "Cerrar caja"))) return;
     setLoading(true);
     try {
       const close = (force: boolean) =>
-        apiRequest("/cash/sessions/close", { method: "POST", body: JSON.stringify({ closeAmount: parseFloat(closeAmount), force }) });
+        apiRequest("/cash/sessions/close", { method: "POST", body: JSON.stringify({ sessionId: activeSession?.id, closeAmount: parseFloat(closeAmount), force }) });
       let res;
       try {
         res = await close(false);
@@ -194,7 +202,7 @@ export const Cash: React.FC = () => {
         res = await close(true);
       }
       setCloseAmount("");
-      alert(`Caja cerrada. Monto esperado por sistema: $${res.session.systemAmount.toFixed(2)}. Reportado: $${res.session.closeAmount.toFixed(2)}.`);
+      alert(`Caja cerrada. Debía haber $${res.session.systemAmount.toFixed(2)} y contaste $${res.session.closeAmount.toFixed(2)}.`);
       await fetchSessionData();
     } catch (error: any) {
       alert(error.message || "Error al cerrar la caja");
@@ -258,405 +266,154 @@ export const Cash: React.FC = () => {
     );
   }
 
+  const signed = (amount: number) => (
+    <strong className={amount > 0 ? "is-plus" : amount < 0 ? "is-minus" : undefined}>
+      {amount > 0 ? "+" : amount < 0 ? "-" : ""}${Math.abs(amount).toFixed(2)}
+    </strong>
+  );
+  const counted = closeAmount === "" ? null : Math.round((parseFloat(closeAmount) || 0) * 100) - Math.round(totals.expected * 100);
+
   return (
-    <div style={{ padding: "clamp(12px, 3vw, 25px)", minHeight: "100vh", backgroundColor: "var(--bg-primary)" }}>
-      {/* Header */}
-      <div style={{ marginBottom: "20px" }}>
-        <h1 style={{ fontSize: "clamp(20px, 4vw, 28px)", margin: 0 }}>Control de Caja Registradora</h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
-          Administre la apertura, cierre y flujos de efectivo de su punto de venta.
-        </p>
-      </div>
+    <div className="csh">
+      <h1>Caja</h1>
 
       {!activeSession ? (
-        /* OPEN SESSION VIEW */
-        <div style={{ maxWidth: "600px", margin: "0 auto" }}>
-          <div className="glass-card" style={{ padding: "40px", borderRadius: "var(--radius-lg)" }}>
-            <div style={{ textAlign: "center", marginBottom: "30px" }}>
-              <div style={{
-                width: "60px",
-                height: "60px",
-                borderRadius: "50%",
-                backgroundColor: "var(--warning-glow)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginBottom: "15px",
-                color: "var(--warning)"
-              }}>
-                <Wallet size={28} />
-              </div>
-              <h2>Apertura de Turno / Caja</h2>
-              <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "5px" }}>
-                Registre el saldo inicial en efectivo para comenzar a operar.
-              </p>
-            </div>
-
+        <div className="csh-open">
+          <p className="csh-sub">Cuenta el efectivo con el que empiezas. Al cerrar, la caja te dirá si cuadra.</p>
+          <form onSubmit={handleOpenSession}>
             {pendingIncomes.count > 0 && (
-              <p role="status" style={{ margin: "0 0 20px", padding: "12px 14px", borderRadius: "var(--radius-sm)", backgroundColor: "var(--warning-glow)", fontSize: "14px", lineHeight: 1.5 }}>
+              <p role="status" className="rst-note">
                 Los motorizados dejaron <strong>${pendingIncomes.total.toFixed(2)}</strong> de {pendingIncomes.count} pedido{pendingIncomes.count === 1 ? "" : "s"} con la caja cerrada.
-                Se sumarán solos a la caja que abras: no los incluyas en el monto de apertura.
+                Se sumarán solos a la caja que abras: no los cuentes ahora.
               </p>
             )}
-
-            <form onSubmit={handleOpenSession}>
-              <div className="input-group">
-                <label>Seleccionar Caja Registradora</label>
-                <select
-                  value={selectedRegisterId}
-                  onChange={(e) => setSelectedRegisterId(e.target.value)}
-                  className="input-field"
-                  style={{
-                    backgroundColor: "var(--bg-tertiary)",
-                    color: "var(--text-primary)",
-                    cursor: "pointer"
-                  }}
-                  required
-                >
-                  <option value="" style={{ backgroundColor: "var(--bg-secondary)" }}>-- Seleccione una Caja --</option>
-                  {registers.map(reg => {
-                    const isBusy = reg.sessions && reg.sessions.length > 0;
-                    return (
-                      <option
-                        key={reg.id}
-                        value={reg.id}
-                        disabled={!reg.isActive}
-                        style={{ backgroundColor: "var(--bg-secondary)" }}
-                      >
-                        {reg.name} {isBusy ? `(Abierta por ${reg.sessions[0].user.name} - Se vinculará automáticamente)` : ""} {!reg.isActive ? "(Inactiva)" : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div className="input-group" style={{ marginBottom: "30px" }}>
-                <label>Monto de Apertura (Efectivo en USD)</label>
-                <div style={{ position: "relative" }}>
-                  <DollarSign size={18} style={{
-                    position: "absolute",
-                    left: "14px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    color: "var(--text-muted)"
-                  }} />
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    className="input-field"
-                    style={{ paddingLeft: "45px" }}
-                    value={openAmount}
-                    onChange={(e) => setOpenAmount(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="glow-btn"
-                style={{ width: "100%", padding: "14px" }}
-              >
-                Abrir Caja y Empezar Turno
-              </button>
-            </form>
-          </div>
+            <label className="pay-field">
+              ¿Qué caja abres?
+              <select className="input-field" value={selectedRegisterId} onChange={(e) => setSelectedRegisterId(e.target.value)} required>
+                <option value="">Elige una caja</option>
+                {registers.map((reg) => (
+                  <option key={reg.id} value={reg.id} disabled={!reg.isActive}>
+                    {reg.name}{reg.sessions?.length > 0 ? ` (ya abierta por ${reg.sessions[0].user.name}; entrarás en la misma)` : ""}{!reg.isActive ? " (inactiva)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="pay-field">
+              ¿Con cuánto efectivo empiezas?
+              <input className="input-field" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" value={openAmount} onChange={(e) => setOpenAmount(e.target.value)} required />
+            </label>
+            <button type="submit" className="rst-main" disabled={loading}>Abrir caja</button>
+          </form>
         </div>
       ) : (
-        /* ACTIVE SESSION VIEW */
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
-          gap: "20px",
-          alignItems: "start"
-        }}>
-          {/* Box Metrics & Closing form */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <div className="glass-card" style={{ padding: "clamp(16px, 2.5vw, 30px)", borderRadius: "var(--radius-md)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                <div>
-                  <span style={{
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    color: "var(--success)",
-                    backgroundColor: "var(--success-glow)",
-                    padding: "4px 10px",
-                    borderRadius: "var(--r-tag)"
-                  }}>
-                    Sesión Activa
-                  </span>
-                  <h2 style={{ fontSize: "20px", marginTop: "12px" }}>{activeSession.cashRegister.name}</h2>
+        <>
+          <p className="csh-sub">
+            {activeSession.cashRegister.name}, abierta por {activeSession.user.name} a las {new Date(activeSession.openTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          </p>
+          <div className="csh-cols">
+            <div>
+              <section>
+                <div className="csh-total">
+                  <span>Efectivo que debe haber en la caja</span>
+                  <strong><CountUp value={totals.expected} decimals={2} prefix="$" /></strong>
                 </div>
-                <div style={{ color: "var(--text-muted)", textAlign: "right", fontSize: "13px" }}>
-                  <div>Abierta por: {activeSession.user.name}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "4px" }}>
-                    <Calendar size={12} />
-                    {new Date(activeSession.openTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="cash-grid">
-                <div className="cash-cell">
-                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Monto Apertura</div>
-                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--text-primary)", marginTop: "4px" }}>
-                    ${activeSession.openAmount.toFixed(2)}
-                  </div>
-                </div>
-                <div className="cash-cell">
-                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Ventas Efectivo</div>
-                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--success)", marginTop: "4px" }}>
-                    +${totals.cashSales.toFixed(2)}
-                  </div>
-                </div>
-                <div className="cash-cell">
-                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Egresos / Gastos</div>
-                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--danger)", marginTop: "4px" }}>
-                    -${totals.expenses.toFixed(2)}
-                  </div>
-                </div>
-                <div className="cash-cell">
-                  <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Otros Ingresos</div>
-                  <div style={{ fontSize: "22px", fontWeight: 600, color: "var(--warning)", marginTop: "4px" }}>
-                    +${totals.incomes.toFixed(2)}
-                  </div>
-                </div>
-              </div>
-
-              {totals.driverCash > 0 && (
-                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 15px" }}>
-                  Los ingresos incluyen <strong>${totals.driverCash.toFixed(2)}</strong> que pagaron los motorizados al retirar pedidos a domicilio.
-                </p>
-              )}
-
-              {totals.cashTips > 0 && (
-                <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 15px" }}>
-                  Incluye <strong>${totals.cashTips.toFixed(2)}</strong> de propinas en efectivo para los meseros.
-                  No son ventas ni van en la factura; al entregarlas, regístralas como egreso.
-                </p>
-              )}
-
-              <div className="cash-total">
-                <div className="cash-total-label">Saldo estimado en caja</div>
-                <div className="cash-total-value">
-                  <CountUp value={totals.expected} decimals={2} prefix="$" />
-                </div>
-              </div>
-            </div>
-
-            {/* Closing session form */}
-            <div className="glass-card" style={{ padding: "30px", borderRadius: "var(--radius-md)" }}>
-              <h3 style={{ fontSize: "18px", marginBottom: "15px" }}>Cierre de Caja</h3>
-              <form onSubmit={handleCloseSession}>
-                <div className="input-group" style={{ marginBottom: "20px" }}>
-                  <label>Efectivo Real en Caja (USD)</label>
-                  <div style={{ position: "relative" }}>
-                    <DollarSign size={18} style={{
-                      position: "absolute",
-                      left: "14px",
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      color: "var(--text-muted)"
-                    }} />
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      className="input-field"
-                      style={{ paddingLeft: "45px" }}
-                      placeholder="Cuente el efectivo físico"
-                      value={closeAmount}
-                      onChange={(e) => setCloseAmount(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  className="glow-btn"
-                  style={{ width: "100%", padding: "12px" }}
-                >
-                  Confirmar y Cerrar Caja
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* Expenses/Incomes panel and Session Logs */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "25px" }}>
-            {/* Add Expense/Income form */}
-            <div className="glass-card" style={{ padding: "30px", borderRadius: "var(--radius-md)" }}>
-              <h3 style={{ fontSize: "18px", marginBottom: "15px" }}>Registrar Movimiento de Caja</h3>
-              
-              <div style={{
-                display: "flex",
-                backgroundColor: "var(--bg-tertiary)",
-                border: "1px solid var(--border-light)",
-                borderRadius: "var(--radius-sm)",
-                padding: "3px",
-                marginBottom: "20px"
-              }}>
-                <button
-                  onClick={() => setTransactionType("expense")}
-                  style={{
-                    flex: 1,
-                    padding: "8px",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: transactionType === "expense" ? "var(--accent-primary)" : "transparent",
-                    color: transactionType === "expense" ? "#ffffff" : "var(--text-secondary)",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                    cursor: "pointer"
-                  }}
-                >
-                  <ArrowDownRight size={14} style={{ marginRight: "4px", verticalAlign: "middle" }} />
-                  Egreso / Gasto
-                </button>
-                <button
-                  onClick={() => setTransactionType("income")}
-                  style={{
-                    flex: 1,
-                    padding: "8px",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: transactionType === "income" ? "var(--success)" : "transparent",
-                    color: transactionType === "income" ? "#ffffff" : "var(--text-secondary)",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                    cursor: "pointer"
-                  }}
-                >
-                  <ArrowUpRight size={14} style={{ marginRight: "4px", verticalAlign: "middle" }} />
-                  Ingreso Extra
-                </button>
-              </div>
-
-              <form onSubmit={handleAddTransaction}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px" }}>
-                  <div className="input-group">
-                    <label>Monto (USD)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      className="input-field"
-                      placeholder="0.00"
-                      value={txAmount}
-                      onChange={(e) => setTxAmount(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  {transactionType === "expense" ? (
-                    <div className="input-group">
-                      <label>Categoría</label>
-                      <select
-                        value={txCategory}
-                        onChange={(e) => setTxCategory(e.target.value)}
-                        className="input-field"
-                        style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-primary)" }}
-                      >
-                        <option value="Compras">Compras</option>
-                        <option value="Servicios">Servicios</option>
-                        <option value="Remuneración">Remuneración</option>
-                        <option value="Crédito">Crédito</option>
-                        <option value="Otro">Otro</option>
-                      </select>
-                    </div>
-                  ) : (
-                    <div className="input-group">
-                      <label>Categoría</label>
-                      <input
-                        type="text"
-                        className="input-field"
-                        value="Otros Ingresos"
-                        disabled
-                      />
-                    </div>
+                <ul className="csh-rows">
+                  <li><span>Con lo que empezó</span><strong>${activeSession.openAmount.toFixed(2)}</strong></li>
+                  <li><span>Ventas en efectivo</span>{signed(totals.cashSales)}</li>
+                  {totals.cashTips > 0 && (
+                    <li>
+                      <span>Propinas en efectivo<small>Son de los meseros: al entregarlas, regístralas como salida.</small></span>
+                      <strong className="is-plus">+${totals.cashTips.toFixed(2)}</strong>
+                    </li>
                   )}
-                </div>
+                  {totals.driverCash > 0 && (
+                    <li><span>Pagado por motorizados al retirar</span><strong className="is-plus">+${totals.driverCash.toFixed(2)}</strong></li>
+                  )}
+                  <li><span>Otras entradas</span>{signed(totals.incomes - totals.driverCash)}</li>
+                  <li><span>Salidas y gastos</span>{signed(-totals.expenses)}</li>
+                </ul>
+              </section>
 
-                <div className="input-group" style={{ marginBottom: "20px" }}>
-                  <label>Descripción / Motivo</label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    placeholder="Ej. Pago de luz, compras de verduras..."
-                    value={txDescription}
-                    onChange={(e) => setTxDescription(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="secondary-btn"
-                  style={{
-                    width: "100%",
-                    padding: "12px",
-                    color: transactionType === "expense" ? "var(--accent-primary)" : "var(--success)",
-                    backgroundColor: transactionType === "expense" ? "var(--accent-glow)" : "var(--success-glow)",
-                    borderColor: transactionType === "expense" ? "var(--accent-primary)" : "var(--success)"
-                  }}
-                >
-                  <PlusCircle size={16} style={{ marginRight: "6px" }} />
-                  Registrar Movimiento
-                </button>
-              </form>
+              <section>
+                <h2>Cerrar la caja</h2>
+                {/* Same rule as the server: a cashier closes the register they opened, the owner closes any */}
+                {user?.role === "CAJERO" && activeSession.user.id !== user.id ? (
+                  <p>Esta caja la abrió {activeSession.user.name}. La cierra esa persona o el dueño del restaurante.</p>
+                ) : (
+                  <form onSubmit={handleCloseSession}>
+                    <label className="pay-field">
+                      Cuenta los billetes y monedas. ¿Cuánto hay?
+                      <input className="input-field" type="number" inputMode="decimal" step="0.01" min="0" placeholder="0.00" value={closeAmount} onChange={(e) => setCloseAmount(e.target.value)} required />
+                    </label>
+                    {counted !== null && (
+                      <p role="status" className={`csh-diff ${counted === 0 ? "" : "is-off"}`}>
+                        {counted === 0 ? "Cuadra exacto." : `${counted < 0 ? "Faltan" : "Sobran"} $${(Math.abs(counted) / 100).toFixed(2)}.`}
+                      </p>
+                    )}
+                    <button type="submit" className="rst-main" disabled={loading}>Cerrar caja</button>
+                  </form>
+                )}
+              </section>
             </div>
 
-            {/* Session Logs / Transactions list */}
-            <div className="glass-card" style={{ padding: "30px", borderRadius: "var(--radius-md)" }}>
-              <h3 style={{ fontSize: "18px", marginBottom: "15px" }}>Historial de Movimientos de la Sesión</h3>
-              
-              <div style={{
-                maxHeight: "300px",
-                overflowY: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px"
-              }}>
+            <div>
+              <section>
+                <h2>Anotar una entrada o salida</h2>
+                <form onSubmit={handleAddTransaction}>
+                  <div className="csh-pair" role="group" aria-label="Tipo de movimiento">
+                    <button type="button" className="rst-pick" aria-pressed={transactionType === "expense"} onClick={() => setTransactionType("expense")}>Sale dinero</button>
+                    <button type="button" className="rst-pick" aria-pressed={transactionType === "income"} onClick={() => setTransactionType("income")}>Entra dinero</button>
+                  </div>
+                  <div className={transactionType === "expense" ? "csh-pair" : undefined}>
+                    <label className="pay-field">
+                      ¿Cuánto?
+                      <input className="input-field" type="number" inputMode="decimal" step="0.01" min="0.01" placeholder="0.00" value={txAmount} onChange={(e) => setTxAmount(e.target.value)} required />
+                    </label>
+                    {transactionType === "expense" && (
+                      <label className="pay-field">
+                        Categoría
+                        <select className="input-field" value={txCategory} onChange={(e) => setTxCategory(e.target.value)}>
+                          <option value="Compras">Compras</option>
+                          <option value="Servicios">Servicios</option>
+                          <option value="Remuneración">Remuneración</option>
+                          <option value="Crédito">Crédito</option>
+                          <option value="Otro">Otro</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                  <label className="pay-field">
+                    ¿Por qué?
+                    <input className="input-field" type="text" placeholder={transactionType === "expense" ? "Ej. compra de verduras" : "Ej. cambio en monedas"} value={txDescription} onChange={(e) => setTxDescription(e.target.value)} required />
+                  </label>
+                  <button type="submit" className="rst-btn is-dark" disabled={loading}>{transactionType === "expense" ? "Anotar salida" : "Anotar entrada"}</button>
+                </form>
+              </section>
+
+              <section>
+                <h2>Movimientos de esta caja</h2>
                 {transactions.length === 0 ? (
-                  <p style={{ color: "var(--text-muted)", fontSize: "14px", textAlign: "center", padding: "20px 0" }}>
-                    No hay movimientos registrados en esta sesión.
-                  </p>
+                  <p className="csh-sub">Todavía no hay movimientos.</p>
                 ) : (
-                  transactions.map(tx => (
-                    <div
-                      key={tx.id}
-                      style={{
-                        padding: "12px",
-                        backgroundColor: "var(--bg-secondary)",
-                        border: "1px solid var(--border-light)",
-                        borderRadius: "var(--radius-sm)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center"
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: "14px", fontWeight: 500 }}>{tx.description}</div>
-                        <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "4px" }}>
-                          {tx.type === "SALE" ? "Venta (POS)" : tx.type === "EXPENSE" ? "Gasto" : "Ingreso Extra"} • {" "}
-                          {new Date(tx.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </div>
-                      </div>
-                      <div style={{
-                        fontSize: "16px",
-                        fontWeight: 600,
-                        color: tx.type === "EXPENSE" ? "var(--danger)" : "var(--success)"
-                      }}>
-                        {tx.type === "EXPENSE" ? "-" : "+"}${tx.amount.toFixed(2)}
-                      </div>
-                    </div>
-                  ))
+                  <ul className="csh-rows">
+                    {transactions.slice(0, showAll ? undefined : 8).map((tx) => (
+                      <li key={tx.id}>
+                        <span>
+                          {tx.description}
+                          <small>{tx.type === "SALE" ? "Venta" : tx.type === "EXPENSE" ? "Salida" : "Entrada"}, {new Date(tx.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                        </span>
+                        <strong className={tx.type === "EXPENSE" ? "is-minus" : "is-plus"}>{tx.type === "EXPENSE" ? "-" : "+"}${tx.amount.toFixed(2)}</strong>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
+                {transactions.length > 8 && (
+                  <button type="button" className="rst-link" onClick={() => setShowAll((all) => !all)}>{showAll ? "Ver menos" : `Ver los ${transactions.length} movimientos`}</button>
+                )}
+              </section>
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

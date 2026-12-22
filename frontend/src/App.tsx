@@ -173,7 +173,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     },
     {
       to: "/pos",
-      label: "Menú POS",
+      label: "Vender",
       icon: ShoppingBag,
       visible: user.role === "CAJERO" || user.role === "MOZO",
     },
@@ -185,7 +185,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     },
     {
       to: "/tables",
-      label: "Servicios de Mesa",
+      label: "Mesas",
       icon: Utensils,
       visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO",
     },
@@ -197,7 +197,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     },
     {
       to: "/kitchen",
-      label: "Cocina KDS",
+      label: "Cocina",
       icon: ChefHat,
       visible: user.role === "RESTAURANT_OWNER" || user.role === "PRODUCCION",
     },
@@ -482,7 +482,6 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         })()}
 
         {/* Notices above the page (push permission): they push the page down, never cover it */}
-        <div id="layout-notices" style={{ flexShrink: 0 }} />
         <MobileTableLabels />
 
         {/* Page Content Viewport */}
