@@ -7,40 +7,15 @@
 
 ## 📸 1. Anatomía de la Pantalla de Pedido Activo
 
-Basado en el estándar de la industria (Zaymi):
+La pantalla muestra tres importes en cada pedido. Ejemplo con $20 de comida y $2 de envío:
 
-```
-┌────────────────────────────────────────────────────────┐
-│  [Banner Azul Superior] Solicitud enviada              │
-├────────────────────────────────────────────────────────┤
-│                                                        │
-│  Proveedor: Arroz Relleno [Frente a Philadelphia]  [↗] │
-│  Entregar al cliente en: 30 minutos                    │
-│                                                        │
-│  🛒 1 - ARROZ RELLENO (POLLO) $3.90                    │
-│                                                        │
-│  💵 PAGAR PROVEEDOR: $3.51                             │
-│  "El valor original es $3.90 pero se le resta $0.39    │
-│   por comisión aceptada por el proveedor, este         │
-│   valor extra se le descontará a fin de mes/balance"   │
-│                                                        │
-│  🎁 GoEats le pagará $0.10 extras por este pedido,     │
-│  recuerde siempre cobrar al cliente lo que marca.      │
-│                                                        │
-│  💰 EL TOTAL QUE GANARÁ POR ESTA ORDEN ES: $1.05       │
-│                                                        │
-│  🧾 COBRAR AL CLIENTE: $4.85                           │
-│                                                        │
-├────────────────────────────────────────────────────────┤
-│  [BOTÓN AZUL]   ▶ EMPEZAR TRASLADO                     │
-├────────────────────────────────────────────────────────┤
-│  [BOTÓN AMARILLO] ▼ PASAR ORDEN (SI REALMENTE NECESARIO)│
-├────────────────────────────────────────────────────────┤
-│  [BOTÓN ROJO]     ▲ CANCELAR ORDEN (EVITAR AL MÁXIMO)  │
-├────────────────────────────────────────────────────────┤
-│  [Barra Inferior]:  👤 Perfil  |  🕒 Ordenes (1)  | ⚙ Opciones │
-└────────────────────────────────────────────────────────┘
-```
+| | Efectivo | Transferencia |
+|---|---|---|
+| **Pagas en el local** | $20.00 | $0.00 |
+| **Ganas por esta entrega** | $2.00 | $2.00 |
+| **Cobras al cliente** | $22.00 | $2.00 |
+
+Debajo están los botones Empezar traslado, Pasar orden y Cancelar orden. Las reglas están en [Dinero del domicilio](01_logica_financiera.md).
 
 ---
 
@@ -49,7 +24,7 @@ Basado en el estándar de la industria (Zaymi):
 ```mermaid
 stateDiagram-v2
     [*] --> DISPONIBLE: Cocina termina pedido (READY)
-    DISPONIBLE --> TOMADO: Motorizado presiona 'Aceptar' (valida límite $50 de deuda)
+    DISPONIBLE --> TOMADO: Motorizado presiona 'Aceptar' (valida que su saldo alcance)
     TOMADO --> EN_CAMINO: Motorizado presiona 'Empezar Traslado' (DELIVERING)
     EN_CAMINO --> ENTREGADO: Motorizado cobra y confirma 'Entregado' (DELIVERED)
     TOMADO --> PASADO: 'Pasar Orden' (se reasigna a otro motorizado)
@@ -69,7 +44,7 @@ stateDiagram-v2
 ### B. Pasar Orden (Reasignación de Emergencia)
 - Si el motorizado tiene un percance antes de retirar la comida del restaurante (ej. pinchazo de llanta).
 - Libera la orden (`deliveryDriverId = null`) para que otro repartidor disponible en el radar la tome.
-- No genera cargos ni débitos en el balance del repartidor original.
+- Se le devuelve el cargo por tomar el pedido.
 
 ### C. Cancelar Orden
 - Solo disponible si el cliente no responde o el restaurante está cerrado.
@@ -77,9 +52,8 @@ stateDiagram-v2
 - Queda registrada en auditoría para revisión del Administrador.
 
 ### D. Finalizar y Cobrar
-- Si el método es **EFECTIVO**:
-  - Recuerda al motorizado cobrar la cifra exacta: `Cobrar al Cliente`.
-  - Descuenta del balance la comisión de GoEats.
-- Si el método es **EN LÍNEA (Tarjeta / Transferencia)**:
-  - Advierte al motorizado: **NO COBRAR DINERO AL CLIENTE (PAGADO PREVIAMENTE)**.
-  - Acredita de inmediato el reembolso de la comida + su ganancia a su billetera.
+- Antes de pedir el código, la pantalla dice cuánto cobrar en efectivo al cliente.
+- **Efectivo:** cobra el total, comida y envío.
+- **Transferencia o tarjeta:** cobra solo el envío.
+- **Plus:** el cliente no paga envío. GoEats suma la tarifa y el bono a la billetera al entregar.
+- **Sin código:** el motorizado escribe el motivo y el administrador lo revisa. En Plus, el pago espera esa decisión.

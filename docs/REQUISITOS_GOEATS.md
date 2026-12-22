@@ -55,7 +55,7 @@ Cada historia tiene un criterio del caso normal y uno de excepción. Estado: **H
 | # | Historia | Criterio normal | Criterio de excepción | Estado |
 |---|---|---|---|---|
 | HU-07 | Como cajero, quiero que el cobro salga con la cédula del cliente, para no volver a pedírsela | Dado un pedido hecho desde la app, cuando abro el cobro, entonces la cédula ya aparece | Dado que soy mesero o cliente, cuando pido ese dato, entonces el sistema responde 403 | Hecho |
-| HU-08 | Como cajero, quiero registrar la propina en efectivo, para entregarla a los meseros al cierre | Dado un cobro con $2 de propina, cuando confirmo, entonces la propina queda guardada en el pedido | Dado ese mismo cobro, cuando se genera la venta, entonces la propina no entra en la venta ni en la factura | Hecho |
+| HU-08 | Como cajero, quiero registrar la propina en efectivo, para entregarla a los meseros al cierre | Dado un cobro con $2 de propina, cuando confirmo, entonces la propina queda guardada en el pedido | Dado ese mismo cobro, cuando se genera la venta, entonces la propina no entra en la venta ni en la factura | Retirada el 22 de diciembre: GoEats no maneja propinas |
 | HU-09 | Como mesero, quiero tomar el pedido de una mesa, para enviarlo a cocina sin papel | Dado una mesa libre, cuando registro el pedido, entonces la cocina lo ve al instante | Dado un pedido pendiente, cuando alguien intenta marcarlo como entregado sin pasar por cocina, entonces el sistema lo rechaza | Hecho |
 | HU-10 | Como cocinero, quiero ver los pedidos en una pantalla grande, para prepararlos en orden | Dado un pedido nuevo, cuando lo marco como listo, entonces queda registrado quién lo preparó | Dado un pedido ya entregado, cuando lo busco, entonces aparece en el historial y no en la lista activa | Hecho |
 | HU-11 | Como dueño, quiero registrar mis compras, para que el inventario suba sin usar recetas | Dado que registro una compra de 10 unidades, cuando la guardo, entonces el inventario sube en 10 | Dado que escribo una cantidad en cero o negativa, cuando guardo, entonces el sistema lo rechaza | El backend ya suma las compras al inventario. Falta probarlo de punta a punta y confirmar el criterio de excepción |
@@ -138,7 +138,7 @@ La prioridad final la deciden los jefes. Esta tabla es la propuesta del equipo.
 | 2 | Saldo del motorizado | La última vez que un motorizado se quedó sin saldo, ¿qué hicieron? ¿Recarga antes de trabajar o puede quedar debiendo? | Recarga y planes, o saldo negativo con límite de $50 (HU-14) |
 | 3 | Radio y espera | ¿Hasta qué distancia vale la pena ofrecer un pedido? ¿Cuánto esperan antes de buscar a otro motorizado? | Valores iniciales del radio y del tiempo (HU-17) |
 | 4 | IVA | ¿Todos los restaurantes cobran el mismo IVA? ¿Hay alguno con régimen distinto? | La tasa, hoy en 15 % |
-| 5 | Propinas | Al cerrar la caja, ¿cómo se reparte hoy la propina? ¿Quién la entrega? | Cómo se registra la entrega de propinas (HU-08) |
+| 5 | Propinas | Respondida el 22 de diciembre: GoEats no maneja propinas | HU-08 retirada |
 | 6 | Cuenta bancaria | ¿A qué cuenta transfiere el cliente y quién revisa el comprobante? | Los datos de la cuenta de GoEats |
 | 7 | Documentación | Dijeron que "está todo" en un lugar. ¿Nos lo muestran? | Dónde está la documentación original |
 | 8 | Prioridad | De esta lista de pendientes, ¿qué tres cosas quieren ver primero? | El orden de la sección 5 |
