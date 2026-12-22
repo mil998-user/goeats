@@ -11,10 +11,10 @@ import { NotificationService } from "../notifications/notification.service";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
 import { getRestaurantAverages } from "../ratings/ratings.controller";
-import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, parseAmount, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
+import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
 import { expirePlusIfDue } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
-import { canEditOrder, hideDeliveryPin, isOrderPaid, MAX_TIP } from "../../utils/orderRules";
+import { canEditOrder, hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { OPEN_TABLE_STATUSES, resolveOrderTable } from "../../utils/tables";
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
@@ -179,13 +179,6 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       return res.status(400).json({ success: false, message: "La oferta no puede superar 191 caracteres." });
     }
 
-    // GoEats commission on deliveries: only the administrator sets it, from 0 to 50 %
-    const rawCommission = req.body?.deliveryCommissionPercentage;
-    const commission = rawCommission === undefined ? undefined : Number(rawCommission);
-    if (commission !== undefined && (!Number.isFinite(commission) || commission < 0 || commission > 50)) {
-      return res.status(400).json({ success: false, message: "La comisión debe estar entre 0 y 50 %." });
-    }
-
     const pictureError = getPictureError(logo, "El logo") || getPictureError(coverImage, "La portada");
     if (pictureError) {
       return res.status(400).json({ success: false, message: pictureError });
@@ -265,7 +258,6 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         categories: categoryIds ? { set: categoryIds.map((cid: number) => ({ id: cid })) } : undefined,
         subcategories: subcategoryIds ? { set: subcategoryIds.map((sid: number) => ({ id: sid })) } : undefined,
         isActive: req.user?.role === "SUPER_ADMIN" ? isActive : undefined, // Only SuperAdmin can activate/deactivate
-        deliveryCommissionPercentage: req.user?.role === "SUPER_ADMIN" ? commission : undefined,
         status: (req.user?.role === "SUPER_ADMIN" && req.body.status) ? req.body.status : undefined,
       },
       include: {
@@ -583,8 +575,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       deliveryLng, 
       paymentMethod, 
       paymentReceipt, 
-      payphoneTransactionId,
-      tipAmount 
+      payphoneTransactionId
     } = req.body;
 
     const restaurant = await prisma.restaurant.findUnique({
@@ -673,16 +664,6 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       if (!tableId) {
         return res.status(400).json({ success: false, message: "Table ID is required for dine-in orders" });
       }
-    }
-
-    // Optional tip for the driver, only on deliveries. It is not part of the total nor of the IVA
-    let tip = 0;
-    if (typeEnum === OrderType.DELIVERY && tipAmount !== undefined && tipAmount !== null && tipAmount !== "" && Number(tipAmount) !== 0) {
-      const parsedTip = parseAmount(tipAmount);
-      if (parsedTip === null || parsedTip > MAX_TIP) {
-        return res.status(400).json({ success: false, message: `La propina debe ser de $0 a ${MAX_TIP}.` });
-      }
-      tip = parsedTip;
     }
 
     let initialStatus: OrderStatus = OrderStatus.PENDING;
@@ -960,7 +941,6 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           shippingCost: costEnvio,
           shippingPaidToDriver: typeEnum === OrderType.DELIVERY,
           total: roundMoney(calculatedTotal + costEnvio),
-          tipAmount: tip,
           deliveryAddress: deliveryText?.address ?? null,
           deliveryObservation: deliveryText?.observation ?? null,
           deliveryPhone: typeEnum === OrderType.DELIVERY ? String(deliveryPhone).trim() : typeEnum === OrderType.TAKEOUT ? phoneText : null,

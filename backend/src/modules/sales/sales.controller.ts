@@ -3,7 +3,7 @@ import { prisma } from "../../config/database";
 import { OrderStatus, OrderType } from "@prisma/client";
 import { emitElectronicInvoice } from "../../services/sri/sri-billing.service";
 import { hasRealEmail, isValidEmail, parseAmount, roundMoney } from "../../utils/validation";
-import { getChargeError, MAX_TIP } from "../../utils/orderRules";
+import { getChargeError } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
 
 const PAYMENT_METHODS = ["01", "20"];
@@ -27,7 +27,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       paymentMethod, // "01" (cash), "20" (card)
       docTypeId, // ID from DocumentType model
       fiscalEmit, // boolean: emit electronic invoice
-      tip, // Optional tip for the waiter: charged with the bill, outside the invoice and the IVA
       discountReason,
     } = req.body;
 
@@ -42,11 +41,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     const disc = parseAmount(discount ?? 0, { allowZero: true });
     if (disc === null) {
       return res.status(400).json({ success: false, message: "Descuento no válido" });
-    }
-
-    const tipValue = parseAmount(tip ?? 0, { allowZero: true });
-    if (tipValue === null || tipValue > MAX_TIP) {
-      return res.status(400).json({ success: false, message: `La propina debe ser de $0 a ${MAX_TIP}.` });
     }
 
     // 1. Verify restaurant has an active open cash session
@@ -107,16 +101,10 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     // The register always records the amount owed, never what the browser says
     const receivedAmount = (parseAmount(paymentCash ?? 0, { allowZero: true }) ?? -1) + (parseAmount(paymentCard ?? 0, { allowZero: true }) ?? -1);
-    if (tipValue > 0 && order.type === OrderType.DELIVERY) {
-      return res.status(400).json({ success: false, message: "La propina de un domicilio la recibe el motorizado." });
-    }
-    const amountDue = roundMoney(saleTotal + tipValue);
-    if (Math.abs(receivedAmount - amountDue) > 0.01) {
+    if (Math.abs(receivedAmount - saleTotal) > 0.01) {
       return res.status(409).json({
         success: false,
-        message: tipValue > 0
-          ? `El total con propina es ${amountDue.toFixed(2)}. Revisa el pedido antes de cobrar.`
-          : `El total del pedido es ${saleTotal.toFixed(2)}. Revisa el pedido antes de cobrar.`,
+        message: `El total del pedido es ${saleTotal.toFixed(2)}. Revisa el pedido antes de cobrar.`,
       });
     }
 
@@ -329,7 +317,6 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         data: {
           status: targetStatus,
           paymentStatus: "APPROVED",
-          tipAmount: tipValue,
           // The reason of the discount stays with the order
           comments: disc > 0 ? [order.comments, `Descuento $${disc.toFixed(2)}: ${reasonText}`].filter(Boolean).join(" · ").slice(0, 191) : undefined,
         },

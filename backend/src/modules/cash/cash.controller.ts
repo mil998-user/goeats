@@ -320,7 +320,7 @@ export async function closeCashSession(req: Request, res: Response, next: NextFu
     const expensesTotal = session.expenses.reduce((sum, e) => sum + e.amount, 0);
     const incomesTotal = session.incomes.reduce((sum, i) => sum + i.amount, 0);
 
-    // Cash tips stay in the drawer until handed to the waiter (then registered as an expense)
+    // There are no tips since 22 Dec, but a session opened before may still hold some in the drawer
     const cashTipsTotal = session.sales
       .filter((s) => s.paymentMethod === "01")
       .reduce((sum, s) => sum + (s.order?.tipAmount ?? 0), 0);

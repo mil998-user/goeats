@@ -22,7 +22,6 @@ import {
   assignOrderToDriver,
   cancelDeliveryAsAdmin,
   getInProgressDeliveries,
-  getRestaurantBalances,
   releaseDelivery,
 } from "./delivery.controller";
 import {
@@ -65,7 +64,6 @@ router.get("/in-progress", authorize([Role.SUPER_ADMIN]), getInProgressDeliverie
 router.post("/orders/:id(\\d+)/assign", authorize([Role.SUPER_ADMIN]), assignOrderToDriver);
 router.post("/orders/:id(\\d+)/release", authorize([Role.SUPER_ADMIN]), releaseDelivery);
 router.post("/orders/:id(\\d+)/cancel", authorize([Role.SUPER_ADMIN]), cancelDeliveryAsAdmin);
-router.get("/restaurant-balances", authorize([Role.SUPER_ADMIN]), getRestaurantBalances);
 router.get("/unassigned", authorize([Role.SUPER_ADMIN]), getUnassignedDeliveries);
 router.post("/incidents/:id/review", authorize([Role.SUPER_ADMIN]), reviewIncident);
 

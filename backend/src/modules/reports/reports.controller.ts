@@ -286,18 +286,16 @@ export async function getWaiterReport(req: Request, res: Response, next: NextFun
       },
     });
 
-    const mozoMap = new Map<string, { id: number; name: string; orderCount: number; salesTotal: number; tipsTotal: number }>();
+    const mozoMap = new Map<string, { id: number; name: string; orderCount: number; salesTotal: number }>();
     for (const order of orders) {
       if (!order.mozo) continue;
       const key = `${order.mozoId}`;
-      const existing = mozoMap.get(key) || { id: order.mozo.id, name: order.mozo.name, orderCount: 0, salesTotal: 0, tipsTotal: 0 };
+      const existing = mozoMap.get(key) || { id: order.mozo.id, name: order.mozo.name, orderCount: 0, salesTotal: 0 };
       mozoMap.set(key, {
         id: order.mozo.id,
         name: order.mozo.name,
         orderCount: existing.orderCount + 1,
         salesTotal: existing.salesTotal + order.total,
-        // Tips charged at the register for this waiter's tables
-        tipsTotal: Math.round((existing.tipsTotal + (order.tipAmount || 0)) * 100) / 100,
       });
     }
 

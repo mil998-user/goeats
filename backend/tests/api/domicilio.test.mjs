@@ -156,3 +156,30 @@ test("pasar un pedido devuelve el cargo una sola vez", opts, async () => {
   const mine = (await wallet(driver)).transactions.filter((t) => t.orderId === order.id);
   assert.equal(mine.length, 4);
 });
+
+test("caja: cobra el total exacto e ignora la propina", opts, async () => {
+  const active = await api("GET", "/api/cash/sessions/active", { token: owner.token });
+  if (!active.json?.session) {
+    let [register] = ok(await api("GET", "/api/cash/registers", { token: owner.token })).registers;
+    register ??= ok(await api("POST", "/api/cash/registers", { token: owner.token, body: { name: "Caja de prueba" } }), 201).register;
+    ok(await api("POST", "/api/cash/sessions/open", { token: owner.token, body: { cashRegisterId: register.id, openAmount: 10 } }), 201);
+  }
+  const body = { type: "TAKEOUT", customerName: "Mostrador", items: [{ variantId: variant.id, quantity: 2 }] };
+  const { order } = ok(await api("POST", "/api/orders", { token: owner.token, body }), 201);
+  const sale = await api("POST", "/api/sales", {
+    token: owner.token,
+    body: { orderId: order.id, docTypeId: 1, paymentMethod: "01", paymentCash: order.total, tip: 2 },
+  });
+  assert.equal(sale.status, 201, sale.text.slice(0, 300));
+  assert.equal(sale.json.sale.total, order.total);
+});
+
+test("nadie puede fijar una comisión al local", opts, async () => {
+  const save = (body) => api("PUT", `/api/restaurants/${restaurant.id}`, { token: admin.token, body });
+  const current = ok(await save({})).restaurant.deliveryCommissionPercentage;
+  ok(await save({ deliveryCommissionPercentage: current + 1 }));
+  assert.equal(ok(await save({})).restaurant.deliveryCommissionPercentage, current);
+  const r = await deliver({ method: "CASH" });
+  assert.equal(r.active.financialBreakdown.providerPay, cents(r.order.total - r.order.shippingCost));
+  assert.equal((await api("GET", "/api/delivery/restaurant-balances", { token: admin.token })).status, 404);
+});

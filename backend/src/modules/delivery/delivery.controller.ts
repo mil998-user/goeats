@@ -542,7 +542,6 @@ export async function getDriverDeliveryHistory(req: Request, res: Response, next
         status: true,
         total: true,
         shippingCost: true,
-        tipAmount: true,
         paymentMethodString: true,
         updatedAt: true,
         restaurant: { select: { name: true } },
@@ -1131,34 +1130,3 @@ export async function cancelDeliveryAsAdmin(req: Request, res: Response, next: N
   }
 }
 
-// What each restaurant owes GoEats for deliveries paid straight to it: commission, shipping and tip
-export async function getRestaurantBalances(req: Request, res: Response, next: NextFunction) {
-  try {
-    const day = (value: unknown, time: string) =>
-      typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T${time}-05:00`) : null;
-    const start = day(req.query.from, "00:00:00.000") ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const end = day(req.query.to, "23:59:59.999") ?? new Date();
-    const orders = await prisma.order.findMany({
-      where: {
-        type: "DELIVERY",
-        status: OrderStatus.DELIVERED,
-        paymentMethodString: { in: ["TRANSFER", "CARD"] },
-        updatedAt: { gte: start, lte: end },
-      },
-      select: { restaurantId: true, appCommissionFromProvider: true, shippingCost: true, tipAmount: true, restaurant: { select: { name: true } } },
-    });
-    const byRestaurant = new Map<number, { restaurantId: number; name: string; orders: number; commission: number; shipping: number; tips: number; total: number }>();
-    for (const order of orders) {
-      const row = byRestaurant.get(order.restaurantId) ?? { restaurantId: order.restaurantId, name: order.restaurant.name, orders: 0, commission: 0, shipping: 0, tips: 0, total: 0 };
-      row.orders += 1;
-      row.commission = round2(row.commission + (order.appCommissionFromProvider || 0));
-      row.shipping = round2(row.shipping + (order.shippingCost || 0));
-      row.tips = round2(row.tips + (order.tipAmount || 0));
-      row.total = round2(row.commission + row.shipping + row.tips);
-      byRestaurant.set(order.restaurantId, row);
-    }
-    return res.status(200).json({ success: true, from: start, to: end, restaurants: [...byRestaurant.values()].sort((a, b) => b.total - a.total) });
-  } catch (error) {
-    next(error);
-  }
-}

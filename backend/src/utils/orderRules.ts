@@ -52,9 +52,6 @@ export function mustPayBeforeCooking(order: Pick<OrderState, "type" | "paymentSt
   return payBeforeEating && order.type === OrderType.DINE_IN && !isOrderPaid(order);
 }
 
-// Highest tip accepted, so a typo can't turn into a huge charge
-export const MAX_TIP = 100;
-
 // Returns why the order can't be charged at the register, or null when it can
 export function getChargeError(order: OrderState, hasSale: boolean, payBeforeEating = false) {
   if (hasSale) return "Este pedido ya fue cobrado";

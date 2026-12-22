@@ -1,4 +1,4 @@
-// Money and orders: the server decides prices, totals and tips
+// Money and orders: the server decides prices and totals
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { api, configError, newCustomer, catalogVariant, SLUG } from "./helpers.mjs";
@@ -42,7 +42,8 @@ test("no se aceptan cantidades inválidas", { skip: configError }, async () => {
   }
 });
 
-test("la propina tiene tope y no entra al total", { skip: configError }, async () => {
+test("la propina de una web antigua se ignora", { skip: configError }, async () => {
+  const cents = (n) => Math.round(n * 100) / 100;
   const base = {
     type: "DELIVERY",
     customerName: "Prueba automática",
@@ -52,17 +53,14 @@ test("la propina tiene tope y no entra al total", { skip: configError }, async (
     // Delivery needs the point on the map (25 nov): near the restaurant
     deliveryLat: restaurantPoint().lat,
     deliveryLng: restaurantPoint().lng,
-    items: [{ variantId: variant.id, quantity: 1 }],
   };
-  const tooHigh = await api("POST", ORDER, { token: customer.token, body: { ...base, tipAmount: 500 } });
-  assert.equal(tooHigh.status, 400);
-  const negative = await api("POST", ORDER, { token: customer.token, body: { ...base, tipAmount: -1 } });
-  assert.equal(negative.status, 400);
-  const ok = await api("POST", ORDER, { token: customer.token, body: { ...base, tipAmount: 1 } });
-  assert.equal(ok.status, 201, ok.text.slice(0, 200));
-  const order = ok.json.order;
-  assert.equal(order.tipAmount, 1);
-  assert.equal(Math.round((order.total - order.shippingCost) * 100) / 100, variant.price);
+  for (const [i, tipAmount] of [500, -1, 1].entries()) {
+    const items = [{ variantId: variant.id, quantity: i + 1 }];
+    const res = await api("POST", ORDER, { token: customer.token, body: { ...base, items, tipAmount } });
+    assert.equal(res.status, 201, res.text.slice(0, 200));
+    assert.equal(res.json.order.tipAmount, 0);
+    assert.equal(cents(res.json.order.total - res.json.order.shippingCost), cents(variant.price * (i + 1)));
+  }
 });
 
 test("calificar exige que el pedido esté entregado", { skip: configError }, async () => {
