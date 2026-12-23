@@ -2156,3 +2156,13 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Soporte:** WhatsApp solo aparece si se configura `VITE_SUPPORT_WHATSAPP`. **Payphone** en Ajustes solo aparece con `VITE_CARD_PAYMENTS=true`.
 - **Avisos de cocina:** abajo a la izquierda en computador y en una línea sobre la barra superior en celular.
 - Pruebas: `backend/tests/api/limite.test.mjs`.
+
+## Administrador rediseñado (23/12/2026)
+
+- **Inicio** (`tab=home`, la primera pantalla): lista lo pendiente con lo más urgente primero (pedidos listos sin motorizado, pagos, restaurantes, motorizados e incidencias). Se actualiza en vivo y cada minuto. Si una parte no carga, lo dice y ofrece reintentar en lugar de mostrar "Todo al día".
+- **Menú:** Inicio, Entregas, Restaurantes, Motorizados, Pagos, Clientes, Tarifas de envío, Planes y recargas, Categorías y Correos. "Aprobación de Locales" ahora es el filtro "Por aprobar" de Restaurantes (el enlace `tab=approvals` sigue sirviendo).
+- **Entregas** (`tab=deliveries`): pedidos sin motorizado, pedidos en camino e incidencias; antes estaban en Tarifas y en Saldo de Motorizados. En las demás secciones sale un aviso mientras haya pedidos sin motorizado.
+- **Botones:** un solo rojo por pantalla. Crear y editar tarifas, planes y categorías se hace en una ventana. Desactivar, suspender y "pide desde la mesa sin mesero" están en "Opciones" de cada restaurante. Desactivar un local y rechazar un pago ahora piden confirmación.
+- **Vaciar el sistema:** está al final de Inicio, dentro de "Herramientas de prueba". Sigue apareciendo solo en desarrollo y el servidor solo lo permite con una base local.
+- **Motorizado inactivo:** el servidor no guarda si es nuevo o está en pausa. Sin saldo ni calificaciones se muestra "Por aprobar"; en los demás casos, "En pausa".
+- Archivos: `pages/SuperAdmin.tsx`, `components/admin/*`, `UnassignedDeliveries.tsx`, `DeliveryIncidentsPanel.tsx` y `styles/admin.css`.

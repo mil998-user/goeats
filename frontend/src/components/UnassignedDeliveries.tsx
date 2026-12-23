@@ -30,17 +30,7 @@ interface Driver {
   walletBalance: number;
 }
 
-const row: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: "10px",
-  flexWrap: "wrap",
-  padding: "10px 12px",
-  borderRadius: "var(--radius-sm)",
-  border: "1px solid var(--border-light)",
-};
-const small: React.CSSProperties = { minHeight: "40px", padding: "6px 12px", fontSize: "13px" };
+const waitText = (minutes: number) => (minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 1440)} d`);
 
 const askReason = (title: string) =>
   appPrompt(`${title}\nEscribe el motivo (se guarda con el pedido).`, { placeholder: "Ej. el cliente pidió cancelar por teléfono", confirmLabel: "Confirmar" });
@@ -56,14 +46,17 @@ export const UnassignedDeliveries: React.FC = () => {
   const [alertText, setAlertText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(() => {
     Promise.all([apiRequest("/delivery/unassigned"), apiRequest("/delivery/in-progress"), apiRequest("/delivery/drivers")])
       .then(([unassigned, progress, list]) => {
         setOrders(unassigned.orders || []);
         setOnTheWay(progress.orders || []);
-        setDrivers((list.drivers || []).filter((d: Driver) => d.isActive));
+        // Those with balance first: without it they cannot take an order
+        setDrivers((list.drivers || []).filter((d: Driver) => d.isActive).sort((a: Driver, b: Driver) => b.walletBalance - a.walletBalance));
         setError(null);
+        setLoaded(true);
       })
       .catch((err: unknown) => setError((err instanceof Error && err.message) || "No se pudo cargar."));
   }, []);
@@ -113,94 +106,102 @@ export const UnassignedDeliveries: React.FC = () => {
     if (reason) await run(`/delivery/orders/${orderId}/cancel`, { reason });
   };
   const release = async (orderId: number) => {
-    const reason = await askReason(`Liberar el pedido #${orderId}: vuelve a la lista y el motorizado recupera su comisión`);
+    const reason = await askReason(`Quitar el motorizado del pedido #${orderId}: vuelve a la lista y el motorizado recupera lo que se le descontó`);
     if (reason) await run(`/delivery/orders/${orderId}/release`, { reason });
   };
 
   return (
     <>
-      <div className="glass-card" data-testid="unassigned-deliveries" style={{ padding: "20px", marginBottom: "24px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "12px" }}>
-          <h2 style={{ fontSize: "18px", margin: 0 }}>Pedidos listos sin motorizado ({orders.length})</h2>
-          <button type="button" className="secondary-btn" style={{ minHeight: "44px" }} onClick={load}>
-            Actualizar
-          </button>
+      {error && (
+        <div className="adm-note is-bad" role="alert">
+          <span>{error}</span>
+          <button type="button" className="adm-btn" onClick={load}>Reintentar</button>
         </div>
-        {alertText && (
-          <div role="alert" style={{ padding: "10px 12px", borderRadius: "var(--radius-sm)", border: "1px solid var(--accent-primary)", color: "var(--accent-primary)", fontWeight: 600, marginBottom: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <span>{alertText}</span>
-            <button type="button" className="secondary-btn" style={{ minHeight: "36px" }} onClick={() => setAlertText(null)}>
-              Entendido
-            </button>
-          </div>
-        )}
-        {error && <p style={{ color: "var(--accent-primary)" }}>{error}</p>}
+      )}
+      {alertText && (
+        <div className="adm-note is-bad" role="alert">
+          <span>{alertText}</span>
+          <button type="button" className="adm-btn" onClick={() => setAlertText(null)}>Entendido</button>
+        </div>
+      )}
+
+      <section className="adm-block" data-testid="unassigned-deliveries">
+        <div className="adm-block-head">
+          <h2>Listos sin motorizado{orders.length > 0 && ` (${orders.length})`}</h2>
+        </div>
         {orders.length === 0 ? (
-          <p style={{ color: "var(--text-secondary)", margin: 0 }}>Todos los pedidos listos ya tienen motorizado.</p>
+          (loaded || !error) && <p className="adm-empty">{loaded ? "Todos los pedidos listos ya tienen motorizado." : "Cargando..."}</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <ul className="adm-list">
             {orders.map((o) => (
-              <div key={o.id} data-testid={`unassigned-${o.id}`} style={{ ...row, borderColor: o.alerted ? "var(--accent-primary)" : "var(--border-light)" }}>
-                <span style={{ minWidth: 0 }}>
-                  <strong>#{o.id}</strong> · {o.restaurant.name}
-                  {o.restaurant.phone ? ` · ${o.restaurant.phone}` : ""} · <strong>espera {o.waitingMinutes} min</strong>
-                </span>
-                <span style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <li key={o.id} className="adm-row" data-testid={`unassigned-${o.id}`}>
+                <div className="adm-row-main">
+                  <div className="adm-row-name">
+                    #{o.id} de {o.restaurant.name}
+                    <span className={`adm-tag ${o.alerted ? "is-bad" : "is-wait"}`}>Espera {waitText(o.waitingMinutes)}</span>
+                  </div>
+                  <div className="adm-meta">
+                    <span>${o.total.toFixed(2)}</span>
+                    {o.restaurant.phone && <a href={`tel:${o.restaurant.phone}`}>Local: {o.restaurant.phone}</a>}
+                  </div>
+                </div>
+                <div className="adm-row-end">
                   <select
                     className="input-field"
                     aria-label={`Motorizado para el pedido ${o.id}`}
                     value={choice[o.id] || ""}
                     onChange={(e) => setChoice((prev) => ({ ...prev, [o.id]: e.target.value }))}
-                    style={{ minHeight: "40px", maxWidth: "220px" }}
+                    style={{ maxWidth: "230px" }}
                   >
                     <option value="">Elegir motorizado</option>
                     {drivers.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} · saldo ${d.walletBalance.toFixed(2)}
+                        {d.name}, saldo ${d.walletBalance.toFixed(2)}
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="glow-btn" style={small} disabled={busy} onClick={() => assign(o.id)}>
-                    Asignar
-                  </button>
-                  <button type="button" className="secondary-btn" style={small} disabled={busy} onClick={() => cancel(o.id)}>
-                    Cancelar
-                  </button>
-                </span>
-              </div>
+                  <button type="button" className="adm-btn is-dark" disabled={busy || !choice[o.id]} onClick={() => assign(o.id)}>Asignar</button>
+                  <button type="button" className="adm-btn is-danger" disabled={busy} onClick={() => cancel(o.id)}>Cancelar pedido</button>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
-      <div className="glass-card" data-testid="on-the-way" style={{ padding: "20px", marginBottom: "24px" }}>
-        <h2 style={{ fontSize: "18px", margin: "0 0 12px" }}>En camino ({onTheWay.length})</h2>
+      <section className="adm-block" data-testid="on-the-way">
+        <div className="adm-block-head">
+          <h2>En camino{onTheWay.length > 0 && ` (${onTheWay.length})`}</h2>
+        </div>
         {onTheWay.length === 0 ? (
-          <p style={{ color: "var(--text-secondary)", margin: 0 }}>No hay pedidos en camino.</p>
+          (loaded || !error) && <p className="adm-empty">{loaded ? "No hay pedidos en camino." : "Cargando..."}</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <ul className="adm-list">
             {onTheWay.map((o) => (
-              <div key={o.id} data-testid={`on-the-way-${o.id}`} style={row}>
-                <span style={{ minWidth: 0 }}>
-                  <strong>#{o.id}</strong> · {o.restaurant.name} · {o.deliveryDriver?.name || "Sin motorizado"}
-                  {o.deliveryDriver?.phone ? ` (${o.deliveryDriver.phone})` : ""} · {o.pickedUpAt ? "ya retiró" : "aún no retira"} · hace {o.minutes} min
-                  {o.locationMinutes !== null ? ` · ubicación de hace ${o.locationMinutes} min` : " · sin ubicación"}
-                </span>
-                <span style={{ display: "flex", gap: "8px" }}>
+              <li key={o.id} className="adm-row" data-testid={`on-the-way-${o.id}`}>
+                <div className="adm-row-main">
+                  <div className="adm-row-name">
+                    #{o.id} de {o.restaurant.name}
+                    <span className={`adm-tag ${o.pickedUpAt ? "is-good" : "is-wait"}`}>{o.pickedUpAt ? "Ya retiró" : "Aún no retira"}</span>
+                  </div>
+                  <div className="adm-meta">
+                    <span>{o.deliveryDriver?.name || "Sin motorizado"}</span>
+                    {o.deliveryDriver?.phone && <a href={`tel:${o.deliveryDriver.phone}`}>{o.deliveryDriver.phone}</a>}
+                    <span>Hace {waitText(o.minutes)}</span>
+                    <span>{o.locationMinutes !== null ? `Ubicación de hace ${waitText(o.locationMinutes)}` : "Sin ubicación"}</span>
+                  </div>
+                </div>
+                <div className="adm-row-end">
                   {!o.pickedUpAt && (
-                    <button type="button" className="secondary-btn" style={small} disabled={busy} onClick={() => release(o.id)}>
-                      Liberar
-                    </button>
+                    <button type="button" className="adm-btn" disabled={busy} onClick={() => release(o.id)}>Quitar motorizado</button>
                   )}
-                  <button type="button" className="secondary-btn" style={small} disabled={busy} onClick={() => cancel(o.id)}>
-                    Cancelar
-                  </button>
-                </span>
-              </div>
+                  <button type="button" className="adm-btn is-danger" disabled={busy} onClick={() => cancel(o.id)}>Cancelar pedido</button>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
     </>
   );
 };

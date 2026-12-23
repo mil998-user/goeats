@@ -240,15 +240,16 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       icon: Shield,
       visible: user.role === "SUPER_ADMIN",
       subLinks: [
+        { to: "/admin/restaurants?tab=home", label: "Inicio" },
+        { to: "/admin/restaurants?tab=deliveries", label: "Entregas" },
         { to: "/admin/restaurants?tab=restaurants", label: "Restaurantes" },
-        { to: "/admin/restaurants?tab=approvals", label: "Aprobación de Locales" },
+        { to: "/admin/restaurants?tab=wallet", label: "Motorizados" },
+        { to: "/admin/restaurants?tab=saas_orders", label: "Pagos" },
+        { to: "/admin/restaurants?tab=saas_customers", label: "Clientes" },
+        { to: "/admin/restaurants?tab=delivery", label: "Tarifas de envío" },
+        { to: "/admin/restaurants?tab=saas_plans", label: "Planes y recargas" },
         { to: "/admin/restaurants?tab=saas_categories", label: "Categorías" },
-        { to: "/admin/restaurants?tab=delivery", label: "Configuración de Tarifas" },
-        { to: "/admin/restaurants?tab=wallet", label: "Saldo de Motorizados" },
-        { to: "/admin/restaurants?tab=saas_customers", label: "Clientes & Plus" },
-        { to: "/admin/restaurants?tab=saas_plans", label: "Planes y Recargas" },
-        { to: "/admin/restaurants?tab=saas_orders", label: "Pagos de recargas y Plus" },
-        { to: "/admin/restaurants?tab=emails", label: "Correos & Gmail API" },
+        { to: "/admin/restaurants?tab=emails", label: "Correos" },
       ]
     },
     {
@@ -333,7 +334,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 {link.subLinks && isParentActive && (
                   <div className="pos-sidebar-submenu">
                     {link.subLinks.map(sub => {
-                      const isSubActive = fullCurrentPath === sub.to || (sub.to.includes("tab=general") && !location.search.includes("tab=")) || (sub.to.includes("tab=restaurants") && !location.search.includes("tab="));
+                      const isSubActive = fullCurrentPath === sub.to || (sub.to.includes("tab=general") && !location.search.includes("tab=")) || (sub.to.includes("tab=home") && !location.search.includes("tab=")) || (sub.to.includes("tab=restaurants") && location.search === "?tab=approvals");
                       return (
                         <Link
                           key={sub.to}
@@ -462,7 +463,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* Barra de arriba en computadora: donde estoy y quien soy (la campanita se ubica aqui por CSS) */}
         {(() => {
           const here = visibleLinks.find(l => location.pathname === l.to.split("?")[0]);
-          const sub = here?.subLinks?.find(s => location.pathname + location.search === s.to);
+          const sub = here?.subLinks?.find(s => (location.pathname + location.search).replace("tab=approvals", "tab=restaurants") === s.to);
           return (
             <header className="app-topbar mobile-hide">
               <nav className="app-topbar-trail" aria-label="Ubicación">

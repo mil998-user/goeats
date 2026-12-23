@@ -23,9 +23,9 @@ interface Incident {
 }
 
 const typeLabel: Record<Incident["type"], string> = {
-  PASS: "Pasó la orden",
-  CANCEL: "Canceló la orden",
-  NO_SHOW: "Cliente no salió (el valor lo juntan y sortean los motorizados)",
+  PASS: "Pasó el pedido",
+  CANCEL: "Canceló el pedido",
+  NO_SHOW: "El cliente no salió",
   NO_CODE: "Entregó sin código",
   ADMIN: "Liberado por GoEats",
 };
@@ -34,7 +34,7 @@ const paymentLabel = (method: string | null) =>
   method === "CASH" || !method ? "Efectivo" : method === "TRANSFER" ? "Transferencia" : "En línea";
 
 // Administrator: what drivers reported (pass, cancel, customer without code or not coming out)
-export const DeliveryIncidentsPanel: React.FC = () => {
+export const DeliveryIncidentsPanel: React.FC<{ onReviewed?: () => void }> = ({ onReviewed }) => {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -74,6 +74,7 @@ export const DeliveryIncidentsPanel: React.FC = () => {
         body: JSON.stringify({ note: notes[id] || "", decision }),
       });
       setReloadKey((key) => key + 1);
+      onReviewed?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo marcar como revisada.");
     } finally {
@@ -82,83 +83,83 @@ export const DeliveryIncidentsPanel: React.FC = () => {
   };
 
   return (
-    <div data-testid="delivery-incidents" className="glass-card" style={{ padding: "25px", marginBottom: "30px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
+    <section className="adm-block" data-testid="delivery-incidents">
+      <div className="adm-block-head">
         <div>
-          <h2 style={{ fontSize: "18px", margin: 0 }}>Incidencias de motorizados</h2>
-          <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0" }}>
-            Pedidos pasados, cancelados, entregados sin código o con cliente que no salió.
-          </p>
+          <h2>Incidencias</h2>
+          <p>Pedidos que un motorizado pasó, canceló, entregó sin código o no pudo entregar.</p>
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", cursor: "pointer" }}>
+        <label className="adm-check">
           <input type="checkbox" checked={showAll} onChange={(e) => { setLoading(true); setShowAll(e.target.checked); }} />
           Ver también las revisadas
         </label>
       </div>
 
-      {error && <p role="alert" style={{ color: "#d42518", fontSize: "14px" }}>{error}</p>}
+      {error && (
+        <div className="adm-note is-bad" role="alert">
+          <span>{error}</span>
+          <button type="button" className="adm-btn" onClick={() => { setLoading(true); setReloadKey((key) => key + 1); }}>Reintentar</button>
+        </div>
+      )}
 
       {loading ? (
-        <p style={{ color: "var(--text-secondary)" }}>Cargando...</p>
+        <p className="adm-empty">Cargando...</p>
       ) : incidents.length === 0 ? (
-        <p style={{ color: "var(--text-secondary)" }}>No hay incidencias pendientes.</p>
+        !error && <p className="adm-empty">{showAll ? "Todavía no hay incidencias." : "No hay incidencias por revisar."}</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <ul className="adm-list">
           {incidents.map((incident) => (
-            <div key={incident.id} style={{ border: "1px solid var(--border-light)", borderRadius: "10px", padding: "14px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-                <strong style={{ fontSize: "15px" }}>
-                  {typeLabel[incident.type] || incident.type} · Pedido #{incident.order.id}
-                </strong>
-                <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                  {new Date(incident.createdAt).toLocaleString("es-EC")}
-                </span>
+            <li key={incident.id} className="adm-row">
+              <div className="adm-row-main">
+                <div className="adm-row-name">
+                  {typeLabel[incident.type] || incident.type}: pedido #{incident.order.id}
+                  {incident.reviewedAt && <span className="adm-tag is-good">Revisada</span>}
+                  {incident.order.paymentStatus === "REFUND_PENDING" && <span className="adm-tag is-bad">Devolución pendiente al cliente</span>}
+                </div>
+                <p style={{ margin: "4px 0 0", fontSize: "15px", overflowWrap: "anywhere" }}>{incident.reason}</p>
+                <div className="adm-meta">
+                  <span>Motorizado: {incident.driver.name}</span>
+                  {incident.driver.phone && <a href={`tel:${incident.driver.phone}`}>{incident.driver.phone}</a>}
+                  <span>Local: {incident.order.restaurant.name}</span>
+                  <span>Cliente: {incident.order.customerName}</span>
+                  <span>${incident.order.total.toFixed(2)}, {paymentLabel(incident.order.paymentMethodString).toLowerCase()}</span>
+                  <span>{new Date(incident.createdAt).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}</span>
+                </div>
+                {incident.type === "NO_SHOW" && !incident.reviewedAt && (
+                  <p className="adm-meta">El valor lo juntan y lo sortean los motorizados.</p>
+                )}
+                {incident.reviewedAt && incident.reviewNote && <p className="adm-meta">Nota: {incident.reviewNote}</p>}
               </div>
-              <div style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "6px", overflowWrap: "anywhere" }}>
-                Motorizado: {incident.driver.name}{incident.driver.phone ? ` (${incident.driver.phone})` : ""} · Local: {incident.order.restaurant.name} ·
-                Cliente: {incident.order.customerName} · ${incident.order.total.toFixed(2)} {paymentLabel(incident.order.paymentMethodString)}
-                {incident.order.paymentStatus === "REFUND_PENDING" ? " · Devolución pendiente al cliente" : ""}
-              </div>
-              <p style={{ fontSize: "15px", margin: "8px 0 0", overflowWrap: "anywhere" }}>
-                <strong>Motivo:</strong> {incident.reason}
-              </p>
-              {incident.reviewedAt ? (
-                <p style={{ fontSize: "14px", color: "var(--success)", margin: "8px 0 0" }}>
-                  Revisada el {new Date(incident.reviewedAt).toLocaleString("es-EC")}
-                  {incident.reviewNote ? `: ${incident.reviewNote}` : ""}
-                </p>
-              ) : (
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
+              {!incident.reviewedAt && (
+                <div className="adm-row-end">
                   <input
                     type="text"
                     className="input-field"
                     aria-label={`Nota de revisión del pedido ${incident.order.id}`}
-                    placeholder="Nota (opcional): qué se decidió"
+                    placeholder="Nota (opcional)"
                     maxLength={500}
                     value={notes[incident.id] || ""}
                     onChange={(e) => setNotes((prev) => ({ ...prev, [incident.id]: e.target.value }))}
-                    style={{ flex: "1 1 220px" }}
+                    style={{ width: "200px" }}
                   />
                   {incident.heldAmount > 0 ? (
                     <>
-                      <button type="button" className="glow-btn" style={{ padding: "10px 16px" }} disabled={busyId !== null} onClick={() => review(incident.id, "PAY")}>
+                      <button type="button" className="adm-btn is-dark" disabled={busyId !== null} onClick={() => review(incident.id, "PAY")}>
                         Pagar ${incident.heldAmount.toFixed(2)} al motorizado
                       </button>
-                      <button type="button" className="secondary-btn" style={{ padding: "10px 16px" }} disabled={busyId !== null} onClick={() => review(incident.id, "NO_PAY")}>
-                        No pagar
-                      </button>
+                      <button type="button" className="adm-btn" disabled={busyId !== null} onClick={() => review(incident.id, "NO_PAY")}>No pagar</button>
                     </>
                   ) : (
-                    <button type="button" className="glow-btn" style={{ padding: "10px 16px" }} disabled={busyId !== null} onClick={() => review(incident.id)}>
-                      {busyId === incident.id ? "Guardando..." : incident.type === "NO_SHOW" ? "Resuelto entre motorizados" : "Marcar como revisada"}
+                    <button type="button" className="adm-btn" disabled={busyId !== null} onClick={() => review(incident.id)}>
+                      {busyId === incident.id ? "Guardando..." : incident.type === "NO_SHOW" ? "Ya lo resolvieron" : "Marcar revisada"}
                     </button>
                   )}
                 </div>
               )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   );
 };
