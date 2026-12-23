@@ -1,6 +1,7 @@
 import { OrderStatus, OrderType } from "@prisma/client";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
+import { tableName, tableNumbers } from "../../utils/tables";
 import { cancelOrderAndNotify } from "./orderCancel";
 
 // Orders that were forgotten (review of 30 nov: a table open for 13 days, an accepted
@@ -51,7 +52,7 @@ export async function warnOpenTables(io: Server | undefined, now = Date.now()) {
       status: { in: [OrderStatus.PENDING, OrderStatus.PREPARING, OrderStatus.READY] },
       createdAt: { lte: new Date(now - TABLE_OPEN_ALERT_H * HOUR) },
     },
-    select: { id: true, restaurantId: true, tableId: true, createdAt: true, table: { select: { number: true } } },
+    select: { id: true, restaurantId: true, tableId: true, createdAt: true, table: tableNumbers },
     take: 100,
   });
   const ids = new Set(open.map((order) => order.id));
@@ -61,14 +62,14 @@ export async function warnOpenTables(io: Server | undefined, now = Date.now()) {
     // One reminder per hour and order, so the restaurant isn't flooded
     if (now - (tableAlertAt.get(order.id) ?? 0) < TABLE_ALERT_EVERY_MS) continue;
     tableAlertAt.set(order.id, now);
-    const tableName = order.table ? `Mesa ${order.table.number}` : "La mesa";
+    const place = order.table ? tableName(order.table) : "La mesa";
     io?.to(`restaurant-${order.restaurantId}`).emit("waiter-order-notification", {
       type: "ORDER_ATTENTION",
       restaurantId: order.restaurantId,
       orderId: order.id,
       tableId: order.tableId,
-      tableName,
-      title: `${tableName} abierta hace ${openFor(order.createdAt, now)}`,
+      tableName: place,
+      title: `${place} abierta hace ${openFor(order.createdAt, now)}`,
       message: `El pedido #${order.id} sigue abierto. Cóbralo o cancélalo en Pedidos para liberar la mesa.`,
       timestamp: new Date(now).toISOString(),
     });

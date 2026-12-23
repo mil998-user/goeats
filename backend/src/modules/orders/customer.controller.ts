@@ -14,7 +14,7 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
     }
 
     const orders = await prisma.order.findMany({
-      where: { customerId: userId },
+      where: { customerId: userId, mergedIntoId: null },
       orderBy: { createdAt: "desc" },
       // Solo los ultimos: la pantalla se consulta seguido y el historial completo crece sin fin
       take: MY_ORDERS_LIMIT,
@@ -130,7 +130,7 @@ export async function getCustomerStats(req: Request, res: Response, next: NextFu
 
     const totalOrders = orders.length;
     // La lista de pedidos tambien muestra los cancelados: se cuentan aparte para que el numero no parezca un error
-    const cancelledOrders = await prisma.order.count({ where: { customerId: userId, status: "CANCELLED" } });
+    const cancelledOrders = await prisma.order.count({ where: { customerId: userId, status: "CANCELLED", mergedIntoId: null } });
     const totalSpent = orders.reduce((sum, o) => sum + o.total, 0);
 
     // Calculate favorite restaurant

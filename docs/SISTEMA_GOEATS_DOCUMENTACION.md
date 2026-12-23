@@ -1849,7 +1849,7 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
   - **Domicilio:** montos fijos en el catálogo; se guarda en `tipAmount`. En línea se acredita a la billetera del motorizado; en efectivo la cobra él.
   - **Caja:** campo en el cobro del POS (`tip` en `POST /api/sales`, máximo $100). No entra en la venta ni en la factura.
   - Propinas por mesero en Reportes.
-- ✅ **Mesas**: `POST /api/tables/:id/join` y `/:id/separate`, y `changeTable` reescrito.
+- ✅ **Mesas**: `POST /api/tables/:id/join` (desde el 23/12/2026 es `POST /api/tables/join`) y `/:id/separate`, y `changeTable` reescrito.
   - `utils/tables.ts` con `releaseTable` y `resolveOrderTable`: un pedido por QR a una mesa unida va a la principal.
   - En `TablesPage.tsx` (`TableGroupActions.tsx`) el mesero y la caja pueden unir, separar y cambiar de mesa.
 - ✅ **Reservas** (`modules/reservations`):
@@ -2121,3 +2121,14 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - El celular guarda la clave 8 horas y la quita de la dirección (`utils/tableKey.ts`). El dueño puede cambiar el código de una mesa; el anterior deja de servir.
 - **Límite conocido:** quien tenga una foto del código impreso puede usarlo desde fuera hasta que el dueño lo cambie.
 - Pruebas: `backend/tests/api/mesa.test.mjs`.
+
+## Mesas unidas para un grupo (23/12/2026)
+
+- **Unir al llegar:** botón "Unir mesas" en Mesas y en la pantalla del pedido (`JoinTablesDialog.tsx`), para mesero y caja. Se marcan todas y se unen de una vez con `POST /api/tables/join {tableIds, bills?}` (`tableGroups.controller.ts`). El mesero pasa directo al pedido.
+- **Una sola cuenta:** la mesa principal guarda el pedido (`Table.joinedToId`). Tocar cualquiera abre la misma cuenta, y el servidor no deja abrir otra desde el grupo: responde 409 `TABLE_HAS_BILL` y la pantalla suma los platos a la que ya existe.
+- **Nombre del grupo:** "Mesas 4 + 5 + 6" en mesas, pedido, cocina, comanda y avisos (`utils/tableName.ts` y `backend/src/utils/tables.ts`).
+- **Plato por mesa:** `OrderItem.forTable`. Es opcional; vacío es para todo el grupo. Lo que se pide con el QR se marca solo. Cambiar la marca no reinicia el plato en cocina.
+- **Si ya hay cuentas:** el servidor responde 409 `BILLS` con las cuentas y la pantalla pregunta. `merge` pasa los platos a una sola; la vacía queda enlazada con `Order.mergedIntoId`, no sale en las listas y el celular que la seguía ve la cuenta junta. `keep` las deja separadas en la misma mesa. Juntar no se puede deshacer.
+- **Al cobrar o cancelar la última cuenta** se liberan y separan todas (`releaseTable`). Si nadie pidió, al separar también quedan libres.
+- **Límites conocidos:** después de cobrar, el historial muestra solo la mesa principal. No hay una factura por persona.
+- Migración aditiva `20261223210000_mesas_unidas`. Pruebas: `backend/tests/api/grupo.test.mjs`.

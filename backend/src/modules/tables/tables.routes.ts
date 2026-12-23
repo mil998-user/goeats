@@ -1,7 +1,5 @@
 import { Router } from "express";
 import {
-  joinTable,
-  separateTable,
   getDiningAreas,
   createDiningArea,
   updateDiningArea,
@@ -12,6 +10,7 @@ import {
   getQrKeys,
   renewQrKey,
 } from "./tables.controller";
+import { joinTables, separateTable } from "./tableGroups.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
@@ -36,7 +35,7 @@ router.post("/:id(\\d+)/qr-key", authorize([Role.RESTAURANT_OWNER]), renewQrKey)
 // Tables routes
 router.post("/", authorize([Role.RESTAURANT_OWNER]), createTable);
 router.put("/:id", authorize([Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO]), updateTable);
-router.post("/:id(\\d+)/join", authorize([Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO]), joinTable);
+router.post("/join", authorize([Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO]), joinTables);
 router.post("/:id(\\d+)/separate", authorize([Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO]), separateTable);
 router.delete("/:id", authorize([Role.RESTAURANT_OWNER]), deleteTable);
 

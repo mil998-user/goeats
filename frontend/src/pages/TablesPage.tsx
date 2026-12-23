@@ -17,10 +17,13 @@ import {
   X,
   PlusCircle,
   CreditCard,
-  QrCode
+  QrCode,
+  Link2,
 } from "lucide-react";
 import { comandaFromOrder, printComanda } from "../utils/comanda";
 import { TableGroupActions } from "../components/TableGroupActions";
+import { JoinTablesDialog } from "../components/JoinTablesDialog";
+import { mainTableOf, tableName } from "../utils/tableName";
 import { appConfirm } from "../components/AppDialogs";
 import { getReservedSoon, getShownReservation, reservationPeople, reservationWhen } from "../utils/tableReservation";
 import { useNow } from "../utils/useNow";
@@ -42,6 +45,7 @@ export const TablesPage: React.FC = () => {
   const [restaurantInfo, setRestaurantInfo] = useState<any | null>(null);
   const [suggestedNetworkIp, setSuggestedNetworkIp] = useState<string | null>(null);
   const [tableNotice, setTableNotice] = useState<string | null>(null);
+  const [showJoin, setShowJoin] = useState(false);
   const [pickedOrderId, setPickedOrderId] = useState<number | null>(null);
 
   const fetchData = async (isManual = false) => {
@@ -127,7 +131,8 @@ export const TablesPage: React.FC = () => {
         }
       }
       if (foundTable) {
-        setSelectedTable(foundTable);
+        // Another waiter may have joined it to a group: the bill is on the main table
+        setSelectedTable(mainTableOf(foundTable, updatedAreas.flatMap((a) => a.tables || [])));
       }
     }
   }, [diningAreas]);
@@ -178,7 +183,7 @@ export const TablesPage: React.FC = () => {
   const handlePrintComanda = (order: any) => {
     if (!order) return;
     const data = comandaFromOrder(order);
-    printComanda({ ...data, type: "DINE_IN", tableNumber: data.tableNumber ?? selectedTable?.number ?? null });
+    printComanda({ ...data, type: "DINE_IN", tableName: data.tableName ?? (selectedTable ? tableName(selectedTable) : null) });
   };
 
   const activeArea = diningAreas.find((a) => a.id === selectedAreaId);
@@ -225,6 +230,12 @@ export const TablesPage: React.FC = () => {
               <QrCode size={16} />
               Códigos QR de Mesas
             </button>
+            )}
+
+            {(user?.role === "MOZO" || user?.role === "CAJERO") && (
+              <button type="button" className="secondary-btn" style={{ padding: "8px 16px", fontSize: "14px", minHeight: "44px", whiteSpace: "nowrap", gap: "6px" }} onClick={() => setShowJoin(true)}>
+                <Link2 size={18} aria-hidden="true" /> Unir mesas
+              </button>
             )}
 
             <button 
@@ -348,7 +359,7 @@ export const TablesPage: React.FC = () => {
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
                     <div style={{ minWidth: 0 }}>
                       <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)" }}>
-                        Mesa {table.number}
+                        {tableName(table)}
                       </h3>
                       <span style={{
                         fontSize: "13px",
@@ -359,11 +370,11 @@ export const TablesPage: React.FC = () => {
                         marginTop: "2px",
                         whiteSpace: "nowrap"
                       }}>
-                        <Users size={12} /> {table.capacity} personas
+                        <Users size={12} /> {allTables.filter((t) => t.id === table.id || t.joinedToId === table.id).reduce((sum, t) => sum + t.capacity, 0)} personas
                       </span>
                       {table.joinedToId && (
                         <span data-testid={`joined-${table.id}`} style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", display: "block", marginTop: "2px" }}>
-                          Unida a Mesa {findTable(table.joinedToId)?.number || "?"}
+                          Unida: {tableName(mainTableOf(table, allTables))}
                         </span>
                       )}
                     </div>
@@ -498,7 +509,7 @@ export const TablesPage: React.FC = () => {
             <div style={{ padding: "20px", borderBottom: "1px solid var(--border-light)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <h2 style={{ fontSize: "18px", fontWeight: 700 }}>
-                  Mesa {selectedTable.number}
+                  {tableName(selectedTable)}
                 </h2>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "4px" }}>
                   <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
@@ -565,6 +576,7 @@ export const TablesPage: React.FC = () => {
                         Porción: {item.variant?.name || "Regular"}
                       </p>
                       {item.choices && <p style={{ fontSize: "13px", color: "var(--text-primary)" }}>{describeChoices(item.choices)}</p>}
+                      {item.forTable && <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>Para la mesa {item.forTable}</p>}
                       {item.comments && (
                         <p style={{ fontSize: "13px", color: "var(--warning)", fontStyle: "italic", marginTop: "2px" }}>
                           * {item.comments}
@@ -598,7 +610,7 @@ export const TablesPage: React.FC = () => {
                 <TableGroupActions
                   table={selectedTable}
                   orderId={selectedTableOrder.id}
-                  allTables={allTables}
+                  areas={diningAreas}
                   onChanged={(message) => {
                     setTableNotice(message);
                     setTimeout(() => setTableNotice(null), 6000);
@@ -685,6 +697,21 @@ export const TablesPage: React.FC = () => {
             </div>
 
           </div>
+        ) : selectedTable?.status === "OCCUPIED" ? (
+          /* A group already seated that has not ordered yet */
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "20px", overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+              <h2 style={{ fontSize: "18px", fontWeight: 700 }}>{tableName(selectedTable)}</h2>
+              <button type="button" className="tq-close" onClick={() => setSelectedTable(null)} aria-label="Cerrar"><X size={18} aria-hidden="true" /></button>
+            </div>
+            <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Todavía no hay pedido.</p>
+            {user?.role === "MOZO" && (
+              <button type="button" className="glow-btn" style={{ width: "100%", minHeight: "48px" }} onClick={() => navigate(`/pos?tableId=${selectedTable.id}`)}>Tomar pedido</button>
+            )}
+            {(user?.role === "MOZO" || user?.role === "CAJERO") && (
+              <TableGroupActions table={selectedTable} areas={diningAreas} onChanged={() => fetchData(true)} />
+            )}
+          </div>
         ) : (
           /* Sidebar Empty State */
           <div style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px", textAlign: "center" }}>
@@ -710,6 +737,19 @@ export const TablesPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {showJoin && (
+        <JoinTablesDialog
+          areas={diningAreas}
+          takesOrder={user?.role === "MOZO"}
+          onClose={() => setShowJoin(false)}
+          onDone={(mainTableId) => {
+            setShowJoin(false);
+            if (user?.role === "MOZO") navigate(`/pos?tableId=${mainTableId}`);
+            else fetchData(true);
+          }}
+        />
+      )}
 
       {/* TABLE QR MODAL */}
       <TableQRModal

@@ -1,4 +1,5 @@
 import { describeChoices } from "../utils/dishOptions";
+import { tableName } from "../utils/tableName";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -387,7 +388,7 @@ export const Orders: React.FC = () => {
                     {order.customerName}
                     {order.table && (
                       <span style={{ color: "var(--text-muted)", fontSize: "13px", fontWeight: "normal" }}>
-                        (Mesa {order.table.number})
+                        ({tableName(order.table)})
                       </span>
                     )}
                   </div>

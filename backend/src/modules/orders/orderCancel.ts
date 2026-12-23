@@ -3,7 +3,7 @@ import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
-import { releaseTable } from "../../utils/tables";
+import { releaseTable, tableWithGroup } from "../../utils/tables";
 import { refundTakeCommission } from "../delivery/deliveryWallet";
 import { lockDriver, lockRestaurant, recordWaste } from "../sales/closeOrder";
 import { NotificationService } from "../notifications/notification.service";
@@ -86,7 +86,7 @@ export async function cancelOrderAndNotify(
       where: { id: order.id },
       omit: { paymentReceipt: true },
       include: {
-        table: true,
+        table: tableWithGroup,
         items: { include: { variant: { include: { menuItem: true } } } },
         customer: { select: { id: true, name: true, email: true } },
       },

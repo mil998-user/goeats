@@ -619,8 +619,9 @@ export const PublicCatalog: React.FC = () => {
       );
       if (stopped) return;
       const map: Record<number, TableOrderStatus> = {};
-      results.forEach((r) => {
-        if (r && r !== "gone") map[r.id] = r;
+      // When tables are joined, the order asked for may answer with the bill it was joined to
+      results.forEach((r, index) => {
+        if (r && r !== "gone") map[trackedOrders[index].id] = r;
       });
       // Without an answer (weak signal) the last known state stays on screen
       setTableOrderStatus((known) => ({ ...known, ...map }));
@@ -1681,7 +1682,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               payFirst={Boolean(restaurant.payBeforeEating)}
               wifiSsid={restaurant.wifiSsid}
               wifiPassword={restaurant.wifiPassword}
-              orders={trackedOrders.filter((o) => o.tableId === activeTableId).map((o) => tableOrderStatus[o.id]).filter(Boolean)}
+              orders={trackedOrders.filter((o) => o.tableId === activeTableId).map((o) => tableOrderStatus[o.id]).filter((o, index, list) => o && list.findIndex((other) => other?.id === o.id) === index)}
               showActions={!(menuOnly && isMobile)}
               canCall={restaurant.waiterCallEnabled !== false}
               busy={callingWaiter}

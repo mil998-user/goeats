@@ -7,7 +7,7 @@ import { NotificationService } from "../notifications/notification.service";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, isValidPhone, parseAmount, readCustomerName, roundMoney } from "../../utils/validation";
 import { canEditOrder, getCancelError, getStatusChangeError, hideDeliveryPin, isOrderPaid, waitsForAcceptance } from "../../utils/orderRules";
 import { CANCEL_REASON_MESSAGE, cancelOrderAndNotify, readCancelReason } from "./orderCancel";
-import { OPEN_TABLE_STATUSES, releaseTable, resolveOrderTable } from "../../utils/tables";
+import { getGroupNumbers, lockOpenBills, OPEN_TABLE_STATUSES, readForTable, releaseTable, resolveOrderTable, tableWithGroup } from "../../utils/tables";
 import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
@@ -109,6 +109,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           price,
           comments: readItemComments(item, canTakeAway),
           choices: stringifyChoices(chosen.choices),
+          forTable: null as string | null,
           status: OrderItemStatus.PENDING,
         });
       }
@@ -121,6 +122,14 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
         if (!orderTableId) {
           throw new Error(`Table ID ${parsedTableId} not found`);
+        }
+
+        const group = await getGroupNumbers(tx, orderTableId);
+        if (group.length > 0) {
+          // One bill for the group: a second waiter continues the one that is open
+          const [bill] = await lockOpenBills(tx, [orderTableId], restaurantId);
+          if (bill) throw new GroupBillError(bill.id);
+          orderItemsData.forEach((item, index) => (item.forTable = readForTable(items[index].forTable, group)));
         }
 
         // Set table status to occupied
@@ -159,7 +168,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
               },
             },
           },
-          table: true,
+          table: tableWithGroup,
           mozo: {
             select: { id: true, name: true, role: true },
           },
@@ -181,6 +190,9 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
   } catch (error: any) {
     // Si el pedido no se guardó, se puede volver a intentar de inmediato
     releaseOrderKey(orderKey);
+    if (error instanceof GroupBillError) {
+      return res.status(409).json({ success: false, code: "TABLE_HAS_BILL", orderId: error.orderId, message: error.message });
+    }
     return res.status(400).json({ success: false, message: error.message || "Failed to create order" });
   }
 }
@@ -197,6 +209,7 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
     const orders = await prisma.order.findMany({
       where: {
         restaurantId,
+        mergedIntoId: null, // its dishes are in another bill
         // active=1: only orders still open, so the floor does not download the whole history
         status:
           active === "1"
@@ -215,7 +228,7 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
             preparedBy: { select: { id: true, name: true } },
           },
         },
-        table: true,
+        table: tableWithGroup,
         mozo: {
           select: { id: true, name: true, role: true },
         },
@@ -288,7 +301,7 @@ export async function getOrderById(req: Request, res: Response, next: NextFuncti
             preparedBy: { select: { id: true, name: true } },
           },
         },
-        table: true,
+        table: tableWithGroup,
         mozo: {
           select: { id: true, name: true, role: true },
         },
@@ -412,7 +425,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
               },
             },
           },
-          table: true,
+          table: tableWithGroup,
           customer: { select: { id: true, name: true, email: true } },
           restaurant: { select: { id: true, name: true } },
         },
@@ -491,7 +504,7 @@ export async function changeTable(req: Request, res: Response, next: NextFunctio
 
     const updatedOrder = await prisma.order.findUnique({
       where: { id },
-      include: { table: true, items: true },
+      include: { table: tableWithGroup, items: true },
     });
 
     const io = req.app.get("io");
@@ -548,7 +561,7 @@ export async function attendOrder(req: Request, res: Response, next: NextFunctio
       where: { id },
       include: {
         items: { include: { variant: { include: { menuItem: true } }, preparedBy: { select: { id: true, name: true } } } },
-        table: true,
+        table: tableWithGroup,
         mozo: { select: { id: true, name: true, role: true } },
       },
     });
@@ -636,6 +649,10 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       return res.status(404).json({ success: false, message: "Order not found" });
     }
 
+    if (existingOrder.mergedIntoId) {
+      const { orderId, message } = new GroupBillError(existingOrder.mergedIntoId);
+      return res.status(409).json({ success: false, code: "TABLE_HAS_BILL", orderId, message });
+    }
     if (!canEditOrder(existingOrder) || existingOrder.sale || isOrderPaid(existingOrder)) {
       return res.status(409).json({ success: false, message: "Este pedido ya no se puede modificar" });
     }
@@ -675,6 +692,8 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       let calculatedTotal = 0;
       const orderItemsData = [];
       const previousItems = [...existingOrder.items];
+      // A table that left the group keeps the dishes it had
+      const forTables = [...(await getGroupNumbers(tx, existingOrder.tableId)), ...existingOrder.items.map((i) => i.forTable)];
 
       for (const item of items) {
         const variantId = parseInt(item.variantId, 10);
@@ -705,9 +724,12 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const comments = readItemComments(item, canTakeAway || (wantsTakeAway && hadTakeAway));
         const chosen = keepChoices(savedItems, item.choices) ?? resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
         const choices = stringifyChoices(chosen.choices);
-        const sameIndex = previousItems.findIndex(
-          (previous) => previous.variantId === variantId && previous.quantity === quantity && previous.comments === comments && previous.choices === choices
-        );
+        const forTable = readForTable(item.forTable, forTables);
+        const isSame = (previous: (typeof previousItems)[number]) =>
+          previous.variantId === variantId && previous.quantity === quantity && previous.comments === comments && previous.choices === choices;
+        // Changing only the table it is for does not cook it again
+        const exactIndex = previousItems.findIndex((previous) => isSame(previous) && previous.forTable === forTable);
+        const sameIndex = exactIndex >= 0 ? exactIndex : previousItems.findIndex(isSame);
         const [sameItem] = sameIndex >= 0 ? previousItems.splice(sameIndex, 1) : [];
 
         const price = sameItem ? sameItem.price : roundMoney(getEffectivePrice(variant) + chosen.extra);
@@ -720,6 +742,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
           price,
           comments,
           choices,
+          forTable,
           status: sameItem?.status ?? OrderItemStatus.PENDING,
           preparedById: sameItem?.preparedById ?? null,
         });
@@ -752,7 +775,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
               },
             },
           },
-          table: true,
+          table: tableWithGroup,
           mozo: {
             select: { id: true, name: true, role: true },
           },
@@ -780,6 +803,12 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       return res.status(409).json({ success: false, code: "ORDER_CHANGED", message: error.message });
     }
     return res.status(400).json({ success: false, message: error.message || "Failed to update order" });
+  }
+}
+
+class GroupBillError extends Error {
+  constructor(public orderId: number) {
+    super("Este grupo ya tiene una cuenta abierta. Súmale los platos a esa cuenta.");
   }
 }
 

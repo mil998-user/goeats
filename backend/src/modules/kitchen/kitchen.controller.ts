@@ -3,6 +3,7 @@ import { KITCHEN_WINDOW_H, kitchenSince } from "../orders/staleOrders";
 import { prisma } from "../../config/database";
 import { OrderItemStatus, OrderStatus } from "@prisma/client";
 import { canEditOrder } from "../../utils/orderRules";
+import { tableName, tableNumbers, tableWithGroup, withArticle } from "../../utils/tables";
 import { notifyDeliveryBoard } from "../../config/realtime";
 
 export async function getPendingKitchenItems(req: Request, res: Response, next: NextFunction) {
@@ -51,7 +52,7 @@ export async function getPendingKitchenItems(req: Request, res: Response, next: 
         preparedBy: { select: { id: true, name: true } },
         order: {
           include: {
-            table: true,
+            table: tableWithGroup,
             mozo: { select: { id: true, name: true } },
           },
         },
@@ -163,7 +164,7 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
             },
           },
         },
-        table: true,
+        table: tableWithGroup,
       },
     });
 
@@ -187,11 +188,11 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
         const readyItems = freshOrder.items.filter(
           (i) => i.status === OrderItemStatus.READY || i.status === OrderItemStatus.SERVED
         ).length;
-        const tableName = freshOrder.table ? `Mesa ${freshOrder.table.number}` : (freshOrder.type === "DINE_IN" ? "Mesa" : freshOrder.customerName);
+        const placeName = freshOrder.table ? tableName(freshOrder.table) : (freshOrder.type === "DINE_IN" ? "Mesa" : freshOrder.customerName);
 
         // Takeout and delivery are not served at a table
         const isTable = freshOrder.type === "DINE_IN";
-        const orderLabel = isTable ? `de la ${tableName}` : `#${freshOrder.id} de ${tableName}`;
+        const orderLabel = isTable ? `de ${withArticle(placeName)}` : `#${freshOrder.id} de ${placeName}`;
 
         if (readyItems === totalItems) {
           // All items for this order are ready!
@@ -202,20 +203,20 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
             orderId: freshOrder.id,
             tableId: freshOrder.tableId,
             tableNumber: freshOrder.table?.number,
-            tableName,
+            tableName: placeName,
             mozoId: freshOrder.mozoId,
             readyItems,
             totalItems,
-            title: isTable ? `¡${tableName} - Todos los Pedidos Listos!` : `Pedido #${freshOrder.id} de ${tableName}`,
+            title: isTable ? `¡${placeName} - Todos los Pedidos Listos!` : `Pedido #${freshOrder.id} de ${placeName}`,
             message: isTable
-              ? `¡Cocina ha terminado de preparar todos los platos de la ${tableName}! Ya pueden ser servidos.`
+              ? `¡Cocina ha terminado de preparar todos los platos de ${withArticle(placeName)}! Ya pueden ser servidos.`
               : freshOrder.type === "TAKEOUT"
                 ? "Cocina terminó el pedido. El cliente pasa a retirarlo en el local."
                 : "Cocina terminó el pedido. Ya se puede entregar al motorizado.",
             timestamp: new Date().toISOString(),
           };
           io.to(`restaurant-${restaurantId}`).emit("waiter-order-notification", allReadyPayload);
-          console.log(`[KDS] Emitted ALL_READY notification for ${tableName}`);
+          console.log(`[KDS] Emitted ALL_READY notification for ${placeName}`);
         } else if (readyItems > 0 && readyItems < totalItems) {
           // Partially ready (almost ready)
           const almostReadyPayload = {
@@ -225,17 +226,17 @@ export async function updateItemStatus(req: Request, res: Response, next: NextFu
             orderId: freshOrder.id,
             tableId: freshOrder.tableId,
             tableNumber: freshOrder.table?.number,
-            tableName,
+            tableName: placeName,
             mozoId: freshOrder.mozoId,
             readyItems,
             totalItems,
             itemJustReady: updatedItem.variant.menuItem.name,
-            title: ` ${tableName} - Pedido Casi Listo`,
+            title: ` ${placeName} - Pedido Casi Listo`,
             message: `El pedido ${orderLabel} está casi listo (${readyItems}/${totalItems} platos preparados). Plato listo: ${updatedItem.variant.menuItem.name}.`,
             timestamp: new Date().toISOString(),
           };
           io.to(`restaurant-${restaurantId}`).emit("waiter-order-notification", almostReadyPayload);
-          console.log(`[KDS] Emitted ALMOST_READY notification for ${tableName}`);
+          console.log(`[KDS] Emitted ALMOST_READY notification for ${placeName}`);
         }
       }
     }
@@ -279,7 +280,7 @@ export async function markOrderServed(req: Request, res: Response, next: NextFun
       where: { id: orderId },
       include: {
         items: { include: { variant: { include: { menuItem: true } } } },
-        table: true,
+        table: tableWithGroup,
       },
     });
 
@@ -306,7 +307,7 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
     const order = await prisma.order.findFirst({
       where: { id: orderId, restaurantId },
       include: {
-        table: true,
+        table: tableWithGroup,
         items: {
           include: {
             variant: { include: { menuItem: true } },
@@ -320,7 +321,7 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
       return res.status(404).json({ success: false, message: "Pedido no encontrado" });
     }
 
-    const tableName = order.table ? `Mesa ${order.table.number}` : (order.type === "DINE_IN" ? "Mesa" : order.customerName);
+    const placeName = order.table ? tableName(order.table) : (order.type === "DINE_IN" ? "Mesa" : order.customerName);
     const readyItems = order.items.filter(
       (i) => i.status === OrderItemStatus.READY || i.status === OrderItemStatus.SERVED
     ).length;
@@ -335,21 +336,21 @@ export async function callWaiter(req: Request, res: Response, next: NextFunction
         orderId: order.id,
         tableId: order.tableId,
         tableNumber: order.table?.number,
-        tableName,
+        tableName: placeName,
         mozoId: order.mozoId,
         readyItems,
         totalItems,
-        title: ` ¡Llamada de Cocina - ${tableName}!`,
-        message: `El cocinero solicita que retiren ${order.type === "DINE_IN" ? `los pedidos de la ${tableName}` : `el pedido #${order.id} de ${tableName}`} (${readyItems}/${totalItems} platos listos).`,
+        title: ` ¡Llamada de Cocina - ${placeName}!`,
+        message: `El cocinero solicita que retiren ${order.type === "DINE_IN" ? `los pedidos de ${withArticle(placeName)}` : `el pedido #${order.id} de ${placeName}`} (${readyItems}/${totalItems} platos listos).`,
         timestamp: new Date().toISOString(),
       };
       io.to(`restaurant-${restaurantId}`).emit("waiter-order-notification", notifPayload);
-      console.log(`[KDS] Cook called waiter for ${tableName}`);
+      console.log(`[KDS] Cook called waiter for ${placeName}`);
     }
 
     return res.status(200).json({
       success: true,
-      message: `Llamada enviada al mesero para la ${tableName}`,
+      message: `Llamada enviada al mesero para ${withArticle(placeName)}`,
     });
   } catch (error) {
     next(error);
@@ -383,12 +384,13 @@ export async function getKitchenHistory(req: Request, res: Response, next: NextF
         quantity: true,
         comments: true,
         choices: true,
+        forTable: true,
         status: true,
         createdAt: true,
         readyAt: true,
         preparedBy: { select: { id: true, name: true } },
         variant: { select: { name: true, menuItem: { select: { name: true } } } },
-        order: { select: { id: true, type: true, customerName: true, table: { select: { number: true } } } },
+        order: { select: { id: true, type: true, customerName: true, table: tableNumbers } },
       },
     });
 
@@ -401,13 +403,14 @@ export async function getKitchenHistory(req: Request, res: Response, next: NextF
         quantity: item.quantity,
         comments: item.comments,
         choices: item.choices,
+        forTable: item.forTable,
         status: item.status,
         orderedAt: item.createdAt,
         readyAt: item.readyAt,
         minutes,
         preparedBy: item.preparedBy?.name || null,
         orderId: item.order.id,
-        place: item.order.table ? `Mesa ${item.order.table.number}` : item.order.type === "DELIVERY" ? "Domicilio" : item.order.type === "TAKEOUT" ? "Para llevar" : item.order.customerName,
+        place: item.order.table ? tableName(item.order.table) : item.order.type === "DELIVERY" ? "Domicilio" : item.order.type === "TAKEOUT" ? "Para llevar" : item.order.customerName,
       };
     });
     const timed = rows.filter((row) => row.minutes !== null).map((row) => row.minutes as number);

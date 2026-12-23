@@ -16,7 +16,7 @@ import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMone
 import { expirePlusIfDue } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { canEditOrder, hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
-import { OPEN_TABLE_STATUSES, resolveOrderTable } from "../../utils/tables";
+import { getGroupNumbers, lockOpenBills, resolveOrderTable, tableWithGroup } from "../../utils/tables";
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
@@ -527,8 +527,10 @@ export async function getTableOrderStatus(req: Request, res: Response, next: Nex
     if (!Number.isInteger(orderId) || orderId <= 0 || !isTableOrderToken(orderId, req.query.token)) {
       return res.status(404).json({ success: false, message: "Pedido no encontrado" });
     }
+    // Joined tables: its dishes may be in another bill now
+    const asked = await prisma.order.findUnique({ where: { id: orderId }, select: { mergedIntoId: true } });
     const order = await prisma.order.findFirst({
-      where: { id: orderId, type: OrderType.DINE_IN, restaurant: { slug: req.params.slug } },
+      where: { id: asked?.mergedIntoId ?? orderId, type: OrderType.DINE_IN, restaurant: { slug: req.params.slug } },
       select: {
         id: true,
         status: true,
@@ -785,7 +787,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           },
           include: {
             items: { include: { variant: { include: { menuItem: true } } } },
-            table: true,
+            table: tableWithGroup,
             customer: { select: { id: true, name: true, role: true, isPlus: true } },
           },
         });
@@ -871,6 +873,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           // Customers can't mark take-away dishes; only the cashier can
           comments: readItemComments(item, false),
           choices: stringifyChoices(chosen.choices),
+          forTable: null as string | null,
           status: OrderItemStatus.PENDING,
         });
       }
@@ -898,14 +901,13 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         // Otro plato pedido desde la misma mesa se suma a su cuenta abierta (17 dic), asi la caja cobra
         // una sola cuenta y la mesa se libera. Una cuenta ya cobrada no se toca: va en un pedido nuevo
         // Lectura con bloqueo: ve la cuenta aunque el otro celular la haya abierto hace un instante
-        const openRows = await tx.$queryRaw<{ id: number; status: OrderStatus; total: number; comments: string | null }[]>`
-          SELECT o.id, o.status, o.total, o.comments FROM \`Order\` o
-          WHERE o.tableId = ${orderTableId} AND o.restaurantId = ${restaurant.id} AND o.type = 'DINE_IN'
-            AND o.status IN (${Prisma.join(OPEN_TABLE_STATUSES)})
-            AND (o.paymentStatus IS NULL OR o.paymentStatus <> 'APPROVED')
-            AND NOT EXISTS (SELECT 1 FROM Sale s WHERE s.orderId = o.id)
-          ORDER BY o.id ASC LIMIT 1 FOR UPDATE`;
-        const openOrder = openRows[0] ? { ...openRows[0], id: Number(openRows[0].id), total: Number(openRows[0].total) } : null;
+        const [openOrder] = await lockOpenBills(tx, [orderTableId], restaurant.id);
+
+        // Mesas unidas: el plato queda marcado para la mesa cuyo codigo se escaneo
+        if ((await getGroupNumbers(tx, orderTableId)).length > 0) {
+          const scanned = await tx.table.findUnique({ where: { id: parsedTableId }, select: { number: true } });
+          for (const item of orderItemsData) item.forTable = scanned?.number ?? null;
+        }
         if (openOrder) {
           const claimed = await tx.order.updateMany({
             where: { id: openOrder.id, status: openOrder.status, sale: null },
@@ -926,7 +928,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
               },
               include: {
                 items: { include: { variant: { include: { menuItem: true } } } },
-                table: true,
+                table: tableWithGroup,
                 mozo: { select: { id: true, name: true, role: true } },
                 customer: { select: { id: true, name: true, role: true, isPlus: true } },
               },
@@ -983,7 +985,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
               },
             },
           },
-          table: true,
+          table: tableWithGroup,
           mozo: {
             select: { id: true, name: true, role: true },
           },

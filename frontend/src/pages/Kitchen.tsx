@@ -5,6 +5,7 @@ import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
 import { ArrowLeft, BellRing, Check, History } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
+import { tableName, type GroupedTable } from "../utils/tableName";
 import { KitchenHistory } from "../components/KitchenHistory";
 import { estimateMinutes } from "../utils/kitchenTime";
 import "../styles/restaurant.css";
@@ -15,6 +16,7 @@ interface OrderItem {
   quantity: number;
   comments: string | null;
   choices?: string | null;
+  forTable?: string | null; // joined tables: which one asked for it
   status: "PENDING" | "PREPARING" | "READY" | "SERVED";
   createdAt: string;
   variant: {
@@ -29,7 +31,7 @@ interface OrderItem {
     customerName: string;
     comments: string | null;
     createdAt: string;
-    table: { number: string } | null;
+    table: GroupedTable | null;
   };
 }
 
@@ -202,7 +204,7 @@ export const Kitchen: React.FC = () => {
   const ready = groups.filter((g) => g.pending.length === 0).sort((a, b) => b.order.id - a.order.id);
   const late = toMake.filter((g) => g.left < 0).length;
 
-  const nameOf = (order: OrderItem["order"]) => (order.type === "DINE_IN" && order.table ? `Mesa ${order.table.number}` : order.customerName);
+  const nameOf = (order: OrderItem["order"]) => (order.type === "DINE_IN" && order.table ? tableName(order.table) : order.customerName);
   const timeOf = (minutes: number) => (minutes >= 120 ? `${Math.floor(minutes / 60)} h` : `${minutes} min`);
 
   const callButton = (order: OrderItem["order"]) =>
@@ -278,6 +280,7 @@ export const Kitchen: React.FC = () => {
                           <strong>{item.variant.menuItem.name}</strong>
                           <span>{item.variant.name}</span>
                           {item.choices && <p className="kit-choices">{describeChoices(item.choices)}</p>}
+                          {item.forTable && <em>Mesa {item.forTable}</em>}
                           {takeAway && order.type === "DINE_IN" && <em>Para llevar</em>}
                           {note && <p className="kit-note">{note}</p>}
                         </div>

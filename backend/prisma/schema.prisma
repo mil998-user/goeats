@@ -359,6 +359,7 @@ model Order {
   tipAmount             Float              @default(0) // Solo historial: GoEats no maneja propinas desde el 22 dic
   shippingPaidToDriver  Boolean            @default(false) // El cliente paga el envio al motorizado; false en pedidos anteriores al 22 dic
   isPlusOrder           Boolean? // Si el cliente era Plus al pedir; vacio en pedidos anteriores al 22 dic
+  mergedIntoId          Int? // Cuenta a la que se juntaron sus platos al unir mesas; este pedido quedo vacio
   readyAt               DateTime? // Cuando cocina lo dejó listo; arranca el temporizador del motorizado
   dispatchAlertAt       DateTime? // Cuando se avisó al administrador que nadie lo tomó
   rating                OrderRating?
@@ -388,6 +389,7 @@ model OrderItem {
   price        Float
   comments     String?
   choices      String?         @db.Text // JSON: lo que eligio el cliente [{group, name, price}]
+  forTable     String? // Mesas unidas: numero de la mesa que lo pidio; vacio es para todo el grupo
   status       OrderItemStatus @default(PENDING)
   code         String?
   preparedById Int? // Quién lo preparó en cocina

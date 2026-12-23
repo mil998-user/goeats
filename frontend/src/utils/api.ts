@@ -75,9 +75,10 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {})
       // A proxy without backend answers 502-504
       if (response.status >= 502 && response.status <= 504 && !data.message) throw new Error(OFFLINE_MESSAGE);
       // El codigo deja a la pantalla reaccionar a casos conocidos (por ejemplo ORDER_CHANGED)
-      const failure: Error & { code?: string; status?: number } = new Error(data.message || "Ocurrió un error. Inténtalo de nuevo.");
+      const failure: Error & { code?: string; status?: number; data?: unknown } = new Error(data.message || "Ocurrió un error. Inténtalo de nuevo.");
       failure.code = data.code;
       failure.status = response.status;
+      failure.data = data;
       throw failure;
     }
 

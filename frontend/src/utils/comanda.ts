@@ -2,6 +2,7 @@
 // order number and the dishes in big letters. No logo, RUC, prices or "no válido como factura".
 import { escapeHtml } from "./html";
 import { describeChoices, type DishChoice } from "./dishOptions";
+import { tableName } from "./tableName";
 import { splitTakeAway } from "./takeAway";
 
 export interface ComandaItem {
@@ -11,13 +12,14 @@ export interface ComandaItem {
   comments?: string | null;
   choices?: DishChoice[] | string | null;
   takeAway?: boolean;
+  forTable?: string | null; // joined tables: which one asked for it
 }
 
 export interface ComandaData {
   orderId?: number | null;
   createdAt?: string | Date | null;
   type: "DINE_IN" | "TAKEOUT" | "DELIVERY";
-  tableNumber?: string | number | null;
+  tableName?: string | null; // "Mesa 4" or "Mesas 4 + 5"
   customerName?: string | null;
   note?: string | null;
   items: ComandaItem[];
@@ -25,7 +27,7 @@ export interface ComandaData {
 
 function serviceLine(data: ComandaData) {
   const name = data.customerName && data.customerName !== "Varios" ? ` · ${escapeHtml(data.customerName)}` : "";
-  if (data.type === "DINE_IN") return data.tableNumber != null && data.tableNumber !== "" ? `MESA ${escapeHtml(String(data.tableNumber))}` : "EN MESA";
+  if (data.type === "DINE_IN") return data.tableName ? escapeHtml(data.tableName.toUpperCase()) : "EN MESA";
   if (data.type === "TAKEOUT") return `PARA LLEVAR${name}`;
   return `DOMICILIO${name}`;
 }
@@ -45,6 +47,7 @@ export function buildComandaHtml(data: ComandaData) {
       return `<li>
         <div class="dish"><span class="qty">${item.quantity}×</span><span class="name">${escapeHtml(item.name)}${item.variant ? ` <small>(${escapeHtml(item.variant)})</small>` : ""}</span></div>
         ${describeChoices(item.choices) ? `<div class="note">${escapeHtml(describeChoices(item.choices))}</div>` : ""}
+        ${item.forTable ? `<div class="tag">MESA ${escapeHtml(item.forTable)}</div>` : ""}
         ${isTakeAway ? `<div class="tag">PARA LLEVAR</div>` : ""}
         ${note ? `<div class="note">→ ${escapeHtml(note)}</div>` : ""}
       </li>`;
@@ -103,7 +106,7 @@ export function comandaFromOrder(order: any): ComandaData {
     orderId: order.id,
     createdAt: order.createdAt,
     type: order.type,
-    tableNumber: order.table?.number ?? null,
+    tableName: order.table ? tableName(order.table) : null,
     customerName: order.customerName,
     note: order.comments,
     items: (order.items || []).map((item: any) => ({
@@ -112,6 +115,7 @@ export function comandaFromOrder(order: any): ComandaData {
       variant: item.variant?.name || null,
       comments: item.comments,
       choices: item.choices,
+      forTable: item.forTable,
     })),
   };
 }

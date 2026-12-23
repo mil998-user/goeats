@@ -1,0 +1,25 @@
+/* Unir mesas para un grupo: ventana, y a que mesa va cada plato */
+.jt { width: min(520px, calc(100vw - 24px)); }
+.jt .tq-in { gap: 18px; padding-bottom: 0; }
+.jt-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-secondary); }
+.jt-text strong { color: var(--text-primary); }
+.jt .jt-tables { max-height: none; }
+.jt-tables button { min-width: 84px; min-height: 60px; }
+.jt-tables button[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface); }
+.jt-tables button:disabled:not([aria-pressed="true"]) { opacity: 0.45; cursor: not-allowed; }
+.jt-bills { display: grid; margin: 0; padding: 0; list-style: none; }
+.jt-bills li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--po-line); font-size: 16px; }
+.jt-error { margin: 0; font-size: 14px; font-weight: 600; color: var(--brand-red); }
+.jt-foot { position: sticky; bottom: 0; display: grid; gap: 10px; padding: 14px 0 20px; border-top: 1px solid var(--po-line); background: var(--surface); }
+.jt-foot p { margin: 0; font-size: 15px; font-weight: 700; }
+.jt-foot button { width: 100%; }
+
+.for-table { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px; }
+.for-table > span { flex: none; font-size: 14px; font-weight: 700; }
+.for-table button {
+  flex: none; min-width: 48px; min-height: 44px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl);
+  background: var(--surface); color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.for-table button[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface); }
+.for-table button:focus-visible, .tk-for select:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+.tk-for select { min-height: 36px; padding: 0 8px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; }

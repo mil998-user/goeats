@@ -35,16 +35,19 @@ import {
   CakeSlice,
   Salad,
   Clock,
-  Printer
+  Printer,
+  Link2,
 } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
+import { groupNumbers, mainTableOf, tableName, type GroupedTable } from "../utils/tableName";
+import { JoinTablesDialog } from "../components/JoinTablesDialog";
+import "../styles/join-tables.css";
 import { printComanda } from "../utils/comanda";
 import { getPaymentSplit } from "../utils/orderMoney";
 
 
-interface Table {
+interface Table extends GroupedTable {
   id: number;
-  number: string;
   capacity: number;
   status: "FREE" | "OCCUPIED";
   reservations?: TableReservation[];
@@ -88,6 +91,7 @@ interface CartItem {
   quantity: number;
   comments: string;
   takeAway: boolean;
+  forTable?: string | null; // joined tables: which one asked for it; empty is for the whole group
   choices?: DishChoice[];
   // How far the dish of a saved order is; new dishes have none
   status?: ItemStatus;
@@ -105,7 +109,8 @@ let lineCount = 0;
 const newLineId = () => `${Date.now()}-${++lineCount}`;
 
 // A dish can be more than once in the cart: at the table, to take away, or with other options
-const cartKey = (item: { variantId: number; takeAway?: boolean; choices?: DishChoice[] }) => `${lineKey(item.variantId, item.choices)}:${item.takeAway ? 1 : 0}`;
+const cartKey = (item: { variantId: number; takeAway?: boolean; choices?: DishChoice[]; forTable?: string | null }) =>
+  `${lineKey(item.variantId, item.choices)}:${item.takeAway ? 1 : 0}:${item.forTable || ""}`;
 
 // Dish note of a saved order, without the "PARA LLEVAR" tag, which goes to its own field in the cart
 const cartNote = (comments?: string | null) => {
@@ -115,13 +120,23 @@ const cartNote = (comments?: string | null) => {
 
 // A dish of an order as the server sends it
 interface SavedOrderItem {
+  id: number;
   variantId: number;
   price: number;
   quantity: number;
   status: ItemStatus;
   comments?: string | null;
   choices?: string | null;
+  forTable?: string | null;
   variant: { name: string; menuItem: { name: string } };
+}
+
+// An open bill of a table, as the list of orders sends it
+interface TableBill {
+  id: number;
+  tableId: number | null;
+  paymentStatus: string;
+  sale?: unknown;
 }
 
 // Dishes of a saved order shown in the cart, with how far each one is
@@ -135,16 +150,17 @@ const orderItemsToCart = (items: SavedOrderItem[]): CartItem[] =>
     quantity: item.quantity,
     status: item.status,
     choices: parseChoices(item.choices),
+    forTable: item.forTable,
     ...cartNote(item.comments)
   }));
 
 // What changes an order: dishes, amounts, notes and take away (not how far each dish is)
 const cartSignature = (items: CartItem[]) =>
-  JSON.stringify(items.map((i) => [lineKey(i.variantId, i.choices), i.quantity, i.comments, !!i.takeAway]));
+  JSON.stringify(items.map((i) => [lineKey(i.variantId, i.choices), i.quantity, i.comments, !!i.takeAway, i.forTable || ""]));
 
 // The least advanced state of the dishes that share a line in the cart
-const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments" | "choices">[], line: CartItem): ItemStatus | undefined => {
-  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway, choices: parseChoices(it.choices) }) === cartKey(line));
+const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments" | "choices" | "forTable">[], line: CartItem): ItemStatus | undefined => {
+  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway, choices: parseChoices(it.choices), forTable: it.forTable }) === cartKey(line));
   if (same.length === 0) return line.status;
   const order: ItemStatus[] = ["PENDING", "PREPARING", "READY", "SERVED"];
   return order.find((st) => same.some((it) => it.status === st));
@@ -169,11 +185,27 @@ export const POS: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
   // Cashier mode to add dishes of a table order that the customer takes away (only those go to kitchen as take-away)
   const [addTakeAway, setAddTakeAway] = useState(false);
+  // Joined tables: which one the next dishes are for (empty: the whole group)
+  const [addFor, setAddFor] = useState<string | null>(null);
+  const [showJoin, setShowJoin] = useState(false);
   const [orderType, setOrderType] = useState<"DINE_IN" | "TAKEOUT" | "DELIVERY">("DINE_IN");
   // Only the cashier or owner marks take-away dishes, and only on table orders (the waiter never sees it)
   const canMarkTakeAway = orderType === "DINE_IN" && user?.role !== "MOZO";
   const addingTakeAway = canMarkTakeAway && addTakeAway;
-  useEffect(() => setAddTakeAway(false), [selectedTable?.id, orderType]);
+  useEffect(() => {
+    setAddTakeAway(false);
+    setAddFor(null);
+  }, [selectedTable?.id, orderType]);
+  const allTables = diningAreas.flatMap((area) => area.tables || []);
+  const group = orderType === "DINE_IN" && selectedTable?.joinedTables?.length ? groupNumbers(selectedTable) : [];
+  // Tables joined or separated, here or by another waiter: the open table follows its group
+  useEffect(() => {
+    const all = diningAreas.flatMap((area) => area.tables || []);
+    setSelectedTable((current) => {
+      const fresh = current && all.find((t) => t.id === current.id);
+      return fresh ? mainTableOf(fresh, all) : current;
+    });
+  }, [diningAreas]);
   const isWaiter = user?.role === "MOZO";
   // The cashier has no menu on the tables view: "Para llevar" opens it for the chosen table, "Para la mesa" goes back
   const chooseTakeAway = (takeAway: boolean) => {
@@ -368,7 +400,8 @@ export const POS: React.FC = () => {
     const orderIdParam = searchParams.get("orderId") || searchParams.get("order");
     // Cada aviso en tiempo real vuelve a pasar por aqui: si el mesero tiene platos sin enviar en esa misma
     // cuenta, no se recarga encima (se perderian). Al enviar, el servidor avisa si el cliente sumo algo (18 dic)
-    const sameTable = tableIdParam && selectedTable?.id === parseInt(tableIdParam, 10);
+    const asked = allTables.find((t) => t.id === parseInt(tableIdParam || "", 10));
+    const sameTable = asked && selectedTable?.id === mainTableOf(asked, allTables).id;
     const sameOrder = orderIdParam && activeOrderId === parseInt(orderIdParam, 10);
     if (cartDirtyRef.current && (sameTable || sameOrder)) return;
 
@@ -557,7 +590,7 @@ export const POS: React.FC = () => {
   // A free table reserved for the next 2 hours asks before opening it
   const handleTapTable = async (table: Table) => {
     // Changing table empties the order on screen
-    if (cartDirtyRef.current && table.id !== selectedTable?.id && !(await appConfirm("Hay platos sin enviar a cocina. ¿Cambiar de mesa y perderlos?", "Cambiar"))) return;
+    if (cartDirtyRef.current && mainTableOf(table, allTables).id !== selectedTable?.id && !(await appConfirm("Hay platos sin enviar a cocina. ¿Cambiar de mesa y perderlos?", "Cambiar"))) return;
     const reserved = table.status === "FREE" ? getReservedSoon(table.reservations) : null;
     if (
       reserved &&
@@ -570,8 +603,41 @@ export const POS: React.FC = () => {
     handleSelectTable(table);
   };
 
-  // Load existing table order
-  const handleSelectTable = async (table: Table) => {
+  // Tables joined from this screen. What the waiter was writing is kept
+  const handleJoined = async (mainTableId: number) => {
+    setShowJoin(false);
+    const areas: DiningArea[] = (await apiRequest("/tables/dining-areas")).diningAreas || [];
+    setDiningAreas(areas);
+    const main = areas.flatMap((area) => area.tables).find((t) => t.id === mainTableId);
+    if (!main) return;
+    if (!cartDirtyRef.current) return handleSelectTable(main);
+    if (selectedTable && mainTableOf(areas.flatMap((area) => area.tables).find((t) => t.id === selectedTable.id) ?? selectedTable, [main]).id !== main.id) return;
+    const { orders }: { orders: TableBill[] } = await apiRequest("/orders?type=DINE_IN&active=1");
+    const bills = orders.filter((o) => o.tableId === main.id && o.paymentStatus !== "APPROVED" && !o.sale);
+    const bill = bills.find((o) => o.id === activeOrderId) || bills[bills.length - 1]; // the list comes newest first
+    if (bill) await continueBill(bill.id);
+  };
+
+  // Goes on with a saved bill without losing the dishes not sent yet: adds to the cart those the screen did not have
+  const continueBill = async (orderId: number) => {
+    const { order } = await apiRequest(`/orders/${orderId}`);
+    const known = new Set(activeOrderId ? loadedItemIdsRef.current ?? [] : []);
+    const items: SavedOrderItem[] = order.items;
+    const added = items.filter((i) => !known.has(i.id));
+    if (order.id !== activeOrderId) {
+      setActiveOrderId(order.id);
+      setCustomerName(order.customerName);
+      setOrderComments([order.comments, orderComments].filter((note, i, all) => note && all.indexOf(note) === i).join(" / ").slice(0, 180));
+    }
+    setCart((current) => [...orderItemsToCart(added), ...current]);
+    setLoadedCartSig(cartSignature(orderItemsToCart(items)));
+    loadedItemIdsRef.current = items.map((i) => i.id);
+    return added.length;
+  };
+
+  // Load existing table order. Any table of a group opens the bill of the group
+  const handleSelectTable = async (tapped: Table) => {
+    const table = mainTableOf(tapped, allTables);
     isLoadingOrderRef.current = true;
     setSelectedTable(table);
     setCart([]);
@@ -650,6 +716,7 @@ export const POS: React.FC = () => {
       quantity,
       comments: "",
       takeAway: addingTakeAway,
+      forTable: group.includes(addFor ?? "") ? addFor : null,
       choices,
     };
     const key = cartKey(added);
@@ -766,7 +833,8 @@ export const POS: React.FC = () => {
           quantity: i.quantity.toString(),
           comments: i.comments,
           choices: (i.choices || []).map(({ group, name }) => ({ group, name })),
-          takeAway: i.takeAway
+          takeAway: i.takeAway,
+          forTable: i.forTable || undefined
         }))
       };
 
@@ -779,16 +847,10 @@ export const POS: React.FC = () => {
           });
         } catch (err: any) {
           if (err?.code !== "ORDER_CHANGED") throw err;
-          // El cliente sumo platos mientras se editaba: se agregan al carrito sin perder lo que puso el mesero
-          const fresh = await apiRequest(`/orders/${activeOrderId}`);
-          const before = new Set(loadedItemIdsRef.current ?? []);
-          const added = (fresh.order?.items || []).filter((i: any) => !before.has(i.id));
-          const freshCart = orderItemsToCart(fresh.order?.items || []);
-          setCart((current) => [...current, ...orderItemsToCart(added)]);
-          setLoadedCartSig(cartSignature(freshCart));
-          loadedItemIdsRef.current = (fresh.order?.items || []).map((i: any) => i.id);
-          alert(added.length > 0
-            ? `Mientras editabas, el cliente agregó ${added.length} plato(s) a esta cuenta. Ya están en la lista: revísala y vuelve a enviar.`
+          // Alguien sumo platos mientras se editaba: se agregan al carrito sin perder lo que puso el mesero
+          const added = await continueBill(activeOrderId);
+          alert(added > 0
+            ? `Mientras editabas, se agregaron ${added} plato(s) a esta cuenta. Ya están en la lista: revísala y vuelve a enviar.`
             : "Esta cuenta cambió mientras la editabas. Revísala y vuelve a enviar.");
           return;
         }
@@ -810,6 +872,12 @@ export const POS: React.FC = () => {
       setDeliveryPhone("");
       loadInitialData(); // Refresh table layout
     } catch (error: any) {
+      if (error?.code === "TABLE_HAS_BILL") {
+        // Another waiter or the QR opened the bill of this group, or joined this one to another
+        await continueBill(error.data.orderId);
+        alert("Este grupo ya tiene una cuenta abierta. Tus platos están sumados a esa lista: revísala y vuelve a enviar.");
+        return;
+      }
       alert(error.message || "Error al procesar el pedido");
     } finally {
       placingOrderRef.current = false;
@@ -824,10 +892,10 @@ export const POS: React.FC = () => {
       orderId: activeOrderId,
       createdAt: activeOrderObj?.createdAt ?? new Date(),
       type: orderType,
-      tableNumber: selectedTable?.number ?? null,
+      tableName: selectedTable ? tableName(selectedTable) : null,
       customerName,
       note: orderComments,
-      items: cart.map((i) => ({ quantity: i.quantity, name: i.menuItemName, variant: i.name, comments: i.comments, choices: i.choices, takeAway: i.takeAway })),
+      items: cart.map((i) => ({ quantity: i.quantity, name: i.menuItemName, variant: i.name, comments: i.comments, choices: i.choices, takeAway: i.takeAway, forTable: i.forTable })),
     });
   };
 
@@ -979,7 +1047,7 @@ export const POS: React.FC = () => {
           <span>Mesas</span>
           {selectedTable && (
             <span className="mobile-tab-badge">
-              M{selectedTable.number}
+              M{groupNumbers(selectedTable).join("+")}
             </span>
           )}
         </button>
@@ -998,6 +1066,10 @@ export const POS: React.FC = () => {
           )}
         </button>
       </div>
+
+      {showJoin && (
+        <JoinTablesDialog areas={diningAreas} takesOrder={isWaiter} onClose={() => setShowJoin(false)} onDone={handleJoined} />
+      )}
 
       {/* CENTER: Main POS Workspace (Grid of items / Categories / Active tables) */}
       <div
@@ -1024,6 +1096,9 @@ export const POS: React.FC = () => {
                 <Utensils size={20} style={{ color: "var(--accent-primary)" }} />
                 <h2 style={{ fontSize: "18px", margin: 0 }}>{isWaiter ? "¿Qué mesa vas a atender?" : "Mesas"}</h2>
               </div>
+              {(isWaiter || user?.role === "CAJERO") && (
+                <button type="button" className="rst-btn" style={{ flex: "none", whiteSpace: "nowrap" }} onClick={() => setShowJoin(true)}><Link2 size={18} aria-hidden="true" /> Unir mesas</button>
+              )}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "25px" }}>
@@ -1034,11 +1109,13 @@ export const POS: React.FC = () => {
                   </h4>
                   <div className="pos-table-grid">
                     {area.tables.map(table => {
-                      const isSelected = selectedTable?.id === table.id;
+                      const main = mainTableOf(table, allTables);
+                      const isGroup = !!main.joinedTables?.length;
+                      const isSelected = selectedTable?.id === main.id;
                       const isOccupied = table.status === "OCCUPIED";
                       const nextReservation = getShownReservation(table.reservations, now);
                       const reservedSoon = !isOccupied ? getReservedSoon(table.reservations, now) : null;
-                      const readiness = tableReadinessMap[table.id];
+                      const readiness = tableReadinessMap[main.id];
                       const isAllReady = readiness?.status === "ALL_READY" || readiness?.status === "CALL_WAITER";
                       const isAlmostReady = readiness?.status === "ALMOST_READY";
 
@@ -1049,7 +1126,7 @@ export const POS: React.FC = () => {
                           className="pos-table-btn"
                           data-state={isSelected ? "selected" : isAllReady ? "ready" : isAlmostReady ? "almost" : isOccupied ? "occupied" : "free"}
                           onClick={() => handleTapTable(table)}
-                          aria-label={`Mesa ${table.number}, ${isOccupied ? "ocupada" : reservedSoon ? "reservada" : "libre"}, ${table.capacity} personas${nextReservation ? `, reserva ${reservationWhen(nextReservation.reservedAt)}` : ""}`}
+                          aria-label={`Mesa ${table.number}, ${isGroup ? `unida en ${tableName(main)}, ` : ""}${isOccupied ? "ocupada" : reservedSoon ? "reservada" : "libre"}, ${table.capacity} personas${nextReservation ? `, reserva ${reservationWhen(nextReservation.reservedAt)}` : ""}`}
                           style={{
                             display: "flex",
                             flexDirection: "column",
@@ -1076,7 +1153,7 @@ export const POS: React.FC = () => {
                           <span style={{ fontSize: "13px", opacity: 0.8 }}>{table.capacity} personas</span>
                           {!isAllReady && !isAlmostReady && (
                             <span className={`pos-table-btn-state${reservedSoon ? " pos-table-btn-state--reserved" : ""}`}>
-                              {isOccupied ? "Ocupada" : reservedSoon ? "Reservada" : "Libre"}
+                              {isGroup ? groupNumbers(main).join(" + ") : isOccupied ? "Ocupada" : reservedSoon ? "Reservada" : "Libre"}
                             </span>
                           )}
                           {nextReservation && (
@@ -1205,7 +1282,7 @@ export const POS: React.FC = () => {
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <Armchair size={16} aria-hidden="true" />
                   <div>
-                    <strong style={{ fontSize: "13px", color: "var(--text-primary)" }}>Mesa {selectedTable.number}</strong>
+                    <strong style={{ fontSize: "13px", color: "var(--text-primary)" }}>{tableName(selectedTable)}</strong>
                     <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginLeft: "6px" }}>
                       ({selectedTable.status === "OCCUPIED" ? "En Servicio" : "Libre"})
                     </span>
@@ -1259,6 +1336,16 @@ export const POS: React.FC = () => {
                 >
                   Elegir Mesa
                 </button>
+              </div>
+            )}
+
+            {group.length > 0 && (
+              <div className="for-table" role="group" aria-label="Para qué mesa son los platos que agregues">
+                <span>Para:</span>
+                <button type="button" aria-pressed={!addFor} onClick={() => setAddFor(null)}>Todos</button>
+                {group.map((number) => (
+                  <button key={number} type="button" aria-label={`Mesa ${number}`} aria-pressed={addFor === number} onClick={() => setAddFor(number)}>{number}</button>
+                ))}
               </div>
             )}
 
@@ -1416,7 +1503,7 @@ export const POS: React.FC = () => {
                   >
                     {searchedItems.map(item => {
                       // Find if item has quantity in cart
-                      const cartItem = cart.find(c => c.menuItemName === item.name && c.takeAway === addingTakeAway);
+                      const cartItem = cart.find(c => c.menuItemName === item.name && c.takeAway === addingTakeAway && (c.forTable || "") === (addFor || ""));
                       const isItemInCart = !!cartItem;
                       
                       return (
@@ -1504,7 +1591,7 @@ export const POS: React.FC = () => {
               <div className="pos-tables-row">
                 {(() => {
                   const occupiedTables = diningAreas.flatMap(area =>
-                    area.tables.filter(t => t.status === "OCCUPIED").map(t => ({ ...t, areaName: area.name }))
+                    area.tables.filter(t => t.status === "OCCUPIED" && !t.joinedToId).map(t => ({ ...t, areaName: area.name }))
                   );
 
                   if (occupiedTables.length === 0) {
@@ -1554,7 +1641,7 @@ export const POS: React.FC = () => {
                           {isAllReady ? <CheckCircle2 size={16} aria-hidden="true" /> : `T${table.number}`}
                         </div>
                         <div className="pos-table-pill-info">
-                          <span className="pos-table-pill-name">Mesa {table.number}</span>
+                          <span className="pos-table-pill-name">{tableName(table)}</span>
                           <span className="pos-table-pill-status">{table.areaName}</span>
                           {isAllReady ? (
                             <span style={{ color: "var(--success)", fontWeight: 600, fontSize: "13px" }}>
@@ -1582,7 +1669,7 @@ export const POS: React.FC = () => {
       <aside className={`pos-cart-sidebar tk mobile-full-width ${activeMobileTab === "cart" ? "" : "mobile-hide"}`}>
         <header className="tk-head">
           <div>
-            <h2>{selectedTable ? `Mesa ${selectedTable.number}` : orderType === "TAKEOUT" ? "Para llevar" : orderType === "DELIVERY" ? "A domicilio" : "Elige una mesa"}</h2>
+            <h2>{selectedTable ? tableName(selectedTable) : orderType === "TAKEOUT" ? "Para llevar" : orderType === "DELIVERY" ? "A domicilio" : "Elige una mesa"}</h2>
             {activeOrderId && <p>Pedido #{activeOrderId}</p>}
             {selectedTable && tableReadinessMap[selectedTable.id] && (
               tableReadinessMap[selectedTable.id].status === "ALMOST_READY"
@@ -1676,6 +1763,23 @@ export const POS: React.FC = () => {
                       ) : item.takeAway ? (
                         <span className="pos-takeaway-chip active">Para llevar</span>
                       ) : null}
+                      {(group.length > 0 || item.forTable) && (
+                        <span className="tk-for">
+                          <select
+                            aria-label={`Mesa de ${item.menuItemName}`}
+                            value={item.forTable || ""}
+                            onChange={(e) => {
+                              const forTable = e.target.value || null;
+                              setCart((prev) => prev.map((i) => (i.uid === key ? { ...i, forTable } : i)));
+                            }}
+                          >
+                            <option value="">Para todos</option>
+                            {[...new Set([...group, ...(item.forTable ? [item.forTable] : [])])].map((number) => (
+                              <option key={number} value={number}>Mesa {number}</option>
+                            ))}
+                          </select>
+                        </span>
+                      )}
                     </div>
                     {!!item.choices?.length && <p className="tk-line-choices">{describeChoices(item.choices)}</p>}
                     <div className="tk-line-edit">
@@ -1768,7 +1872,7 @@ export const POS: React.FC = () => {
       {showCheckout && activeOrderId && (
         <CheckoutDialog
           orderId={activeOrderId}
-          title={selectedTable ? `Mesa ${selectedTable.number}` : `pedido #${activeOrderId}`}
+          title={selectedTable ? tableName(selectedTable) : `pedido #${activeOrderId}`}
           subtotal={calculateSubtotal()}
           onClose={() => {
             setShowCheckout(false);
@@ -1935,7 +2039,7 @@ export const POS: React.FC = () => {
                     ${calculateSubtotal().toFixed(2)}
                   </div>
                   <div style={{ fontSize: "13px", opacity: 0.9 }}>
-                    {selectedTable ? `Mesa ${selectedTable.number}` : "Pedido"} • {cart.length} {cart.length === 1 ? "plato" : "platos"}
+                    {selectedTable ? tableName(selectedTable) : "Pedido"} • {cart.length} {cart.length === 1 ? "plato" : "platos"}
                   </div>
                 </div>
               </div>

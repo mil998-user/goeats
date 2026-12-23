@@ -7,6 +7,7 @@ interface HistoryRow {
   dish: string;
   variant: string;
   choices?: string | null;
+  forTable?: string | null;
   quantity: number;
   readyAt: string | null;
   minutes: number | null;
@@ -105,6 +106,7 @@ export const KitchenHistory: React.FC = () => {
                     {row.quantity}x {row.dish}
                     {row.variant && row.variant !== "Unidad" ? ` (${row.variant})` : ""}
                     {row.choices ? `. ${describeChoices(row.choices)}` : ""}
+                    {row.forTable ? ` · Mesa ${row.forTable}` : ""}
                   </td>
                   <td data-label="Pedido" style={{ padding: "8px", whiteSpace: "nowrap" }}>
                     #{row.orderId} {row.place ? `· ${row.place}` : ""}
