@@ -12,6 +12,7 @@ import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { keepChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
+import { checkDailyLimits } from "../../utils/dailyLimit";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
 
 
@@ -76,6 +77,8 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
     // Run transaction
     const order = await prisma.$transaction(async (tx) => {
+      await checkDailyLimits(tx, items);
+
       // 1. Calculate total and validate items
       let calculatedTotal = 0;
       const orderItemsData = [];
@@ -201,24 +204,35 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
   try {
     const restaurantId = req.restaurantId;
     const { status, type, active } = req.query;
+    // closed=N (Pedidos screen): every order still open plus the last N finished ones, not the whole history
+    const closedLimit = req.query.closed === undefined ? null : Math.min(Math.max(Math.trunc(Number(req.query.closed)) || 0, 1), 500);
+    const search = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+    const orderNumber = Number(/^#?(\d{1,9})$/.exec(search)?.[1] ?? 0);
 
     if (!restaurantId) {
       return res.status(400).json({ success: false, message: "Restaurant context is required" });
     }
 
-    const orders = await prisma.order.findMany({
-      where: {
-        restaurantId,
-        mergedIntoId: null, // its dishes are in another bill
-        // active=1: only orders still open, so the floor does not download the whole history
-        status:
-          active === "1"
-            ? { notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELLED] }
-            : status
-              ? (status as OrderStatus)
-              : undefined,
-        type: type ? (type as OrderType) : undefined,
-      },
+    if ((status && !Object.values(OrderStatus).includes(status as OrderStatus)) || (type && !Object.values(OrderType).includes(type as OrderType))) {
+      return res.status(400).json({ success: false, message: "Filtro no válido" });
+    }
+
+    const where: Prisma.OrderWhereInput = {
+      restaurantId,
+      mergedIntoId: null, // its dishes are in another bill
+      // active=1: only orders still open, so the floor does not download the whole history
+      status:
+        active === "1"
+          ? { notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELLED] }
+          : status
+            ? (status as OrderStatus)
+            : undefined,
+      type: type ? (type as OrderType) : undefined,
+      ...(search ? { OR: [{ customerName: { contains: search } }, ...(orderNumber ? [{ id: orderNumber }, { splitFromId: orderNumber }] : [])] } : {}),
+    };
+    const query = {
+      // The receipt is a heavy picture: the screen asks for it when it opens the order
+      omit: { paymentReceipt: true },
       include: {
         items: {
           include: {
@@ -234,9 +248,30 @@ export async function getOrders(req: Request, res: Response, next: NextFunction)
         },
       },
       orderBy: { createdAt: "desc" },
-    });
+    } satisfies Prisma.OrderFindManyArgs;
 
-    return res.status(200).json({ success: true, orders: orders.map(hideDeliveryPin) });
+    let hasMore = false;
+    let orders;
+    if (closedLimit === null) {
+      orders = await prisma.order.findMany({ where, ...query });
+    } else {
+      // A refund still to be paid back is pending work, no matter how old it is
+      const finished: Prisma.OrderWhereInput = {
+        status: { in: [OrderStatus.DELIVERED, OrderStatus.CANCELLED] },
+        paymentStatus: { not: "REFUND_PENDING" },
+      };
+      const [pending, closed] = await Promise.all([
+        prisma.order.findMany({ where: { AND: [where, { NOT: finished }] }, ...query }),
+        prisma.order.findMany({ where: { AND: [where, finished] }, ...query, take: closedLimit + 1 }),
+      ]);
+      hasMore = closed.length > closedLimit;
+      orders = [...pending, ...closed.slice(0, closedLimit)].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    }
+
+    const withReceipt = new Set(
+      (await prisma.order.findMany({ where: { id: { in: orders.filter((o) => o.paymentMethodString === "TRANSFER").map((o) => o.id) }, paymentReceipt: { not: null } }, select: { id: true } })).map((o) => o.id)
+    );
+    return res.status(200).json({ success: true, hasMore, orders: orders.map((order) => ({ ...hideDeliveryPin(order), hasReceipt: withReceipt.has(order.id) })) });
   } catch (error) {
     next(error);
   }
@@ -667,7 +702,9 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
     const canTakeAway = existingOrder.type === OrderType.DINE_IN && req.user?.role !== Role.MOZO;
 
     const updatedOrder = await prisma.$transaction(async (tx) => {
-      // Claims the order first: if a driver took it or the register charged it meanwhile, nothing is changed
+      await checkDailyLimits(tx, items, existingOrder.items);
+
+      // Claims the order: if a driver took it or the register charged it meanwhile, nothing is changed
       const claimed = await tx.order.updateMany({
         where: { id, status: existingOrder.status, deliveryDriverId: null, sale: null },
         data: { updatedAt: new Date() },

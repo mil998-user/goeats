@@ -696,20 +696,21 @@ export const Menu: React.FC = () => {
                 </div>
               )}
               <div className="input-group" style={{ marginBottom: "25px" }}>
-                <label>Área de Producción (Ruta KDS / IVA)</label>
+                <label htmlFor="dish-area">Área de cocina</label>
                 <select
+                  id="dish-area"
                   value={editingItem.productionAreaId || ""}
                   onChange={(e) => setEditingItem({ ...editingItem, productionAreaId: e.target.value ? parseInt(e.target.value, 10) : null })}
                   className="input-field"
                   style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-primary)" }}
                 >
-                  <option value="">Sin Área (0% IVA, no KDS)</option>
+                  <option value="">Sin área</option>
                   {productionAreas.map(area => (
                     <option key={area.id} value={area.id}>{area.name}</option>
                   ))}
                 </select>
                 <small style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px" }}>
-                  * Los platos con área de producción pagan 12% de IVA en el POS y aparecen en la cocina KDS.
+                  Sirve para separar los platos en la pantalla de Cocina. El IVA es el mismo para toda la carta y se elige en Ajustes.
                 </small>
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
@@ -786,14 +787,21 @@ export const Menu: React.FC = () => {
                 </div>
               </fieldset>
               <div className="input-group" style={{ marginBottom: "25px" }}>
-                <label>Límite Diario (Opcional, null = sin límite)</label>
+                <label htmlFor="daily-limit">Límite por día (opcional)</label>
                 <input
+                  id="daily-limit"
                   type="number"
+                  min={1}
+                  max={9999}
+                  step={1}
                   className="input-field"
                   placeholder="Ej. 50"
                   value={editingVariant.stockLimit || ""}
                   onChange={(e) => setEditingVariant({ ...editingVariant, stockLimit: e.target.value ? parseInt(e.target.value, 10) : null })}
                 />
+                <small style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px" }}>
+                  Al llegar a esa cantidad, el plato sale como agotado hasta el día siguiente. Vacío es sin límite.
+                </small>
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
                 <button type="button" onClick={() => setEditingVariant(null)} className="secondary-btn" style={{ flex: 1 }}>Cancelar</button>

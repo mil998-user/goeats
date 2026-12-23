@@ -896,3 +896,7 @@
 .pc-done-facts { display: flex; flex-direction: column; gap: 8px; margin: 20px 0; font-size: 15px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
 .pc-done-facts strong { color: var(--text-primary); }
 @media (max-width: 640px) { .pc-done { padding: 18px; } }
+
+/* Límite del día alcanzado: se ve, pero no se puede pedir */
+.pc-page .price-pill:disabled { background: var(--po-soft); color: var(--pc-muted); cursor: not-allowed; }
+.pc-page .price-pill:disabled > svg { display: none; }

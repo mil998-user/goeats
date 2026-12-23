@@ -59,6 +59,8 @@ interface BankAccount {
   qrCodeImage?: string; // base64 representation
 }
 
+const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
+
 export const Settings: React.FC = () => {
   const { user } = useAuth();
   
@@ -1235,7 +1237,7 @@ export const Settings: React.FC = () => {
             Configuración del Restaurante
           </h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: "5px 0 0 0" }}>
-            Administra los datos generales de tu local, claves de pago y cuentas bancarias.
+            Los datos de tu local, tus mesas, tu personal y tus cobros.
           </p>
         </div>
       </div>
@@ -2075,7 +2077,8 @@ export const Settings: React.FC = () => {
         {/* TAB 2: PAYMENT SETTINGS */}
         {activeTab === "payments" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "25px" }}>
-            {/* Payphone configuration */}
+            {/* Payphone configuration: hidden until the card payment really exists */}
+            {CARD_PAYMENTS_ENABLED && (
             <div className="glass-card" style={{ padding: "30px", borderRadius: "var(--radius-lg)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "15px" }}>
                 <CreditCard size={20} style={{ color: "var(--accent-secondary)" }} />
@@ -2100,6 +2103,7 @@ export const Settings: React.FC = () => {
                 </span>
               </div>
             </div>
+            )}
 
             {/* Bank Accounts configuration */}
             <div className="glass-card" style={{ padding: "30px", borderRadius: "var(--radius-lg)" }}>

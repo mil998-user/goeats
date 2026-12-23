@@ -251,3 +251,17 @@
   .app-shell .pos-dish-card .pos-dish-counter { height: 46px !important; }
   .app-shell .pos-dish-card .pos-dish-counter-btn { width: 46px !important; height: 46px !important; }
 }
+
+/* Límite del día de un plato */
+.app-shell .pos-dish-left { font-size: 13px; color: var(--text-secondary); }
+.app-shell .pos-dish-card .pos-dish-card-btn:disabled { border-color: var(--border-light); background: var(--surface); color: var(--text-secondary); cursor: not-allowed; }
+
+/* Aviso de cocina: abajo a la izquierda; no tapa el título, la ventana de cobro ni sus botones */
+.kitchen-toast { left: 16px; bottom: 16px; width: 360px; }
+/* En celular ocupa solo la barra de arriba, en una línea con su botón */
+@media (max-width: 768px) {
+  .kitchen-toast { left: 6px; right: 6px; top: 4px; bottom: auto; width: auto; padding: 6px 8px !important; align-items: center !important; }
+  .kitchen-toast-icon, .kitchen-toast-text, .kitchen-toast-ok { display: none !important; }
+  .kitchen-toast-body { display: flex; align-items: center; gap: 8px; }
+  .kitchen-toast-head { flex: 1; min-width: 0; }
+}

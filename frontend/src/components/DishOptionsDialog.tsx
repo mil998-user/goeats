@@ -8,6 +8,7 @@ export interface DishPortion {
   name: string;
   price: number;
   options: string | null;
+  leftToday?: number | null; // what is left of the daily limit
 }
 
 interface DishOptionsDialogProps {
@@ -26,7 +27,7 @@ const money = (value: number) => `$${value.toFixed(2)}`;
 // Choose the options of a dish: type of bean, drink, extra ingredients
 export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, portions, choices = [], quantity = 1, confirmLabel = "Agregar", onConfirm, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [portion, setPortion] = useState(portions[0]);
+  const [portion, setPortion] = useState(portions.find((p) => p.leftToday !== 0) ?? portions[0]);
   const [picked, setPicked] = useState<DishChoice[]>(choices);
   const [count, setCount] = useState(quantity);
   const [missing, setMissing] = useState<string | null>(null);
@@ -86,9 +87,9 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
               <legend>Porción</legend>
               {portions.map((option) => (
                 <label key={option.id}>
-                  <input type="radio" name="dop-portion" checked={option.id === portion.id} onChange={() => { setPortion(option); setMissing(null); }} />
+                  <input type="radio" name="dop-portion" checked={option.id === portion.id} disabled={option.leftToday === 0} onChange={() => { setPortion(option); setMissing(null); }} />
                   <span>{option.name}</span>
-                  <span>{money(option.price)}</span>
+                  <span>{option.leftToday === 0 ? "Agotado" : money(option.price)}</span>
                 </label>
               ))}
             </fieldset>

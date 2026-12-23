@@ -25,6 +25,9 @@ export interface SupportModalProps {
   asPage?: boolean;
 }
 
+// The real WhatsApp number of GoEats (with country code). Without it the WhatsApp card is not shown
+const supportPhone = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.trim() ?? "";
+
 export const SupportModal: React.FC<SupportModalProps> = ({
   isOpen,
   asPage = false,
@@ -65,7 +68,6 @@ export const SupportModal: React.FC<SupportModalProps> = ({
 
   if (!isOpen) return null;
 
-  const supportPhone = "+593988888888"; // Central de Soporte GoEats
   const supportEmail = "eatsgo015@gmail.com";
 
   // Categories per role
@@ -604,6 +606,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
           {activeTab === "direct" && (
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               {/* WhatsApp Card */}
+              {supportPhone && (
               <div
                 style={{
                   padding: "16px 18px",
@@ -640,33 +643,9 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                         WhatsApp
                       </span>
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          backgroundColor: "var(--tint-green)",
-                          color: "#1e8f4e",
-                          fontSize: "13px",
-                          fontWeight: 500,
-                          padding: "2px 7px",
-                          borderRadius: "var(--r-tag)",
-                          border: "1px solid #dcfce7",
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: "5px",
-                            height: "5px",
-                            borderRadius: "50%",
-                            backgroundColor: "#22c55e",
-                          }}
-                        />
-                        En línea
-                      </span>
                     </div>
                     <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {supportPhone} · Asistencia rápida
+                      {supportPhone}
                     </div>
                   </div>
                 </div>
@@ -700,6 +679,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   <ExternalLink size={12} />
                 </a>
               </div>
+              )}
 
               {/* Email Card */}
               <div

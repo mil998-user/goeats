@@ -790,6 +790,7 @@ export async function toggleDriverActive(req: Request, res: Response, next: Next
     const updated = await prisma.user.update({
       where: { id: driver.id },
       data: { isActive: newActiveState },
+      select: { id: true, name: true, isActive: true },
     });
     if (!newActiveState) disconnectUser(req.app.get("io"), driver.id);
 

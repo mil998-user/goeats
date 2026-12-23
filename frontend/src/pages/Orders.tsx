@@ -2,7 +2,7 @@ import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import { tableName } from "../utils/tableName";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import { comandaFromOrder, printComanda } from "../utils/comanda";
 import { getPaymentSplit, getRefundAmount } from "../utils/orderMoney";
+import { orderStatusLabel } from "../utils/orderLabels";
+
+// Finished orders brought at a time; the ones still open always come
+const PAGE = 50;
 
 export const Orders: React.FC = () => {
   const navigate = useNavigate();
@@ -38,20 +42,40 @@ export const Orders: React.FC = () => {
   const [selectedOrderForReceipt, setSelectedOrderForReceipt] = useState<any | null>(null);
   const [verifying, setVerifying] = useState(false);
 
-  const fetchOrders = async () => {
+  const [search, setSearch] = useState(""); // what was typed, once the person stops typing
+  const [closedCount, setClosedCount] = useState(PAGE);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const lastRequest = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchTerm.trim());
+      setClosedCount(PAGE);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // The server filters, so the search also finds old orders that are not on screen
+  const fetchOrders = useCallback(async () => {
+    const request = ++lastRequest.current;
+    const params = new URLSearchParams({ closed: String(closedCount) });
+    if (search) params.set("q", search);
+    if (activeFilter !== "ALL") params.set("type", activeFilter);
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
     try {
-      setLoading(true);
-      const res = await apiRequest("/orders");
-      if (res.success) {
-        setOrders(res.orders || []);
-        setListedAt(Date.now());
-      }
+      const res = await apiRequest(`/orders?${params}`);
+      if (request !== lastRequest.current) return; // a newer filter is on its way
+      setOrders(res.orders || []);
+      setHasMore(Boolean(res.hasMore));
+      setListedAt(Date.now());
+      setLoadError("");
     } catch (err) {
-      console.error("Error loading orders:", err);
+      if (request === lastRequest.current) setLoadError(err instanceof Error ? err.message : "No se pudieron cargar los pedidos.");
     } finally {
-      setLoading(false);
+      if (request === lastRequest.current) setLoading(false);
     }
-  };
+  }, [closedCount, search, activeFilter, statusFilter]);
 
   useEffect(() => {
     fetchOrders();
@@ -81,7 +105,7 @@ export const Orders: React.FC = () => {
         socket.off("connect", handleSocketUpdate);
       };
     }
-  }, [socket]);
+  }, [socket, fetchOrders]);
 
   const handleApprovePayment = async (orderId: number) => {
     setVerifying(true);
@@ -201,34 +225,6 @@ export const Orders: React.FC = () => {
     printComanda(comandaFromOrder(order));
   };
 
-  // Filter orders
-  const filteredOrders = orders.filter((o) => {
-    // Search
-    const matchesSearch =
-      o.id.toString().includes(searchTerm) ||
-      o.customerName.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    // Type Filter
-    const matchesType = activeFilter === "ALL" || o.type === activeFilter;
-
-    // Status Filter
-    const matchesStatus = statusFilter === "ALL" || o.status === statusFilter;
-
-    return matchesSearch && matchesType && matchesStatus;
-  });
-
-  const getStatusText = (status: string, type: string) => {
-    switch (status) {
-      case "PENDING": return "Pendiente";
-      case "PREPARING": return "En Cocina";
-      case "READY": return type === "TAKEOUT" ? "Listo para retirar" : type === "DELIVERY" ? "Listo para enviar" : "Listo para servir";
-      case "DELIVERING": return "En Reparto";
-      case "DELIVERED": return "Entregado";
-      case "CANCELLED": return "Cancelado";
-      default: return status;
-    }
-  };
-
   // Mesa con todo servido: sigue abierta solo para cobrar
   const isServed = (order: any) =>
     order.type === "DINE_IN" && order.status === "READY" && order.items?.length > 0 && order.items.every((i: any) => i.status === "SERVED");
@@ -291,7 +287,7 @@ export const Orders: React.FC = () => {
             <Search size={16} style={{ color: "var(--text-secondary)" }} />
             <input
               type="text"
-              placeholder="Buscar por Nro Pedido o Cliente..."
+              placeholder="Número de pedido o cliente"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{
@@ -316,7 +312,7 @@ export const Orders: React.FC = () => {
             <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Estado:</span>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => { setStatusFilter(e.target.value); setClosedCount(PAGE); }}
               className="input-field"
               style={{ padding: "6px 12px", fontSize: "13px", outline: "none", border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)" }}
             >
@@ -344,7 +340,7 @@ export const Orders: React.FC = () => {
               type="button"
               className="panel-chip"
               aria-pressed={activeFilter === tab.id}
-              onClick={() => setActiveFilter(tab.id as any)}
+              onClick={() => { setActiveFilter(tab.id as typeof activeFilter); setClosedCount(PAGE); }}
             >
               {tab.label}
             </button>
@@ -352,16 +348,18 @@ export const Orders: React.FC = () => {
         </div>
       </div>
 
+      {loadError && <p role="alert" style={{ margin: 0, color: "var(--danger)", fontSize: "14px" }}>{loadError}</p>}
+
       {/* Lista de pedidos: filas dentro de una sola tarjeta (referencia RestroPOS "Orders") */}
-      <div className={filteredOrders.length > 0 && !loading ? "ord-list" : undefined} style={filteredOrders.length > 0 && !loading ? undefined : { display: "flex", flexDirection: "column", gap: "15px" }}>
+      <div className={orders.length > 0 && !loading ? "ord-list" : undefined} style={orders.length > 0 && !loading ? undefined : { display: "flex", flexDirection: "column", gap: "15px" }}>
         {loading ? (
           <div style={{ textAlign: "center", padding: "50px", color: "var(--text-secondary)" }}>Cargando pedidos...</div>
-        ) : filteredOrders.length === 0 ? (
+        ) : orders.length === 0 ? (
           <div className="glass-card" style={{ padding: "50px", textAlign: "center", color: "var(--text-muted)", borderRadius: "var(--radius-lg)" }}>
             No se encontraron pedidos con los filtros seleccionados.
           </div>
         ) : (
-          filteredOrders.map((order) => {
+          orders.map((order) => {
             const dateStr = new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                         const isUnpaid = order.paymentStatus !== "APPROVED" && !order.payphoneTransactionId;
             const hasTransferReceipt = order.paymentMethodString === "TRANSFER" && (order.paymentReceipt || order.hasReceipt);
@@ -395,7 +393,7 @@ export const Orders: React.FC = () => {
                   </div>
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                     {order.splitFromId && <>Cuenta separada del #{order.splitFromId} • </>}
-                    {order.items.length} platos • Total: <strong style={{ color: "var(--text-primary)" }}>${order.total.toFixed(2)}</strong>
+                    {order.items.length} {order.items.length === 1 ? "plato" : "platos"} • Total: <strong style={{ color: "var(--text-primary)" }}>${order.total.toFixed(2)}</strong>
                   </div>
                   <OrderStaffLine order={order} canAttend={user?.role === "MOZO"} onAttend={handleAttend} />
                 </div>
@@ -410,7 +408,7 @@ export const Orders: React.FC = () => {
                     ))}
                     {order.items.length > 3 && (
                       <li style={{ listStyleType: "none", color: "var(--text-muted)", fontStyle: "italic", marginLeft: "-15px", marginTop: "3px" }}>
-                        + {order.items.length - 3} platos más...
+                        + {order.items.length - 3} más
                       </li>
                     )}
                   </ul>
@@ -420,7 +418,7 @@ export const Orders: React.FC = () => {
                 <div className="ord-side">
                   {/* Status Badge */}
                   <span className={`ord-status ord-status--${(order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "accept" : isServed(order) ? "served" : order.status).toLowerCase()}`}>
-                    {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : isServed(order) ? "Servido · por cobrar" : getStatusText(order.status, order.type)}
+                    {order.status === "PENDING" && order.type !== "DINE_IN" && isUnpaid ? "Por aceptar" : isServed(order) ? "Servido · por cobrar" : orderStatusLabel(order.status, order.type)}
                   </span>
                   {!["DELIVERED", "CANCELLED"].includes(order.status) && listedAt - new Date(order.createdAt).getTime() >= 4 * 3600000 && (
                     <span className="ord-age">
@@ -557,6 +555,12 @@ export const Orders: React.FC = () => {
           })
         )}
       </div>
+
+      {hasMore && !loading && (
+        <button type="button" className="secondary-btn" style={{ alignSelf: "center", minHeight: "44px", padding: "0 20px" }} onClick={() => setClosedCount((n) => n + PAGE)}>
+          Ver pedidos anteriores
+        </button>
+      )}
 
       {/* VERIFY TRANSFER RECEIPT MODAL */}
       {selectedOrderForReceipt && (

@@ -1,3 +1,4 @@
+import { getLeftToday, readStockLimit } from "../../utils/dailyLimit";
 import { Request, Response, NextFunction } from "express";
 import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
@@ -40,11 +41,12 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
 
     // The POS sells at the price of today, promotion included
     const now = new Date();
+    const leftToday = await getLeftToday(prisma, categories.flatMap((c) => c.items).flatMap((i) => i.variants));
     const forSale = categories.map((category) => ({
       ...category,
       items: category.items.map((item) => ({
         ...item,
-        variants: item.variants.map((variant) => toSaleVariant(variant, now)),
+        variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, now), leftToday: leftToday.get(variant.id) ?? null })),
       })),
     }));
     return res.status(200).json({ success: true, categories: forSale });
@@ -349,6 +351,9 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
       return res.status(404).json({ success: false, message: "Menu item not found" });
     }
 
+    if (readStockLimit(stockLimit) === undefined) {
+      return res.status(400).json({ success: false, message: "El límite diario debe ser un número entero, de 1 a 9999." });
+    }
     const optionsError = getOptionsError(options);
     if (optionsError) {
       return res.status(400).json({ success: false, message: optionsError });
@@ -364,7 +369,7 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
         price: parsedPrice,
         promoPrice: promo ? promo.promoPrice : null,
         promoEndsAt: promo ? promo.promoEndsAt : null,
-        stockLimit: stockLimit ? parseInt(stockLimit, 10) : null,
+        stockLimit: readStockLimit(stockLimit),
         options: options ? (typeof options === "string" ? options : JSON.stringify(options)) : sibling?.options ?? null,
         menuItemId: item.id,
       },
@@ -397,6 +402,9 @@ export async function updateVariant(req: Request, res: Response, next: NextFunct
       return res.status(404).json({ success: false, message: "Variant not found" });
     }
 
+    if (readStockLimit(stockLimit) === undefined) {
+      return res.status(400).json({ success: false, message: "El límite diario debe ser un número entero, de 1 a 9999." });
+    }
     const optionsError = getOptionsError(options);
     if (optionsError) {
       return res.status(400).json({ success: false, message: optionsError });
@@ -416,7 +424,7 @@ export async function updateVariant(req: Request, res: Response, next: NextFunct
         price: price ? parseFloat(price) : undefined,
         promoPrice: promo ? promo.promoPrice : undefined,
         promoEndsAt: promo ? promo.promoEndsAt : undefined,
-        stockLimit: stockLimit !== undefined ? (stockLimit ? parseInt(stockLimit, 10) : null) : undefined,
+        stockLimit: stockLimit !== undefined ? readStockLimit(stockLimit) : undefined,
         options: options !== undefined ? (options ? (typeof options === "string" ? options : JSON.stringify(options)) : null) : undefined,
       },
     });

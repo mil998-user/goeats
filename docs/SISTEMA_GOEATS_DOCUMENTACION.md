@@ -1725,7 +1725,7 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - Estilos en `src/styles/catalog.css`. Clases nuevas `pc-*` en `PublicCatalog.tsx`.
 
 ### v0.7.17 — 2026-11-16 (Sesión, marca, landing e ingreso)
-- ✅ **Límite de sesión.** Todas las sesiones duran 8 horas; al cerrar sesión el token queda anulado en el servidor; en el navegador la sesión se cierra tras 1 hora sin uso.
+- ✅ **Límite de sesión.** Todas las sesiones duran 8 horas; al cerrar sesión el token queda anulado en el servidor; en el navegador la sesión se cierra tras 1 hora sin uso, menos en cocina y motorizado (23/12).
 - ✅ **Colores de marca** en las pantallas internas y nueva landing (detalle en `docs/MANUAL_DE_MARCA_FRONTEND.md`).
 - ✅ **Un solo inicio de sesión para todos.** Clientes, dueños, personal del restaurante, motorizados y administrador entran por la misma pantalla; cada uno va a su panel según su rol. Ya no hay que elegir el perfil antes.
 - ✅ **Registro por pasos.** Primero el tipo de cuenta (si no viene del enlace), luego nombre y correo, contacto (celular y cédula o RUC), vehículo o datos del local según el rol, y al final usuario y contraseña. Después de cada paso sale un cuadro "¿Tus datos están bien?" con lo escrito y los botones "Corregir" y "Sí, continuar". Cada paso valida con las mismas reglas del servidor (`utils/accountValidation.ts`: cédula, RUC, correo, teléfono, usuario y contraseña de 8 caracteres con letras y números).
@@ -2145,3 +2145,14 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Cobrar antes de preparar:** cada persona paga platos enteros y solo lo pagado pasa a cocina.
 - **Límites conocidos:** hasta 30 personas. Un pago hecho no se puede deshacer desde esta ventana.
 - Migración aditiva `20261223220000_cuentas_separadas`. Pruebas: `tests/unit/splitBill.test.ts` y el final de `tests/api/cierre.test.mjs`.
+
+## Correcciones de la revisión general (23/12/2026)
+
+- **Límite por día de un plato** (`MenuItemVariant.stockLimit`): ahora se cumple en caja, mesero, QR y pedidos en línea (`backend/src/utils/dailyLimit.ts`). Cuenta lo pedido desde la medianoche de Ecuador; un pedido cancelado devuelve lo suyo y al editar solo cuenta lo que aumenta. Si dos personas piden el último a la vez, solo una lo consigue. La carta y la caja muestran "Agotado por hoy" (`leftToday`). **Los límites que ya estaban escritos empiezan a aplicarse.**
+- **Pedidos:** `GET /api/orders?closed=50` trae todo lo abierto, las devoluciones pendientes y los últimos 50 terminados; "Ver pedidos anteriores" suma 50 más, hasta 500. El servidor filtra por estado, tipo y texto (`q`: número o cliente), así que la búsqueda alcanza todo el historial. Las listas ya no llevan la foto del comprobante, solo `hasReceipt`; se pide al abrirla.
+- **Sesión:** cocina y motorizado ya no salen por 1 hora sin tocar la pantalla. El límite de 8 horas del servidor sigue para todos.
+- **Motorizados:** activar o pausar responde solo `id`, `name` e `isActive`; antes incluía la contraseña cifrada.
+- **Textos:** la caja muestra tipo y estado en español (`utils/orderLabels.ts`). El editor del menú ya no dice que el área cambia el IVA.
+- **Soporte:** WhatsApp solo aparece si se configura `VITE_SUPPORT_WHATSAPP`. **Payphone** en Ajustes solo aparece con `VITE_CARD_PAYMENTS=true`.
+- **Avisos de cocina:** abajo a la izquierda en computador y en una línea sobre la barra superior en celular.
+- Pruebas: `backend/tests/api/limite.test.mjs`.

@@ -323,30 +323,24 @@ export const KitchenNotificationManager: React.FC = () => {
       {/* 2. Top-Layer Floating Toast Banner via createPortal */}
       {activeToast && createPortal(
         <div
+          className="kitchen-toast"
+          role="status"
           style={{
             position: "fixed",
-            top: "18px",
-            left: "50%",
-            transform: "translateX(-50%)",
             zIndex: 99999999,
-            width: "calc(100vw - 32px)",
-            maxWidth: "480px",
             boxSizing: "border-box",
             backgroundColor: "var(--bg-secondary)",
             border: `2px solid ${activeToast.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)"}`,
             borderRadius: "var(--radius-lg)",
-            boxShadow: activeToast.type === "ALMOST_READY"
-              ? "0 16px 40px color-mix(in srgb, var(--brand-orange) 45%, transparent)"
-              : "0 16px 40px rgba(30, 143, 78, 0.55)",
+            boxShadow: "0 8px 24px rgba(0, 0, 0, 0.16)",
             padding: "14px 18px",
             display: "flex",
             alignItems: "flex-start",
             gap: "12px",
-            backdropFilter: "blur(16px)",
-            animation: "slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1)"
+            animation: "anim-page-in 0.3s cubic-bezier(0.16, 1, 0.3, 1)"
           }}
         >
-          <div style={{
+          <div className="kitchen-toast-icon" style={{
             width: "42px",
             height: "42px",
             borderRadius: "50%",
@@ -360,9 +354,9 @@ export const KitchenNotificationManager: React.FC = () => {
             {activeToast.type === "ALMOST_READY" ? <Clock size={24} /> : <BellRing size={24} />}
           </div>
 
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <div className="kitchen-toast-body" style={{ flex: 1, minWidth: 0 }}>
+            <div className="kitchen-toast-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "2px 6px", flexWrap: "wrap" }}>
                 <span style={{
                   fontSize: "13px",
                   fontWeight: 600,
@@ -381,13 +375,14 @@ export const KitchenNotificationManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveToast(null)}
-                style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: "2px" }}
+                aria-label="Cerrar aviso"
+                style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: "10px", margin: "-8px" }}
               >
                 <X size={16} />
               </button>
             </div>
 
-            <p style={{ margin: "6px 0 10px 0", fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.4 }}>
+            <p className="kitchen-toast-text" style={{ margin: "6px 0 10px 0", fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.4 }}>
               {activeToast.message}
             </p>
 
@@ -412,7 +407,7 @@ export const KitchenNotificationManager: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveToast(null)}
-                className="secondary-btn"
+                className="secondary-btn kitchen-toast-ok"
                 style={{ padding: "6px 12px", fontSize: "13px", borderRadius: "var(--radius-sm)", cursor: "pointer" }}
               >
                 Entendido

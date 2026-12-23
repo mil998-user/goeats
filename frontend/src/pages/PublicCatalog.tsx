@@ -43,6 +43,7 @@ interface Variant {
   regularPrice?: number | null; // normal price while the dish is on promotion
   promoEndsAt?: string | null;
   stockLimit: number | null;
+  leftToday?: number | null; // what is left of the daily limit
   options: string | null;
 }
 
@@ -1824,9 +1825,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                                 <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}</strong>
                               </p>
                             )) : item.variants.map((v) => (
-                              <button key={v.id} className="price-pill" onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
+                              <button key={v.id} className="price-pill" disabled={v.leftToday === 0} onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={v.leftToday === 0 ? `${item.name} ${v.name}: agotado por hoy` : `Agregar ${item.name} ${v.name} al pedido`}>
                                 <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
-                                <span className="price-pill-name">{v.name === "Unidad" ? "Agregar" : v.name}</span>
+                                <span className="price-pill-name">{v.leftToday === 0 ? (v.name === "Unidad" ? "Agotado por hoy" : `${v.name}: agotado por hoy`) : v.name === "Unidad" ? "Agregar" : v.name}</span>
                                 <strong>${v.price.toFixed(2)}</strong>
                                 {v.regularPrice && (
                                   <span data-testid="catalog-promo" style={{ fontSize: "0.85rem" }}>

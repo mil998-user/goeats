@@ -1,3 +1,4 @@
+import { checkDailyLimits, getLeftToday } from "../../utils/dailyLimit";
 import { getEffectivePrice, isPromoActive, toSaleVariant } from "../../utils/promotions";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
@@ -394,6 +395,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     const { basePrice, pricePerKm } = deliveryRate;
     const now = new Date();
     const rating = ratings.get(restaurant.id);
+    const leftToday = await getLeftToday(prisma, menuCategories.flatMap((c) => c.items).flatMap((i) => i.variants));
 
     return res.status(200).json({
       success: true,
@@ -413,7 +415,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
           .filter((item) => item.variants.length > 0)
           .map((item) => ({
             ...item,
-            variants: item.variants.map((variant) => toSaleVariant(variant, now)),
+            variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, now), leftToday: leftToday.get(variant.id) ?? null })),
           })),
       })),
       deliveryRate: { basePrice, pricePerKm },
@@ -745,6 +747,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       orderKey = appendKey;
 
       const updated = await prisma.$transaction(async (tx) => {
+        await checkDailyLimits(tx, items);
+
         // Se reclama el pedido: si la caja lo cobro o cambio de estado mientras tanto, no se toca
         const claimed = await tx.order.updateMany({
           where: { id: target.id, status: target.status, sale: null, paymentStatus: target.paymentStatus, ...(isDelivery ? { deliveryDriverId: null } : {}) },
@@ -839,6 +843,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
     // Run transaction
     const order = await prisma.$transaction(async (tx) => {
+      await checkDailyLimits(tx, items);
+
       let calculatedTotal = 0;
       const orderItemsData = [];
 

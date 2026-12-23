@@ -4,6 +4,8 @@ import { normalizeFoodPreferences } from "../utils/foodPreferences";
 
 // Seguridad: la sesion se cierra sola tras 1 hora sin usar la app, y el servidor la vence a las 8 horas
 const IDLE_LIMIT_MS = 60 * 60 * 1000;
+// La cocina mira la pantalla sin tocarla y el motorizado va manejando: a ellos solo los cierra el servidor
+const NO_IDLE_ROLES = ["PRODUCCION", "MOTORIZADO"];
 const LAST_ACTIVE_KEY = "goeats_last_active";
 // Gustos de comida elegidos en este navegador (con o sin sesion)
 const FOOD_PREFS_KEY = "goeats_food_preferences";
@@ -17,11 +19,11 @@ function readLocalFoodPrefs(): string[] {
   }
 }
 
-// Fecha de vencimiento que trae el token (sin verificar firma; eso lo hace el servidor)
-function tokenExpiresAt(token: string): number | null {
+// Vencimiento y puesto que trae el token (sin verificar firma; eso lo hace el servidor)
+function readToken(token: string): { expiresAt: number; role: string } | null {
   try {
     const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+    return typeof payload.exp === "number" ? { expiresAt: payload.exp * 1000, role: String(payload.role) } : null;
   } catch {
     return null;
   }
@@ -34,8 +36,9 @@ function readLastActive(): number {
 
 function isSessionStale(token: string | null): boolean {
   if (!token) return false;
-  const exp = tokenExpiresAt(token);
-  if (!exp || exp <= Date.now()) return true;
+  const session = readToken(token);
+  if (!session || session.expiresAt <= Date.now()) return true;
+  if (NO_IDLE_ROLES.includes(session.role)) return false;
   return Date.now() - readLastActive() > IDLE_LIMIT_MS;
 }
 

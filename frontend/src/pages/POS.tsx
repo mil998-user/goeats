@@ -1,3 +1,4 @@
+import { ORDER_TYPE_LABEL, orderStatusLabel } from "../utils/orderLabels";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
 import { describeChoices, lineKey, parseChoices, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { appConfirm } from "../components/AppDialogs";
@@ -68,6 +69,7 @@ interface MenuItemVariant {
   price: number;
   regularPrice?: number | null; // normal price while the dish is on promotion
   stockLimit: number | null;
+  leftToday?: number | null; // what is left of the daily limit
   options: string | null;
 }
 
@@ -276,6 +278,7 @@ export const POS: React.FC = () => {
   const placingOrderRef = useRef(false);
 
   const [showTransferReceiptModal, setShowTransferReceiptModal] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
 
   const [incomingDeliveryOrder, setIncomingDeliveryOrder] = useState<any>(null);
   const [tableReadinessMap, setTableReadinessMap] = useState<Record<number, {
@@ -703,6 +706,18 @@ export const POS: React.FC = () => {
     const view = type === "TAKEOUT" ? "menu" : "tables";
     setSearchParams({ view });
     setActiveMobileTab(view);
+  };
+
+  // The list comes without the picture of the receipt: it is asked for when it is opened
+  const openReceipt = async () => {
+    if (!activeOrderId) return;
+    try {
+      const { order } = await apiRequest(`/orders/${activeOrderId}`);
+      setReceipt(order.paymentReceipt ?? null);
+      setShowTransferReceiptModal(true);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "No se pudo abrir el comprobante.");
+    }
   };
 
   // A dish with options or with several portions opens them first
@@ -1267,7 +1282,7 @@ export const POS: React.FC = () => {
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", width: "100%", fontWeight: 600 }}>
-                        <span>#{order.id} ({order.type})</span>
+                        <span>#{order.id} · {ORDER_TYPE_LABEL[order.type] ?? order.type}</span>
                         <span style={{ color: isSelected ? "#ffffff" : "var(--accent-primary)" }}>
                           ${order.total.toFixed(2)}
                         </span>
@@ -1283,7 +1298,7 @@ export const POS: React.FC = () => {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", marginTop: "5px" }}>
                         {order.status === "PENDING" && order.paymentMethodString === "TRANSFER" && (
                           <span style={{ fontSize: "13px", color: isSelected ? "#ffffff" : "var(--accent-primary)", fontWeight: 600 }}>
-                            TRANSFERENCIA POR CONFIRMAR
+                            Transferencia por revisar
                           </span>
                         )}
                         <span style={{
@@ -1293,7 +1308,7 @@ export const POS: React.FC = () => {
                           padding: "2px 8px",
                           borderRadius: "var(--r-tag)"
                         }}>
-                          {order.status}
+                          {orderStatusLabel(order.status, order.type)}
                         </span>
                       </div>
                     </button>
@@ -1545,6 +1560,8 @@ export const POS: React.FC = () => {
                       // Find if item has quantity in cart
                       const cartItem = cart.find(c => !isShared(c) && c.menuItemName === item.name && c.takeAway === addingTakeAway && (c.forTable || "") === (addFor || ""));
                       const isItemInCart = !!cartItem;
+                      const soldOut = item.variants.length > 0 && item.variants.every((v) => v.leftToday === 0);
+                      const left = item.variants.length === 1 ? item.variants[0].leftToday : null;
                       
                       return (
                         <div
@@ -1584,6 +1601,7 @@ export const POS: React.FC = () => {
                                   <s style={{ marginLeft: "6px", fontSize: "0.8em", opacity: 0.7, fontWeight: 400 }}>${item.variants[0].regularPrice.toFixed(2)}</s>
                                 )}
                               </span>
+                              {!!left && <span className="pos-dish-left">{left === 1 ? "Queda 1" : `Quedan ${left}`}</span>}
                             </div>
 
                             {/* Button or quantity counter */}
@@ -1610,8 +1628,9 @@ export const POS: React.FC = () => {
                                 type="button"
                                 onClick={() => handleAddToCart(item)}
                                 className="pos-dish-card-btn"
+                                disabled={soldOut}
                               >
-                                {isItemInCart ? `Agregar otro (${showQuantity(cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0))})` : "Agregar"}
+                                {soldOut ? "Agotado por hoy" : isItemInCart ? `Agregar otro (${showQuantity(cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0))})` : "Agregar"}
                               </button>
                             )}
                           </div>
@@ -1756,7 +1775,7 @@ export const POS: React.FC = () => {
             <div className="rst-note">
               <strong>Transferencia por revisar</strong>
               {isWaiter ? " La revisa la caja." : (
-                <button type="button" className="rst-btn is-dark" onClick={() => setShowTransferReceiptModal(true)}>Revisar el pago</button>
+                <button type="button" className="rst-btn is-dark" onClick={openReceipt}>Revisar el pago</button>
               )}
             </div>
           )}
@@ -1992,7 +2011,7 @@ export const POS: React.FC = () => {
             </div>
 
             {/* Receipt Image Display */}
-            {activeOrderObj.paymentReceipt ? (
+            {receipt ? (
               <div style={{
                 border: "1px solid var(--border-light)",
                 borderRadius: "var(--radius-sm)",
@@ -2005,7 +2024,7 @@ export const POS: React.FC = () => {
                 overflow: "auto"
               }}>
                 <img
-                  src={activeOrderObj.paymentReceipt}
+                  src={receipt}
                   alt="Comprobante de Pago"
                   style={{ maxWidth: "100%", maxHeight: "350px", objectFit: "contain" }}
                 />
