@@ -1,3 +1,4 @@
+import { describeChoices } from "../utils/dishOptions";
 import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -563,6 +564,7 @@ export const TablesPage: React.FC = () => {
                       <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
                         Porción: {item.variant?.name || "Regular"}
                       </p>
+                      {item.choices && <p style={{ fontSize: "13px", color: "var(--text-primary)" }}>{describeChoices(item.choices)}</p>}
                       {item.comments && (
                         <p style={{ fontSize: "13px", color: "var(--warning)", fontStyle: "italic", marginTop: "2px" }}>
                           * {item.comments}

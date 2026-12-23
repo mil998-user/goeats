@@ -20,6 +20,7 @@ import { OPEN_TABLE_STATUSES, resolveOrderTable } from "../../utils/tables";
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
+import { resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
 import { disconnectRestaurant, notifyDeliveryBoard } from "../../config/realtime";
 import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
@@ -531,7 +532,7 @@ export async function getTableOrderStatus(req: Request, res: Response, next: Nex
         status: true,
         table: { select: { number: true } },
         items: {
-          select: { quantity: true, status: true, variant: { select: { name: true, menuItem: { select: { name: true } } } } },
+          select: { quantity: true, status: true, choices: true, variant: { select: { name: true, menuItem: { select: { name: true } } } } },
           orderBy: { id: "asc" },
         },
       },
@@ -548,6 +549,7 @@ export async function getTableOrderStatus(req: Request, res: Response, next: Nex
         items: order.items.map((item) => ({
           name: item.variant.menuItem.name,
           variant: item.variant.name,
+          choices: item.choices,
           quantity: item.quantity,
           status: item.status,
         })),
@@ -751,11 +753,13 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           }
           const variant = await tx.menuItemVariant.findFirst({
             where: { id: variantId, menuItem: { isActive: true, category: { restaurantId: restaurant.id } } },
+            include: { menuItem: { select: { name: true } } },
           });
           if (!variant) throw new Error("Uno de los platos ya no está disponible. Actualiza el menú e inténtalo de nuevo.");
-          const price = getEffectivePrice(variant);
+          const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+          const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
           added += price * quantity;
-          newItems.push({ variantId, quantity, price, comments: readItemComments(item, false), status: OrderItemStatus.PENDING });
+          newItems.push({ variantId, quantity, price, comments: readItemComments(item, false), choices: stringifyChoices(chosen.choices), status: OrderItemStatus.PENDING });
         }
 
         const expected = Number(req.body?.expectedTotal);
@@ -839,6 +843,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
         const variant = await tx.menuItemVariant.findFirst({
           where: { id: variantId, menuItem: { isActive: true, category: { restaurantId: restaurant.id } } },
+          include: { menuItem: { select: { name: true } } },
         });
 
         if (!variant) {
@@ -846,7 +851,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         }
 
         // The server charges the promotion while it lasts
-        const price = getEffectivePrice(variant);
+        const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+        const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
 
@@ -856,6 +862,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           price,
           // Customers can't mark take-away dishes; only the cashier can
           comments: readItemComments(item, false),
+          choices: stringifyChoices(chosen.choices),
           status: OrderItemStatus.PENDING,
         });
       }

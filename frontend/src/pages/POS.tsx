@@ -1,3 +1,5 @@
+import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
+import { describeChoices, lineKey, parseChoices, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { appConfirm } from "../components/AppDialogs";
 import { CheckoutDialog } from "../components/CheckoutDialog";
 import { isKitchenSoundOn } from "../utils/kitchenSound";
@@ -78,6 +80,7 @@ interface MenuCategory {
 }
 
 interface CartItem {
+  uid: string; // an account can have the same dish on two lines (the customer ordered it twice)
   variantId: number;
   name: string;
   menuItemName: string;
@@ -85,6 +88,7 @@ interface CartItem {
   quantity: number;
   comments: string;
   takeAway: boolean;
+  choices?: DishChoice[];
   // How far the dish of a saved order is; new dishes have none
   status?: ItemStatus;
 }
@@ -97,8 +101,11 @@ const ITEM_STATE_LABEL: Record<ItemStatus, string> = {
   SERVED: "Servido",
 };
 
-// A dish can be twice in the cart: once to eat at the table and once to take away
-const cartKey = (item: { variantId: number; takeAway?: boolean }) => `${item.variantId}:${item.takeAway ? 1 : 0}`;
+let lineCount = 0;
+const newLineId = () => `${Date.now()}-${++lineCount}`;
+
+// A dish can be more than once in the cart: at the table, to take away, or with other options
+const cartKey = (item: { variantId: number; takeAway?: boolean; choices?: DishChoice[] }) => `${lineKey(item.variantId, item.choices)}:${item.takeAway ? 1 : 0}`;
 
 // Dish note of a saved order, without the "PARA LLEVAR" tag, which goes to its own field in the cart
 const cartNote = (comments?: string | null) => {
@@ -113,28 +120,31 @@ interface SavedOrderItem {
   quantity: number;
   status: ItemStatus;
   comments?: string | null;
+  choices?: string | null;
   variant: { name: string; menuItem: { name: string } };
 }
 
 // Dishes of a saved order shown in the cart, with how far each one is
 const orderItemsToCart = (items: SavedOrderItem[]): CartItem[] =>
   items.map((item) => ({
+    uid: newLineId(),
     variantId: item.variantId,
     name: item.variant.name,
     menuItemName: item.variant.menuItem.name,
     price: item.price,
     quantity: item.quantity,
     status: item.status,
+    choices: parseChoices(item.choices),
     ...cartNote(item.comments)
   }));
 
 // What changes an order: dishes, amounts, notes and take away (not how far each dish is)
 const cartSignature = (items: CartItem[]) =>
-  JSON.stringify(items.map((i) => [i.variantId, i.quantity, i.comments, !!i.takeAway]));
+  JSON.stringify(items.map((i) => [lineKey(i.variantId, i.choices), i.quantity, i.comments, !!i.takeAway]));
 
 // The least advanced state of the dishes that share a line in the cart
-const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments">[], line: CartItem): ItemStatus | undefined => {
-  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway }) === cartKey(line));
+const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments" | "choices">[], line: CartItem): ItemStatus | undefined => {
+  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway, choices: parseChoices(it.choices) }) === cartKey(line));
   if (same.length === 0) return line.status;
   const order: ItemStatus[] = ["PENDING", "PREPARING", "READY", "SERVED"];
   return order.find((st) => same.some((it) => it.status === st));
@@ -144,6 +154,8 @@ export const POS: React.FC = () => {
   const { user } = useAuth();
   const { socket } = useSocket();
   const isLoadingOrderRef = useRef(false);
+  // Dish whose options are being chosen
+  const [choosingItem, setChoosingItem] = useState<MenuItem | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get("view") || "menu";
 
@@ -615,38 +627,46 @@ export const POS: React.FC = () => {
     setActiveMobileTab(view);
   };
 
-  const handleAddToCart = (item: MenuItem, variant: MenuItemVariant) => {
+  // A dish with options or with several portions opens them first
+  const needsChoosing = (item: MenuItem) => item.variants.length > 1 || item.variants.some((v) => readGroups(v.options, v.id).length > 0);
+
+  const handleAddToCart = (item: MenuItem) => {
     if (orderType === "DINE_IN" && !selectedTable) {
       alert("Por favor, selecciona una mesa antes de agregar productos.");
       return;
     }
-    const takeAway = addingTakeAway;
-    const key = cartKey({ variantId: variant.id, takeAway });
-    setCart(prev => {
-      const existing = prev.find(i => cartKey(i) === key);
-      if (existing) {
-        return prev.map(i => cartKey(i) === key ? { ...i, quantity: i.quantity + 1 } : i);
-      }
-      return [...prev, {
-        variantId: variant.id,
-        name: variant.name,
-        menuItemName: item.name,
-        price: variant.price,
-        quantity: 1,
-        comments: "",
-        takeAway
-      }];
+    if (needsChoosing(item)) return setChoosingItem(item);
+    addDish(item, item.variants[0], [], 1);
+  };
+
+  const addDish = (item: MenuItem, variant: DishPortion, choices: DishChoice[], quantity: number) => {
+    setChoosingItem(null);
+    const added: CartItem = {
+      uid: newLineId(),
+      variantId: variant.id,
+      name: variant.name,
+      menuItemName: item.name,
+      price: variant.price + sumChoices(choices),
+      quantity,
+      comments: "",
+      takeAway: addingTakeAway,
+      choices,
+    };
+    const key = cartKey(added);
+    setCart((prev) => {
+      const same = prev.find((i) => cartKey(i) === key);
+      return same ? prev.map((i) => (i === same ? { ...i, quantity: i.quantity + quantity } : i)) : [...prev, added];
     });
   };
 
-  const handleUpdateQty = (key: string, diff: number) => {
+  const handleUpdateQty = (uid: string, diff: number) => {
     if (orderType === "DINE_IN" && !selectedTable) {
       alert("Por favor, selecciona una mesa antes de modificar cantidades.");
       return;
     }
     setCart(prev =>
       prev.map(i => {
-        if (cartKey(i) === key) {
+        if (i.uid === uid) {
           const newQty = i.quantity + diff;
           return newQty > 0 ? { ...i, quantity: newQty } : null;
         }
@@ -656,15 +676,15 @@ export const POS: React.FC = () => {
   };
 
   // Moves a cart row between "en mesa" and "para llevar"; joins it with the other row of the same dish if there is one
-  const toggleRowTakeAway = (key: string) => {
+  const toggleRowTakeAway = (uid: string) => {
     setCart(prev => {
-      const row = prev.find(i => cartKey(i) === key);
+      const row = prev.find(i => i.uid === uid);
       if (!row) return prev;
       const moved = { ...row, takeAway: !row.takeAway };
-      const target = prev.find(i => cartKey(i) === cartKey(moved));
-      const rest = prev.filter(i => cartKey(i) !== key);
-      if (!target) return prev.map(i => cartKey(i) === key ? moved : i);
-      return rest.map(i => cartKey(i) === cartKey(moved) ? { ...i, quantity: i.quantity + row.quantity, comments: i.comments || row.comments } : i);
+      const target = prev.find(i => i.uid !== uid && cartKey(i) === cartKey(moved));
+      const rest = prev.filter(i => i.uid !== uid);
+      if (!target) return prev.map(i => i.uid === uid ? moved : i);
+      return rest.map(i => i.uid === target.uid ? { ...i, quantity: i.quantity + row.quantity, comments: i.comments || row.comments } : i);
     });
   };
 
@@ -745,6 +765,7 @@ export const POS: React.FC = () => {
           variantId: i.variantId.toString(),
           quantity: i.quantity.toString(),
           comments: i.comments,
+          choices: (i.choices || []).map(({ group, name }) => ({ group, name })),
           takeAway: i.takeAway
         }))
       };
@@ -806,7 +827,7 @@ export const POS: React.FC = () => {
       tableNumber: selectedTable?.number ?? null,
       customerName,
       note: orderComments,
-      items: cart.map((i) => ({ quantity: i.quantity, name: i.menuItemName, variant: i.name, comments: i.comments, takeAway: i.takeAway })),
+      items: cart.map((i) => ({ quantity: i.quantity, name: i.menuItemName, variant: i.name, comments: i.comments, choices: i.choices, takeAway: i.takeAway })),
     });
   };
 
@@ -827,6 +848,14 @@ export const POS: React.FC = () => {
         position: "relative"
       }}
     >
+      {choosingItem && (
+        <DishOptionsDialog
+          dishName={choosingItem.name}
+          portions={choosingItem.variants}
+          onConfirm={(portion, choices, quantity) => addDish(choosingItem, portion, choices, quantity)}
+          onClose={() => setChoosingItem(null)}
+        />
+      )}
 
 
       {(!hasCashSession && user?.role !== "MOZO" && user?.role !== "PRODUCCION") ? (
@@ -1431,11 +1460,11 @@ export const POS: React.FC = () => {
                             </div>
 
                             {/* Button or quantity counter */}
-                            {isItemInCart && cartItem ? (
+                            {isItemInCart && cartItem && !needsChoosing(item) ? (
                               <div className="pos-dish-counter">
                                 <button
                                   type="button"
-                                  onClick={() => handleUpdateQty(cartKey(cartItem), -1)}
+                                  onClick={() => handleUpdateQty(cartItem.uid, -1)}
                                   className="pos-dish-counter-btn"
                                 >
                                   <Minus size={14} />
@@ -1443,7 +1472,7 @@ export const POS: React.FC = () => {
                                 <span className="pos-dish-counter-value">{cartItem.quantity}</span>
                                 <button
                                   type="button"
-                                  onClick={() => handleAddToCart(item, item.variants[0])}
+                                  onClick={() => handleAddToCart(item)}
                                   className="pos-dish-counter-btn"
                                 >
                                   <Plus size={14} />
@@ -1452,10 +1481,10 @@ export const POS: React.FC = () => {
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => handleAddToCart(item, item.variants[0])}
+                                onClick={() => handleAddToCart(item)}
                                 className="pos-dish-card-btn"
                               >
-                                Agregar
+                                {isItemInCart ? `Agregar otro (${cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0)})` : "Agregar"}
                               </button>
                             )}
                           </div>
@@ -1620,7 +1649,7 @@ export const POS: React.FC = () => {
           ) : (
             <ul className="tk-lines">
               {cart.map((item) => {
-                const key = cartKey(item);
+                const key = item.uid;
                 return (
                   <li key={key} className="pos-cart-line">
                     <div className="tk-line-top">
@@ -1648,6 +1677,7 @@ export const POS: React.FC = () => {
                         <span className="pos-takeaway-chip active">Para llevar</span>
                       ) : null}
                     </div>
+                    {!!item.choices?.length && <p className="tk-line-choices">{describeChoices(item.choices)}</p>}
                     <div className="tk-line-edit">
                       <div className="tk-qty">
                         <button type="button" onClick={() => handleUpdateQty(key, -1)} aria-label={item.quantity > 1 ? `Quitar un ${item.menuItemName}` : `Quitar ${item.menuItemName} del pedido`}>
@@ -1667,7 +1697,7 @@ export const POS: React.FC = () => {
                         value={item.comments}
                         onChange={(e) => {
                           const val = e.target.value;
-                          setCart((prev) => prev.map((i) => (cartKey(i) === key ? { ...i, comments: val } : i)));
+                          setCart((prev) => prev.map((i) => (i.uid === key ? { ...i, comments: val } : i)));
                         }}
                       />
                     </div>

@@ -1,3 +1,4 @@
+import { describeChoices, parseChoices } from "../utils/dishOptions";
 import { appAlert, appConfirm } from "../components/AppDialogs";
 import React, { useEffect, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
@@ -44,6 +45,7 @@ interface OrderItem {
   quantity: number;
   price: number;
   comments: string | null;
+  choices?: string | null;
   variant: {
     id: number;
     name: string;
@@ -473,6 +475,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         price: item.price,
         quantity: item.quantity,
         comments: item.comments || "",
+        choices: parseChoices(item.choices),
       }));
 
       // El catalogo lee el carrito de esta pestana; la marca abre el carrito para editarlo antes de pedir
@@ -595,6 +598,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
           <div key={idx} style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
             <span>
               {item.quantity}x {item.variant.menuItem.name} {item.variant.name !== "Unidad" ? `(${item.variant.name})` : ""}
+              {item.choices && <small style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)" }}>{describeChoices(item.choices)}</small>}
             </span>
             <span style={{ fontWeight: 500 }}>${(item.price * item.quantity).toFixed(2)}</span>
           </div>

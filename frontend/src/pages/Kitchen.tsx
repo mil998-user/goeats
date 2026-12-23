@@ -1,3 +1,4 @@
+import { describeChoices } from "../utils/dishOptions";
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
 import { useSocket } from "../context/SocketContext";
@@ -13,6 +14,7 @@ interface OrderItem {
   orderId: number;
   quantity: number;
   comments: string | null;
+  choices?: string | null;
   status: "PENDING" | "PREPARING" | "READY" | "SERVED";
   createdAt: string;
   variant: {
@@ -275,6 +277,7 @@ export const Kitchen: React.FC = () => {
                         <div>
                           <strong>{item.variant.menuItem.name}</strong>
                           <span>{item.variant.name}</span>
+                          {item.choices && <p className="kit-choices">{describeChoices(item.choices)}</p>}
                           {takeAway && order.type === "DINE_IN" && <em>Para llevar</em>}
                           {note && <p className="kit-note">{note}</p>}
                         </div>

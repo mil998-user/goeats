@@ -1,3 +1,4 @@
+import { describeChoices } from "../utils/dishOptions";
 import React, { useState } from "react";
 import { HelpCircle, MessageSquarePlus, Navigation, Phone } from "lucide-react";
 import { DriverOrderActions } from "./DriverOrderActions";
@@ -110,7 +111,7 @@ export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, onLoc
           <ul>
             {order.items.map((it) => (
               <li key={it.id}>
-                <strong>{it.quantity}</strong> {it.variant.menuItem.name} ({it.variant.name})
+                <strong>{it.quantity}</strong> {it.variant.menuItem.name} ({it.variant.name}){it.choices && `. ${describeChoices(it.choices)}`}
               </li>
             ))}
           </ul>

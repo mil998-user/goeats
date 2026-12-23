@@ -218,8 +218,6 @@
   gap: 10px;
   margin: 0 0 20px;
   padding: 0;
-  max-height: 320px;
-  overflow-y: auto;
 }
 .pc-cart-item {
   padding: 12px 12px 12px 14px;
@@ -300,6 +298,18 @@
 }
 .pc-cart-remove:focus-visible,
 .pc-stepper button:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
+
+/* Carrito junto a la carta: una fila por plato. Crece hasta el alto de la pantalla y acompana al bajar */
+.pc-page .pc-cart { position: sticky; top: 84px; display: flex; flex-direction: column; max-height: calc(100dvh - 104px); }
+.pc-page .pc-cart > * { flex: none; }
+.pc-page .pc-cart > .pc-cart-items { flex: 0 1 auto; min-height: 0; overflow-y: auto; gap: 0; margin-bottom: 0; }
+.pc-page .pc-cart .pc-cart-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 56px; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--po-line); border-radius: 0; background: none; }
+.pc-page .pc-cart .pc-cart-item-total { font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.pc-page .pc-cart .pc-stepper { gap: 0; padding: 0; border: 1px solid var(--po-line); box-shadow: none; }
+.pc-page .pc-cart .pc-stepper button { width: 32px; background: none; color: var(--text-primary); }
+.pc-page .pc-cart .pc-stepper span { min-width: 20px; }
+.pc-choose { min-height: 40px; padding: 0; border: none; background: none; color: var(--text-primary); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pc-choose.is-missing { color: var(--brand-red); }
 
 /* Nota por plato y observaciones del pedido */
 .pc-cart-note {
@@ -536,82 +546,9 @@
 .pc-map-btn:hover { background: var(--brand-red); }
 .pc-map-btn:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
 
-/* Chef animado: se queda a la vista mientras se baja por el menu */
-.pc-chef {
-  position: sticky;
-  top: 140px;
-  overflow: hidden;
-  padding: 18px 22px 24px;
-  border-radius: var(--r-sheet);
-  background: var(--po-soft);
-  color: var(--text-primary);
-  text-align: center;
-}
-.pc-chef-art {
-  height: 230px;
-  margin-bottom: 6px;
-}
-.pc-chef-art svg { width: 100%; height: 100%; }
-.pc-chef-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.pc-chef-text {
-  margin: 6px auto 0;
-  max-width: 260px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--brand-black-80);
-}
-.pc-chef .gl-ill-flip { animation: pc-flip 1.6s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
-.pc-chef .gl-ill-steam path { animation: pc-steam 2.4s ease-in-out infinite; }
-.pc-chef .gl-ill-steam path:nth-child(2) { animation-delay: 0.5s; }
-.pc-chef .gl-ill-steam path:nth-child(3) { animation-delay: 1s; }
-.pc-chef .gl-ill-hat {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: pc-hat 3s ease-in-out infinite;
-}
-.pc-chef .gl-ill-flame path {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: pc-flame 0.45s ease-in-out infinite alternate;
-}
-.pc-chef .gl-ill-flame path:nth-child(2) { animation-delay: 0.15s; }
-.pc-chef .gl-ill-flame path:nth-child(3) { animation-delay: 0.3s; }
-@keyframes pc-flame {
-  from { transform: scaleY(0.82) scaleX(1.05); }
-  to { transform: scaleY(1.12) scaleX(0.94); }
-}
-.pc-chef .gl-ill-blink {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: pc-blink 4.2s ease-in-out infinite;
-}
-@keyframes pc-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
-}
-@keyframes pc-flip {
-  0%, 100% { transform: translateY(0); }
-  45% { transform: translateY(-46px); }
-}
-@keyframes pc-steam {
-  0% { opacity: 0; transform: translateY(10px); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-26px); }
-}
-@keyframes pc-hat {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
-}
-
 /* ---------- Tablet / pantallas medianas ---------- */
 @media (max-width: 1024px) {
   .pc-main { grid-template-columns: minmax(0, 1fr) !important; }
-  .pc-chef { display: none; }
   .pc-visit-inner { grid-template-columns: minmax(0, 1fr); padding: 26px; }
   .pc-visit .pc-map iframe { min-height: 240px; }
   .pc-hero-cover { height: 240px; }
@@ -646,8 +583,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pc-dish, .pc-chip--action, .pc-back { transition: none; }
-  .pc-chef .gl-ill-flip, .pc-chef .gl-ill-steam path, .pc-chef .gl-ill-hat,
-  .pc-chef .gl-ill-flame path, .pc-chef .gl-ill-blink { animation: none; }
 }
 
 /* ---------- Barra de la mesa (cliente que pidió por QR) ---------- */
@@ -798,18 +733,6 @@
 .pc-dish-state--preparing { background: #fff3c4; color: #5a4300; }
 .pc-dish-state--ready { background: #e3f4e9; color: #166b3a; }
 .pc-dish-state--served { background: #eeeeee; color: #4a4a4a; }
-
-/* "Hecho al momento" con video real de cocina en vez del dibujo (1/12) */
-.pc-chef-video {
-  overflow: hidden;
-  border-radius: var(--r-sheet);
-  background: #1f1a14;
-}
-.pc-chef-video .ge-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 
 /* ---------- Para llevar: confirmacion sin mesa (8 dic) ---------- */
 .pc-takeout-done {

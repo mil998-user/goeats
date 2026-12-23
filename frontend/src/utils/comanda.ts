@@ -1,6 +1,7 @@
 // One comanda for Pedidos, Caja and Mesas (bosses, 17 nov): only date and time, type of service,
 // order number and the dishes in big letters. No logo, RUC, prices or "no válido como factura".
 import { escapeHtml } from "./html";
+import { describeChoices, type DishChoice } from "./dishOptions";
 import { splitTakeAway } from "./takeAway";
 
 export interface ComandaItem {
@@ -8,6 +9,7 @@ export interface ComandaItem {
   name: string;
   variant?: string | null;
   comments?: string | null;
+  choices?: DishChoice[] | string | null;
   takeAway?: boolean;
 }
 
@@ -42,6 +44,7 @@ export function buildComandaHtml(data: ComandaData) {
       const isTakeAway = (item.takeAway ?? takeAway) && data.type === "DINE_IN";
       return `<li>
         <div class="dish"><span class="qty">${item.quantity}×</span><span class="name">${escapeHtml(item.name)}${item.variant ? ` <small>(${escapeHtml(item.variant)})</small>` : ""}</span></div>
+        ${describeChoices(item.choices) ? `<div class="note">${escapeHtml(describeChoices(item.choices))}</div>` : ""}
         ${isTakeAway ? `<div class="tag">PARA LLEVAR</div>` : ""}
         ${note ? `<div class="note">→ ${escapeHtml(note)}</div>` : ""}
       </li>`;
@@ -108,6 +111,7 @@ export function comandaFromOrder(order: any): ComandaData {
       name: item.variant?.menuItem?.name || "Plato",
       variant: item.variant?.name || null,
       comments: item.comments,
+      choices: item.choices,
     })),
   };
 }

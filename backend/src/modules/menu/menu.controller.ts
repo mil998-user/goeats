@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { DISH_OPTIONS_MESSAGE, cleanRemovable, mergeDishOptions } from "../../utils/dishOptions";
+import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
 import { getPictureError, parseAmount } from "../../utils/validation";
 import { readPromo, toSaleVariant } from "../../utils/promotions";
@@ -204,7 +204,7 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
   try {
     const id = parseInt(req.params.id, 10);
     const restaurantId = req.restaurantId;
-    const { name, description, image, categoryId, productionAreaId, isActive, removable, allowNotes } = req.body;
+    const { name, description, image, categoryId, productionAreaId, isActive, removable, allowNotes, groups } = req.body;
 
     if (isNaN(id) || !restaurantId) {
       return res.status(400).json({ success: false, message: "Invalid ID or restaurant context missing" });
@@ -219,6 +219,10 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
     const removableList = removable === undefined ? undefined : cleanRemovable(removable);
     if (removableList === null || (allowNotes !== undefined && typeof allowNotes !== "boolean")) {
       return res.status(400).json({ success: false, message: DISH_OPTIONS_MESSAGE });
+    }
+    const optionGroups = groups === undefined ? undefined : cleanGroups(groups);
+    if (typeof optionGroups === "string") {
+      return res.status(400).json({ success: false, message: optionGroups });
     }
 
     // Verify item belongs to restaurant
@@ -259,10 +263,11 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       },
     });
 
-    if (removableList !== undefined || allowNotes !== undefined) {
+    if (removableList !== undefined || allowNotes !== undefined || optionGroups !== undefined) {
       const patch = {
         ...(removableList !== undefined ? { removable: removableList } : {}),
         ...(allowNotes !== undefined ? { allowNotes } : {}),
+        ...(optionGroups !== undefined ? { groups: optionGroups } : {}),
       };
       const variants = await prisma.menuItemVariant.findMany({ where: { menuItemId: id }, select: { id: true, options: true } });
       await prisma.$transaction(
@@ -306,6 +311,14 @@ export async function deleteMenuItem(req: Request, res: Response, next: NextFunc
 
 // ITEM VARIANTS (PRESENTATIONS)
 
+// The options of a portion can come as text or as an object: its groups follow the same rules as the dish form
+function getOptionsError(options: unknown) {
+  if (!options) return null;
+  const groups = readDishOptions(typeof options === "string" ? options : JSON.stringify(options)).groups;
+  const checked = cleanGroups(groups);
+  return typeof checked === "string" ? checked : null;
+}
+
 export async function createVariant(req: Request, res: Response, next: NextFunction) {
   try {
     const restaurantId = req.restaurantId;
@@ -334,6 +347,11 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
     });
     if (!item) {
       return res.status(404).json({ success: false, message: "Menu item not found" });
+    }
+
+    const optionsError = getOptionsError(options);
+    if (optionsError) {
+      return res.status(400).json({ success: false, message: optionsError });
     }
 
     // A new portion keeps what the other portions of the dish allow to remove
@@ -377,6 +395,11 @@ export async function updateVariant(req: Request, res: Response, next: NextFunct
     });
     if (!variant) {
       return res.status(404).json({ success: false, message: "Variant not found" });
+    }
+
+    const optionsError = getOptionsError(options);
+    if (optionsError) {
+      return res.status(400).json({ success: false, message: optionsError });
     }
 
     const newPrice = price ? Number(price) : variant.price;

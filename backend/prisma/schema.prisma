@@ -379,6 +379,7 @@ model OrderItem {
   quantity     Float
   price        Float
   comments     String?
+  choices      String?         @db.Text // JSON: lo que eligio el cliente [{group, name, price}]
   status       OrderItemStatus @default(PENDING)
   code         String?
   preparedById Int? // Quién lo preparó en cocina

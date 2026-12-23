@@ -5,6 +5,102 @@ export interface DishOptions {
   allowNotes: boolean;
 }
 
+export interface DishChoice {
+  group: string;
+  name: string;
+  price: number; // added to the price of the dish
+}
+
+export interface OptionGroup {
+  name: string;
+  required: boolean;
+  max: number;
+  choices: { name: string; price: number }[];
+  portions?: number[]; // variants that offer it; without it, all of them
+}
+
+// A group while it is being written in Menú: the prices are still text
+export interface GroupDraft extends Omit<OptionGroup, "choices"> {
+  choices: { name: string; price: string }[];
+}
+
+function readAllGroups(raw: string | null | undefined): OptionGroup[] {
+  try {
+    const groups = raw ? JSON.parse(raw)?.groups : [];
+    return Array.isArray(groups) ? groups : [];
+  } catch {
+    return [];
+  }
+}
+
+// Groups that apply to one portion of the dish
+export const readGroups = (raw: string | null | undefined, variantId: number) =>
+  readAllGroups(raw).filter((group) => !group.portions || group.portions.includes(variantId));
+
+export const sumChoices = (choices: DishChoice[] | undefined) => (choices || []).reduce((sum, choice) => sum + choice.price, 0);
+
+// Name of the first required group without a choice
+export const getMissingGroup = (groups: OptionGroup[], choices: DishChoice[] | undefined) =>
+  groups.find((group) => group.required && !(choices || []).some((choice) => choice.group === group.name))?.name ?? null;
+
+// Two lines of the cart are the same only with the same portion and the same choices
+export const lineKey = (variantId: number, choices?: DishChoice[]) =>
+  `${variantId}:${(choices || []).map((choice) => `${choice.group}=${choice.name}`).sort().join("|")}`;
+
+// Choices saved in an order (JSON text from the server)
+export function parseChoices(raw: string | null | undefined): DishChoice[] {
+  try {
+    const value = raw ? JSON.parse(raw) : [];
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+// "Tipo de fréjol: Rojo. Extras: Tocino, Queso"
+export function describeChoices(value: DishChoice[] | string | null | undefined) {
+  const choices = Array.isArray(value) ? value : parseChoices(value);
+  const names = new Map<string, string[]>();
+  for (const choice of choices) names.set(choice.group, [...(names.get(choice.group) || []), choice.name]);
+  return [...names].map(([group, list]) => `${group}: ${list.join(", ")}`).join(". ");
+}
+
+// Choices still offered in the menu, with the price of today
+export const refreshChoices = (groups: OptionGroup[], choices: DishChoice[] | undefined): DishChoice[] =>
+  groups.flatMap((group) =>
+    group.choices
+      .filter((choice) => (choices || []).some((saved) => saved.group === group.name && saved.name === choice.name))
+      .slice(0, group.max)
+      .map((choice) => ({ group: group.name, ...choice }))
+  );
+
+export const groupsToDraft = (raw: string | null | undefined): GroupDraft[] =>
+  readAllGroups(raw).map((group) => ({ ...group, choices: group.choices.map((choice) => ({ name: choice.name, price: choice.price > 0 ? choice.price.toFixed(2) : "" })) }));
+
+// What is saved from the form, or the message with what is wrong. Empty lines are ignored
+export function draftToGroups(drafts: GroupDraft[]): OptionGroup[] | string {
+  const groups: OptionGroup[] = [];
+  for (const draft of drafts) {
+    const name = draft.name.trim();
+    const written = draft.choices.filter((choice) => choice.name.trim() || choice.price.trim());
+    if (!name && written.length === 0) continue;
+    if (!name) return "Escribe el nombre de cada grupo de opciones.";
+    if (groups.some((group) => group.name.toLowerCase() === name.toLowerCase())) return `El grupo "${name}" está repetido.`;
+    if (written.length === 0) return `Escribe al menos una opción en "${name}", o quita ese grupo.`;
+    const choices: OptionGroup["choices"] = [];
+    for (const choice of written) {
+      const choiceName = choice.name.trim();
+      const price = choice.price.trim() ? Number(choice.price.replace("$", "").replace(",", ".")) : 0;
+      if (!choiceName) return `Falta el nombre de una opción en "${name}".`;
+      if (choices.some((saved) => saved.name.toLowerCase() === choiceName.toLowerCase())) return `"${choiceName}" está repetido en "${name}".`;
+      if (!Number.isFinite(price) || price < 0 || price > 100) return `Revisa el precio extra de "${choiceName}" (de 0 a 100).`;
+      choices.push({ name: choiceName, price });
+    }
+    groups.push({ ...draft, name, choices, max: Math.min(draft.max, choices.length) });
+  }
+  return groups;
+}
+
 export function readDishOptions(raw: string | null | undefined): DishOptions {
   try {
     const value = raw ? JSON.parse(raw) : {};

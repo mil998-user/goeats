@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
-import { composeKitchenNote, readDishOptions } from "../utils/dishOptions";
+import { composeKitchenNote, describeChoices, getMissingGroup, lineKey, readDishOptions, readGroups, refreshChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
@@ -24,7 +24,7 @@ import { StarAverage } from "../components/Stars";
 import { ReserveTable } from "../components/ReserveTable";
 import { WifiQR } from "../components/WifiQR";
 import { BrandLogo } from "../components/BrandLogo";
-import { LoopVideo } from "../components/LoopVideo";
+import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
 import { flyToCart } from "../utils/motionFx";
@@ -99,6 +99,7 @@ interface RestaurantDetails {
 }
 
 interface CartItem {
+  uid: string; // the same dish can be on two lines: one plain and one with a note or other options
   variantId: number;
   name: string;
   itemName: string;
@@ -109,7 +110,14 @@ interface CartItem {
   removable?: string[];
   removed?: string[];
   allowNotes?: boolean;
+  // Options chosen by the customer; their price is already inside `price`
+  choices?: DishChoice[];
 }
+
+let lineCount = 0;
+const newLineId = () => `${Date.now()}-${++lineCount}`;
+const withLineIds = (items: CartItem[]) => items.map((item) => ({ ...item, uid: item.uid || newLineId() }));
+const sameDish = (item: CartItem, variantId: number, choices: DishChoice[]) => lineKey(item.variantId, item.choices) === lineKey(variantId, choices);
 
 // Pedidos en mesa hechos desde este celular, para seguirlos aunque no haya cuenta
 interface TrackedTableOrder {
@@ -121,7 +129,7 @@ interface TrackedTableOrder {
 interface TableOrderStatus {
   id: number;
   status: string;
-  items: { name: string; variant: string; quantity: number; status: string }[];
+  items: { name: string; variant: string; choices?: string | null; quantity: number; status: string }[];
 }
 const TABLE_ORDER_MAX_AGE_MS = 8 * 60 * 60 * 1000;
 const TABLE_ITEM_LABEL: Record<string, string> = {
@@ -150,14 +158,14 @@ function readSavedCart(key: string): CartItem[] {
     const fromTab = sessionStorage.getItem(key);
     if (fromTab) {
       const items = JSON.parse(fromTab);
-      return Array.isArray(items) ? items : [];
+      return Array.isArray(items) ? withLineIds(items) : [];
     }
     const saved = JSON.parse(localStorage.getItem(key) || "null");
     if (!saved || !Array.isArray(saved.items) || Date.now() - Number(saved.savedAt) > CART_MAX_AGE_MS) {
       localStorage.removeItem(key);
       return [];
     }
-    return saved.items;
+    return withLineIds(saved.items);
   } catch {
     return [];
   }
@@ -237,6 +245,8 @@ export const PublicCatalog: React.FC = () => {
   const loginPath = `/login?returnTo=${encodeURIComponent(urlTableId ? `/r/${slug}/mesa/${urlTableId}` : `/r/${slug}`)}`;
   const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
+  // Dish whose options are being chosen; `editing` is the cart line that will be replaced
+  const [choosing, setChoosing] = useState<{ dishName: string; portion: DishPortion; editing?: CartItem } | null>(null);
   // Logging out on this page also empties the cart shown on screen
   const wasAuthenticated = React.useRef(isAuthenticated);
   useEffect(() => {
@@ -428,16 +438,18 @@ export const PublicCatalog: React.FC = () => {
           // Sin almacenamiento no hay aviso, el carrito igual funciona
         }
         setCart((saved) => {
-          const kept = saved
+          const lines = saved
             .filter((line) => variants.has(line.variantId))
-            .map((line) => ({ ...line, price: Number(variants.get(line.variantId)!.price) }));
+            .map((line) => {
+              const variant = variants.get(line.variantId)!;
+              const choices = refreshChoices(readGroups(variant.options, variant.id), line.choices);
+              return { before: Number(line.price), line: { ...line, choices, price: Number(variant.price) + sumChoices(choices) } };
+            });
+          const kept = lines.map(({ line }) => line);
 
           if (isReorder) {
-            const removed = saved.length - kept.length;
-            const repriced = kept.filter((line) => {
-              const before = saved.find((old) => old.variantId === line.variantId);
-              return before && Math.abs(Number(before.price) - line.price) > 0.001;
-            }).length;
+            const removed = saved.length - lines.length;
+            const repriced = lines.filter(({ before, line }) => Math.abs(before - line.price) > 0.001).length;
             const notes: string[] = ["Cargamos tu pedido anterior. Quita o agrega lo que quieras y confirma."];
             if (removed > 0) notes.push(removed === 1 ? "1 plato ya no está disponible y se quitó." : `${removed} platos ya no están disponibles y se quitaron.`);
             if (repriced > 0) notes.push(repriced === 1 ? "1 plato cambió de precio; se usa el precio actual." : `${repriced} platos cambiaron de precio; se usa el precio actual.`);
@@ -651,58 +663,66 @@ export const PublicCatalog: React.FC = () => {
     }
   };
 
-  const addToCart = (variant: Variant, item: MenuItem) => {
-    const existingIndex = cart.findIndex((c) => c.variantId === variant.id);
-    if (existingIndex > -1) {
-      const updated = [...cart];
-      updated[existingIndex].quantity += 1;
-      setCart(updated);
-    } else {
-      setCart([
-        ...cart,
-        {
-          variantId: variant.id,
-          name: variant.name,
-          itemName: item.name,
-          price: variant.price,
-          quantity: 1,
-          comments: "",
-          ...(() => {
-            const dish = readDishOptions(variant.options);
-            return { removable: dish.removable, removed: [], allowNotes: dish.allowNotes };
-          })(),
-        },
-      ]);
-    }
+  // The same portion with the same choices goes on the line it already has
+  const addToCart = (variant: DishPortion, itemName: string, choices: DishChoice[] = [], quantity = 1) => {
+    const dish = readDishOptions(variant.options);
+    setCart((current) => {
+      const same = current.find((c) => sameDish(c, variant.id, choices));
+      if (same) return current.map((c) => (c === same ? { ...c, quantity: Math.min(99, c.quantity + quantity) } : c));
+      return [
+        ...current,
+        { uid: newLineId(), variantId: variant.id, name: variant.name, itemName, price: variant.price + sumChoices(choices), quantity, comments: "", removable: dish.removable, removed: [], allowNotes: dish.allowNotes, choices },
+      ];
+    });
   };
 
-  const updateQuantity = (variantId: number, val: number) => {
-    const existingIndex = cart.findIndex((c) => c.variantId === variantId);
-    if (existingIndex > -1) {
-      const updated = [...cart];
-      updated[existingIndex].quantity += val;
-      if (updated[existingIndex].quantity <= 0) {
-        updated.splice(existingIndex, 1);
-      }
-      setCart(updated);
-    }
+  // A dish with options opens them first; the others go straight to the cart
+  const pickDish = (variant: Variant, item: MenuItem, button: HTMLElement) => {
+    if (readGroups(variant.options, variant.id).length > 0) return setChoosing({ dishName: item.name, portion: variant });
+    flyToCart(button);
+    addToCart(variant, item.name);
   };
 
-  const updateItemNote = (variantId: number, note: string) => {
-    setCart(cart.map((c) => (c.variantId === variantId ? { ...c, comments: note.slice(0, 120) } : c)));
+  const findVariant = (variantId: number) => categories.flatMap((c) => c.items).flatMap((i) => i.variants).find((v) => v.id === variantId);
+
+  // Dish of the cart that still needs a required option (an old order repeated, or the menu changed)
+  const missingChoice = (item: CartItem) => {
+    const variant = findVariant(item.variantId);
+    return variant ? getMissingGroup(readGroups(variant.options, variant.id), item.choices) : null;
   };
 
-  const toggleRemoved = (variantId: number, ingredient: string) => {
+  const editChoices = (item: CartItem) => {
+    const portion = findVariant(item.variantId);
+    if (portion) setChoosing({ dishName: item.itemName, portion, editing: item });
+  };
+
+  const confirmChoices = (portion: DishPortion, choices: DishChoice[], quantity: number) => {
+    const editing = choosing?.editing;
+    setChoosing(null);
+    if (!choosing) return;
+    if (!editing) return addToCart(portion, choosing.dishName, choices, quantity);
+    setCart((current) => current.map((c) => (c.uid === editing.uid ? { ...c, choices, quantity, price: portion.price + sumChoices(choices) } : c)));
+  };
+
+  const updateQuantity = (uid: string, val: number) => {
+    setCart((current) => current.map((c) => (c.uid === uid ? { ...c, quantity: c.quantity + val } : c)).filter((c) => c.quantity > 0));
+  };
+
+  const updateItemNote = (uid: string, note: string) => {
+    setCart(cart.map((c) => (c.uid === uid ? { ...c, comments: note.slice(0, 120) } : c)));
+  };
+
+  const toggleRemoved = (uid: string, ingredient: string) => {
     setCart(cart.map((c) => {
-      if (c.variantId !== variantId) return c;
+      if (c.uid !== uid) return c;
       const removed = c.removed || [];
       return { ...c, removed: removed.includes(ingredient) ? removed.filter((x) => x !== ingredient) : [...removed, ingredient] };
     }));
   };
 
   // Quitar un producto del carrito de una sola vez
-  const removeFromCart = (variantId: number) => {
-    setCart(cart.filter((c) => c.variantId !== variantId));
+  const removeFromCart = (uid: string) => {
+    setCart(cart.filter((c) => c.uid !== uid));
   };
 
   const getCartTotal = () => {
@@ -722,6 +742,10 @@ export const PublicCatalog: React.FC = () => {
 
   // What is missing in each step, or null when it is complete
   const getMissing = (which: CheckoutStep): string | null => {
+    if (which === "pedido") {
+      const item = cart.find(missingChoice);
+      if (item) return `En ${item.itemName} falta elegir: ${missingChoice(item)}.`;
+    }
     if (which === "entrega") {
       if (orderType === "DELIVERY") {
         if (!deliveryAddress.trim()) return "Elige o agrega la ubicación donde te entregamos.";
@@ -791,6 +815,7 @@ export const PublicCatalog: React.FC = () => {
         items: cart.map((i) => ({
           variantId: i.variantId,
           quantity: i.quantity,
+          choices: (i.choices || []).map(({ group, name }) => ({ group, name })),
           comments: composeKitchenNote(i.removed, i.allowNotes === false ? "" : i.comments) || null,
         })),
         restaurantId: restaurant?.id,
@@ -912,11 +937,11 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
   const quantityStepper = (item: CartItem) => (
     <div className="pc-stepper" role="group" aria-label={`Cantidad de ${item.itemName}`}>
-      <button type="button" onClick={() => updateQuantity(item.variantId, -1)} aria-label={item.quantity === 1 ? `Quitar ${item.itemName}` : `Uno menos de ${item.itemName}`}>
+      <button type="button" onClick={() => updateQuantity(item.uid, -1)} aria-label={item.quantity === 1 ? `Quitar ${item.itemName}` : `Uno menos de ${item.itemName}`}>
         {item.quantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
       </button>
       <span aria-live="polite">{item.quantity}</span>
-      <button type="button" onClick={() => updateQuantity(item.variantId, 1)} aria-label={`Uno más de ${item.itemName}`}>
+      <button type="button" onClick={() => updateQuantity(item.uid, 1)} aria-label={`Uno más de ${item.itemName}`}>
         <Plus size={14} />
       </button>
     </div>
@@ -946,13 +971,13 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           <>
             <ul className="pc-cart-items">
               {cart.map((item) => (
-                <li key={item.variantId} className="pc-cart-item">
-                  <div className="pc-cart-item-name">{item.itemName}</div>
-                  {item.name !== "Unidad" && <div className="pc-cart-item-variant">{item.name}</div>}
-                  <div className="pc-cart-item-bottom">
-                    {quantityStepper(item)}
-                    <strong className="pc-cart-item-total">${(item.price * item.quantity).toFixed(2)}</strong>
+                <li key={item.uid} className="pc-cart-item">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="pc-cart-item-name">{item.itemName}</div>
+                    <div className="pc-cart-item-variant">{[item.name !== "Unidad" && item.name, ...(item.choices || []).map((c) => c.name)].filter(Boolean).join(", ")}</div>
                   </div>
+                  {quantityStepper(item)}
+                  <strong className="pc-cart-item-total">${(item.price * item.quantity).toFixed(2)}</strong>
                 </li>
               ))}
             </ul>
@@ -961,16 +986,19 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           </>
         )}
       </div>
-
-      {/* Chef animado (como en la landing): acompana el menu mientras se baja */}
-      <div className="pc-chef" aria-hidden="true">
-        <div className="pc-chef-art pc-chef-video">
-          <LoopVideo src="/fotos/chef-flameando.mp4" poster="/fotos/chef-fuego.webp" />
-        </div>
-        <p className="pc-chef-title">Hecho al momento</p>
-        <p className="pc-chef-text">Tu pedido se cocina cuando lo pides, no antes. Elige tranquilo.</p>
-      </div>
     </>
+  );
+
+  const choosingDialog = choosing && (
+    <DishOptionsDialog
+      dishName={choosing.dishName}
+      portions={[choosing.portion]}
+      choices={choosing.editing?.choices}
+      quantity={choosing.editing?.quantity}
+      confirmLabel={choosing.editing ? "Guardar" : "Agregar"}
+      onConfirm={confirmChoices}
+      onClose={() => setChoosing(null)}
+    />
   );
 
   if (step) {
@@ -1007,6 +1035,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
     return (
       <div className="ck-page">
+        {choosingDialog}
         <header className="ck-top">
           <div className="ck-top-inner">
             <div className="ck-top-row">
@@ -1029,13 +1058,19 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 {closedNote}
                 <ul className="pc-cart-items">
                   {cart.map((item) => (
-                    <li key={item.variantId} className="pc-cart-item">
+                    <li key={item.uid} className="pc-cart-item">
                       <div className="pc-cart-item-top">
                         <div style={{ minWidth: 0 }}>
                           <div className="pc-cart-item-name">{item.itemName}</div>
                           <div className="pc-cart-item-variant">{item.name} · ${item.price.toFixed(2)} c/u</div>
+                          {!!item.choices?.length && <div className="pc-cart-item-variant">{describeChoices(item.choices)}</div>}
+                          {missingChoice(item) ? (
+                            <button type="button" className="pc-choose is-missing" onClick={() => editChoices(item)}>Elige: {missingChoice(item)}</button>
+                          ) : !!item.choices?.length && (
+                            <button type="button" className="pc-choose" onClick={() => editChoices(item)} aria-label={`Cambiar lo que elegiste en ${item.itemName}`}>Cambiar</button>
+                          )}
                         </div>
-                        <button type="button" className="pc-cart-remove" onClick={() => removeFromCart(item.variantId)} aria-label={`Quitar ${item.itemName} ${item.name} del pedido`}>
+                        <button type="button" className="pc-cart-remove" onClick={() => removeFromCart(item.uid)} aria-label={`Quitar ${item.itemName} ${item.name} del pedido`}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -1046,7 +1081,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                       {item.removable && item.removable.length > 0 && (
                         <div className="pc-remove-chips" role="group" aria-label={`Quitar ingredientes de ${item.itemName}`}>
                           {item.removable.map((ingredient) => (
-                            <button key={ingredient} type="button" aria-pressed={(item.removed || []).includes(ingredient)} onClick={() => toggleRemoved(item.variantId, ingredient)}>
+                            <button key={ingredient} type="button" aria-pressed={(item.removed || []).includes(ingredient)} onClick={() => toggleRemoved(item.uid, ingredient)}>
                               Sin {ingredient.toLowerCase()}
                             </button>
                           ))}
@@ -1058,7 +1093,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           className="pc-cart-note"
                           maxLength={120}
                           value={item.comments || ""}
-                          onChange={(e) => updateItemNote(item.variantId, e.target.value)}
+                          onChange={(e) => updateItemNote(item.uid, e.target.value)}
                           placeholder={item.removable && item.removable.length > 0 ? "Otra indicación: bien cocido, aparte…" : "Nota para cocina (opcional)"}
                           aria-label={`Nota para cocina de ${item.itemName}`}
                         />
@@ -1254,8 +1289,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               {cart.map((item) => {
                 const note = composeKitchenNote(item.removed, item.allowNotes === false ? "" : item.comments);
                 return (
-                  <li key={item.variantId}>
-                    <span>{item.quantity} × {item.itemName}{item.name !== "Unidad" && ` (${item.name})`}{note && <small>{note}</small>}</span>
+                  <li key={item.uid}>
+                    <span>{item.quantity} × {item.itemName}{item.name !== "Unidad" && ` (${item.name})`}{!!item.choices?.length && <small>{describeChoices(item.choices)}</small>}{note && <small>{note}</small>}</span>
                     <span>${(item.price * item.quantity).toFixed(2)}</span>
                   </li>
                 );
@@ -1476,6 +1511,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
   return (
     <div className="pc-page" ref={pageRef} style={{ minHeight: "100vh" }}>
+      {choosingDialog}
       {/* Barra superior: crema translucida y al ancho del contenido */}
       <nav className="pc-nav" style={{
         position: "sticky",
@@ -1710,7 +1746,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                         {o.status === "PENDING" && <li className="pc-table-order-note">Este local cobra antes de preparar: paga en caja para que pase a cocina.</li>}
                         {o.items.map((it, idx) => (
                           <li key={idx} className="pc-table-order-item">
-                            <span><strong>{it.quantity}×</strong> {it.name} <small>{it.variant}</small></span>
+                            <span><strong>{it.quantity}×</strong> {it.name} <small>{[it.variant, describeChoices(it.choices)].filter(Boolean).join(" · ")}</small></span>
                             <span key={`${o.status}-${it.status}`} className={`pc-dish-state pc-dish-state--${it.status.toLowerCase()}`}>{o.status === "PENDING" ? "Por pagar" : TABLE_ITEM_LABEL[it.status] || it.status}</span>
                           </li>
                         ))}
@@ -1885,7 +1921,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           {/* Presentaciones y precios: cada una se agrega al pedido */}
                           <div className="pc-dish-prices">
                             {item.variants.map((v) => (
-                              <button key={v.id} className="price-pill" onClick={(e) => { flyToCart(e.currentTarget); addToCart(v, item); }} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
+                              <button key={v.id} className="price-pill" onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
                                 <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
                                 <span className="price-pill-name">{v.name === "Unidad" ? "Agregar" : v.name}</span>
                                 <strong>${v.price.toFixed(2)}</strong>

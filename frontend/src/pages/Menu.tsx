@@ -1,5 +1,6 @@
 import { appConfirm } from "../components/AppDialogs";
-import { readDishOptions, splitIngredients } from "../utils/dishOptions";
+import { DishGroupsEditor } from "../components/DishGroupsEditor";
+import { draftToGroups, groupsToDraft, readDishOptions, splitIngredients, type GroupDraft } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import {
@@ -65,7 +66,7 @@ export const Menu: React.FC = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [editingCategory, setEditingCategory] = useState<Partial<MenuCategory> | null>(null);
   // removableText / allowNotes: what the customer can change in the dish ("Sin cebolla", free note)
-  const [editingItem, setEditingItem] = useState<(Partial<MenuItem> & { categoryId: number; removableText?: string; allowNotes?: boolean }) | null>(null);
+  const [editingItem, setEditingItem] = useState<(Partial<MenuItem> & { categoryId: number; removableText?: string; allowNotes?: boolean; groups?: GroupDraft[] }) | null>(null);
   // Precio y porcion del plato nuevo: se crea con su primera porcion para que aparezca en la carta
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemPortion, setNewItemPortion] = useState("Normal");
@@ -142,10 +143,15 @@ export const Menu: React.FC = () => {
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem?.name || !editingItem.categoryId) return;
-    const { removableText, allowNotes, ...rest } = editingItem;
+    const { removableText, allowNotes, groups: groupDrafts, ...rest } = editingItem;
+    const groups = draftToGroups(groupDrafts || []);
+    if (typeof groups === "string") {
+      alert(groups);
+      return;
+    }
     // The portions are saved on their own: only the dish data travels
     const itemData = { ...rest, variants: undefined };
-    const dishOptions = { removable: splitIngredients(removableText || ""), allowNotes: allowNotes !== false };
+    const dishOptions = { removable: splitIngredients(removableText || ""), allowNotes: allowNotes !== false, groups };
 
     try {
       if (editingItem.id) {
@@ -416,7 +422,7 @@ export const Menu: React.FC = () => {
                   </p>
                 </div>
                 <button
-                  onClick={() => setEditingItem({ name: "", description: "", categoryId: selectedCategory.id, productionAreaId: 1, removableText: "", allowNotes: true })}
+                  onClick={() => setEditingItem({ name: "", description: "", categoryId: selectedCategory.id, productionAreaId: productionAreas[0]?.id ?? null, removableText: "", allowNotes: true })}
                   className="secondary-btn"
                   style={{ borderColor: "var(--accent-primary)", color: "var(--accent-primary)", padding: "8px 16px" }}
                 >
@@ -467,7 +473,7 @@ export const Menu: React.FC = () => {
                           <button
                             onClick={() => {
                               const dish = readDishOptions(item.variants[0]?.options);
-                              setEditingItem({ ...item, categoryId: selectedCategory.id, removableText: dish.removable.join(", "), allowNotes: dish.allowNotes });
+                              setEditingItem({ ...item, categoryId: selectedCategory.id, removableText: dish.removable.join(", "), allowNotes: dish.allowNotes, groups: groupsToDraft(item.variants[0]?.options) });
                             }}
                             style={{ color: "var(--text-muted)", cursor: "pointer", padding: "4px" }}
                           >
@@ -593,7 +599,7 @@ export const Menu: React.FC = () => {
       {/* ITEM FORM MODAL */}
       {editingItem && (
         <div className="global-modal-overlay">
-          <div className="global-modal-card" style={{ maxWidth: "480px" }}>
+          <div className="global-modal-card" style={{ maxWidth: "560px" }}>
             <h2 style={{ marginBottom: "20px" }}>{editingItem.id ? "Editar Plato" : "Nuevo Plato"}</h2>
             <form onSubmit={handleSaveItem}>
               <div className="input-group">
@@ -650,6 +656,15 @@ export const Menu: React.FC = () => {
                 />
                 El cliente puede escribir una nota para cocina (apágalo en bebidas)
               </label>
+              <DishGroupsEditor
+                groups={editingItem.groups || []}
+                portions={editingItem.variants || []}
+                copyFrom={categories
+                  .flatMap((category) => category.items)
+                  .map((dish) => ({ id: dish.id, name: dish.name, groups: groupsToDraft(dish.variants[0]?.options).map((group) => ({ ...group, portions: undefined })) }))
+                  .filter((dish) => dish.groups.length > 0 && dish.id !== editingItem.id)}
+                onChange={(groups) => setEditingItem({ ...editingItem, groups })}
+              />
               {!editingItem.id && (
                 <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div className="input-group">

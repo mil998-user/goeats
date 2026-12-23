@@ -1,3 +1,4 @@
+import { describeChoices } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 
@@ -5,6 +6,7 @@ interface HistoryRow {
   id: number;
   dish: string;
   variant: string;
+  choices?: string | null;
   quantity: number;
   readyAt: string | null;
   minutes: number | null;
@@ -102,6 +104,7 @@ export const KitchenHistory: React.FC = () => {
                   <td data-label="Plato" style={{ padding: "8px" }}>
                     {row.quantity}x {row.dish}
                     {row.variant && row.variant !== "Unidad" ? ` (${row.variant})` : ""}
+                    {row.choices ? `. ${describeChoices(row.choices)}` : ""}
                   </td>
                   <td data-label="Pedido" style={{ padding: "8px", whiteSpace: "nowrap" }}>
                     #{row.orderId} {row.place ? `· ${row.place}` : ""}

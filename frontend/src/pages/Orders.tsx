@@ -1,3 +1,4 @@
+import { describeChoices } from "../utils/dishOptions";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -401,7 +402,7 @@ export const Orders: React.FC = () => {
                   <ul>
                     {order.items.slice(0, 3).map((item: any) => (
                       <li key={item.id}>
-                        {item.quantity}x {item.variant?.menuItem?.name} {item.variant?.name !== "Unidad" && `(${item.variant?.name})`}
+                        {item.quantity}x {item.variant?.menuItem?.name} {item.variant?.name !== "Unidad" && `(${item.variant?.name})`}{item.choices && `. ${describeChoices(item.choices)}`}
                       </li>
                     ))}
                     {order.items.length > 3 && (

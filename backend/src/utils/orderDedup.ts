@@ -1,3 +1,5 @@
+import { choicesSignature } from "./dishOptions";
+
 // Pedidos recién enviados, para no guardar dos veces el mismo si se pulsa doble o la red reintenta.
 // Lo usan la caja (POST /orders) y la carta pública del cliente. Vive en memoria: sirve con un solo
 // servidor encendido; con varios habría que guardarlo en la base.
@@ -5,9 +7,9 @@ export const DUPLICATE_WINDOW_MS = 8000;
 const recentOrderKeys = new Map<string, number>();
 
 // Same dishes in any order give the same signature
-export function itemsSignature(items: { variantId: unknown; quantity: unknown }[]) {
+export function itemsSignature(items: { variantId: unknown; quantity: unknown; choices?: unknown }[]) {
   return items
-    .map((item) => `${parseInt(String(item.variantId), 10)}x${parseFloat(String(item.quantity))}`)
+    .map((item) => `${parseInt(String(item.variantId), 10)}x${parseFloat(String(item.quantity))}${choicesSignature(item.choices)}`)
     .sort()
     .join(",");
 }

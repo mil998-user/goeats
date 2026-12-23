@@ -981,7 +981,6 @@ El usuario pidió dejar las ilustraciones porque "se nota que es IA" y que la la
   - 10 fotos en WebP, de 1 MB en total (antes 3 MB), y 1 video de 640x360 (2.1 MB).
 - **Componentes nuevos:**
   - `Photo.tsx`: foto que llena su caja; la del inicio carga primero y las demás al acercarse.
-  - `LoopVideo.tsx`: video sin sonido que solo se descarga y reproduce en pantalla; con "reducir movimiento" queda la foto quieta.
 - **Landing**, sección por sección como la plantilla:
   - Inicio: foto de producto a la izquierda, fundida con el coral, y se acerca muy despacio.
   - "Cómo funciona": 3 fotos en zigzag (pedir en el celular, sartén con llamas, caja para llevar).
@@ -992,7 +991,7 @@ El usuario pidió dejar las ilustraciones porque "se nota que es IA" y que la la
   - Repartidores: foto de un motorizado en vez de la moto sobre la pizza.
   - Restaurantes: foto de un chef.
   - Estilos en `styles/landing-photos.css`.
-- **Ingreso:** foto del motorizado en movimiento. **Carta ("Hecho al momento"):** video de un chef flameando.
+- **Ingreso:** foto del motorizado en movimiento.
 - **Pantalla vacía:** solo la boca del logo y el texto, sin plato dibujado.
 - **Se quitaron:**
   - `LandingIllustrations.tsx`, `LandingScenes.tsx`, `anim/sceneMotion.ts` y `utils/useAnimeScene.ts`.
@@ -1718,7 +1717,6 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - Carrito "Tu pedido" con cabecera amarilla y contador negro de productos.
 - Informacion del local en tarjeta negra: etiquetas amarillas, mapa con marco amarillo, boton amarillo "Abrir en Google Maps" y boton de soporte con borde.
 - El mapa salio de la tarjeta negra: ahora tiene su propia tarjeta blanca, mapa de borde a borde y pie con "Cómo llegar", la direccion y boton negro "Abrir mapa".
-- Columna derecha en web: debajo va una tarjeta roja con el chef animado de la landing ("Hecho al momento") que se queda a la vista mientras se baja por el menu, para que no quede vacio. En celular no se muestra.
 - Informacion del local y mapa ya no van en la columna del carrito: ahora son una banda negra debajo del menu (`localInfo`, clase `pc-visit`), con los datos a la izquierda y el mapa grande a la derecha. En celular esa banda se ve en la pagina (antes solo se veia dentro de la hoja del carrito). La columna derecha queda con el carrito y el chef.
 - Se adapta a todos los anchos: hasta 1024px va en una sola columna (carrito debajo del menu, sin chef) y la pagina tiene `overflow-x: clip` para que nada la empuje hacia los lados. Revisado sin desbordes en 320, 360, 820 y 1500px.
 - Carrito mas claro: cada producto en su recuadro con nombre, presentacion y precio por unidad, boton rojo de basurero para quitarlo de una vez (`removeFromCart`), contador redondo (− cantidad +; con 1 el "−" se vuelve basurero) y subtotal del producto.
@@ -2099,3 +2097,14 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Ubicaciones guardadas:** máximo 5 por cliente (`MAX_ADDRESSES` en `addresses.controller.ts` y `MAX_SAVED_ADDRESSES` en `utils/addresses.ts`, siempre iguales). Se agregan, cambian y borran en el paso de entrega (`components/checkout/AddressPicker.tsx`); en el perfil se agregan, se borran y se elige la principal.
 - Con 5 guardadas todavía se puede usar otra ubicación solo para ese pedido. Quien ya tenía más de 5 las conserva, pero no puede agregar otra hasta bajar del máximo.
 - Prueba: `backend/tests/api/ubicaciones.test.mjs`.
+
+## Opciones de los platos y carrito ampliado (22/12/2026)
+
+- **En Menú**, cada plato tiene "Lo que el cliente elige": hasta 8 grupos (Ingredientes, Tipo de fréjol, Bebida u otro) con hasta 20 opciones. Cada grupo es obligatorio o no, tiene un máximo y puede valer solo para algunas porciones (la bebida solo en el combo). Una opción puede sumar un precio. Se pueden copiar las opciones de otro plato.
+- **Dónde se guarda:** los grupos en `MenuItemVariant.options` (`groups`); lo elegido en `OrderItem.choices` (migración `20261223120000_opciones_del_plato`). Los pedidos anteriores quedan vacíos.
+- **El servidor manda** (`backend/src/utils/dishOptions.ts`): revisa obligatorios, máximos y nombres, y pone el precio; el que envía el navegador se ignora. Un plato que ya está en la cuenta conserva lo elegido y su extra aunque la carta cambie.
+- **El cliente y la caja o el mesero** eligen en la misma ventana (`DishOptionsDialog.tsx`). En caja también se elige la porción cuando el plato tiene varias.
+- Lo elegido se ve en carrito, resumen, cocina, comanda, mesas, pedidos, seguimiento y motorizado. "Pedir de nuevo" lo conserva; si falta algo obligatorio, el carrito lo pide.
+- Lo elegido no descuenta inventario propio: la receta sigue siendo la de la porción.
+- **Carrito junto a la carta:** una fila por plato, crece hasta el alto de la pantalla y acompaña al bajar. Se quitó el recuadro "Hecho al momento".
+- Pruebas: `backend/tests/unit/dishChoices.test.ts` y `backend/tests/api/opciones.test.mjs`.

@@ -11,6 +11,7 @@ import { OPEN_TABLE_STATUSES, releaseTable, resolveOrderTable } from "../../util
 import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
+import { keepChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
 
 
@@ -89,6 +90,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
         const variant = await tx.menuItemVariant.findFirst({
           where: { id: variantId, menuItem: { isActive: true, category: { restaurantId } } },
+          include: { menuItem: { select: { name: true } } },
         });
 
         if (!variant) {
@@ -96,7 +98,8 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         }
 
         // The server charges the promotion while it lasts
-        const price = getEffectivePrice(variant);
+        const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+        const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
 
@@ -105,6 +108,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           quantity,
           price,
           comments: readItemComments(item, canTakeAway),
+          choices: stringifyChoices(chosen.choices),
           status: OrderItemStatus.PENDING,
         });
       }
@@ -680,12 +684,14 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
           throw new Error("La cantidad de cada plato debe ser de 1 a 99.");
         }
 
-        const alreadyInOrder = previousItems.some((previous) => previous.variantId === variantId);
+        const savedItems = existingOrder.items.filter((previous) => previous.variantId === variantId);
+        const alreadyInOrder = savedItems.length > 0;
         const variant = await tx.menuItemVariant.findFirst({
           where: {
             id: variantId,
             menuItem: { category: { restaurantId }, ...(alreadyInOrder ? {} : { isActive: true }) },
           },
+          include: { menuItem: { select: { name: true } } },
         });
 
         if (!variant) {
@@ -697,12 +703,14 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const wantsTakeAway = item.takeAway === true || splitTakeAway(item.comments).takeAway;
         const hadTakeAway = previousItems.some((previous) => previous.variantId === variantId && splitTakeAway(previous.comments).takeAway);
         const comments = readItemComments(item, canTakeAway || (wantsTakeAway && hadTakeAway));
+        const chosen = keepChoices(savedItems, item.choices) ?? resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+        const choices = stringifyChoices(chosen.choices);
         const sameIndex = previousItems.findIndex(
-          (previous) => previous.variantId === variantId && previous.quantity === quantity && previous.comments === comments
+          (previous) => previous.variantId === variantId && previous.quantity === quantity && previous.comments === comments && previous.choices === choices
         );
         const [sameItem] = sameIndex >= 0 ? previousItems.splice(sameIndex, 1) : [];
 
-        const price = sameItem ? sameItem.price : getEffectivePrice(variant);
+        const price = sameItem ? sameItem.price : roundMoney(getEffectivePrice(variant) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
 
@@ -711,6 +719,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
           quantity,
           price,
           comments,
+          choices,
           status: sameItem?.status ?? OrderItemStatus.PENDING,
           preparedById: sameItem?.preparedById ?? null,
         });

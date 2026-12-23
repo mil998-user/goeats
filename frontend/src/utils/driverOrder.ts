@@ -35,6 +35,7 @@ export interface DriverOrder {
     id: number;
     quantity: number;
     price: number;
+    choices?: string | null;
     variant: { name: string; menuItem: { name: string } };
   }>;
 }
