@@ -180,7 +180,7 @@ export async function retryEmail(req: Request, res: Response, next: NextFunction
 export async function retryAllFailed(req: Request, res: Response, next: NextFunction) {
   try {
     const failedList = await prisma.emailNotification.findMany({
-      where: { status: "FAILED" },
+      where: { status: "FAILED", type: { not: NotificationEvent.CUSTOMER_PASSWORD_RESET } },
       select: { id: true },
     });
 

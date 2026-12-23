@@ -9,6 +9,8 @@ installAppAlert();
 import { Aggregator } from "./pages/Aggregator";
 import { PublicCatalog } from "./pages/PublicCatalog";
 import { Auth } from "./pages/Auth";
+import { ForgotPassword } from "./pages/ForgotPassword";
+import { ResetPassword } from "./pages/ResetPassword";
 import { POS } from "./pages/POS";
 import { Kitchen } from "./pages/Kitchen";
 import { Cash } from "./pages/Cash";
@@ -537,6 +539,8 @@ function App() {
             <Route path="/qr/:slug/:tableId" element={<PublicCatalog />} />
             <Route path="/qr/:slug" element={<PublicCatalog />} />
             <Route path="/login" element={<GuestOnly><Auth /></GuestOnly>} />
+            <Route path="/recuperar" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
+            <Route path="/nueva-contrasena" element={<ResetPassword />} />
             <Route path="/plus" element={<PlusPromo />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/privacidad" element={<Privacy />} />

@@ -51,4 +51,5 @@ export interface EmailPayload {
   event: NotificationEvent;
   eventId: string; // Unique deduplication key: e.g. "order_102_accepted", "restaurant_5_approved"
   data: Record<string, any>;
+  secretData?: Record<string, any>; // Used in the e-mail but never saved in the log
 }

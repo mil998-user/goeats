@@ -1,14 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   Bike,
   Car,
   Check,
-  Eye,
-  EyeOff,
-  Lock,
   Mail,
   MapPin,
   Phone,
@@ -18,8 +14,8 @@ import {
   User as UserIcon,
   Link as LinkIcon,
 } from "lucide-react";
-import { BrandLogo } from "../components/BrandLogo";
-import { Photo } from "../components/Photo";
+import { AuthShell } from "../components/auth/AuthShell";
+import { Field, PasswordField } from "../components/auth/AuthField";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
 import {
@@ -31,7 +27,6 @@ import {
   isValidCedula,
   isValidRuc,
 } from "../utils/accountValidation";
-import "../styles/auth.css";
 
 declare global {
   interface Window {
@@ -128,23 +123,6 @@ const readRoleParam = (): Role | null => {
   return role === "customer" || role === "driver" || role === "restaurant" ? role : null;
 };
 
-// Field with an icon on the left; the input itself is passed as the child
-const Field: React.FC<{ label: string; icon: React.ElementType; hint?: string; children: React.ReactNode }> = ({
-  label,
-  icon: Icon,
-  hint,
-  children,
-}) => (
-  <label className="au-field">
-    <span className="au-label">{label}</span>
-    <span className="au-input-wrap">
-      <Icon size={18} className="au-input-icon" aria-hidden="true" />
-      {children}
-    </span>
-    {hint && <small className="au-hint">{hint}</small>}
-  </label>
-);
-
 export const Auth: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -165,9 +143,9 @@ export const Auth: React.FC = () => {
       : null
   );
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
 
-  const [username, setUsername] = useState("");
+  // After choosing a new password, the user name is already written
+  const [username, setUsername] = useState((useLocation().state as { account?: string } | null)?.account || "");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -213,7 +191,6 @@ export const Auth: React.FC = () => {
     setError(null);
     setConfirming(false);
     setStepIndex(0);
-    setShowPassword(false);
   };
 
   const handleSocialSuccess = async (data: { provider: "google" | "facebook"; idToken?: string; accessToken?: string }) => {
@@ -595,27 +572,6 @@ export const Auth: React.FC = () => {
   ];
 
   // ---------- Pieces of the form ----------
-  const passwordField = (autoComplete: string) => (
-    <Field label="Contraseña" icon={Lock} hint={mode === "register" ? "Al menos 8 caracteres, con letras y números." : undefined}>
-      <input
-        type={showPassword ? "text" : "password"}
-        className="au-input au-input-pass"
-        placeholder="Tu contraseña"
-        autoComplete={autoComplete}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <button
-        type="button"
-        className="au-eye"
-        onClick={() => setShowPassword((v) => !v)}
-        aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-      >
-        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-      </button>
-    </Field>
-  );
-
   const socialButtons = (
     <div className="au-social">
       <div className="au-divider">
@@ -821,7 +777,12 @@ export const Auth: React.FC = () => {
                 onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
               />
             </Field>
-            {passwordField("new-password")}
+            <PasswordField
+              hint="Al menos 8 caracteres, con letras y números."
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+            />
           </>
         );
     }
@@ -852,7 +813,12 @@ export const Auth: React.FC = () => {
             onChange={(e) => setUsername(e.target.value)}
           />
         </Field>
-        {passwordField("current-password")}
+        <div className="au-pass">
+          <PasswordField autoComplete="current-password" value={password} onChange={setPassword} />
+          <Link to="/recuperar" state={{ account: username.trim() }} className="au-forgot">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
         <button type="submit" className="au-btn au-btn-primary" disabled={loading}>
           {loading ? "Ingresando..." : "Ingresar"}
           {!loading && <ArrowRight size={18} />}
@@ -982,36 +948,8 @@ export const Auth: React.FC = () => {
   };
 
   return (
-    <div className="au">
-      {/* Panel de marca (solo en pantallas grandes) */}
-      <aside className="au-side" aria-hidden="true">
-        <BrandLogo size={34} />
-        <div className="au-side-copy">
-          <h2>Pide, cocina y reparte en <span className="ge-mark">un solo lugar.</span></h2>
-          <p>Una sola cuenta de GoEats para clientes, restaurantes y repartidores de Loja.</p>
-        </div>
-        <div className="au-side-art has-photo">
-          <Photo name="repartidor-moto" alt="Repartidor en moto llevando un pedido por la ciudad" priority />
-        </div>
-      </aside>
-
-      <main className="au-main">
-        <div className="au-top">
-          <button type="button" className="au-back" onClick={handleBack}>
-            <ArrowLeft size={18} />
-            {mode === "login" ? "Inicio" : "Volver"}
-          </button>
-          <span className="au-top-logo">
-            <BrandLogo size={26} />
-          </span>
-        </div>
-
-        <p className="au-mobile-intro">Lo mejor de Loja, más cerca de ti.</p>
-
-        <div className="au-card" ref={cardRef}>
-          {mode === "login" ? renderLogin() : renderRegister()}
-        </div>
-      </main>
-    </div>
+    <AuthShell backLabel={mode === "login" ? "Inicio" : "Volver"} onBack={handleBack} intro cardRef={cardRef}>
+      {mode === "login" ? renderLogin() : renderRegister()}
+    </AuthShell>
   );
 };

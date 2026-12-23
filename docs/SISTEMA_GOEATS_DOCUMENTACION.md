@@ -2184,3 +2184,16 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Búsqueda de calles** (`utils/streetSearch.ts`): Photon no acepta `lang=es` y respondía siempre con error; ahora se consulta sin ese dato y primero salen los lugares cercanos. Si no se conoce el nombre de la calle, el campo queda vacío para escribirlo.
 - **Mesa:** quien inicia sesión desde el QR de una mesa vuelve a la mesa, sin pedirle dirección.
 - **Mis ubicaciones** (perfil): ahora se pueden cambiar, además de borrar y marcar como principal.
+
+## Recuperar la contraseña (23/12/2026)
+
+- **Pantallas:** "¿Olvidaste tu contraseña?" en el ingreso lleva a `/recuperar` (usuario o correo). El enlace del correo abre `/nueva-contrasena#...`.
+- **API:** `POST /auth/forgot-password`, `POST /auth/reset-password/check` y `POST /auth/reset-password`.
+- **El enlace** vence en 30 minutos y sirve una sola vez. Va firmado con la contraseña y el correo actuales de la cuenta, así que muere si cualquiera de los dos cambia. No se guarda en la base (`modules/auth/passwordReset.ts`).
+- **Al cambiarla** se cierran las demás sesiones y se olvidan los intentos fallidos de ingreso.
+- **Privacidad:** se responde lo mismo exista o no la cuenta. El registro de Correos del administrador no guarda el enlace, y esos correos no se reintentan: la persona pide otro.
+- **Límites:** 3 correos por cuenta y 30 pedidos por conexión cada hora. Si varias cuentas comparten correo, llega un enlace por cada una (hasta 5), con su usuario.
+- **Quiénes no reciben enlace:** cuentas desactivadas o sin correo. Al personal, el dueño le pone una contraseña nueva en Ajustes, Personal.
+- **Correo sin conectar:** la pantalla dice que todavía no se pueden enviar correos y manda a Soporte.
+- **Al publicar** hace falta `APP_URL` (o la primera dirección de `CORS_ORIGINS`) para armar el enlace.
+- **Pruebas:** `tests/api/recuperar-clave.test.mjs` usa un buzón simulado. La API se inicia con `SMTP_HOST=127.0.0.1 SMTP_PORT=PUERTO SMTP_SECURE=false SMTP_USER=buzon@example.test` y la prueba usa `TEST_SMTP_PORT=PUERTO`.

@@ -15,6 +15,8 @@ Disallow: /admin
 Disallow: /delivery
 Disallow: /customer
 Disallow: /login
+Disallow: /recuperar
+Disallow: /nueva-contrasena
 Disallow: /qr/
 Disallow: /r/*/mesa/
 

@@ -16,6 +16,7 @@ import {
   deleteMyAccount,
   logout,
 } from "./auth.controller";
+import { checkResetLink, forgotPassword, resetPassword } from "./passwordRecovery.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
@@ -28,7 +29,13 @@ const HOUR_MS = 60 * 60 * 1000;
 const limitRegistrations = limitRequests(20, HOUR_MS, "Demasiados registros desde esta conexión. Intenta más tarde.");
 const limitSocialLogin = limitRequests(30, HOUR_MS / 4, "Demasiados intentos. Espera unos minutos.");
 
+const limitForgotPassword = limitRequests(30, HOUR_MS, "Demasiados pedidos de enlace desde esta conexión. Intenta más tarde.");
+const limitResetPassword = limitRequests(60, HOUR_MS, "Demasiados intentos. Espera unos minutos.");
+
 router.post("/login", login);
+router.post("/forgot-password", limitForgotPassword, forgotPassword);
+router.post("/reset-password", limitResetPassword, resetPassword);
+router.post("/reset-password/check", limitResetPassword, checkResetLink);
 router.post("/logout", authMiddleware, logout);
 router.post("/social-login", limitSocialLogin, socialLogin);
 router.post("/preferences", authMiddleware, savePreferences);

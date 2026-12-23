@@ -5,6 +5,13 @@ import { NotificationEvent, EmailPayload } from "./notification.types";
 import { renderEmailTemplate } from "./email-templates";
 
 export class NotificationService {
+  // Whether there is any mail account set up to send from
+  public static isEmailReady() {
+    const gmail = env.GMAIL_USER && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN;
+    const host = process.env.SMTP_HOST || "";
+    return Boolean(gmail || (host && !host.endsWith("example.com")));
+  }
+
   /**
    * Crea el transportador de correo electrónico priorizando Gmail API con OAuth2
    */
@@ -121,7 +128,7 @@ export class NotificationService {
    * Envía un correo con protección contra duplicados (eventId) y registro en base de datos
    */
   public static async dispatch(payload: EmailPayload) {
-    const { recipient, event, eventId, data } = payload;
+    const { recipient, event, eventId, data, secretData } = payload;
 
     if (!recipient.email) {
       console.warn(`[NotificationService] No se pudo enviar evento ${event}: falta correo de destino.`);
@@ -141,7 +148,7 @@ export class NotificationService {
     }
 
     // 2. RENDERIZAR PLANTILLA
-    const { subject, templatePath, html } = renderEmailTemplate(event, data, recipient.name);
+    const { subject, templatePath, html } = renderEmailTemplate(event, { ...data, ...secretData }, recipient.name);
 
     // 3. REGISTRAR O ACTUALIZAR EN BASE DE DATOS COMO "SENDING"
     let record = await prisma.emailNotification.upsert({
@@ -231,6 +238,10 @@ export class NotificationService {
     const record = await prisma.emailNotification.findUnique({ where: { id } });
     if (!record) {
       return { success: false, error: "Registro no encontrado" };
+    }
+    // Its link is not saved and expires in minutes
+    if (record.type === NotificationEvent.CUSTOMER_PASSWORD_RESET) {
+      return { success: false, error: "Ese enlace ya venció. La persona debe pedir uno nuevo en \"Olvidé mi contraseña\"." };
     }
 
     let parsedData: any = {};

@@ -43,11 +43,17 @@ import { signSessionToken, revokeToken } from "../../config/session";
 import { disconnectUser } from "../../config/realtime";
 
 
-const SALT_ROUNDS = 10;
+export const SALT_ROUNDS = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const loginByConnectionAndUser = new AttemptLimiter(8, LOGIN_WINDOW_MS);
 const loginByUser = new AttemptLimiter(30, LOGIN_WINDOW_MS);
 const loginByConnection = new AttemptLimiter(50, LOGIN_WINDOW_MS);
+
+// After choosing a new password by e-mail, the earlier failed attempts no longer block the person
+export function clearLoginAttempts(connectionKey: string, username: string) {
+  loginByConnectionAndUser.reset(`${connectionKey}|${username.toLowerCase()}`);
+  loginByUser.reset(username.toLowerCase());
+}
 
 export async function login(req: Request, res: Response, next: NextFunction) {
   try {

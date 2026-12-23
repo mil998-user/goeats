@@ -1,4 +1,5 @@
 import { NotificationEvent } from "./notification.types";
+import { escapeHtml } from "../../utils/validation";
 
 interface BaseLayoutOptions {
   preheader?: string;
@@ -36,6 +37,7 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
       color: #1e293b;
     }
     .wrapper {
+      box-sizing: border-box;
       width: 100%;
       background-color: #f4f6f8;
       padding: 40px 15px;
@@ -155,7 +157,7 @@ export function renderBaseLayout(opts: BaseLayoutOptions): string {
       <!-- BODY -->
       <div class="body">
         <h1 class="title">${opts.title}</h1>
-        <div class="greeting">Hola, <strong>${opts.recipientName}</strong>:</div>
+        <div class="greeting">Hola, <strong>${escapeHtml(opts.recipientName)}</strong>:</div>
 
         <div class="content">
           ${opts.contentHtml}
@@ -267,17 +269,17 @@ export function renderEmailTemplate(
         title: "Restablece tu contraseña",
         recipientName,
         badge: "SEGURIDAD",
-        badgeColor: "#f59e0b",
         contentHtml: `
-          <p>Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en Go Eats.</p>
-          <p>Haz clic en el siguiente botón para elegir una nueva contraseña segura:</p>
+          <p>Alguien pidió cambiar la contraseña de tu cuenta de Go Eats.</p>
+          <p>Tu usuario es <strong>${escapeHtml(data.username)}</strong>. Toca el botón para elegir una contraseña nueva.</p>
+          <p>El enlace sirve una sola vez y vence en ${Number(data.minutes)} minutos. Si el botón no abre, copia esta dirección en tu navegador:</p>
+          <p style="word-break: break-all; font-size: 12px;">${escapeHtml(data.resetUrl)}</p>
         `,
         actionButton: {
-          text: "Restablecer Contraseña",
-          url: data.resetUrl || "http://localhost:5173/auth?action=reset",
-          bgColor: "#f59e0b",
+          text: "Elegir contraseña nueva",
+          url: data.resetUrl,
         },
-        extraNote: "Si no solicitaste este cambio, puedes ignorar este mensaje; tu contraseña actual seguirá siendo segura.",
+        extraNote: "Si no fuiste tú, ignora este mensaje: tu contraseña sigue igual. No compartas este enlace con nadie.",
       });
       return { subject, templatePath: "customer/password-reset", html };
     }
