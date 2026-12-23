@@ -2,7 +2,8 @@ import { Request, Response, NextFunction } from "express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 
-const MAX_ADDRESSES = 10;
+// Keep equal to MAX_SAVED_ADDRESSES in the web app
+const MAX_ADDRESSES = 5;
 
 type AddressFields = {
   label: string;
@@ -127,7 +128,7 @@ export async function createAddress(req: Request, res: Response, next: NextFunct
     });
 
     if (!result) {
-      return res.status(409).json({ success: false, message: `Puedes guardar hasta ${MAX_ADDRESSES} direcciones.` });
+      return res.status(409).json({ success: false, message: `Puedes guardar hasta ${MAX_ADDRESSES} ubicaciones. Borra una para agregar otra.` });
     }
     return answer(res, 201, userId, result);
   } catch (error) {

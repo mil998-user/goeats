@@ -2086,3 +2086,16 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - agregar un limite de caracteres al campo de usuario
 - agregar un filtro para que la contraseña sea segura
 - restriccion de caracteres en los campos
+
+## Pedido por pasos y ubicaciones guardadas (22/12/2026)
+
+- **La página del restaurante** solo muestra la carta y un resumen corto (en celular, la barra "Ver mi pedido"). El pedido se completa en pantallas aparte, dentro de `PublicCatalog.tsx`, con la dirección `?paso=`:
+  1. `pedido`: platos, cantidades, ingredientes que se quitan, notas y observaciones.
+  2. `entrega`: a domicilio o retirar, ubicación, nombre y teléfono. Aquí se pide entrar con la cuenta; después se vuelve a este paso.
+  3. `pago`: efectivo, transferencia (con comprobante) o tarjeta (apagada).
+  4. `revisar`: resumen con "Cambiar" en cada parte y "Confirmar pedido".
+- En la mesa (QR) y al sumar platos a un pedido ya hecho solo hay dos pasos: `pedido` y `revisar`.
+- No se puede saltar a un paso sin completar los anteriores (`utils/checkoutSteps.ts`). El botón "atrás" del celular regresa un paso, y a la carta en el mismo lugar.
+- **Ubicaciones guardadas:** máximo 5 por cliente (`MAX_ADDRESSES` en `addresses.controller.ts` y `MAX_SAVED_ADDRESSES` en `utils/addresses.ts`, siempre iguales). Se agregan, cambian y borran en el paso de entrega (`components/checkout/AddressPicker.tsx`); en el perfil se agregan, se borran y se elige la principal.
+- Con 5 guardadas todavía se puede usar otra ubicación solo para ese pedido. Quien ya tenía más de 5 las conserva, pero no puede agregar otra hasta bajar del máximo.
+- Prueba: `backend/tests/api/ubicaciones.test.mjs`.

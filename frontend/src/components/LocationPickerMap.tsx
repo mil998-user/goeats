@@ -51,6 +51,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   const markerRef = useRef<L.Marker | null>(null);
   const restMarkerRef = useRef<L.Marker | null>(null);
   const routeLineRef = useRef<L.Polyline | null>(null);
+  const moveRef = useRef(0);
 
   const [currentCoords, setCurrentCoords] = useState<{ lat: number; lng: number }>({
     lat: initialLat || DEFAULT_LAT,
@@ -330,6 +331,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     setCurrentCoords({ lat, lng });
     const pinLabel = markerRef.current?.getElement()?.querySelector(".pin-label");
     if (pinLabel) pinLabel.textContent = "Tu entrega";
+    // The point counts at once; the street name comes a moment later. Only the last move is named
+    const move = ++moveRef.current;
+    onLocationSelect(lat, lng);
 
     let distance = 0;
     if (showRestaurantLocation && restaurantLat && restaurantLng) {
@@ -345,6 +349,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     }
 
     const addr = await reverseGeocode(lat, lng);
+    if (move !== moveRef.current) return;
     onLocationSelect(lat, lng, addr, distance);
 
     // Update map marker
@@ -480,7 +485,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         observer.observe(mapContainerRef.current);
         map.on("unload", () => observer.disconnect());
       }
-      window.setTimeout(() => map.invalidateSize(), 300);
+      window.setTimeout(() => {
+        if (mapInstanceRef.current === map) map.invalidateSize();
+      }, 300);
 
       // Click on map to move marker
       map.on("click", (e: L.LeafletMouseEvent) => {
@@ -545,8 +552,12 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
 
     return () => {
       if (mapInstanceRef.current) {
+        // Stops any movement first: an answer that arrives later must not touch a closed map
+        mapInstanceRef.current.stop();
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
+        markerRef.current = null;
+        routeLineRef.current = null;
       }
     };
   }, []);

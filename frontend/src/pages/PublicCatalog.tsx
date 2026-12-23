@@ -5,15 +5,18 @@ import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
 import { apiRequest } from "../utils/api";
-import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Utensils, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
+import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { appConfirm } from "../components/AppDialogs";
 import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
 import { useSocket } from "../context/SocketContext";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
-import { LocationPickerMap } from "../components/LocationPickerMap";
-import type { SavedAddress } from "../components/SavedAddresses";
+import { AddressPicker } from "../components/checkout/AddressPicker";
+import { PaymentPicker } from "../components/checkout/PaymentPicker";
+import { StepsHeader } from "../components/checkout/StepsHeader";
+import { getAddressReference, type SavedAddress } from "../utils/addresses";
+import { getCheckoutSteps, PAYMENT_LABEL, resolveStep, type CheckoutStep, type PaymentMethod } from "../utils/checkoutSteps";
 import { SupportModal } from "../components/SupportModal";
 import { systemIconForEmoji } from "../utils/systemIcons";
 import { getMapEmbedUrl } from "../utils/maps";
@@ -22,12 +25,12 @@ import { ReserveTable } from "../components/ReserveTable";
 import { WifiQR } from "../components/WifiQR";
 import { BrandLogo } from "../components/BrandLogo";
 import { LoopVideo } from "../components/LoopVideo";
-import { Drawer } from "vaul";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
 import { flyToCart } from "../utils/motionFx";
 import { getPaymentSplit, getShippingToDriverText } from "../utils/orderMoney";
 import "../styles/catalog.css";
+import "../styles/checkout.css";
 
 // Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
 const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
@@ -162,7 +165,7 @@ function readSavedCart(key: string): CartItem[] {
 
 export const PublicCatalog: React.FC = () => {
   const { slug, tableId: urlTableId } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryTableId = searchParams.get("tableId") || searchParams.get("table") || searchParams.get("mesa");
   const activeTableId = urlTableId || queryTableId; // Support both /qr/:slug/:tableId and query param
   const { isAuthenticated, user, logout } = useAuth();
@@ -225,11 +228,14 @@ export const PublicCatalog: React.FC = () => {
     reorderPrefs?.lat != null && reorderPrefs?.lng != null ? reorderPrefs.lng : user?.deliveryLongitude ?? null
   );
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [addressesReady, setAddressesReady] = useState(false);
+  const [editingPlace, setEditingPlace] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   // The cart of this restaurant survives leaving the page or scanning the QR again (new tab), for a few hours
   const cartKey = `goeats_cart_${slug}`;
   // After logging in, come back to this restaurant instead of the general list
   const loginPath = `/login?returnTo=${encodeURIComponent(urlTableId ? `/r/${slug}/mesa/${urlTableId}` : `/r/${slug}`)}`;
+  const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
   // Logging out on this page also empties the cart shown on screen
   const wasAuthenticated = React.useRef(isAuthenticated);
@@ -250,7 +256,6 @@ export const PublicCatalog: React.FC = () => {
   // Pedido para llevar al que se le estan agregando platos (los nuevos se suman al mismo pedido)
   const [appendToOrderId, setAppendToOrderId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [isCartMobileOpen, setIsCartMobileOpen] = useState(false);
   const [reorderNotice, setReorderNotice] = useState<string | null>(null);
 
   // PedidosYa Tracking & Dine-In Table Call states
@@ -279,7 +284,7 @@ export const PublicCatalog: React.FC = () => {
   const [deliveryRate, setDeliveryRate] = useState<any>(null);
 
   // Payment states for DELIVERY/TAKEOUT
-  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "CARD" | "TRANSFER">(() => {
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() => {
     const previous = reorderPrefs?.paymentMethod;
     if (previous === "TRANSFER") return "TRANSFER";
     if (previous === "CARD" && CARD_PAYMENTS_ENABLED) return "CARD";
@@ -304,8 +309,47 @@ export const PublicCatalog: React.FC = () => {
     ? calculateShippingCost(deliveryRate, shippingDistance)
     : 0;
 
-  // Only the restaurant's real accounts; without them, transfer is not offered
-  const activeBankAccounts = bankAccounts;
+  // The order is made in steps, each with its own address (?paso=), so the phone's back button works
+  const steps = getCheckoutSteps(orderType === "DINE_IN", appendToOrderId !== null);
+  const [reached, setReached] = useState(1);
+  const [stepError, setStepError] = useState<string | null>(null);
+  const wantedStep = searchParams.get("paso");
+  // Without dishes there is nothing to order: the menu is shown
+  const step: CheckoutStep | null = wantedStep && cart.length > 0 ? resolveStep(wantedStep, steps, reached) : null;
+  const inCheckout = step !== null;
+
+  const goToStep = (next: CheckoutStep | null, replace = false) => {
+    setStepError(null);
+    setSearchParams(
+      (params) => {
+        if (next) params.set("paso", next);
+        else params.delete("paso");
+        return params;
+      },
+      { replace }
+    );
+  };
+
+  // Each step starts at the top; going back to the menu returns to the dish the customer was looking at
+  const menuScroll = useRef(0);
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+  const openCheckout = () => {
+    menuScroll.current = window.scrollY;
+    goToStep("pedido");
+  };
+  // The message sits above the fixed bar of the phone, so it is brought into view
+  const stepErrorRef = useRef<HTMLParagraphElement>(null);
+  const showStepError = (message: string) => {
+    setStepError(message);
+    window.setTimeout(() => stepErrorRef.current?.scrollIntoView({ block: "center" }), 60);
+  };
+  const lastStep = useRef<CheckoutStep | null>(null);
+  useEffect(() => {
+    if (step === lastStep.current) return;
+    window.scrollTo({ top: step ? 0 : menuScroll.current, behavior: "instant" });
+    if (step) stepTitleRef.current?.focus({ preventScroll: true });
+    lastStep.current = step;
+  }, [step]);
 
   useEffect(() => {
     let parsed: any[] = [];
@@ -398,10 +442,10 @@ export const PublicCatalog: React.FC = () => {
             if (removed > 0) notes.push(removed === 1 ? "1 plato ya no está disponible y se quitó." : `${removed} platos ya no están disponibles y se quitaron.`);
             if (repriced > 0) notes.push(repriced === 1 ? "1 plato cambió de precio; se usa el precio actual." : `${repriced} platos cambiaron de precio; se usa el precio actual.`);
             setReorderNotice(notes.join(" "));
-            setIsCartMobileOpen(true);
           }
           return kept;
         });
+        if (isReorder) goToStep("pedido", true);
 
         // Auto-configure DINE_IN if table is provided via QR scan
         if (activeTableId) {
@@ -436,31 +480,32 @@ export const PublicCatalog: React.FC = () => {
       .then((res) => {
         const list: SavedAddress[] = res.addresses || [];
         setSavedAddresses(list);
+        // "Pedir de nuevo" can bring another of the saved places
+        const previous = reorderPrefs?.address ? list.find((a) => a.address === reorderPrefs.address) : undefined;
+        if (previous) return applySavedAddress(previous);
         const main = list.find((a) => a.isDefault);
         if (!main) return;
         // The session loads after the first render, so the form may still be empty: fill it unless the customer already typed
         // Si viene de "pedir de nuevo" con otra direccion, no marcar la principal como elegida
-        if (!reorderPrefs?.address || reorderPrefs.address === main.address) setSelectedAddressId(main.id);
+        if (!reorderPrefs?.address) setSelectedAddressId(main.id);
         setDeliveryAddress((current) => current || main.address);
         setDeliveryLat((current) => current ?? main.latitude);
         setDeliveryLng((current) => current ?? main.longitude);
         setDeliveryReference(
-          (current) => current || [main.floorApartment, main.secondaryStreet, main.references].filter(Boolean).join(", ")
+          (current) => current || getAddressReference(main)
         );
       })
-      .catch(() => setSavedAddresses([]));
+      .catch(() => setSavedAddresses([]))
+      .finally(() => setAddressesReady(true));
   }, [isAuthenticated, user?.role]);
 
-  const chooseSavedAddress = (id: number) => {
-    const chosen = savedAddresses.find((a) => a.id === id);
-    if (!chosen) return;
-    setSelectedAddressId(id);
+  const applySavedAddress = (chosen: SavedAddress) => {
+    setSelectedAddressId(chosen.id);
     setDeliveryAddress(chosen.address);
     setDeliveryLat(chosen.latitude);
     setDeliveryLng(chosen.longitude);
-    setDeliveryReference(
-      [chosen.floorApartment, chosen.secondaryStreet, chosen.references].filter(Boolean).join(", ")
-    );
+    setDeliveryReference(getAddressReference(chosen));
+    setStepError(null);
   };
 
   // After a reload, bring back the order the customer just placed, with its PIN
@@ -673,56 +718,61 @@ export const PublicCatalog: React.FC = () => {
     shippingPaidToDriver: true,
   });
 
-  const handleCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cart.length === 0) return;
+  const appending = orderType !== "DINE_IN" && appendToOrderId !== null;
 
-    if ((orderType === "DELIVERY" || orderType === "TAKEOUT") && !isAuthenticated) {
-      alert("Debes iniciar sesión para realizar pedidos.");
-      navigate(loginPath);
-      return;
-    }
-
-    if (!customerName.trim()) {
-      alert(orderType === "TAKEOUT" ? "Escribe el nombre de quien va a retirar el pedido." : "Por favor ingresa tu nombre");
-      return;
-    }
-
-    if (orderType === "TAKEOUT" && !/^\+?\d[\d ()-]{6,19}$/.test(deliveryPhone.trim())) {
-      alert("Escribe un teléfono para avisarte cuando tu pedido esté listo.");
-      return;
-    }
-
-    // Al sumar platos a un pedido a domicilio se usa la direccion que ya tiene
-    const addingToOrder = (orderType === "TAKEOUT" || orderType === "DELIVERY") && appendToOrderId !== null;
-    if (orderType === "DELIVERY" && !addingToOrder && (!deliveryAddress || !deliveryPhone)) {
-      alert("Por favor ingresa dirección y teléfono para el envío");
-      return;
-    }
-
-    if (needsLocation) {
-      alert("Marca en el mapa dónde te entregamos el pedido. Así calculamos el envío.");
-      document.querySelector(".pc-map-field")?.scrollIntoView({ block: "center" });
-      return;
-    }
-
-    if (orderType === "DINE_IN" && !selectedTable) {
-      alert("Por favor selecciona una mesa");
-      return;
-    }
-
-    const appending = (orderType === "TAKEOUT" || orderType === "DELIVERY") && appendToOrderId !== null;
-    if (orderType !== "DINE_IN" && !appending) {
-      if (paymentMethod === "TRANSFER" && !paymentReceipt) {
-        alert("Por favor sube la foto de tu comprobante de transferencia.");
-        return;
+  // What is missing in each step, or null when it is complete
+  const getMissing = (which: CheckoutStep): string | null => {
+    if (which === "entrega") {
+      if (orderType === "DELIVERY") {
+        if (!deliveryAddress.trim()) return "Elige o agrega la ubicación donde te entregamos.";
+        if (needsLocation) return "A esta ubicación le falta el punto en el mapa. Toca el lápiz para marcarlo.";
       }
-      if (paymentMethod === "CARD" && !payphoneTransactionId) {
-        alert("Por favor realiza el pago con tarjeta (Payphone) antes de confirmar el pedido.");
-        return;
-      }
+      if (!customerName.trim()) return orderType === "TAKEOUT" ? "Escribe el nombre de quien retira el pedido." : "Escribe el nombre de quien recibe el pedido.";
+      if (!/^\+?\d[\d ()-]{6,19}$/.test(deliveryPhone.trim())) return "Escribe un número de teléfono válido.";
+    }
+    if (which === "pago") {
+      if (paymentMethod === "TRANSFER" && !paymentReceipt) return "Sube la foto del comprobante de la transferencia.";
+      if (paymentMethod === "CARD" && !payphoneTransactionId) return "Haz el pago con tarjeta antes de continuar.";
+    }
+    if (which === "revisar") {
+      if (!customerName.trim()) return "Escribe tu nombre.";
+      if (orderType === "DINE_IN" && !selectedTable) return "Elige tu mesa.";
+    }
+    return null;
+  };
+
+  const goNext = () => {
+    if (!step) return;
+    const missing = getMissing(step);
+    if (missing) return showStepError(missing);
+    const next = steps.indexOf(step) + 1;
+    setReached((r) => Math.max(r, next));
+    goToStep(steps[next]);
+  };
+
+  const chooseOrderType = (type: "DELIVERY" | "TAKEOUT") => {
+    if (orderType === type) return;
+    setOrderType(type);
+    setPaymentMethod("CASH");
+    setStepError(null);
+    // The next steps depend on this choice: they are reviewed again
+    setReached(1);
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0 || submitting) return;
+    if (orderType !== "DINE_IN" && !isAuthenticated) return navigate(orderLoginPath);
+
+    // Something may have changed after going back: return to the step that lacks it
+    for (const which of steps) {
+      const missing = getMissing(which);
+      if (!missing) continue;
+      if (which !== step) goToStep(which);
+      showStepError(missing);
+      return;
     }
 
+    setStepError(null);
     setSubmitting(true);
     try {
       const payload = {
@@ -764,15 +814,11 @@ export const PublicCatalog: React.FC = () => {
         if (appending && /ya no se puede modificar/i.test(err?.message || "")) {
           const createNew = await appConfirm(`${err.message}
 
-Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedido anterior, llama al local.`, "Crear pedido nuevo");
+Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedido anterior, llama al local.`, "Hacer pedido aparte");
           setAppendToOrderId(null);
-          if (!createNew) return;
-          if (paymentMethod !== "CASH") {
-            alert("Revisa la forma de pago y vuelve a confirmar.");
-            return;
-          }
-          const { addToOrderId: _drop, ...fresh } = payload;
-          data = await apiRequest(`/restaurants/public/catalog/${slug}/order`, { method: "POST", body: JSON.stringify(fresh) });
+          // A new order has its own address and payment: the customer goes through those steps
+          if (createNew) goToStep("entrega");
+          return;
         } else {
           throw err;
         }
@@ -797,10 +843,11 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
       setCart([]);
       setOrderSuccess(true);
-      window.scrollTo({ top: 0 }); // la confirmacion queda arriba
-      setIsCartMobileOpen(false);
+      setReached(1);
+      menuScroll.current = 0; // la confirmacion queda arriba
+      goToStep(null, true);
     } catch (err: any) {
-      alert("Error al enviar el pedido: " + err.message);
+      showStepError(err.message || "No se pudo enviar el pedido. Intenta de nuevo.");
     } finally {
       setSubmitting(false);
     }
@@ -808,13 +855,13 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
   // Las categorias y la informacion del local aparecen al bajar, como en la landing
   const pageRef = useRef<HTMLDivElement>(null);
-  useReveal(pageRef, `${loading}-${categories.length}`);
+  useReveal(pageRef, `${loading}-${categories.length}-${inCheckout}`);
 
   // Categoria que se esta viendo: se marca en la fila de atajos y la fila se desliza hasta ella
   const [activeCatId, setActiveCatId] = useState<number | null>(null);
   const catChipsRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (loading || categories.length < 2 || typeof IntersectionObserver === "undefined") return;
+    if (loading || inCheckout || categories.length < 2 || typeof IntersectionObserver === "undefined") return;
     const sections = categories
       .map((cat) => document.getElementById(`cat-${cat.id}`))
       .filter((el): el is HTMLElement => !!el);
@@ -827,7 +874,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     );
     sections.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [loading, categories]);
+  }, [loading, categories, inCheckout]);
   useEffect(() => {
     if (activeCatId === null) return;
     const chip = catChipsRef.current?.querySelector<HTMLElement>(`[data-cat="${activeCatId}"]`);
@@ -859,66 +906,127 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
   const openStatus = weeklyHours ? getOpenStatus(weeklyHours) : null;
   const closedNow = !!openStatus && !openStatus.isOpen && orderType !== "DINE_IN";
 
-  // Contenido del carrito: en computadora va al costado, en celular dentro de la hoja deslizable
-  const cartPanel = (
-    <>
-          <div className="glass-card pc-cart">
-            <div className="pc-cart-head" data-cart-target>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <ShoppingCart size={20} />
-                <h2 className="pc-cart-title">Tu pedido</h2>
-                {cart.length > 0 && (
-                  <span key={cart.reduce((sum, item) => sum + item.quantity, 0)} className="pc-cart-count anim-pop">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsCartMobileOpen(false)}
-                className="mobile-show"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--text-secondary)",
-                  padding: "4px"
-                }}
-              >
-                <X size={20} />
-              </button>
-            </div>
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const tableNumber = diningAreas.flatMap((a) => a.tables).find((t) => String(t.id) === String(selectedTable))?.number;
+  const qrOrderingOff = orderType === "DINE_IN" && !restaurant.qrOrderingEnabled;
 
-            {reorderNotice && (
-              <div
-                role="status"
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  alignItems: "flex-start",
-                  padding: "12px 14px",
-                  borderRadius: "10px",
-                  backgroundColor: "rgba(30, 143, 78, 0.08)",
-                  border: "1px solid rgba(30, 143, 78, 0.25)",
-                  fontSize: "13px",
-                  lineHeight: 1.45,
-                  color: "var(--text-primary)",
-                }}
-              >
-                <span style={{ flex: 1, minWidth: 0 }}>{reorderNotice}</span>
-                <button
-                  type="button"
-                  onClick={() => setReorderNotice(null)}
-                  aria-label="Cerrar aviso"
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "16px", color: "var(--text-secondary)", padding: 0 }}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            {cart.length === 0 ? (
-              <EmptyState size={56} title="¿Qué se te antoja hoy?" message="Tu carrito está vacío. Toca un plato del menú para agregarlo." />
-            ) : (
-              <form onSubmit={handleCheckout}>
-                {/* Cart Items List */}
+  const quantityStepper = (item: CartItem) => (
+    <div className="pc-stepper" role="group" aria-label={`Cantidad de ${item.itemName}`}>
+      <button type="button" onClick={() => updateQuantity(item.variantId, -1)} aria-label={item.quantity === 1 ? `Quitar ${item.itemName}` : `Uno menos de ${item.itemName}`}>
+        {item.quantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
+      </button>
+      <span aria-live="polite">{item.quantity}</span>
+      <button type="button" onClick={() => updateQuantity(item.variantId, 1)} aria-label={`Uno más de ${item.itemName}`}>
+        <Plus size={14} />
+      </button>
+    </div>
+  );
+
+  const reorderNoticeBox = reorderNotice && (
+    <div className="ck-notice" role="status">
+      <span>{reorderNotice}</span>
+      <button type="button" onClick={() => setReorderNotice(null)} aria-label="Cerrar aviso"><X size={18} /></button>
+    </div>
+  );
+
+  // Junto a la carta solo va un resumen corto; el pedido se completa por pasos
+  const sideSummary = (
+    <>
+      <div className="glass-card pc-cart">
+        <div className="pc-cart-head" data-cart-target>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <ShoppingCart size={20} />
+            <h2 className="pc-cart-title">Tu pedido</h2>
+            {cartCount > 0 && <span key={cartCount} className="pc-cart-count anim-pop">{cartCount}</span>}
+          </div>
+        </div>
+        {cart.length === 0 ? (
+          <EmptyState size={56} title="¿Qué se te antoja hoy?" message="Toca un plato de la carta para agregarlo." />
+        ) : (
+          <>
+            <ul className="pc-cart-items">
+              {cart.map((item) => (
+                <li key={item.variantId} className="pc-cart-item">
+                  <div className="pc-cart-item-name">{item.itemName}</div>
+                  {item.name !== "Unidad" && <div className="pc-cart-item-variant">{item.name}</div>}
+                  <div className="pc-cart-item-bottom">
+                    {quantityStepper(item)}
+                    <strong className="pc-cart-item-total">${(item.price * item.quantity).toFixed(2)}</strong>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="pc-cart-sum"><span>Productos</span><span>${getCartTotal().toFixed(2)}</span></div>
+            <button type="button" className="glow-btn" onClick={openCheckout}>Continuar</button>
+          </>
+        )}
+      </div>
+
+      {/* Chef animado (como en la landing): acompana el menu mientras se baja */}
+      <div className="pc-chef" aria-hidden="true">
+        <div className="pc-chef-art pc-chef-video">
+          <LoopVideo src="/fotos/chef-flameando.mp4" poster="/fotos/chef-fuego.webp" />
+        </div>
+        <p className="pc-chef-title">Hecho al momento</p>
+        <p className="pc-chef-text">Tu pedido se cocina cuando lo pides, no antes. Elige tranquilo.</p>
+      </div>
+    </>
+  );
+
+  if (step) {
+    const isLast = step === steps[steps.length - 1];
+    const needsLogin = orderType !== "DINE_IN" && !isAuthenticated;
+    const showsShipping = orderType === "DELIVERY" && !addingToDelivery;
+    const shippingText = isPlusUser ? "Gratis con Plus" : needsLocation ? "Según tu ubicación" : `$${currentShippingCost.toFixed(2)}`;
+    const totalLabel = showsShipping && needsLocation && !isPlusUser ? "Total sin envío" : "Total";
+    const total = `$${(getCartTotal() + currentShippingCost).toFixed(2)}`;
+    const cashText = orderType === "TAKEOUT" ? "Pagas en el local, al retirar." : "Pagas todo al motorizado cuando recibas tu pedido.";
+    const closedNote = closedNow && (
+      <p className="ck-notice" role="status"><Clock size={18} aria-hidden="true" /><span>{openStatus?.label}. Puedes armar tu pedido y enviarlo cuando abra.</span></p>
+    );
+
+    const nameField = (label: string) => (
+      <div className="input-group">
+        <label htmlFor="pc-customer-name">{label}</label>
+        <input id="pc-customer-name" type="text" className="input-field" autoComplete="name" maxLength={80} value={customerName} onChange={(e) => { setCustomerName(e.target.value); setStepError(null); }} placeholder="Ej: Juan Pérez" />
+      </div>
+    );
+    const phoneField = (label: string) => (
+      <div className="input-group">
+        <label htmlFor="pc-phone">{label}</label>
+        <input id="pc-phone" type="tel" inputMode="tel" autoComplete="tel" className="input-field" value={deliveryPhone} onChange={(e) => { setDeliveryPhone(e.target.value); setStepError(null); }} placeholder="Ej: 0998765432" />
+      </div>
+    );
+
+    const title = {
+      pedido: "Tu pedido",
+      entrega: "¿Cómo lo quieres recibir?",
+      pago: "¿Cómo vas a pagar?",
+      revisar: "Revisa y confirma",
+    }[step];
+
+    return (
+      <div className="ck-page">
+        <header className="ck-top">
+          <div className="ck-top-inner">
+            <div className="ck-top-row">
+              <button type="button" className="pc-back" onClick={() => goToStep(step === "pedido" ? null : steps[steps.indexOf(step) - 1])} aria-label={step === "pedido" ? "Volver a la carta" : "Volver al paso anterior"}>
+                <ArrowLeft size={16} />
+              </button>
+              <p>{restaurant.name}</p>
+            </div>
+            <StepsHeader steps={steps} current={step} onGo={(to) => goToStep(to)} />
+          </div>
+        </header>
+
+        <div className="ck-body">
+          <main>
+            <h1 className="ck-title" ref={stepTitleRef} tabIndex={-1}>{title}</h1>
+
+            {step === "pedido" && (
+              <>
+                {reorderNoticeBox}
+                {closedNote}
                 <ul className="pc-cart-items">
                   {cart.map((item) => (
                     <li key={item.variantId} className="pc-cart-item">
@@ -927,62 +1035,21 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           <div className="pc-cart-item-name">{item.itemName}</div>
                           <div className="pc-cart-item-variant">{item.name} · ${item.price.toFixed(2)} c/u</div>
                         </div>
-                        <button
-                          type="button"
-                          className="pc-cart-remove"
-                          onClick={() => removeFromCart(item.variantId)}
-                          aria-label={`Quitar ${item.itemName} ${item.name} del pedido`}
-                          title="Quitar del pedido"
-                        >
+                        <button type="button" className="pc-cart-remove" onClick={() => removeFromCart(item.variantId)} aria-label={`Quitar ${item.itemName} ${item.name} del pedido`}>
                           <Trash2 size={16} />
                         </button>
                       </div>
                       <div className="pc-cart-item-bottom">
-                        <div className="pc-stepper" role="group" aria-label={`Cantidad de ${item.itemName}`}>
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(item.variantId, -1)}
-                            aria-label={item.quantity === 1 ? `Quitar ${item.itemName}` : `Uno menos de ${item.itemName}`}
-                          >
-                            {item.quantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
-                          </button>
-                          <span aria-live="polite">{item.quantity}</span>
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(item.variantId, 1)}
-                            aria-label={`Uno más de ${item.itemName}`}
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
+                        {quantityStepper(item)}
                         <strong className="pc-cart-item-total">${(item.price * item.quantity).toFixed(2)}</strong>
                       </div>
                       {item.removable && item.removable.length > 0 && (
-                        <div role="group" aria-label={`Quitar ingredientes de ${item.itemName}`} style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
-                          {item.removable.map((ingredient) => {
-                            const on = (item.removed || []).includes(ingredient);
-                            return (
-                              <button
-                                key={ingredient}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => toggleRemoved(item.variantId, ingredient)}
-                                style={{
-                                  padding: "5px 11px",
-                                  borderRadius: "var(--r-tag)",
-                                  fontSize: "13px",
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                  border: `1px solid ${on ? "var(--brand-red)" : "var(--border-light)"}`,
-                                  backgroundColor: on ? "var(--brand-red)" : "var(--bg-secondary)",
-                                  color: on ? "#ffffff" : "var(--text-primary)",
-                                  textDecoration: on ? "line-through" : "none",
-                                }}
-                              >
-                                Sin {ingredient.toLowerCase()}
-                              </button>
-                            );
-                          })}
+                        <div className="pc-remove-chips" role="group" aria-label={`Quitar ingredientes de ${item.itemName}`}>
+                          {item.removable.map((ingredient) => (
+                            <button key={ingredient} type="button" aria-pressed={(item.removed || []).includes(ingredient)} onClick={() => toggleRemoved(item.variantId, ingredient)}>
+                              Sin {ingredient.toLowerCase()}
+                            </button>
+                          ))}
                         </div>
                       )}
                       {item.allowNotes !== false && (
@@ -992,436 +1059,289 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           maxLength={120}
                           value={item.comments || ""}
                           onChange={(e) => updateItemNote(item.variantId, e.target.value)}
-                          placeholder={item.removable && item.removable.length > 0 ? "Otra indicación (opcional): bien cocido, aparte…" : "Nota para cocina (opcional)"}
+                          placeholder={item.removable && item.removable.length > 0 ? "Otra indicación: bien cocido, aparte…" : "Nota para cocina (opcional)"}
                           aria-label={`Nota para cocina de ${item.itemName}`}
                         />
                       )}
                     </li>
                   ))}
                 </ul>
-                            {/* Totals */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px", borderTop: "1px dashed var(--border-light)", paddingTop: "15px", marginBottom: "20px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
-                    <span>Productos</span>
-                    <span>${getCartTotal().toFixed(2)}</span>
-                  </div>
-                  {orderType === "DELIVERY" && !addingToDelivery && (
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.95rem", color: "var(--text-secondary)" }}>
-                      <span>Envío</span>
-                      <span style={{ color: isPlusUser ? "var(--success)" : "inherit", fontWeight: isPlusUser ? "bold" : "normal" }}>
-                        {isPlusUser ? "Gratis con Plus" : needsLocation ? "Marca tu ubicación" : `$${currentShippingCost.toFixed(2)}`}
-                      </span>
-                    </div>
-                  )}
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "20px", fontWeight: 800, letterSpacing: "-0.02em", borderTop: "1px solid var(--border-light)", paddingTop: "10px", marginTop: "4px" }}>
-                    <span>{needsLocation && !isPlusUser ? "Total sin envío" : "Total"}</span>
-                    <span>
-                      ${(getCartTotal() + currentShippingCost).toFixed(2)}
-                    </span>
-                  </div>
+                <button type="button" className="ck-add" onClick={() => goToStep(null)}>
+                  <Plus size={18} aria-hidden="true" /> Agregar más platos
+                </button>
+                <div className="input-group ck-block" style={{ marginBottom: 0 }}>
+                  <label htmlFor="pc-order-note">Observaciones del pedido (opcional)</label>
+                  <textarea
+                    id="pc-order-note"
+                    className="input-field pc-order-note"
+                    rows={2}
+                    maxLength={180}
+                    value={orderNote}
+                    onChange={(e) => setOrderNote(e.target.value)}
+                    placeholder={orderType === "DINE_IN" ? "Ej: traer los platos juntos, una silla para bebé" : "Ej: con cubiertos, salsas aparte"}
+                  />
+                </div>
+              </>
+            )}
+
+            {step === "entrega" && (
+              <>
+                <div className="ck-two">
+                  <button type="button" className="pc-pick" aria-pressed={orderType === "DELIVERY"} onClick={() => chooseOrderType("DELIVERY")}>A domicilio</button>
+                  <button type="button" className="pc-pick" aria-pressed={orderType === "TAKEOUT"} onClick={() => chooseOrderType("TAKEOUT")}>Retirar en el local</button>
                 </div>
 
-                {/* Checkout Fields */}
-                <div className="input-group">
-                  <label htmlFor="pc-customer-name">{orderType === "TAKEOUT" ? "¿Quién retira el pedido?" : orderType === "DELIVERY" ? "¿Quién lo recibe?" : "Tu nombre"}</label>
-                  <input id="pc-customer-name" type="text" className="input-field" required maxLength={80} value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Ej: Juan Pérez" />
-                </div>
-
-                {/* Order Type Toggle */}
-                {activeTableId ? (
-                  <div style={{
-                    padding: "12px",
-                    backgroundColor: "rgba(30, 143, 78, 0.05)",
-                    border: "1px solid var(--success)",
-                    borderRadius: "var(--radius-sm)",
-                    color: "var(--success)",
-                    fontSize: "0.9rem",
-                    fontWeight: 600,
-                    textAlign: "center",
-                    marginBottom: "20px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px"
-                  }}>
-                    <Utensils size={16} />
-                    Pedido para Mesa: {(() => {
-                      for (const area of diningAreas) {
-                        const found = area.tables.find(t => t.id.toString() === activeTableId.toString());
-                        if (found) return found.number;
-                      }
-                      return activeTableId;
-                    })()}
-                  </div>
-                ) : (
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "20px" }}>
-                    <button type="button" className="pc-pick" aria-pressed={orderType === "DELIVERY"} onClick={() => { if (orderType !== "DELIVERY") setAppendToOrderId(null); setOrderType("DELIVERY"); setPaymentMethod("CASH"); }}>
-                      A domicilio
-                    </button>
-                    <button type="button" className="pc-pick" aria-pressed={orderType === "TAKEOUT"} onClick={() => { if (orderType !== "TAKEOUT") setAppendToOrderId(null); setOrderType("TAKEOUT"); setPaymentMethod("CASH"); }}>
-                      Retirar en el local
-                    </button>
-                  </div>
-                )}
-
-                {/* Force Login Message for Off-Premise */}
-                {(orderType === "DELIVERY" || orderType === "TAKEOUT") && !isAuthenticated ? (
-                  <div className="pc-login">
-                    <p>Entra con tu cuenta para enviar el pedido. Tu carrito se conserva.</p>
-                    <button type="button" className="glow-btn" onClick={() => navigate(loginPath)}>
-                      Entrar o crear cuenta
-                    </button>
+                {needsLogin ? (
+                  <div className="pc-login ck-block">
+                    <p>Entra con tu cuenta para enviar el pedido. Tus platos se conservan.</p>
+                    <button type="button" className="glow-btn" onClick={() => navigate(orderLoginPath)}>Entrar o crear cuenta</button>
                   </div>
                 ) : (
                   <>
-                    {/* Conditionally Render Fields. Sumando platos a un domicilio: ya tiene direccion y envio */}
-                    {orderType === "DELIVERY" && appendToOrderId === null && (
-                      <>
-                        {savedAddresses.length > 1 && (
-                          <div className="input-group">
-                            <label htmlFor="saved-address">¿A dónde lo llevamos?</label>
-                            <select
-                              id="saved-address"
-                              className="input-field"
-                              style={{ fontSize: "16px" }}
-                              value={selectedAddressId ?? ""}
-                              onChange={(e) => chooseSavedAddress(Number(e.target.value))}
-                            >
-                              {savedAddresses.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                  {a.label}: {a.address}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        )}
-                        <div className="pc-map-field" style={{ marginBottom: "15px" }}>
-                          <label style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px", display: "block", color: "var(--text-primary)" }}>
-                            {systemIconForEmoji("📍")} Ubicación de Entrega en el Mapa
-                          </label>
-                          <LocationPickerMap
-                            key={`entrega-${selectedAddressId ?? "manual"}`}
-                            initialLat={deliveryLat || undefined}
-                            initialLng={deliveryLng || undefined}
-                            restaurantLat={restaurant?.mapLatitude || -3.9965}
-                            restaurantLng={restaurant?.mapLongitude || -79.2030}
-                            restaurantName={restaurant?.name || "Restaurante"}
-                            onLocationSelect={(lat, lng, addr) => {
-                              setDeliveryLat(lat);
-                              setDeliveryLng(lng);
-                              if (addr) setDeliveryAddress(addr);
+                    {orderType === "DELIVERY" && (
+                      <section className="ck-block">
+                        <h2 className="ck-sub">¿A dónde lo llevamos?</h2>
+                        {user?.role === "CUSTOMER" && !addressesReady ? (
+                          <p className="ck-hint" role="status">Cargando tus ubicaciones...</p>
+                        ) : (
+                          <AddressPicker
+                            saved={savedAddresses}
+                            onSavedChange={setSavedAddresses}
+                            selectedId={selectedAddressId}
+                            current={selectedAddressId === null && deliveryAddress ? { address: deliveryAddress, lat: deliveryLat, lng: deliveryLng, reference: deliveryReference } : null}
+                            onPickSaved={applySavedAddress}
+                            onUseOnce={(place) => {
+                              setSelectedAddressId(null);
+                              setDeliveryAddress(place.address);
+                              setDeliveryLat(place.lat);
+                              setDeliveryLng(place.lng);
+                              setDeliveryReference(place.reference);
+                              setStepError(null);
                             }}
-                            height="280px"
+                            canSave={user?.role === "CUSTOMER"}
+                            onEditing={setEditingPlace}
+                            restaurant={{ name: restaurant.name, lat: restaurant.mapLatitude, lng: restaurant.mapLongitude }}
                           />
-                        </div>
-
-                        <div className="input-group">
-                          <label>Dirección de Envío (Edita o agrega detalles)</label>
-                          <input type="text" className="input-field" required={orderType === "DELIVERY"} value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Ej: Calle 24 de Mayo y Mercadillo, Barrio Central" />
-                        </div>
-                        <div className="input-group">
-                          <label>Referencia de Entrega (Opcional)</label>
-                          <input type="text" className="input-field" value={deliveryReference} onChange={(e) => setDeliveryReference(e.target.value)} placeholder="Ej: Casa blanca de 2 pisos, portón negro, timbre 3" />
-                        </div>
-                        <div className="input-group">
-                          <label>Teléfono de Contacto</label>
-                          <input type="text" className="input-field" required={orderType === "DELIVERY"} value={deliveryPhone} onChange={(e) => setDeliveryPhone(e.target.value)} placeholder="Ej: 0998765432" />
-                        </div>
-
-                        {/* Interactive Distance & Fee Breakdown */}
-                        <div style={{
-                          marginTop: "12px",
-                          marginBottom: "20px",
-                          padding: "14px",
-                          backgroundColor: "var(--bg-secondary)",
-                          borderRadius: "var(--radius-md)",
-                          border: "1px solid var(--border-light)"
-                        }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                            <span style={{ fontSize: "13px", fontWeight: 600 }}>Distancia Calculada al Local:</span>
-                            <span style={{ backgroundColor: "color-mix(in srgb, var(--brand-red) 10%, transparent)", color: "var(--brand-red)", padding: "2px 8px", borderRadius: "12px", fontSize: "13px", fontWeight: 700 }}>
-                              {needsLocation ? "Falta tu ubicación" : `${shippingDistance.toFixed(1)} km`}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: "13px", color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: "4px" }}>
-                            <div style={{ display: "flex", justifyContent: "space-between" }}>
-                              <span>Tarifa Base:</span>
-                              <span>${(deliveryRate?.basePrice || 1.0).toFixed(2)}</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between" }}>
-                              <span>Costo por Kilómetro:</span>
-                              <span>${(deliveryRate?.pricePerKm || 0.5).toFixed(2)} / km</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, borderTop: "1px dashed var(--border-light)", paddingTop: "6px", color: "var(--text-primary)" }}>
-                              <span>Costo de Envío:</span>
-                              <span style={{ color: isPlusUser ? "var(--success)" : "inherit" }}>
-                                {isPlusUser ? "Gratis con Plus" : needsLocation ? "Marca tu ubicación" : `$${currentShippingCost.toFixed(2)}`}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                      </>
-                    )}
-
-                    {orderType === "TAKEOUT" && (
-                      <div className="input-group">
-                        <label htmlFor="pc-pickup-phone">Teléfono para avisarte</label>
-                        <input id="pc-pickup-phone" type="tel" inputMode="tel" className="input-field" required value={deliveryPhone} onChange={(e) => setDeliveryPhone(e.target.value)} placeholder="Ej: 0998765432" />
-                      </div>
-                    )}
-
-                    <div className="input-group">
-                      <label htmlFor="pc-order-note">Observaciones del pedido (opcional)</label>
-                      <textarea
-                        id="pc-order-note"
-                        className="input-field pc-order-note"
-                        rows={2}
-                        maxLength={180}
-                        value={orderNote}
-                        onChange={(e) => setOrderNote(e.target.value)}
-                        placeholder={orderType === "DINE_IN" ? "Ej: traer los platos juntos, una silla para bebé" : orderType === "TAKEOUT" ? "Ej: paso en 20 minutos, con cubiertos" : "Ej: tocar el timbre, sin cubiertos"}
-                      />
-                    </div>
-
-                    {/* Agregando platos a un pedido para llevar: se paga todo junto al retirar */}
-                    {(orderType === "TAKEOUT" || orderType === "DELIVERY") && appendToOrderId !== null && (
-                      <div className="pc-append-note" role="status">
-                        <ShoppingBag size={18} aria-hidden="true" />
-                        <span>
-                          Estos platos se suman a tu pedido <strong>#{appendToOrderId}</strong>. {orderType === "DELIVERY" ? "Llegan juntos y pagas todo en efectivo al recibir; el envío no cambia." : "Pagas todo junto al retirar."}{" "}
-                          <button type="button" onClick={() => setAppendToOrderId(null)}>Hacer pedido aparte</button>
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Payment Method Selector */}
-                    {(orderType === "DELIVERY" || orderType === "TAKEOUT") && appendToOrderId === null && (
-                      <div style={{
-                        marginTop: "15px",
-                        marginBottom: "20px",
-                        padding: "15px",
-                        backgroundColor: "var(--bg-secondary)",
-                        borderRadius: "var(--radius-md)",
-                        border: "1px solid var(--border-light)"
-                      }}>
-                        <label style={{ fontSize: "13px", fontWeight: 500, marginBottom: "8px", display: "block" }}>
-                          Método de Pago
-                        </label>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))", gap: "8px", marginBottom: "12px" }}>
-                          <button
-                            type="button"
-                            className="pc-pick" aria-pressed={paymentMethod === "CASH"}
-                            onClick={() => {
-                              setPaymentMethod("CASH");
-                              setPaymentReceipt("");
-                              setPayphoneTransactionId("");
-                            }}
-                          >
-                            Efectivo
-                          </button>
-                          
-                          <button
-                            type="button"
-                            className="pc-pick" aria-pressed={paymentMethod === "CARD"}
-                            disabled={!CARD_PAYMENTS_ENABLED}
-                            title={CARD_PAYMENTS_ENABLED ? undefined : "El pago con tarjeta estará disponible pronto"}
-                            onClick={() => {
-                              setPaymentMethod("CARD");
-                              setPaymentReceipt("");
-                              setPayphoneTransactionId("");
-                            }}
-                            >
-                            {CARD_PAYMENTS_ENABLED ? "Tarjeta" : "Tarjeta (pronto)"}
-                          </button>
-
-                          {activeBankAccounts.length > 0 && <button
-                            type="button"
-                            className="pc-pick" aria-pressed={paymentMethod === "TRANSFER"}
-                            onClick={() => {
-                              setPaymentMethod("TRANSFER");
-                              setPayphoneTransactionId("");
-                            }}
-                          >
-                            Transferencia
-                          </button>}
-                        </div>
-
-                        {/* Payphone CARD flow */}
-                        {paymentMethod === "CARD" && (
-                          <div style={{ marginTop: "10px" }}>
-                            {payphoneTransactionId ? (
-                              <div style={{
-                                display: "flex",
-                                  alignItems: "center",
-                                gap: "8px",
-                                backgroundColor: "rgba(30, 143, 78, 0.05)",
-                                border: "1px solid var(--success)",
-                                padding: "10px",
-                                borderRadius: "var(--radius-sm)",
-                                color: "var(--success)",
-                                fontSize: "0.85rem"
-                              }}>
-                                <Check size={16} />
-                                <div>
-                                  <div style={{ fontWeight: 600 }}>Pago Exitoso</div>
-                                  <div style={{ fontSize: "13px" }}>Transacción: {payphoneTransactionId}</div>
-                                </div>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                className="glow-btn"
-                                onClick={() => setShowPayphoneSimulator(true)}
-                                style={{ width: "100%", padding: "10px", backgroundColor: "var(--brand-orange)", borderColor: "var(--brand-orange)" }}
-                              >
-                                Pagar con Tarjeta (Payphone)
-                              </button>
-                            )}
-                          </div>
                         )}
-
-                        {/* Bank TRANSFER flow */}
-                        {paymentMethod === "TRANSFER" && activeBankAccounts.length > 0 && (
-                          <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
-                            <p data-testid="payment-split" style={{ margin: 0, fontSize: "14px", lineHeight: 1.45, color: "var(--text-primary)" }}>
-                              <strong>Transfiere ${paymentSplit.toRestaurant.toFixed(2)} al local.</strong> {getShippingToDriverText(paymentSplit)}
-                            </p>
-                            <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
-                              Seleccionar Cuenta Bancaria:
-                            </label>
-                            <select
-                              className="input-field"
-                              value={selectedBankAccId}
-                              onChange={(e) => setSelectedBankAccId(e.target.value)}
-                              style={{ padding: "6px", fontSize: "0.85rem" }}
-                            >
-                              {activeBankAccounts.map((acc: any) => (
-                                <option key={acc.id} value={acc.id}>
-                                  {acc.bank} - {acc.accountType === "ahorros" ? "Ahorros" : "Corriente"}
-                                </option>
-                              ))}
-                            </select>
-
-                            {/* Render details of selected account */}
-                            {(() => {
-                              const acc = activeBankAccounts.find((a: any) => a.id.toString() === selectedBankAccId.toString());
-                              if (!acc) return null;
-                              return (
-                                <div style={{
-                                  fontSize: "13px",
-                                  backgroundColor: "var(--bg-tertiary)",
-                                  padding: "10px",
-                                  borderRadius: "var(--radius-sm)",
-                                  border: "1px solid var(--border-light)",
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: "4px"
-                                }}>
-                                  <div><strong>Banco:</strong> {acc.bank}</div>
-                                  <div><strong>Titular:</strong> {acc.ownerName}</div>
-                                  <div><strong>Tipo:</strong> {acc.accountType === "ahorros" ? "Ahorros" : "Corriente"}</div>
-                                  <div><strong>Número:</strong> {acc.accountNumber}</div>
-                                  <div><strong>RUC/Cédula:</strong> {acc.ownerDoc}</div>
-                                  {acc.ownerEmail && <div><strong>Correo:</strong> {acc.ownerEmail}</div>}
-                                  
-                                  {acc.qrImage && (
-                                    <div style={{ marginTop: "8px", textAlign: "center" }}>
-                                      <div style={{ fontWeight: 500, marginBottom: "4px" }}>Código QR de Pago:</div>
-                                      <img
-                                        src={acc.qrImage}
-                                        alt="QR de Pago"
-                                        style={{ maxWidth: "150px", maxHeight: "150px", borderRadius: "4px", border: "1px solid var(--border-light)" }}
-                                      />
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })()}
-
-                            {/* File Upload for receipt */}
-                            <div className="input-group" style={{ marginBottom: 0 }}>
-                              <label style={{ fontSize: "13px", fontWeight: 500 }}>Subir Comprobante de Pago</label>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="input-field"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    const reader = new FileReader();
-                                    reader.onloadend = () => {
-                                      setPaymentReceipt(reader.result as string);
-                                    };
-                                    reader.readAsDataURL(file);
-                                  }
-                                }}
-                                style={{ padding: "4px", fontSize: "0.85rem" }}
-                              />
-                              {paymentReceipt && (
-                                <div style={{ marginTop: "6px", fontSize: "13px", color: "var(--success)", display: "flex", alignItems: "center", gap: "4px" }}>
-                                  <Check size={12} /> Comprobante cargado correctamente.
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                        {!editingPlace && !needsLocation && (
+                          <p className="ck-fee">
+                            <span>Envío, a {shippingDistance.toFixed(1)} km del local.{isPlusUser ? "" : " Se lo pagas al motorizado al recibir."}</span>
+                            <strong>{shippingText}</strong>
+                          </p>
                         )}
-                      </div>
+                      </section>
                     )}
+                    {orderType === "TAKEOUT" && restaurant.address && (
+                      <p className="ck-fee"><span>Lo retiras en {restaurant.address}</span></p>
+                    )}
+                    {!(orderType === "DELIVERY" && editingPlace) && (
+                      <section className="ck-block">
+                        {nameField(orderType === "TAKEOUT" ? "¿Quién lo retira?" : "¿Quién lo recibe?")}
+                        {phoneField(orderType === "TAKEOUT" ? "Teléfono para avisarte" : "Teléfono de contacto")}
+                      </section>
+                    )}
+                  </>
+                )}
+              </>
+            )}
 
-                    {/* Con el QR la mesa ya viene elegida y se muestra arriba; sin QR se elige aqui */}
-                    {orderType === "DINE_IN" && !activeTableId && (
+            {step === "pago" && (
+              <PaymentPicker
+                method={paymentMethod}
+                onMethod={(method) => {
+                  setPaymentMethod(method);
+                  setPayphoneTransactionId("");
+                  if (method !== "TRANSFER") setPaymentReceipt("");
+                  setStepError(null);
+                }}
+                cashText={cashText}
+                cardEnabled={CARD_PAYMENTS_ENABLED}
+                cardTransactionId={payphoneTransactionId}
+                onPayCard={() => setShowPayphoneSimulator(true)}
+                accounts={bankAccounts}
+                accountId={selectedBankAccId}
+                onAccount={setSelectedBankAccId}
+                transferText={<><strong>Transfiere ${paymentSplit.toRestaurant.toFixed(2)} al local.</strong> {getShippingToDriverText(paymentSplit)}</>}
+                receipt={paymentReceipt}
+                onReceipt={(dataUrl) => { setPaymentReceipt(dataUrl); setStepError(null); }}
+              />
+            )}
+
+            {step === "revisar" && (
+              <>
+                {closedNote}
+                {appending && (
+                  <div className="pc-append-note" role="status">
+                    <ShoppingBag size={18} aria-hidden="true" />
+                    <span>
+                      Estos platos se suman a tu pedido <strong>#{appendToOrderId}</strong>. {orderType === "DELIVERY" ? "Llegan juntos y pagas todo en efectivo al recibir; el envío no cambia." : "Pagas todo junto al retirar."}{" "}
+                      <button type="button" onClick={() => setAppendToOrderId(null)}>Hacer pedido aparte</button>
+                    </span>
+                  </div>
+                )}
+                {orderType === "DINE_IN" && (
+                  <>
+                    {activeTableId ? (
+                      <p className="ck-fee"><span>Lo llevamos a tu mesa</span><strong>Mesa {tableNumber || activeTableId}</strong></p>
+                    ) : (
                       <div className="input-group">
-                        <label htmlFor="pc-table-select">Selecciona tu Mesa</label>
-                        <select id="pc-table-select" className="input-field" required value={selectedTable} onChange={(e) => setSelectedTable(e.target.value)}>
-                          <option value="">-- Selecciona --</option>
+                        <label htmlFor="pc-table-select">Elige tu mesa</label>
+                        <select id="pc-table-select" className="input-field" value={selectedTable} onChange={(e) => { setSelectedTable(e.target.value); setStepError(null); }}>
+                          <option value="">Elige una mesa</option>
                           {diningAreas.map((area) => (
                             <optgroup key={area.id} label={area.name}>
-                              {area.tables.map((t) => (
-                                <option key={t.id} value={t.id}>Mesa {t.number}</option>
-                              ))}
+                              {area.tables.map((t) => <option key={t.id} value={t.id}>Mesa {t.number}</option>)}
                             </optgroup>
                           ))}
                         </select>
                       </div>
                     )}
-
-                    {/* QR Ordering Toggle Guard */}
-                    {orderType === "DINE_IN" && !restaurant.qrOrderingEnabled ? (
-                      <div style={{ background: "color-mix(in srgb, var(--brand-red) 10%, transparent)", border: "1px solid var(--accent-primary)", padding: "15px", borderRadius: "var(--radius-md)", display: "flex", gap: "12px", color: "var(--text-primary)", fontSize: "0.85rem", marginBottom: "20px" }}>
-                        <AlertCircle size={24} style={{ flexShrink: 0, color: "var(--accent-primary)" }} />
-                        <p><strong>Pedidos QR Desactivados:</strong> El restaurante no tiene activo el autopendiente desde mesas. Por favor contacta a un mesero para realizar tu orden.</p>
-                      </div>
-                    ) : (
-                      <>
-                        {closedNow && (
-                          <p role="status" style={{ margin: "0 0 10px", padding: "10px 12px", borderRadius: "var(--radius-md)", background: "var(--brand-red-tint)", color: "var(--brand-red)", fontSize: "13px", fontWeight: 500 }}>
-                            {openStatus?.label}. Puedes armar tu pedido y enviarlo cuando abra.
-                          </p>
-                        )}
-                        <button type="submit" className="glow-btn" style={{ width: "100%" }} disabled={submitting || closedNow}>
-                          {submitting ? "Procesando..." : closedNow ? "Restaurante cerrado" : "Confirmar pedido"}
-                        </button>
-                      </>
-                    )}
+                    <div className="ck-block">{nameField("Tu nombre")}</div>
                   </>
                 )}
-              </form>
+                {steps.includes("entrega") && (
+                  <ul className="ck-review">
+                    <li>
+                      <div>
+                        <h2>{orderType === "TAKEOUT" ? "Retiras en el local" : "Te lo llevamos a"}</h2>
+                        <p>{orderType === "TAKEOUT" ? restaurant.address || restaurant.name : deliveryAddress}</p>
+                        {orderType === "DELIVERY" && deliveryReference && <p>{deliveryReference}</p>}
+                        <p>{customerName}, {deliveryPhone}</p>
+                      </div>
+                      <button type="button" onClick={() => goToStep("entrega")} aria-label="Cambiar la entrega">Cambiar</button>
+                    </li>
+                    <li>
+                      <div>
+                        <h2>Pago</h2>
+                        <p>{PAYMENT_LABEL[paymentMethod]}</p>
+                        <p>{paymentMethod === "CASH" ? cashText : `$${paymentSplit.toRestaurant.toFixed(2)} al local. ${getShippingToDriverText(paymentSplit)}`}</p>
+                      </div>
+                      <button type="button" onClick={() => goToStep("pago")} aria-label="Cambiar el pago">Cambiar</button>
+                    </li>
+                    {orderNote.trim() && (
+                      <li>
+                        <div><h2>Observaciones</h2><p>{orderNote.trim()}</p></div>
+                        <button type="button" onClick={() => goToStep("pedido")} aria-label="Cambiar las observaciones">Cambiar</button>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </>
             )}
-          </div>
 
-          {/* Chef animado (como en la landing): acompana el menu mientras se baja */}
-          {!isMobile && (
-            <div className="pc-chef" aria-hidden="true">
-              <div className="pc-chef-art pc-chef-video">
-                <LoopVideo src="/fotos/chef-flameando.mp4" poster="/fotos/chef-fuego.webp" />
+            {qrOrderingOff && (
+              <p className="ck-notice" role="status"><AlertCircle size={18} aria-hidden="true" /><span>Este local no recibe pedidos desde el celular en la mesa. Llama a un mesero para pedir.</span></p>
+            )}
+            {stepError && <p className="ck-error" role="alert" ref={stepErrorRef}>{stepError}</p>}
+
+            {!(step === "entrega" && (needsLogin || (orderType === "DELIVERY" && editingPlace))) && (
+              <div className="ck-foot">
+                <span className="ck-foot-total">{totalLabel}<strong>{total}</strong></span>
+                {isLast ? (
+                  <button type="button" className="glow-btn" onClick={handleCheckout} disabled={submitting || closedNow || qrOrderingOff}>
+                    {submitting ? "Enviando..." : closedNow ? "Restaurante cerrado" : "Confirmar pedido"}
+                  </button>
+                ) : (
+                  <button type="button" className="glow-btn" onClick={goNext} disabled={qrOrderingOff}>Continuar</button>
+                )}
               </div>
-              <p className="pc-chef-title">Hecho al momento</p>
-              <p className="pc-chef-text">Tu pedido se cocina cuando lo pides, no antes. Elige tranquilo.</p>
+            )}
+          </main>
+
+          <aside className={step === "revisar" ? "ck-sum is-review" : "ck-sum"} aria-label="Resumen del pedido">
+            <h2 className="ck-sub">{cartCount === 1 ? "1 producto" : `${cartCount} productos`}</h2>
+            <ul>
+              {cart.map((item) => {
+                const note = composeKitchenNote(item.removed, item.allowNotes === false ? "" : item.comments);
+                return (
+                  <li key={item.variantId}>
+                    <span>{item.quantity} × {item.itemName}{item.name !== "Unidad" && ` (${item.name})`}{note && <small>{note}</small>}</span>
+                    <span>${(item.price * item.quantity).toFixed(2)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            {showsShipping && (
+              <>
+                <div className="ck-sum-row"><span>Productos</span><span>${getCartTotal().toFixed(2)}</span></div>
+                <div className="ck-sum-row"><span>Envío</span><span>{shippingText}</span></div>
+              </>
+            )}
+            <div className="ck-sum-row ck-sum-total"><span>{totalLabel}</span><span>{total}</span></div>
+          </aside>
+        </div>
+
+        {showPayphoneSimulator && (
+        <div className="global-modal-overlay">
+          <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 600 }}>P</div>
+                <h3 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPayphoneSimulator(false)}
+                style={{ background: "none", border: "none", color: "var(--text-secondary)", fontSize: "1.2rem", cursor: "pointer" }}
+              >
+                &times;
+              </button>
             </div>
-          )}
-    </>
-  );
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "8px" }}>
+                Estás realizando un pago simulado por un total de <strong>${paymentSplit.toRestaurant.toFixed(2)}</strong> a favor de {restaurant.name}. {getShippingToDriverText(paymentSplit)}
+              </div>
+
+              <div className="input-group">
+                <label style={{ fontSize: "13px" }}>Número de Tarjeta</label>
+                <input type="text" className="input-field" placeholder="4111 1111 1111 1111" defaultValue="4111 1111 1111 1111" />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <div className="input-group">
+                  <label style={{ fontSize: "13px" }}>Fecha Vencimiento</label>
+                  <input type="text" className="input-field" placeholder="12/28" defaultValue="12/28" />
+                </div>
+                <div className="input-group">
+                  <label style={{ fontSize: "13px" }}>CVV</label>
+                  <input type="password" className="input-field" placeholder="123" defaultValue="123" />
+                </div>
+              </div>
+
+              <div className="input-group">
+                <label style={{ fontSize: "13px" }}>Titular de la Tarjeta</label>
+                <input type="text" className="input-field" placeholder="Juan Pérez" defaultValue={customerName || "Juan Pérez"} />
+              </div>
+
+              <button
+                type="button"
+                className="glow-btn"
+                onClick={() => {
+                  const simulatedId = `PAY-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
+                  setPayphoneTransactionId(simulatedId);
+                  setShowPayphoneSimulator(false);
+                }}
+                style={{ width: "100%", padding: "12px", backgroundColor: "var(--brand-orange)", borderColor: "var(--brand-orange)", marginTop: "10px" }}
+              >
+                Confirmar Pago Exitoso
+              </button>
+
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setShowPayphoneSimulator(false)}
+                style={{ width: "100%", padding: "10px" }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+        )}
+      </div>
+    );
+  }
 
   // Informacion del local y mapa: banda negra debajo del menu (web y celular)
   const localInfo = (
@@ -1810,6 +1730,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
             </section>
           )}
 
+          {reorderNoticeBox}
           {orderSuccess ? (
             activeOrder?.type === "DELIVERY" ? (
               /* A DOMICILIO: mismo seguimiento que en Mis pedidos */
@@ -1989,27 +1910,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           )}
         </main>
 
-        {/* Sidebar Cart & Info Section */}
-        {/* Sidebar Cart & Info Section */}
-        {isMobile ? (
-          // En celular el carrito es una hoja que sube desde abajo y se cierra deslizando hacia abajo.
-          // repositionInputs apagado: en iPhone, al escribir el nombre o una nota, la hoja se quedaba cortada al cerrar el teclado
-          <Drawer.Root open={isCartMobileOpen} onOpenChange={setIsCartMobileOpen} repositionInputs={false}>
-            <Drawer.Portal>
-              <Drawer.Overlay className="sheet-overlay" />
-              <Drawer.Content className="sheet-content" aria-describedby={undefined}>
-                <div className="sheet-handle" aria-hidden="true" />
-                <Drawer.Title className="sr-only">Tu carrito</Drawer.Title>
-                <div className="sheet-body">{cartPanel}</div>
-              </Drawer.Content>
-            </Drawer.Portal>
-          </Drawer.Root>
-        ) : (
-          <aside className="mobile-cart-aside pc-aside">
-            {cartPanel}
-          </aside>
-        )}
-
+        {/* En celular el resumen es la barra de abajo */}
+        {!isMobile && <aside className="mobile-cart-aside pc-aside">{sideSummary}</aside>}
       </div>
 
       {localInfo}
@@ -2107,77 +2009,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         );
       })()}
 
-      {/* Payphone Simulator Modal */}
-      {showPayphoneSimulator && (
-        <div className="global-modal-overlay">
-          <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 600 }}>P</div>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPayphoneSimulator(false)}
-                style={{ background: "none", border: "none", color: "var(--text-secondary)", fontSize: "1.2rem", cursor: "pointer" }}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "8px" }}>
-                Estás realizando un pago simulado por un total de <strong>${paymentSplit.toRestaurant.toFixed(2)}</strong> a favor de {restaurant.name}. {getShippingToDriverText(paymentSplit)}
-              </div>
-
-              <div className="input-group">
-                <label style={{ fontSize: "13px" }}>Número de Tarjeta</label>
-                <input type="text" className="input-field" placeholder="4111 1111 1111 1111" defaultValue="4111 1111 1111 1111" />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div className="input-group">
-                  <label style={{ fontSize: "13px" }}>Fecha Vencimiento</label>
-                  <input type="text" className="input-field" placeholder="12/28" defaultValue="12/28" />
-                </div>
-                <div className="input-group">
-                  <label style={{ fontSize: "13px" }}>CVV</label>
-                  <input type="password" className="input-field" placeholder="123" defaultValue="123" />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label style={{ fontSize: "13px" }}>Titular de la Tarjeta</label>
-                <input type="text" className="input-field" placeholder="Juan Pérez" defaultValue={customerName || "Juan Pérez"} />
-              </div>
-
-              <button
-                type="button"
-                className="glow-btn"
-                onClick={() => {
-                  const simulatedId = `PAY-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
-                  setPayphoneTransactionId(simulatedId);
-                  setShowPayphoneSimulator(false);
-                }}
-                style={{ width: "100%", padding: "12px", backgroundColor: "var(--brand-orange)", borderColor: "var(--brand-orange)", marginTop: "10px" }}
-              >
-                Confirmar Pago Exitoso
-              </button>
-
-              <button
-                type="button"
-                className="secondary-btn"
-                onClick={() => setShowPayphoneSimulator(false)}
-                style={{ width: "100%", padding: "10px" }}
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {/* Floating cart button for mobile */}
-      {cart.length > 0 && !isCartMobileOpen && (
+      {cart.length > 0 && (
         <div
           className="mobile-show-flex animate-fade-in"
           style={{
@@ -2191,7 +2024,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           }}
         >
           <button
-            onClick={() => setIsCartMobileOpen(true)}
+            type="button"
+            onClick={openCheckout}
             className="glow-btn"
             data-cart-target
             style={{
@@ -2206,10 +2040,10 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
             }}
           >
             <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span key={cart.reduce((sum, item) => sum + item.quantity, 0)} className="cart-count anim-pop">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
+              <span key={cartCount} className="cart-count anim-pop">{cartCount}</span>
               Ver mi pedido
             </span>
-            <strong>${(getCartTotal() + currentShippingCost).toFixed(2)}</strong>
+            <strong>${getCartTotal().toFixed(2)}</strong>
           </button>
         </div>
       )}

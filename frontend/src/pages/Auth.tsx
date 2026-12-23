@@ -54,12 +54,14 @@ function getSafeReturnTo() {
 // A customer who logs in from a restaurant page goes back to it (and to the cart kept there)
 function getRestaurantReturnTo() {
   const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-  return returnTo && /^\/r\/[a-z0-9-]+(\/mesa\/\d+)?$/.test(returnTo) ? returnTo : null;
+  return returnTo && /^\/r\/[a-z0-9-]+(\/mesa\/\d+)?(\?paso=entrega)?$/.test(returnTo) ? returnTo : null;
 }
 
 // A customer without an address sets it first, keeping the restaurant to go back to afterwards
 function getLocationSetupPath() {
   const restaurantPath = getRestaurantReturnTo();
+  // The delivery step of the order already asks for the address
+  if (restaurantPath?.endsWith("?paso=entrega")) return restaurantPath;
   return restaurantPath ? `/customer/location-setup?returnTo=${encodeURIComponent(restaurantPath)}` : "/customer/location-setup";
 }
 

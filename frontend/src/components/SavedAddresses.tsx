@@ -4,18 +4,7 @@ import { Link } from "react-router-dom";
 import { MapPin, Plus, Star, Trash2 } from "lucide-react";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
-
-export interface SavedAddress {
-  id: number;
-  label: string;
-  address: string;
-  latitude: number | null;
-  longitude: number | null;
-  floorApartment: string | null;
-  secondaryStreet: string | null;
-  references: string | null;
-  isDefault: boolean;
-}
+import { MAX_SAVED_ADDRESSES, type SavedAddress } from "../utils/addresses";
 
 const buttonStyle: React.CSSProperties = {
   display: "inline-flex",
@@ -42,7 +31,7 @@ export const SavedAddresses: React.FC = () => {
   useEffect(() => {
     apiRequest("/orders/customer/addresses")
       .then((res) => setAddresses(res.addresses || []))
-      .catch((err) => setError(err.message || "No se pudieron cargar tus direcciones."))
+      .catch((err) => setError(err.message || "No se pudieron cargar tus ubicaciones."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -61,7 +50,7 @@ export const SavedAddresses: React.FC = () => {
   };
 
   const remove = async (address: SavedAddress) => {
-    if (!(await appConfirm(`¿Borrar la dirección "${address.label}"?`))) return;
+    if (!(await appConfirm(`¿Borrar la ubicación "${address.label}"?`))) return;
     run(address.id, `/orders/customer/addresses/${address.id}`, "DELETE");
   };
 
@@ -69,14 +58,18 @@ export const SavedAddresses: React.FC = () => {
     <div data-testid="saved-addresses" style={{ background: "var(--surface)", border: "1px solid var(--brand-cream)", borderRadius: "14px", padding: "20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "14px" }}>
         <div>
-          <h3 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>Mis direcciones</h3>
+          <h3 style={{ fontSize: "18px", fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>Mis ubicaciones</h3>
           <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "4px 0 0" }}>
-            La principal es la que usamos al pedir. Puedes cambiarla cuando quieras.
+            Guarda hasta {MAX_SAVED_ADDRESSES} y elige una al pedir. La principal sale marcada primero.
           </p>
         </div>
-        <Link to="/customer/location-setup?new=1" style={{ ...buttonStyle, textDecoration: "none", background: "var(--ink-block)", color: "var(--surface)", border: "none" }}>
-          <Plus size={16} /> Agregar dirección
-        </Link>
+        {!loading && (addresses.length < MAX_SAVED_ADDRESSES ? (
+          <Link to="/customer/location-setup?new=1" style={{ ...buttonStyle, textDecoration: "none", background: "var(--ink-block)", color: "var(--surface)", border: "none" }}>
+            <Plus size={16} /> Agregar ubicación
+          </Link>
+        ) : (
+          <span style={{ fontSize: "14px", color: "var(--text-secondary)" }}>Ya tienes el máximo. Borra una para agregar otra.</span>
+        ))}
       </div>
 
       {error && (
@@ -84,9 +77,9 @@ export const SavedAddresses: React.FC = () => {
       )}
 
       {loading ? (
-        <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Cargando direcciones...</p>
+        <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Cargando ubicaciones...</p>
       ) : addresses.length === 0 ? (
-        <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Todavía no tienes direcciones guardadas.</p>
+        <p style={{ fontSize: "15px", color: "var(--text-secondary)" }}>Todavía no tienes ubicaciones guardadas.</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {addresses.map((address) => (

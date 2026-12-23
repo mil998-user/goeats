@@ -175,12 +175,7 @@
 }
 
 /* Carrito con cabecera amarilla */
-/* En la hoja del celular el carrito no se encoge: si se encoge, corta el boton de confirmar */
-.sheet-body > * { flex-shrink: 0; }
-/* Dentro de la hoja ya se baja con el dedo: la lista de platos no necesita su propio scroll */
-.sheet-body .pc-cart-items { max-height: none; overflow: visible; }
-.pc-page .pc-cart,
-.sheet-body .pc-cart {
+.pc-page .pc-cart {
   padding: 0 22px 22px !important;
   overflow: hidden;
   border: 1px solid var(--po-line) !important;
@@ -944,9 +939,6 @@
 .pc-login { margin-bottom: 8px; }
 .pc-login p { margin: 0 0 12px; font-size: 14px; color: var(--text-secondary); }
 .pc-login .glow-btn { width: 100%; min-height: 48px; }
-/* En la hoja del celular el carrito ya tiene su marco */
-.sheet-content:has(.pc-cart) { background: var(--surface); }
-.sheet-body .pc-cart { padding: 0 8px 8px !important; border: none !important; }
 
 /* Pedido recien enviado */
 .pc-done { padding: 24px; border: 2px solid var(--text-primary); border-radius: var(--r-sheet); background: var(--surface); }
