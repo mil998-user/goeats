@@ -1,7 +1,7 @@
 // The QR of the table: the owner decides if customers order from the phone or only see the menu (23 Dec 2026).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { api, catalogVariant, configError, ownerSession, SLUG } from "./helpers.mjs";
+import { api, catalogVariant, configError, login, ownerSession, SLUG } from "./helpers.mjs";
 
 const opts = { skip: configError };
 const catalogPath = `/api/restaurants/public/catalog/${SLUG}`;
@@ -9,6 +9,7 @@ let owner;
 let restaurantId;
 let areaId;
 let tableId;
+let tableKey;
 let itemId;
 let variantId;
 const orders = new Set();
@@ -16,8 +17,9 @@ const orders = new Set();
 const mine = (method, path, body) => api(method, `/api${path}`, { token: owner.token, body });
 const setOrdering = (qrOrderingEnabled) => mine("PUT", `/restaurants/${restaurantId}`, { qrOrderingEnabled });
 let turn = 0;
-const orderAtTable = async (quantity = 1) => {
-  const res = await api("POST", `${catalogPath}/order`, { body: { type: "DINE_IN", tableId, customerName: `Mesa ${++turn}`, items: [{ variantId, quantity }] } });
+const readKeys = async () => (await mine("GET", "/tables/qr-keys")).json.keys;
+const orderAtTable = async (quantity = 1, key = tableKey) => {
+  const res = await api("POST", `${catalogPath}/order`, { body: { type: "DINE_IN", tableId, tableKey: key, customerName: `Mesa ${++turn}`, items: [{ variantId, quantity }] } });
   if (res.json?.order?.id) orders.add(res.json.order.id);
   return res;
 };
@@ -28,6 +30,7 @@ before(async () => {
   restaurantId = (await catalogVariant()).restaurant.id;
   areaId = (await mine("POST", "/tables/dining-areas", { name: "Salón de prueba" })).json.diningArea.id;
   tableId = (await mine("POST", "/tables", { number: "Q1", capacity: 4, diningAreaId: areaId })).json.table.id;
+  tableKey = (await readKeys())[tableId];
   const { categories } = (await mine("GET", "/menu/categories")).json;
   itemId = (await mine("POST", "/menu/items", { name: "Plato QR de prueba", categoryId: categories[0].id })).json.menuItem.id;
   variantId = (await mine("POST", "/menu/variants", { name: "Unidad", price: 4.5, menuItemId: itemId })).json.variant.id;
@@ -51,7 +54,7 @@ test("en modo solo menú la mesa no puede pedir, pero sí llamar y pedir la cuen
   assert.match(refused.json.message, /mesero/);
 
   for (const action of ["CALL", "BILL"]) {
-    assert.equal((await api("POST", `${catalogPath}/call-waiter`, { body: { tableId, action } })).status, 200, action);
+    assert.equal((await api("POST", `${catalogPath}/call-waiter`, { body: { tableId, tableKey, action } })).status, 200, action);
   }
 
   assert.equal((await setOrdering(true)).status, 200);
@@ -78,4 +81,41 @@ test("un salón lleno con el mismo Wi-Fi puede seguir sus pedidos", opts, async 
   // Other tables use the same connection: their checks must not block this one
   await Promise.all(Array.from({ length: 130 }, (_, i) => api("GET", `${catalogPath}/order-status/${900000 + i}?token=x`)));
   assert.equal((await api("GET", path)).status, 200);
+});
+
+test("sin la clave del QR no se pide, no se llama al mesero y no se ve el Wi-Fi", opts, async () => {
+  assert.match(tableKey, /^[\w-]{16}$/);
+  for (const key of [null, "", "x".repeat(16), tableKey.toLowerCase() + "x", [tableKey]]) {
+    const res = await orderAtTable(1, key);
+    assert.equal(res.status, 403, String(key));
+    assert.equal(res.json.code, "TABLE_KEY");
+    assert.equal((await api("POST", `${catalogPath}/call-waiter`, { body: { tableId, tableKey: key, action: "BILL" } })).status, 403);
+  }
+  // The key of another table does not work either
+  const other = Object.entries(await readKeys()).find(([id]) => Number(id) !== tableId)[1];
+  assert.equal((await orderAtTable(1, other)).status, 403);
+
+  const wrong = (await api("GET", `${catalogPath}?tableId=${tableId}`)).json;
+  assert.equal(wrong.atTable, false);
+  assert.equal(wrong.restaurant.wifiPassword, null);
+  assert.equal((await api("GET", `${catalogPath}?tableId=${tableId}&k=${tableKey}`)).json.atTable, true);
+});
+
+test("la clave no sale en la carta ni en el pedido, y solo la ve el personal de su local", opts, async () => {
+  assert.ok(!(await api("GET", `${catalogPath}?tableId=${tableId}&k=${tableKey}`)).text.includes(tableKey));
+  assert.ok(!(await orderAtTable(4)).text.includes(tableKey));
+  assert.equal((await api("GET", "/api/tables/qr-keys")).status, 401);
+  if (!process.env.TEST_OTHER_OWNER_USER) return;
+  const other = await login(process.env.TEST_OTHER_OWNER_USER, process.env.TEST_OTHER_OWNER_PASSWORD);
+  assert.equal((await api("GET", "/api/tables/qr-keys", { token: other.token })).json.keys[tableId], undefined);
+  assert.equal((await api("POST", `/api/tables/${tableId}/qr-key`, { token: other.token })).status, 404);
+});
+
+test("al cambiar la clave, el código anterior deja de servir", opts, async () => {
+  const old = tableKey;
+  assert.equal((await readKeys())[tableId], old); // asking again keeps the printed codes working
+  tableKey = (await mine("POST", `/tables/${tableId}/qr-key`)).json.key;
+  assert.notEqual(tableKey, old);
+  assert.equal((await orderAtTable(5, old)).status, 403);
+  assert.ok((await orderAtTable(5)).status < 300);
 });

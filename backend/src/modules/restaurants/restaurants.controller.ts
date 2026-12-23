@@ -24,6 +24,7 @@ import { resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
 import { disconnectRestaurant, notifyDeliveryBoard } from "../../config/realtime";
 import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
+import { isTableQrKey } from "../../utils/tableQrKey";
 
 const MAX_MAP_REDIRECTS = 5;
 const MAP_LOOKUP_TIMEOUT_MS = 8000;
@@ -389,7 +390,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
 
     // The Wi-Fi password is only for people at a table of this restaurant
     const tableId = Number(req.query.tableId);
-    const isAtTable = diningAreas.some((area) => area.tables.some((table) => table.id === tableId));
+    const isAtTable = diningAreas.some((area) => area.tables.some((table) => table.id === tableId)) && (await isTableQrKey(tableId, req.query.k));
     const { basePrice, pricePerKm } = deliveryRate;
     const now = new Date();
     const rating = ratings.get(restaurant.id);
@@ -403,6 +404,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
         ratingCount: rating?.count ?? 0,
       },
       diningAreas,
+      atTable: isAtTable, // the QR of the table was really scanned
       // Buyers see the price of today; during a promotion, also the normal one
       menuCategories: menuCategories.map((category) => ({
         ...category,
@@ -669,6 +671,9 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       }
       if (!tableId) {
         return res.status(400).json({ success: false, message: "Escanea el código QR de tu mesa para pedir." });
+      }
+      if (!(await isTableQrKey(parseInt(tableId, 10), req.body.tableKey))) {
+        return res.status(403).json({ success: false, code: "TABLE_KEY", message: TABLE_KEY_MESSAGE });
       }
     }
 
@@ -1079,6 +1084,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
   }
 }
 
+const TABLE_KEY_MESSAGE = "Escanea otra vez el código QR de tu mesa. Si no funciona, avisa al mesero.";
+
 // Last call of each table, so a table waits the time its restaurant chose before calling again.
 // In memory: it resets on restart, which only means one extra call is let through
 const lastTableCalls = new Map<string, number>();
@@ -1124,6 +1131,10 @@ export async function callWaiterFromTable(req: Request, res: Response, next: Nex
 
     if (!table) {
       return res.status(404).json({ success: false, message: "Mesa no encontrada en este restaurante" });
+    }
+
+    if (!(await isTableQrKey(table.id, req.body.tableKey))) {
+      return res.status(403).json({ success: false, code: "TABLE_KEY", message: TABLE_KEY_MESSAGE });
     }
 
     const isBill = action === "BILL";

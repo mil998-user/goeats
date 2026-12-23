@@ -52,7 +52,7 @@ export const TableActions: React.FC<TableActionsProps> = ({ canCall, busy, notic
 );
 
 interface TableServiceProps extends TableActionsProps {
-  tableNumber?: string; // without it, the code belongs to a table that no longer exists
+  tableNumber?: string; // without it, the key of the QR is missing, old or of a deleted table
   menuOnly: boolean;
   payFirst: boolean;
   wifiSsid: string | null;
@@ -68,8 +68,8 @@ export const TableService: React.FC<TableServiceProps> = ({ tableNumber, menuOnl
   if (!tableNumber) {
     return (
       <section className="pc-table-bar" aria-label="Servicio en tu mesa">
-        <p className="pc-table-bar-title">Este código ya no es de una mesa</p>
-        <p className="pc-table-bar-text">Mira el menú aquí y pide directamente al mesero.</p>
+        <p className="pc-table-bar-title">Escanea el QR de tu mesa</p>
+        <p className="pc-table-bar-text">Este enlace solo muestra el menú. Para pedir desde el celular, escanea otra vez el código de tu mesa. Si no funciona, avisa al mesero.</p>
       </section>
     );
   }

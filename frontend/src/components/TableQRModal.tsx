@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Download, ExternalLink, Printer, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Printer, RefreshCw, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
 import { copyText } from "../utils/copyText";
@@ -50,19 +50,26 @@ const QRDialog: React.FC<TableQRModalProps> = ({
   const [printing, setPrinting] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [keys, setKeys] = useState<Record<number, string> | null>(null);
+  const [renewing, setRenewing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const getUrl = (id: number) => `${getBaseUrl(suggestedNetworkIp)}/r/${restaurantSlug}?tableId=${id}`;
+  const getUrl = (id: number) => `${getBaseUrl(suggestedNetworkIp)}/r/${restaurantSlug}?tableId=${id}&k=${keys?.[id] ?? ""}`;
+  const tableKey = table && keys?.[table.id];
   const draw = (t: (typeof tables)[number]) =>
     drawTableCard({ restaurantName, tableNumber: String(t.number), areaName: t.areaName, menuUrl: getUrl(t.id), wifiSsid, wifiPassword });
 
   useEffect(() => {
     dialogRef.current?.showModal();
+    apiRequest("/tables/qr-keys")
+      .then((res) => setKeys(res.keys))
+      .catch((err) => setError(err.message || "No se pudieron cargar los códigos."));
   }, []);
 
   useEffect(() => {
-    if (!table) return;
+    setPicture("");
+    if (!table || !tableKey) return;
     let cancelled = false;
     draw(table)
       .then((url) => !cancelled && setPicture(url))
@@ -70,7 +77,7 @@ const QRDialog: React.FC<TableQRModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [table?.id, restaurantSlug, restaurantName, wifiSsid, wifiPassword, suggestedNetworkIp]);
+  }, [table?.id, tableKey, restaurantSlug, restaurantName, wifiSsid, wifiPassword, suggestedNetworkIp]);
 
   // The sheet is printed once its pictures are ready
   useEffect(() => {
@@ -92,6 +99,21 @@ const QRDialog: React.FC<TableQRModalProps> = ({
       setError("No se pudieron preparar los códigos. Inténtalo otra vez.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const renewCode = async () => {
+    if (!table) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiRequest(`/tables/${table.id}/qr-key`, { method: "POST" });
+      setKeys((current) => ({ ...current, [table.id]: res.key }));
+      setRenewing(false);
+    } catch (err: any) {
+      setError(err.message || "No se pudo cambiar el código.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -133,13 +155,13 @@ const QRDialog: React.FC<TableQRModalProps> = ({
               <h3>Mesa</h3>
               <div className="tq-tables">
                 {tables.map((t) => (
-                  <button key={t.id} type="button" aria-pressed={t.id === table.id} onClick={() => setTableId(t.id)}>
+                  <button key={t.id} type="button" aria-pressed={t.id === table.id} onClick={() => { setTableId(t.id); setRenewing(false); }}>
                     {t.number}{diningAreas.length > 1 && <small>{t.areaName}</small>}
                   </button>
                 ))}
               </div>
             </section>
-            <section className="tq-card">
+            {tableKey && <section className="tq-card">
               {picture && <img src={picture} alt={`Tarjeta con el código QR de la Mesa ${table.number}`} />}
               <div className="tq-actions">
                 <a className="glow-btn" href={picture || undefined} download={`QR-Mesa-${table.number}.png`}><Download size={18} aria-hidden="true" /> Descargar</a>
@@ -155,12 +177,21 @@ const QRDialog: React.FC<TableQRModalProps> = ({
                 }}>
                   {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} {copied ? "Enlace copiado" : "Copiar enlace"}
                 </button>
+                {user?.role === "RESTAURANT_OWNER" && (renewing ? (
+                  <div className="tq-renew" role="alert">
+                    <p>El código impreso de la Mesa {table.number} dejará de servir para pedir. Tendrás que imprimir el nuevo.</p>
+                    <button type="button" onClick={renewCode} disabled={saving}>Sí, cambiarlo</button>
+                    <button type="button" onClick={() => setRenewing(false)}>Cancelar</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setRenewing(true)}><RefreshCw size={18} aria-hidden="true" /> Cambiar el código</button>
+                ))}
                 <p className="tq-note">
-                  El código impreso sirve igual si cambias lo que puede hacer el cliente.{" "}
+                  Solo se puede pedir escaneando el código de la mesa. Cámbialo si crees que alguien lo usa desde fuera. El código impreso sirve igual si cambias lo que puede hacer el cliente.{" "}
                   {wifiSsid ? "Si cambias la clave del Wi-Fi, imprime las tarjetas otra vez." : "Agrega tu Wi-Fi en Configuración para que salga en la tarjeta."}
                 </p>
               </div>
-            </section>
+            </section>}
           </>
         ) : (
           <p className="tq-note">Todavía no hay mesas. Créalas en Configuración para tener sus códigos.</p>

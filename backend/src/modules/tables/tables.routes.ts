@@ -9,6 +9,8 @@ import {
   createTable,
   updateTable,
   deleteTable,
+  getQrKeys,
+  renewQrKey,
 } from "./tables.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { tenantMiddleware } from "../../middlewares/tenant";
@@ -26,6 +28,10 @@ router.get("/dining-areas", authorize([Role.RESTAURANT_OWNER, Role.CAJERO, Role.
 router.post("/dining-areas", authorize([Role.RESTAURANT_OWNER]), createDiningArea);
 router.put("/dining-areas/:id", authorize([Role.RESTAURANT_OWNER]), updateDiningArea);
 router.delete("/dining-areas/:id", authorize([Role.RESTAURANT_OWNER]), deleteDiningArea);
+
+// QR codes of the tables: the waiter does not handle them
+router.get("/qr-keys", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getQrKeys);
+router.post("/:id(\\d+)/qr-key", authorize([Role.RESTAURANT_OWNER]), renewQrKey);
 
 // Tables routes
 router.post("/", authorize([Role.RESTAURANT_OWNER]), createTable);

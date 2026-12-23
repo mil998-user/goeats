@@ -2115,7 +2115,9 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Solo menú:** la carta muestra precios y opciones sin botones de agregar ni carrito. Llamar al mesero y pedir la cuenta quedan fijos abajo en el celular. El servidor rechaza un pedido de mesa con 409 y código `QR_ORDERING_OFF`; si el menú ya estaba abierto, la página cambia sola a este modo.
 - **En la mesa** (`TableService.tsx`): mesa, mesero, cuenta con precios, estado de cada plato y total, y Wi-Fi con "Copiar clave". No se muestran el botón de volver, el mapa ni Plus. El nombre queda guardado en el celular para el siguiente pedido.
 - **Seguimiento:** un corte de señal ya no borra el pedido de la pantalla. Los límites de pedidos, llamados y consultas se cuentan por mesa o por pedido, porque todo el salón sale con la misma dirección del Wi-Fi.
-- **Código de una mesa borrada:** avisa y deja solo el menú.
+- **Código de una mesa borrada, viejo o sin clave:** pide escanear de nuevo y deja solo el menú.
 - **Tarjeta** (`utils/tableCard.ts`): la misma imagen se ve, se descarga y se imprime (cuatro por hoja A4). Lleva el QR del menú y, aparte, el QR del Wi-Fi. Su texto sirve en los dos modos.
-- **Límite conocido:** el enlace lleva el número interno de la mesa; quien lo conozca puede pedir sin estar en el local.
+- **Clave secreta del QR** (`TableQrKey`, `utils/tableQrKey.ts`, migración `20261223180000_clave_qr_mesa`): el enlace lleva `&k=`. Sin la clave correcta el servidor responde 403 (`TABLE_KEY`) al pedir, llamar al mesero o pedir la cuenta, y no entrega la clave del Wi-Fi; la página queda como menú. Las claves se crean al abrir los códigos QR y no cambian solas. **Los códigos impresos antes del 23/12/2026 deben imprimirse de nuevo.**
+- El celular guarda la clave 8 horas y la quita de la dirección (`utils/tableKey.ts`). El dueño puede cambiar el código de una mesa; el anterior deja de servir.
+- **Límite conocido:** quien tenga una foto del código impreso puede usarlo desde fuera hasta que el dueño lo cambie.
 - Pruebas: `backend/tests/api/mesa.test.mjs`.

@@ -27,6 +27,7 @@ import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDi
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
 import { flyToCart } from "../utils/motionFx";
+import { readTableKey, saveTableKey } from "../utils/tableKey";
 import { getPaymentSplit, getShippingToDriverText } from "../utils/orderMoney";
 import "../styles/catalog.css";
 import "../styles/checkout.css";
@@ -165,6 +166,9 @@ export const PublicCatalog: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTableId = searchParams.get("tableId") || searchParams.get("table") || searchParams.get("mesa");
   const activeTableId = urlTableId || queryTableId; // Support both /qr/:slug/:tableId and query param
+  // Secret key of the scanned QR; without the right one the page is only a menu
+  const [tableKey] = useState(() => (activeTableId ? searchParams.get("k") || readTableKey(activeTableId) : ""));
+  const [atTable, setAtTable] = useState(false);
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -312,7 +316,7 @@ export const PublicCatalog: React.FC = () => {
     : 0;
 
   // Who scanned the QR of a table. The owner decides if they order from here or only see the menu
-  const tableNumber = diningAreas.flatMap((a) => a.tables).find((t) => String(t.id) === String(activeTableId))?.number;
+  const tableNumber = atTable ? diningAreas.flatMap((a) => a.tables).find((t) => String(t.id) === String(activeTableId))?.number : undefined;
   const menuOnly = Boolean(activeTableId) && (!restaurant?.qrOrderingEnabled || !tableNumber);
 
   // The order is made in steps, each with its own address (?paso=), so the phone's back button works
@@ -410,7 +414,7 @@ export const PublicCatalog: React.FC = () => {
     async function loadCatalog() {
       try {
         const res = await apiRequest(`/restaurants/public/catalog/${slug}`, {
-          params: activeTableId ? { tableId: activeTableId } : undefined,
+          params: activeTableId ? { tableId: activeTableId, k: tableKey } : undefined,
         });
         setRestaurant(res.restaurant);
         setDeliveryRate(res.deliveryRate || null);
@@ -457,6 +461,13 @@ export const PublicCatalog: React.FC = () => {
 
         // Auto-configure DINE_IN if table is provided via QR scan
         if (activeTableId) {
+          setAtTable(res.atTable === true);
+          if (res.atTable && searchParams.get("k") && saveTableKey(activeTableId, tableKey)) {
+            setSearchParams((params) => {
+              params.delete("k");
+              return params;
+            }, { replace: true });
+          }
           setOrderType("DINE_IN");
           setSelectedTable(activeTableId);
         }
@@ -646,10 +657,11 @@ export const PublicCatalog: React.FC = () => {
     try {
       await apiRequest(`/restaurants/public/catalog/${slug}/call-waiter`, {
         method: "POST",
-        body: JSON.stringify({ tableId: activeTableId, action }),
+        body: JSON.stringify({ tableId: activeTableId, tableKey, action }),
       });
       setTableNotice({ ok: true, text: action === "BILL" ? "Pediste la cuenta. Enseguida se acercan a cobrar." : "Avisamos al mesero. Enseguida va a tu mesa." });
     } catch (err: any) {
+      if (err.code === "TABLE_KEY") setAtTable(false); // the owner changed the code of this table
       // A repeated call answers with how long to wait
       setTableNotice({ ok: false, text: err.message || "No se pudo avisar. Intenta de nuevo." });
     } finally {
@@ -796,6 +808,7 @@ export const PublicCatalog: React.FC = () => {
       const payload = {
         type: orderType,
         tableId: orderType === "DINE_IN" ? parseInt(selectedTable, 10) : null,
+        tableKey: orderType === "DINE_IN" ? tableKey : undefined,
         customerName,
         comments: orderNote.trim() || null,
         deliveryAddress: orderType === "DELIVERY" 
@@ -871,6 +884,11 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       menuScroll.current = 0; // la confirmacion queda arriba
       goToStep(null, true);
     } catch (err: any) {
+      if (err.code === "TABLE_KEY") {
+        setAtTable(false);
+        goToStep(null, true);
+        return;
+      }
       if (err.code === "QR_ORDERING_OFF") {
         // The owner changed it while this menu was open
         setRestaurant((current) => current && { ...current, qrOrderingEnabled: false });

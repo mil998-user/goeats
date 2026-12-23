@@ -38,6 +38,8 @@
 }
 .tq-actions :is(a, button):not(.glow-btn) { border: 1px solid var(--po-line); background: var(--surface); color: var(--text-primary); }
 .tq-actions :is(a, button):not(.glow-btn):hover { border-color: var(--text-primary); }
+.tq-renew { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; border: 1px solid var(--text-primary); border-radius: var(--r-card); }
+.tq-renew p { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.45; }
 .tq-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
 .tq-error { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl); background: #fdeceb; color: #a3160c; font-size: 14px; font-weight: 600; }
 :is(.tq, .tq-choice) :is(a, button):focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }

@@ -217,6 +217,14 @@ model Table {
   joinedTables Table[]       @relation("JoinedTables")
   orders       Order[]
   reservations Reservation[]
+  qrKey        TableQrKey?
+}
+
+// Clave secreta del QR de la mesa. Va aparte para que un pedido con su mesa nunca la muestre
+model TableQrKey {
+  tableId Int    @id
+  key     String @db.VarChar(32)
+  table   Table  @relation(fields: [tableId], references: [id], onDelete: Cascade)
 }
 
 model MenuCategory {

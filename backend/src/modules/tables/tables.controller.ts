@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import os from "os";
 import { prisma } from "../../config/database";
 import { OrderType } from "@prisma/client";
+import { getTableQrKeys, renewTableQrKey } from "../../utils/tableQrKey";
 import { getTableDeleteBlock, OPEN_TABLE_STATUSES, releaseTable } from "../../utils/tables";
 
 function getLocalIpAddress(): string {
@@ -314,6 +315,27 @@ export async function deleteTable(req: Request, res: Response, next: NextFunctio
   }
 }
 
+
+// Secret keys that go inside the QR of each table
+export async function getQrKeys(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.restaurantId) return res.status(400).json({ success: false, message: "Restaurant context is required" });
+    return res.status(200).json({ success: true, keys: await getTableQrKeys(req.restaurantId) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function renewQrKey(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const table = req.restaurantId ? await prisma.table.findFirst({ where: { id, diningArea: { restaurantId: req.restaurantId } } }) : null;
+    if (!table) return res.status(404).json({ success: false, message: "No encontramos esa mesa en tu local." });
+    return res.status(200).json({ success: true, key: await renewTableQrKey(id) });
+  } catch (error) {
+    next(error);
+  }
+}
 
 // JOIN TABLES
 // A group that needs more seats: the table joins a main table and its open orders move there.
