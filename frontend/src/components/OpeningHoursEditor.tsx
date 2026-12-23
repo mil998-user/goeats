@@ -25,70 +25,46 @@ export const OpeningHoursEditor: React.FC<Props> = ({ value, onChange }) => {
 
   if (!week) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        {legacyText && (
-          <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)" }}>
-            Horario actual (texto): <strong>{legacyText}</strong>. Con texto no se puede saber si está abierto.
-          </p>
-        )}
-        <button type="button" className="secondary-btn" onClick={() => update(defaultWeek())} style={{ alignSelf: "flex-start" }}>
-          Configurar horario por días
-        </button>
-      </div>
+      <>
+        <p className="set-note">
+          {legacyText ? `Ahora dice: "${legacyText}". Así no se puede saber si estás abierto.` : "Todavía no tienes horario. Sin él, no se sabe si estás abierto."}
+        </p>
+        <div className="set-actions">
+          <button type="button" className="adm-btn is-dark" onClick={() => update(defaultWeek())}>Poner horario por días</button>
+        </div>
+      </>
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-      {ORDER.map((day) => {
-        const info = week.days[day];
-        return (
-          <div
-            key={day}
-            style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", padding: "6px 0", borderBottom: "1px solid var(--border-light)" }}
-          >
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", width: "130px", fontWeight: 500, fontSize: "14px", cursor: "pointer" }}>
-              <input type="checkbox" checked={!info.closed} onChange={(e) => setDay(day, { closed: !e.target.checked })} />
-              {DAY_NAMES[day]}
-            </label>
-            {info.closed ? (
-              <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>Cerrado</span>
-            ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                <input
-                  type="time"
-                  className="input-field"
-                  value={info.open}
-                  onChange={(e) => e.target.value && setDay(day, { open: e.target.value })}
-                  aria-label={`${DAY_NAMES[day]} abre`}
-                  style={{ width: "auto", minWidth: "120px" }}
-                />
-                <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>a</span>
-                <input
-                  type="time"
-                  className="input-field"
-                  value={info.close}
-                  onChange={(e) => e.target.value && setDay(day, { close: e.target.value })}
-                  aria-label={`${DAY_NAMES[day]} cierra`}
-                  style={{ width: "auto", minWidth: "120px" }}
-                />
-              </div>
-            )}
-          </div>
-        );
-      })}
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "4px" }}>
-        <button type="button" className="secondary-btn" onClick={copyMondayToAll}>
-          Copiar el lunes a todos los días
-        </button>
-        <button type="button" className="secondary-btn" onClick={() => onChange("")}>
-          Quitar horario
-        </button>
+    <>
+      <div>
+        {ORDER.map((day) => {
+          const info = week.days[day];
+          return (
+            <div key={day} className="set-day">
+              <label className="adm-check">
+                <input type="checkbox" checked={!info.closed} onChange={(e) => setDay(day, { closed: !e.target.checked })} />
+                {DAY_NAMES[day]}
+              </label>
+              {info.closed ? (
+                <span className="set-note">Cerrado</span>
+              ) : (
+                <div className="set-day-hours">
+                  <input type="time" className="input-field" value={info.open} onChange={(e) => e.target.value && setDay(day, { open: e.target.value })} aria-label={`${DAY_NAMES[day]} abre`} />
+                  a
+                  <input type="time" className="input-field" value={info.close} onChange={(e) => e.target.value && setDay(day, { close: e.target.value })} aria-label={`${DAY_NAMES[day]} cierra`} />
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-      <p style={{ margin: 0, fontSize: "12px", color: "var(--text-muted)" }}>
-        Si la hora de cierre es menor que la de apertura, se entiende que cierra pasada la medianoche. Fuera de este horario
-        no se reciben pedidos en línea. Así lo verá el cliente: {describeWeek(week).join(" · ")}
-      </p>
-    </div>
+      <div className="set-actions">
+        <button type="button" className="adm-btn" onClick={copyMondayToAll}>Copiar el lunes a todos</button>
+        <button type="button" className="adm-btn is-danger" onClick={() => onChange("")}>Quitar horario</button>
+      </div>
+      <p className="set-note">Si cierras después de medianoche, pon la hora normal, por ejemplo 18:00 a 02:00. El cliente verá: {describeWeek(week).join(", ")}</p>
+    </>
   );
 };

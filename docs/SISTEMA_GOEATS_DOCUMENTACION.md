@@ -2166,3 +2166,12 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Vaciar el sistema:** está al final de Inicio, dentro de "Herramientas de prueba". Sigue apareciendo solo en desarrollo y el servidor solo lo permite con una base local.
 - **Motorizado inactivo:** el servidor no guarda si es nuevo o está en pausa. Sin saldo ni calificaciones se muestra "Por aprobar"; en los demás casos, "En pausa".
 - Archivos: `pages/SuperAdmin.tsx`, `components/admin/*`, `UnassignedDeliveries.tsx`, `DeliveryIncidentsPanel.tsx` y `styles/admin.css`.
+
+## Ajustes del restaurante rediseñado (23/12/2026)
+
+- **Secciones** (`/settings?tab=`): Mi local (`general`), Ubicación y horario (`ubicacion`), Atención (`atencion`), Cobros (`payments`), Mesas y QR (`tables`), Personal (`personal`), Cajas (`cajas`), Facturación (`facturacion`), Clientes (`clientes`) e Inventario (`inventario`). Los enlaces anteriores siguen sirviendo.
+- **Guardar:** en las primeras cuatro secciones aparece una barra "Tienes cambios sin guardar" solo cuando hay algo que guardar, y se mantiene al cambiar de sección. Se envían únicamente los campos cambiados, así dos personas pueden editar cosas distintas sin borrarse. Si los datos del local no cargan, no se puede editar.
+- **Cuentas bancarias:** se guardan al momento. Antes se perdían si no se tocaba otro botón.
+- **Mapa:** "Estoy aquí" usa solo el GPS del equipo; antes, si fallaba, adivinaba por la conexión a internet y podía quedar lejos del local.
+- **Inventario:** la compra se anota en tres pasos. "Desperdicio o conteo" corrige las cantidades. Las fechas de pago ya no salen un día antes y una deuda se marca vencida desde el día siguiente. Pagar una deuda necesita una caja abierta.
+- Archivos: `pages/Settings.tsx`, `components/settings/*`, `utils/useLocalSettings.ts`, `useLoad.ts`, `mapsLink.ts`, `dates.ts` y `styles/settings.css`.

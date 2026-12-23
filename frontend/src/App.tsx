@@ -117,6 +117,11 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const seesKitchen = role === "RESTAURANT_OWNER" || role === "PRODUCCION";
 
   // Contador de pedidos por atender junto a "Pedidos" y "Cocina KDS"
+  // Ajustes has ten entries: the open one must be visible in the menu
+  React.useEffect(() => {
+    document.querySelectorAll(".pos-sidebar-sublink.active").forEach((link) => link.scrollIntoView({ block: "nearest" }));
+  }, [location.pathname, location.search]);
+
   React.useEffect(() => {
     if (!seesOrders && !seesKitchen) return;
     let cancelled = false;
@@ -224,14 +229,16 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       icon: Settings,
       visible: user.role === "RESTAURANT_OWNER",
       subLinks: [
-        { to: "/settings?tab=general", label: "Datos Generales" },
-        { to: "/settings?tab=payments", label: "Métodos de Pago" },
-        { to: "/settings?tab=tables", label: "Salones y Mesas" },
-        { to: "/settings?tab=personal", label: "Personal / Empleados" },
-        { to: "/settings?tab=cajas", label: "Cajas Registradoras" },
+        { to: "/settings?tab=general", label: "Mi local" },
+        { to: "/settings?tab=ubicacion", label: "Ubicación y horario" },
+        { to: "/settings?tab=atencion", label: "Atención" },
+        { to: "/settings?tab=payments", label: "Cobros" },
+        { to: "/settings?tab=tables", label: "Mesas y QR" },
+        { to: "/settings?tab=personal", label: "Personal" },
+        { to: "/settings?tab=cajas", label: "Cajas" },
         { to: "/settings?tab=facturacion", label: "Facturación" },
         { to: "/settings?tab=clientes", label: "Clientes" },
-        { to: "/settings?tab=inventario", label: "Insumos / Inventario" },
+        { to: "/settings?tab=inventario", label: "Inventario" },
       ]
     },
     {

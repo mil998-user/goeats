@@ -1,0 +1,111 @@
+
+/* =====================================================================
+   Ajustes del restaurante (/settings). Usa los botones, filas y ventanas de
+   admin.css; aqui solo va lo propio: bloques de formulario, interruptores,
+   horario, mapa, mesas y la barra de guardar.
+   ===================================================================== */
+.set { padding-bottom: 110px; }
+.set-block { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 16px 40px; padding: 26px 0; border-top: 1px solid var(--po-line); }
+.set-block:first-of-type { padding-top: 4px; border-top: none; }
+.set-block-text p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.set-block-body { display: grid; align-content: start; gap: 18px; min-width: 0; }
+.set-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.set-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-modal-foot .set-delete { margin-right: auto; }
+
+/* ---------- Interruptores ---------- */
+.set-switch { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; cursor: pointer; }
+.set-switch strong { display: block; font-size: 15px; line-height: 1.35; }
+.set-switch small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.set-switch input {
+  appearance: none; position: relative; flex: none; width: 50px; height: 30px; margin: 0;
+  border-radius: 15px; background: #a29c93; cursor: pointer; transition: background-color 0.15s ease-out;
+}
+.set-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #ffffff; transition: transform 0.15s ease-out; }
+.set-switch input:checked { background: var(--text-primary); }
+.set-switch input:checked::after { transform: translateX(20px); }
+
+/* ---------- Fotos ---------- */
+.set-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.set-photo-view { display: grid; place-items: center; flex: none; width: 96px; height: 96px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--po-soft); color: var(--text-secondary); overflow: hidden; }
+.set-photo-view.is-cover { width: 210px; max-width: 100%; height: 118px; }
+.set-photo-view img { width: 100%; height: 100%; object-fit: contain; }
+.set-photo-view.is-cover img { object-fit: cover; }
+.set-file { position: relative; overflow: hidden; }
+.set-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.set-file:focus-within { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+
+/* ---------- Tipos de comida ---------- */
+.set-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-pick { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.set-pick:hover { border-color: var(--text-primary); }
+.set-pick[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface); }
+.set-faq { display: flex; align-items: flex-start; gap: 10px; }
+.set-faq > div { flex: 1; display: grid; gap: 8px; min-width: 0; }
+
+/* ---------- Horario ---------- */
+.set-day { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--po-line); }
+.set-day .adm-check { width: 124px; }
+.set-day-hours { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-secondary); }
+.set-day-hours .input-field { width: 128px; }
+
+/* ---------- Mapa ---------- */
+.set-map { isolation: isolate; border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); }
+.set-map-search { position: relative; z-index: 2; display: flex; gap: 8px; padding: 12px; }
+.set-map-search .adm-search { flex: 1 1 auto; min-width: 0; }
+.set-map-results { position: absolute; top: calc(100% - 6px); left: 12px; right: 12px; margin: 0; padding: 4px; list-style: none; max-height: 260px; overflow-y: auto; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 10px 25px rgba(20, 18, 16, 0.16); }
+.set-map-results button { width: 100%; min-height: 44px; padding: 8px 10px; border: none; border-radius: var(--r-tag); background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.set-map-results button:hover { background: var(--po-soft); }
+.set-map-results p { margin: 0; padding: 12px 10px; font-size: 14px; color: var(--text-secondary); }
+.set-map-view { position: relative; z-index: 1; width: 100%; }
+.set-map-foot { margin: 0; padding: 12px; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.set-pin { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); cursor: grab; }
+.set-pin b { max-width: 190px; margin-bottom: 4px; padding: 5px 10px; overflow: hidden; border-radius: var(--r-tag); background: #000000; color: #ffffff; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.set-pin i { width: 26px; height: 26px; border: 7px solid #d42518; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 3px #ffffff, 0 3px 10px rgba(0, 0, 0, 0.35); }
+
+/* ---------- Mesas ---------- */
+.set-area { padding: 24px 0; border-top: 1px solid var(--po-line); }
+.set-area:first-of-type { padding-top: 0; border-top: none; }
+.set-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 212px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.set-table { padding: 14px; border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); }
+.set-table strong { font-size: 17px; overflow-wrap: anywhere; }
+.set-table p { margin: 2px 0 12px; font-size: 14px; color: var(--text-secondary); }
+.set-table .set-actions { flex-wrap: nowrap; }
+.set-table .adm-btn { flex: 1; padding: 0 10px; }
+
+/* ---------- Compras y pedidos ---------- */
+.set-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.set-total { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 16px; }
+.set-total b { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.set-orders { display: grid; gap: 12px; }
+.set-order { padding: 14px; border: 1px solid var(--po-line); border-radius: var(--r-card); }
+.set-order ul { margin: 10px 0; padding: 0; list-style: none; font-size: 14px; }
+.set-order :is(li, header, footer) { display: flex; justify-content: space-between; gap: 14px; }
+.set-order li { padding: 3px 0; }
+.set-order :is(li, footer) span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.set-order footer { font-weight: 700; }
+
+/* ---------- Guardar y avisos ---------- */
+.set-save { position: sticky; bottom: 16px; z-index: 900; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 24px; padding: 12px 12px 12px 18px; border: 1px solid var(--text-primary); border-radius: var(--r-card); background: var(--surface); box-shadow: 0 8px 24px rgba(20, 18, 16, 0.16); font-size: 15px; font-weight: 600; }
+.set-done { position: fixed; left: 50%; bottom: 24px; z-index: 999999; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: var(--r-ctl); background: var(--text-primary); color: var(--surface); font-size: 15px; font-weight: 600; transform: translateX(-50%); }
+.set-done svg { flex: none; color: var(--brand-yellow); }
+.adm-modal :is(input, select, textarea):focus-visible { outline: 3px solid var(--text-primary); outline-offset: 1px; }
+
+@media (max-width: 768px) {
+  .set .adm-row-main { flex-basis: 150px; }
+  .set .adm-row-end { flex: 0 0 auto; margin-left: auto; }
+  .set-block { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+  .set-add { grid-template-columns: 1fr 1fr; }
+  .set-add > :first-child, .set-add > .adm-btn { grid-column: 1 / -1; }
+  .set-save { flex-wrap: wrap; padding: 12px; }
+  .set-save > span { flex: 1 1 100%; }
+  .set-save .set-actions, .set-save .adm-btn { flex: 1; }
+  .set-day-hours .input-field { width: 116px; padding: 0 8px; }
+  .set-day .adm-check { width: 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-switch input, .set-switch input::after { transition: none; }
+}
+
+/* The notice never covers the save bar */
+.set-save ~ .set-done { bottom: 104px; }

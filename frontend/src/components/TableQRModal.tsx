@@ -188,13 +188,13 @@ const QRDialog: React.FC<TableQRModalProps> = ({
                 ))}
                 <p className="tq-note">
                   Solo se puede pedir escaneando el código de la mesa. Cámbialo si crees que alguien lo usa desde fuera. El código impreso sirve igual si cambias lo que puede hacer el cliente.{" "}
-                  {wifiSsid ? "Si cambias la clave del Wi-Fi, imprime las tarjetas otra vez." : "Agrega tu Wi-Fi en Configuración para que salga en la tarjeta."}
+                  {wifiSsid ? "Si cambias la clave del Wi-Fi, imprime las tarjetas otra vez." : "Agrega tu Wi-Fi en Ajustes, Atención, para que salga en la tarjeta."}
                 </p>
               </div>
             </section>}
           </>
         ) : (
-          <p className="tq-note">Todavía no hay mesas. Créalas en Configuración para tener sus códigos.</p>
+          <p className="tq-note">Todavía no hay mesas. Créalas en Ajustes, Mesas y QR, para tener sus códigos.</p>
         )}
       </div>
       {printing.length > 0 && createPortal(

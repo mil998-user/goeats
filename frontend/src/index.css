@@ -5833,10 +5833,3 @@ body.has-tabbar .app-content {
   outline-offset: 2px;
 }
 
-/* Settings save bar on the phone: only the button, so it covers less of the form */
-@media (max-width: 640px) {
-  .settings-save-note {
-    display: none !important;
-  }
-}
-

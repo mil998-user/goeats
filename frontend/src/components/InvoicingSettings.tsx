@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FileCheck2, FileWarning } from "lucide-react";
 import { apiRequest } from "../utils/api";
 import { appConfirm } from "./AppDialogs";
+import { Block, Field, LoadError, Loading, SwitchRow } from "./settings/parts";
 
 interface Issuer {
   ruc: string;
@@ -44,9 +45,6 @@ const REGIMES = [
 ];
 
 const EXPIRES_SOON_MS = 30 * 24 * 60 * 60 * 1000;
-const field = { width: "100%", boxSizing: "border-box" as const, padding: "10px 12px" };
-const labelStyle = { fontSize: "13px", fontWeight: 500 };
-const hint = { display: "block", fontSize: "13px", fontWeight: 400, color: "var(--text-secondary)", marginTop: "4px" };
 const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 const readFile = (file: File) =>
@@ -79,15 +77,17 @@ export const InvoicingSettings: React.FC = () => {
   // Al subir o quitar la firma no se pisa lo que se está escribiendo en el formulario
   const showSignature = ({ hasSignature, firmaVence }: Issuer) => setIssuer((current) => ({ ...current, hasSignature, firmaVence }));
 
-  useEffect(() => {
+  const load = () => {
     apiRequest("/billing/issuer")
       .then((res) => {
         if (res.issuer) show(res.issuer);
         setProductionAllowed(res.productionAllowed);
+        setLoadError("");
       })
       .catch((err) => setLoadError(errorText(err, "No se pudieron cargar los datos de facturación.")))
       .finally(() => setLoading(false));
-  }, []);
+  };
+  useEffect(load, []);
 
   const set = (key: keyof Issuer) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setIssuer((current) => ({ ...current, [key]: event.target.value }));
@@ -138,125 +138,107 @@ export const InvoicingSettings: React.FC = () => {
   };
 
   const notice = (value: { ok: boolean; text: string } | null) =>
-    value && (
-      <p role="status" style={{ gridColumn: "1 / -1", margin: 0, fontSize: "14px", fontWeight: 500, color: value.ok ? "var(--success)" : "var(--brand-red)" }}>
-        {value.text}
-      </p>
-    );
+    value && <p className={`adm-note ${value.ok ? "is-good" : "is-bad"}`} role="status" style={{ margin: 0 }}>{value.text}</p>;
 
-  if (loading) return <p style={{ color: "var(--text-secondary)" }}>Cargando datos de facturación...</p>;
-  if (loadError) return <p role="alert" style={{ color: "var(--brand-red)" }}>{loadError}</p>;
+  if (loading) return <Loading />;
+  if (loadError) return <LoadError text={loadError} onRetry={load} />;
 
   const expires = issuer.firmaVence ? new Date(issuer.firmaVence) : null;
   const expired = !!expires && expires.getTime() <= now;
   const expiresSoon = !!expires && !expired && expires.getTime() - now < EXPIRES_SOON_MS;
-  const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "14px" };
-  const card = { padding: "clamp(16px, 3vw, 25px)", borderRadius: "var(--radius-lg)" };
+  const until = expires?.toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "25px" }} className="animate-fade-in">
-      <form onSubmit={save} className="glass-card" style={card}>
-        <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Datos de facturación</h3>
-        <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "4px 0 16px" }}>Escríbelos tal como constan en tu RUC.</p>
-        <div style={grid}>
-          <label style={labelStyle}>
-            RUC
-            <input className="input-field" style={field} required inputMode="numeric" maxLength={13} value={issuer.ruc} onChange={set("ruc")} />
-          </label>
-          <label style={labelStyle}>
-            Razón social
-            <input className="input-field" style={field} required maxLength={190} value={issuer.razonSocial} onChange={set("razonSocial")} />
-          </label>
-          <label style={labelStyle}>
-            Nombre comercial (opcional)
-            <input className="input-field" style={field} maxLength={190} value={issuer.nombreEmpresa} onChange={set("nombreEmpresa")} />
-          </label>
-          <label style={labelStyle}>
-            Dirección
-            <input className="input-field" style={field} required maxLength={190} value={issuer.direccion} onChange={set("direccion")} />
-          </label>
-          <label style={labelStyle}>
-            Correo
-            <input className="input-field" style={field} required type="email" maxLength={190} value={issuer.email} onChange={set("email")} />
-            <span style={hint}>Aquí avisamos si una factura tiene un problema.</span>
-          </label>
-          <label style={labelStyle}>
-            Celular
-            <input className="input-field" style={field} required inputMode="tel" maxLength={20} value={issuer.celular} onChange={set("celular")} />
-          </label>
-          <label style={labelStyle}>
-            Régimen
-            <select className="input-field" style={field} value={issuer.regimen} onChange={set("regimen")}>
-              {REGIMES.map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label style={labelStyle}>
-            Establecimiento
-            <input className="input-field" style={field} required inputMode="numeric" maxLength={3} value={issuer.establecimiento} onChange={set("establecimiento")} />
-          </label>
-          <label style={labelStyle}>
-            Punto de emisión
-            <input className="input-field" style={field} required inputMode="numeric" maxLength={3} value={issuer.puntoEmision} onChange={set("puntoEmision")} />
-          </label>
-          <label style={labelStyle}>
-            Número inicial
-            <input className="input-field" style={field} required inputMode="numeric" maxLength={9} value={issuer.startSecuencial} onChange={set("startSecuencial")} />
-            <span style={hint}>Si ya facturabas con otro sistema, pon el número que sigue.</span>
-          </label>
-          <label style={labelStyle}>
-            Ambiente del SRI
-            <select className="input-field" style={field} disabled={!productionAllowed} value={issuer.ambiente} onChange={set("ambiente")}>
-              <option value={1}>Pruebas</option>
-              {productionAllowed && <option value={2}>Producción</option>}
-            </select>
-            {Number(issuer.ambiente) !== 2 && <span style={hint}>Las facturas de prueba no tienen validez tributaria.</span>}
-          </label>
-          <label style={{ ...labelStyle, display: "flex", alignItems: "center", gap: "8px" }}>
-            <input
-              type="checkbox"
-              checked={issuer.obligadoContabilidad}
-              onChange={(event) => setIssuer((current) => ({ ...current, obligadoContabilidad: event.target.checked }))}
-            />
-            Obligado a llevar contabilidad
-          </label>
-          {notice(message)}
-          <div style={{ gridColumn: "1 / -1" }}>
-            <button className="glow-btn" type="submit" disabled={saving}>{saving ? "Guardando..." : "Guardar datos"}</button>
+    <>
+      <form onSubmit={save}>
+        <Block title="Datos del RUC" text="Escríbelos tal como constan en tu RUC.">
+          <div className="adm-form is-two">
+            <Field label="RUC">
+              <input className="input-field" required inputMode="numeric" maxLength={13} value={issuer.ruc} onChange={set("ruc")} />
+            </Field>
+            <Field label="Razón social">
+              <input className="input-field" required maxLength={190} value={issuer.razonSocial} onChange={set("razonSocial")} />
+            </Field>
+            <Field label="Nombre comercial (opcional)">
+              <input className="input-field" maxLength={190} value={issuer.nombreEmpresa} onChange={set("nombreEmpresa")} />
+            </Field>
+            <Field label="Régimen">
+              <select className="input-field" value={issuer.regimen} onChange={set("regimen")}>
+                {REGIMES.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Dirección" wide>
+              <input className="input-field" required maxLength={190} value={issuer.direccion} onChange={set("direccion")} />
+            </Field>
+            <Field label="Correo" hint="Aquí avisamos si una factura tiene un problema.">
+              <input className="input-field" required type="email" maxLength={190} value={issuer.email} onChange={set("email")} />
+            </Field>
+            <Field label="Celular">
+              <input className="input-field" required inputMode="tel" maxLength={20} value={issuer.celular} onChange={set("celular")} />
+            </Field>
           </div>
-        </div>
+          <SwitchRow title="Obligado a llevar contabilidad" checked={issuer.obligadoContabilidad} onChange={(obligadoContabilidad) => setIssuer((current) => ({ ...current, obligadoContabilidad }))} />
+        </Block>
+        <Block title="Numeración" text="Los tres números que forman cada factura: 001-001-000000001.">
+          <div className="adm-form is-two">
+            <Field label="Establecimiento">
+              <input className="input-field" required inputMode="numeric" maxLength={3} value={issuer.establecimiento} onChange={set("establecimiento")} />
+            </Field>
+            <Field label="Punto de emisión">
+              <input className="input-field" required inputMode="numeric" maxLength={3} value={issuer.puntoEmision} onChange={set("puntoEmision")} />
+            </Field>
+            <Field label="Número inicial" hint="Si ya facturabas con otro sistema, pon el número que sigue.">
+              <input className="input-field" required inputMode="numeric" maxLength={9} value={issuer.startSecuencial} onChange={set("startSecuencial")} />
+            </Field>
+            <Field label="Ambiente del SRI" hint={Number(issuer.ambiente) !== 2 ? "Las facturas de prueba no tienen validez tributaria." : undefined}>
+              <select className="input-field" disabled={!productionAllowed} value={issuer.ambiente} onChange={set("ambiente")}>
+                <option value={1}>Pruebas</option>
+                {productionAllowed && <option value={2}>Producción</option>}
+              </select>
+            </Field>
+          </div>
+          {notice(message)}
+          <div className="set-actions">
+            <button className="adm-btn is-main" type="submit" disabled={saving}>{saving ? "Guardando..." : "Guardar datos"}</button>
+          </div>
+        </Block>
       </form>
 
-      <form onSubmit={saveSignature} className="glass-card" style={card} autoComplete="off">
-        <h3 style={{ fontSize: "16px", margin: 0, fontWeight: 600 }}>Firma electrónica</h3>
-        <p style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", margin: "10px 0 16px" }}>
-          {issuer.hasSignature && !expired ? <FileCheck2 size={18} aria-hidden="true" /> : <FileWarning size={18} aria-hidden="true" />}
-          <span>
-            {!issuer.hasSignature
-              ? "Todavía no hay firma. Sin ella, las facturas quedan en espera."
-              : `${expired ? "La firma venció" : "Firma cargada"}${expires ? `${expired ? " el" : ". Vence el"} ${expires.toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" })}` : ""}.`}
-            {expiresSoon && <strong> Renuévala pronto.</strong>}
-          </span>
-        </p>
-        <div style={grid}>
-          <label style={labelStyle}>
-            Archivo .p12 o .pfx
-            <input key={fileKey} className="input-field" style={field} type="file" accept=".p12,.pfx" required disabled={!exists} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-          </label>
-          <label style={labelStyle}>
-            Clave de la firma
-            <input className="input-field" style={field} type="password" autoComplete="new-password" required disabled={!exists} maxLength={100} value={password} onChange={(event) => setPassword(event.target.value)} />
-            <span style={hint}>Se guardan cifrados y no se vuelven a mostrar.</span>
-          </label>
-          {notice(signatureMessage)}
-          {!exists && <p style={{ gridColumn: "1 / -1", margin: 0, fontSize: "14px", color: "var(--text-secondary)" }}>Primero guarda los datos de facturación.</p>}
-          <div style={{ gridColumn: "1 / -1", display: "flex", gap: "10px", flexWrap: "wrap" }}>
-            <button className="glow-btn" type="submit" disabled={saving || !exists}>{issuer.hasSignature ? "Cambiar firma" : "Guardar firma"}</button>
-            {issuer.hasSignature && <button className="secondary-btn" type="button" disabled={saving} onClick={removeSignature}>Quitar firma</button>}
-          </div>
-        </div>
+      <form onSubmit={saveSignature} autoComplete="off" style={{ borderTop: "1px solid var(--po-line)", paddingTop: 22 }}>
+        <Block title="Firma electrónica" text="Se guarda cifrada y no se vuelve a mostrar.">
+          <p className={`adm-note ${issuer.hasSignature && !expired ? (expiresSoon ? "" : "is-good") : "is-bad"}`} style={{ margin: 0, justifyContent: "flex-start" }}>
+            {issuer.hasSignature && !expired ? <FileCheck2 size={18} aria-hidden="true" /> : <FileWarning size={18} aria-hidden="true" />}
+            <span>
+              {!issuer.hasSignature
+                ? "Todavía no hay firma. Sin ella, las facturas quedan en espera."
+                : expired
+                  ? `La firma venció el ${until}.`
+                  : `Firma cargada${until ? `. Vence el ${until}` : ""}.${expiresSoon ? " Renuévala pronto." : ""}`}
+            </span>
+          </p>
+          {exists ? (
+            <>
+              <div className="adm-form is-two">
+                <Field label="Archivo .p12 o .pfx">
+                  <input key={fileKey} className="input-field" style={{ padding: "9px 12px" }} type="file" accept=".p12,.pfx" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+                </Field>
+                <Field label="Clave de la firma">
+                  <input className="input-field" type="password" autoComplete="new-password" required maxLength={100} value={password} onChange={(event) => setPassword(event.target.value)} />
+                </Field>
+              </div>
+              {notice(signatureMessage)}
+              <div className="set-actions">
+                <button className="adm-btn is-dark" type="submit" disabled={saving}>{issuer.hasSignature ? "Cambiar firma" : "Guardar firma"}</button>
+                {issuer.hasSignature && <button className="adm-btn is-danger" type="button" disabled={saving} onClick={removeSignature}>Quitar firma</button>}
+              </div>
+            </>
+          ) : (
+            <p className="set-note">Primero guarda los datos del RUC.</p>
+          )}
+        </Block>
       </form>
-    </div>
+    </>
   );
 };

@@ -710,7 +710,7 @@ export const Menu: React.FC = () => {
                   ))}
                 </select>
                 <small style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px" }}>
-                  Sirve para separar los platos en la pantalla de Cocina. El IVA es el mismo para toda la carta y se elige en Ajustes.
+                  Sirve para separar los platos en la pantalla de Cocina. El IVA es el mismo para toda la carta y se elige en Ajustes, Cobros.
                 </small>
               </div>
               <div style={{ display: "flex", gap: "10px" }}>

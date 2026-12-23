@@ -411,7 +411,7 @@ export async function payCreditInstallment(req: Request, res: Response, next: Ne
       return updatedCredit;
     });
 
-    if (!updated) return res.status(400).json({ success: false, message: "You must open a cash session to pay credits" });
+    if (!updated) return res.status(400).json({ success: false, message: "Abre la caja primero: el pago sale de ella." });
     return res.status(200).json({ success: true, message: "Payment registered successfully", credit: updated });
   } catch (error) {
     next(error);

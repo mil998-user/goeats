@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Store, Navigation, Loader2, Search, MapPin, X } from "lucide-react";
+import { LocateFixed, Search } from "lucide-react";
 import { escapeHtml } from "../utils/html";
 
 
@@ -9,7 +9,7 @@ interface RestaurantLocationPickerProps {
   initialLat?: number;
   initialLng?: number;
   restaurantName?: string;
-  onLocationSelect: (lat: number, lng: number, addressText?: string) => void;
+  onLocationSelect: (lat: number, lng: number) => void;
   height?: string;
 }
 
@@ -50,6 +50,12 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
   const [locating, setLocating] = useState(false);
   const [addressLoading, setAddressLoading] = useState(false);
   const [detectedAddress, setDetectedAddress] = useState<string>("");
+  const [gpsError, setGpsError] = useState(false);
+  // The map listeners are created once: they call the latest version of the function
+  const onSelectRef = useRef(onLocationSelect);
+  useEffect(() => {
+    onSelectRef.current = onLocationSelect;
+  });
 
   // Address Geocoding Search States
   const [searchQuery, setSearchQuery] = useState("");
@@ -263,85 +269,48 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
     updateLocation(lat, lng);
   };
 
-  // Update selected coordinates & trigger parent callback
-  const updateLocation = async (lat: number, lng: number) => {
+  // The point is saved at once; the name of the street arrives later
+  const updateLocation = (lat: number, lng: number) => {
     setCurrentCoords({ lat, lng });
-    const addr = await reverseGeocode(lat, lng);
-    onLocationSelect(lat, lng, addr);
-
-    // Update map marker
-    if (markerRef.current) {
-      markerRef.current.setLatLng([lat, lng]);
-    }
+    setGpsError(false);
+    markerRef.current?.setLatLng([lat, lng]);
+    onSelectRef.current(lat, lng);
+    void reverseGeocode(lat, lng);
   };
 
-  // Detect browser GPS for the restaurant
-  const handleGetCurrentLocation = async () => {
-    setLocating(true);
-
-    const tryIpGeolocation = async () => {
-      try {
-        const res = await fetch("https://ipwho.is/");
-        const data = await res.json();
-        if (data && data.latitude && data.longitude) {
-          const lat = Number(data.latitude);
-          const lng = Number(data.longitude);
-          if (mapInstanceRef.current) {
-            mapInstanceRef.current.flyTo([lat, lng], 16, { animate: true });
-          }
-          updateLocation(lat, lng);
-          return true;
-        }
-      } catch (e) {
-        console.warn("IP Geolocation fallback failed:", e);
-      }
-      return false;
-    };
-
+  // Only the real GPS of the device: a point guessed from the internet connection can be km away
+  const handleGetCurrentLocation = () => {
+    setGpsError(false);
     if (!navigator.geolocation) {
-      await tryIpGeolocation();
-      setLocating(false);
+      setGpsError(true);
       return;
     }
-
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      ({ coords }) => {
         setLocating(false);
-        const { latitude, longitude } = position.coords;
-        if (mapInstanceRef.current) {
-          mapInstanceRef.current.flyTo([latitude, longitude], 17, { animate: true });
-        }
-        updateLocation(latitude, longitude);
+        mapInstanceRef.current?.setView([coords.latitude, coords.longitude], 17);
+        updateLocation(coords.latitude, coords.longitude);
       },
-      (err1) => {
-        navigator.geolocation.getCurrentPosition(
-          (pos2) => {
-            setLocating(false);
-            const { latitude, longitude } = pos2.coords;
-            if (mapInstanceRef.current) {
-              mapInstanceRef.current.flyTo([latitude, longitude], 17, { animate: true });
-            }
-            updateLocation(latitude, longitude);
-          },
-          async (err2) => {
-            console.warn("Native GPS unavailable, trying IP fallback:", err1, err2);
-            const ok = await tryIpGeolocation();
-            setLocating(false);
-            if (!ok) {
-              const fallbackLat = initialLat || DEFAULT_LAT;
-              const fallbackLng = initialLng || DEFAULT_LNG;
-              if (mapInstanceRef.current) {
-                mapInstanceRef.current.flyTo([fallbackLat, fallbackLng], 16, { animate: true });
-              }
-              updateLocation(fallbackLat, fallbackLng);
-            }
-          },
-          { enableHighAccuracy: false, timeout: 6000 }
-        );
+      () => {
+        setLocating(false);
+        setGpsError(true);
       },
-      { enableHighAccuracy: true, timeout: 6000 }
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   };
+
+  // A point chosen outside the map (a city, a Google Maps link, "Descartar")
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker || initialLat === undefined || initialLng === undefined) return;
+    const now = marker.getLatLng();
+    if (Math.abs(now.lat - initialLat) < 0.000001 && Math.abs(now.lng - initialLng) < 0.000001) return;
+    marker.setLatLng([initialLat, initialLng]);
+    mapInstanceRef.current?.setView([initialLat, initialLng], 16);
+    setCurrentCoords({ lat: initialLat, lng: initialLng });
+    void reverseGeocode(initialLat, initialLng);
+  }, [initialLat, initialLng]);
 
   // Initialize Map
   useEffect(() => {
@@ -365,17 +334,7 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
         }
       ).addTo(map);
 
-      // Custom Single Restaurant Marker (Orange / Gold Premium Pin)
-      const restPinHtml = `
-        <div style="position: relative; display: flex; flex-direction: column; align-items: center; cursor: grab; transform: translate(-50%, -100%);">
-          <div style="background: rgba(20, 24, 33, 0.95); color: #ffca26; padding: 4px 10px; border-radius: 14px; font-weight: 800; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.5); white-space: nowrap; margin-bottom: 3px; border: 1px solid rgba(255,215,0,0.4); backdrop-filter: blur(6px);">
-            ${escapeHtml(restaurantName)}
-          </div>
-          <div style="width: 28px; height: 28px; background: #f86015; border: 3px solid #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(248, 96, 21, 0.6);">
-            <div style="width: 9px; height: 9px; background: #ffffff; border-radius: 50%;"></div>
-          </div>
-        </div>
-      `;
+      const restPinHtml = `<div class="set-pin"><b>${escapeHtml(restaurantName)}</b><i></i></div>`;
 
       const restIcon = L.divIcon({
         className: "clean-restaurant-marker",
@@ -415,232 +374,45 @@ export const RestaurantLocationPicker: React.FC<RestaurantLocationPickerProps> =
   }, []);
 
   return (
-    <div style={{
-      display: "flex",
-      flexDirection: "column",
-      width: "100%",
-      backgroundColor: "var(--bg-secondary, #000000)",
-      borderRadius: "16px",
-      overflow: "hidden",
-      border: "1px solid var(--border-light, rgba(255,255,255,0.08))",
-      boxShadow: "0 8px 24px rgba(0,0,0,0.18)"
-    }}>
-      {/* Live Address Search Header */}
-      <div style={{
-        position: "relative",
-        padding: "10px 14px",
-        backgroundColor: "var(--bg-tertiary, #000000)",
-        borderBottom: "1px solid var(--border-light, rgba(255,255,255,0.06))",
-        display: "flex",
-        alignItems: "center",
-        gap: "10px"
-      }}>
-        <div style={{ position: "relative", flex: 1 }}>
-          <Search size={15} style={{
-            position: "absolute",
-            left: "12px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            color: "var(--text-muted, #737373)"
-          }} />
+    <div className="set-map">
+      <div className="set-map-search">
+        <div className="adm-search">
+          <Search size={18} aria-hidden="true" />
           <input
-            type="text"
-            placeholder="Escribe la calle, intersección o barrio (ej. Marianita de Jesús y Rocafuerte, Loja)..."
+            className="input-field"
+            placeholder="Busca la calle o el barrio"
+            aria-label="Buscar la calle de tu local"
             value={searchQuery}
             onChange={handleSearchInputChange}
-            onFocus={() => {
-              if (searchResults.length > 0) setShowResults(true);
-            }}
+            onFocus={() => searchResults.length > 0 && setShowResults(true)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                executeAddressSearch(searchQuery);
-              }
-            }}
-            style={{
-              width: "100%",
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--border-hover)",
-              borderRadius: "var(--r-ctl)",
-              padding: "7px 36px 7px 34px",
-              fontSize: "13px",
-              color: "var(--text-primary)",
-              outline: "none"
+              if (e.key === "Escape") setShowResults(false);
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              executeAddressSearch(searchQuery);
             }}
           />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setSearchResults([]);
-                setShowResults(false);
-              }}
-              style={{
-                position: "absolute",
-                right: "10px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                background: "transparent",
-                border: "none",
-                color: "var(--text-muted)",
-                cursor: "pointer",
-                padding: "2px",
-                display: "flex",
-                alignItems: "center"
-              }}
-            >
-              <X size={14} />
-            </button>
-          )}
-
-          {/* Autocomplete Results Dropdown */}
-          {showResults && (
-            <div style={{
-              position: "absolute",
-              top: "calc(100% + 6px)",
-              left: 0,
-              right: 0,
-              zIndex: 2000,
-              backgroundColor: "var(--surface)",
-              borderRadius: "var(--r-card)",
-              border: "1px solid var(--border-hover)",
-              boxShadow: "0 10px 25px rgba(20, 18, 16, 0.16)",
-              maxHeight: "240px",
-              overflowY: "auto"
-            }}>
-              {searchResults.length > 0 ? (
-                searchResults.map((res, i) => (
-                  <div
-                    key={res.place_id || i}
-                    onClick={() => handleSelectSearchResult(res)}
-                    style={{
-                      padding: "10px 14px",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                      color: "var(--text-primary)",
-                      borderBottom: i < searchResults.length - 1 ? "1px solid var(--border-light)" : "none",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "10px",
-                      transition: "background 0.15s ease"
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = "rgba(248, 96, 21, 0.18)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                    }}
-                  >
-                    <MapPin size={15} color="#f86015" style={{ flexShrink: 0 }} />
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {res.display_name}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <div style={{ padding: "12px 14px", fontSize: "13px", color: "var(--text-muted)", textAlign: "center" }}>
-                  No se encontraron resultados exactos. Intenta con el nombre principal de la calle o haz clic en el mapa.
-                </div>
-              )}
-            </div>
-          )}
         </div>
-
-        <button
-          type="button"
-          onClick={() => executeAddressSearch(searchQuery)}
-          disabled={searching}
-          style={{
-            backgroundColor: "#f86015",
-            color: "var(--text-primary)",
-            border: "none",
-            borderRadius: "var(--r-ctl)",
-            padding: "7px 14px",
-            fontSize: "13px",
-            fontWeight: 700,
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "5px",
-            flexShrink: 0
-          }}
-        >
-          {searching ? <Loader2 size={13} className="spin" /> : <Search size={13} />}
-          <span>{searching ? "Buscando..." : "Buscar Calle"}</span>
+        <button type="button" className="adm-btn" onClick={handleGetCurrentLocation} disabled={locating}>
+          <LocateFixed size={18} aria-hidden="true" /> {locating ? "Buscando..." : "Estoy aquí"}
         </button>
+        {showResults && !searching && (
+          <ul className="set-map-results">
+            {searchResults.length === 0 && <li><p>No encontramos esa calle. Prueba con otra o toca el mapa.</p></li>}
+            {searchResults.map((res) => (
+              <li key={res.place_id}><button type="button" onClick={() => handleSelectSearchResult(res)}>{res.display_name}</button></li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      {/* Map Element */}
-      <div style={{ position: "relative", width: "100%", height }}>
-        <div ref={mapContainerRef} style={{ width: "100%", height: "100%" }} />
-
-        {/* Floating GPS Button (Top-Right) */}
-        <div style={{ position: "absolute", top: "10px", right: "10px", zIndex: 1000 }}>
-          <button
-            type="button"
-            onClick={handleGetCurrentLocation}
-            disabled={locating}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              backgroundColor: "var(--surface)",
-              color: "var(--text-primary)",
-              padding: "7px 14px",
-              borderRadius: "var(--r-ctl)",
-              border: "1px solid var(--border-hover)",
-              boxShadow: "0 4px 14px rgba(20, 18, 16, 0.16)",
-              fontSize: "13px",
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "all 0.2s ease",
-            }}
-          >
-            {locating ? (
-              <Loader2 size={14} className="spin" color="#f86015" />
-            ) : (
-              <Navigation size={13} fill="#f86015" color="#f86015" />
-            )}
-            <span>{locating ? "Detectando..." : <><MapPin size={14} aria-hidden="true" /> Mi GPS Actual</>}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Sleek Bottom Info Strip */}
-      <div style={{
-        padding: "10px 14px",
-        backgroundColor: "var(--bg-tertiary, #000000)",
-        borderTop: "1px solid var(--border-light, rgba(255,255,255,0.06))",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        flexWrap: "wrap",
-        gap: "8px",
-        fontSize: "13px"
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", flex: "1 1 200px", overflow: "hidden" }}>
-          <Store size={15} color="#f86015" style={{ flexShrink: 0 }} />
-          <span style={{ color: "var(--text-primary, #ffffff)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {addressLoading ? "Detectando calle del restaurante..." : detectedAddress || "Busca por calle, mueve el pin o usa GPS"}
-          </span>
-        </div>
-
-        <div style={{
-          backgroundColor: "rgba(248, 96, 21, 0.12)",
-          color: "#f86015",
-          padding: "3px 10px",
-          borderRadius: "var(--r-tag)",
-          fontWeight: 700,
-          fontSize: "13px",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "4px",
-          border: "1px solid rgba(248, 96, 21, 0.25)"
-        }}>
-          <span><Store size={14} aria-hidden="true" /> Ubicación Oficial del Restaurante</span>
-        </div>
-      </div>
+      <div ref={mapContainerRef} className="set-map-view" style={{ height }} />
+      <p className="set-map-foot" role="status">
+        {gpsError
+          ? "No pudimos leer tu ubicación. Revisa el permiso del navegador, busca la calle o mueve el punto."
+          : addressLoading
+            ? "Buscando el nombre de la calle..."
+            : `Arrastra el punto o toca el mapa.${detectedAddress ? ` Cerca de: ${detectedAddress}` : ""}`}
+      </p>
     </div>
   );
 };
