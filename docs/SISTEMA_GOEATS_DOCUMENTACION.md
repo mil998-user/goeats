@@ -2175,3 +2175,12 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Mapa:** "Estoy aquí" usa solo el GPS del equipo; antes, si fallaba, adivinaba por la conexión a internet y podía quedar lejos del local.
 - **Inventario:** la compra se anota en tres pasos. "Desperdicio o conteo" corrige las cantidades. Las fechas de pago ya no salen un día antes y una deuda se marca vencida desde el día siguiente. Pagar una deuda necesita una caja abierta.
 - Archivos: `pages/Settings.tsx`, `components/settings/*`, `utils/useLocalSettings.ts`, `useLoad.ts`, `mapsLink.ts`, `dates.ts` y `styles/settings.css`.
+
+## Ubicación del cliente rediseñada (23/12/2026)
+
+- **Pantalla** `/customer/location-setup`, en dos pasos: Mapa y Detalles. Sin parámetros es la primera ubicación (se puede saltar con "Ahora no"); `?new=1` agrega otra y `?edit=ID` cambia una. Siempre guarda en `/orders/customer/addresses`, con el máximo de 5.
+- **Un solo mapa** (`components/MapPicker.tsx`) para el cliente, el paso Entrega del pedido y los Ajustes del restaurante. Reemplaza a `LocationPickerMap` y `RestaurantLocationPicker`.
+- **"Estoy aquí"** usa solo el GPS del equipo. Si no puede leerlo, lo dice y no inventa un punto.
+- **Búsqueda de calles** (`utils/streetSearch.ts`): Photon no acepta `lang=es` y respondía siempre con error; ahora se consulta sin ese dato y primero salen los lugares cercanos. Si no se conoce el nombre de la calle, el campo queda vacío para escribirlo.
+- **Mesa:** quien inicia sesión desde el QR de una mesa vuelve a la mesa, sin pedirle dirección.
+- **Mis ubicaciones** (perfil): ahora se pueden cambiar, además de borrar y marcar como principal.

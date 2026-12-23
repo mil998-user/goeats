@@ -75,7 +75,7 @@
 .ck-place-form > .ck-hint { margin: 16px 0 0; }
 .ck-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
 .ck-check input { width: 20px; height: 20px; accent-color: #000000; }
-.ck-kinds { margin: 8px 0 0; padding: 0; border: none; min-width: 0; }
+.ck-kinds { margin: 16px 0 0; padding: 0; border: none; min-width: 0; }
 .ck-kinds legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 600; }
 .ck-kinds > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .ck-place-actions { display: flex; gap: 10px; margin-top: 16px; }
@@ -129,6 +129,25 @@
 /* Resumen corto al lado de la carta */
 .pc-cart .glow-btn { width: 100%; min-height: 50px; }
 .pc-cart-sum { display: flex; justify-content: space-between; margin: 0 0 14px; padding-top: 14px; border-top: 1px solid var(--po-line); font-size: 18px; font-weight: 800; }
+
+.ck-foot .glow-btn:disabled { background: var(--po-soft) !important; color: var(--text-secondary) !important; box-shadow: none; opacity: 1; }
+
+/* Mis ubicaciones, en el perfil */
+.ck-mine { padding: 20px; border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); }
+.ck-mine-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ck-mine-head .ck-sub { margin: 0 0 2px; }
+.ck-mine-head .ck-hint { margin: 0; }
+.ck-mine-head a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); background: #000000; color: #ffffff; font-size: 15px; font-weight: 700; text-decoration: none; }
+.ck-mine .ck-place { padding-right: 6px; }
+.ck-mine .ck-place-main { cursor: default; }
+.ck-mine .ck-tag { margin-left: 8px; padding: 2px 8px; border-radius: var(--r-tag); background: #000000; color: #ffffff; font-size: 13px; font-weight: 600; }
+.ck-mine .ck-add { align-self: flex-start; font-size: 14px; }
+
+/* Una sola columna: marcar una ubicacion */
+.ck-body.is-single { max-width: 720px; grid-template-columns: minmax(0, 1fr); }
+.ck-top-inner.is-single { max-width: 720px; }
+.ck-skip { margin-left: auto; flex: none; }
+.ck-top-row .ck-icon-btn { margin-left: -12px; color: var(--text-primary); }
 
 @media (max-width: 900px) {
   .ck-body { grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 640px; padding: 24px 20px 130px; }

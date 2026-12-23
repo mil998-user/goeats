@@ -1,0 +1,32 @@
+/* Map to mark a point: the customer's address and the restaurant's door */
+.mp { isolation: isolate; border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); color: var(--text-primary); }
+.mp-search { position: relative; z-index: 2; display: flex; gap: 8px; padding: 12px; }
+.mp-field { position: relative; flex: 1 1 auto; min-width: 0; }
+.mp-field svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+.mp .mp-field .input-field { width: 100%; min-height: 48px; padding-left: 42px; }
+.mp-gps { flex: none; min-height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.mp-gps:hover:not(:disabled) { border-color: var(--text-primary); }
+.mp-gps:disabled { opacity: 0.6; cursor: wait; }
+.mp :is(button, a):focus-visible { outline: 3px solid var(--text-primary); outline-offset: 1px; }
+.mp-results { position: absolute; top: calc(100% - 6px); left: 12px; right: 12px; margin: 0; padding: 4px; list-style: none; max-height: 260px; overflow-y: auto; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); box-shadow: 0 10px 25px rgba(20, 18, 16, 0.16); }
+.mp-results button { width: 100%; min-height: 44px; padding: 8px 10px; border: none; border-radius: var(--r-tag); background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.mp-results button:hover { background: var(--po-soft); }
+.mp-results p { margin: 0; padding: 12px 10px; font-size: 14px; color: var(--text-secondary); }
+.mp-view { position: relative; z-index: 1; width: 100%; font-family: inherit; }
+.mp-view .leaflet-bar { border: 1px solid var(--po-line); border-radius: var(--r-ctl); overflow: hidden; }
+.mp-view .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: #141210; }
+.mp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; padding: 12px; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.mp-foot span { min-width: 0; overflow-wrap: anywhere; }
+.mp-foot b { color: var(--text-primary); }
+.mp-foot.is-bad span { color: var(--brand-red); font-weight: 600; }
+.mp-pin { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); cursor: grab; }
+.mp-pin b { max-width: 190px; margin-bottom: 4px; padding: 5px 10px; overflow: hidden; border-radius: var(--r-tag); background: #000000; color: #ffffff; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.mp-pin i { width: 26px; height: 26px; border: 7px solid #d42518; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 3px #ffffff, 0 3px 10px rgba(0, 0, 0, 0.35); }
+.mp-pin.is-restaurant b { background: #ffffff; color: #141210; box-shadow: 0 0 0 1px #141210; }
+.mp-pin.is-restaurant i { border-color: #141210; }
+.mp input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) brightness(0.3); }
+@media (max-width: 480px) {
+  .mp-search { flex-wrap: wrap; }
+  .mp-field, .mp-gps { flex: 1 1 100%; justify-content: center; }
+  .mp-results { top: 58px; }
+}

@@ -1,216 +1,205 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Loader2, MapPin, Utensils } from "lucide-react";
-import { LocationPickerMap } from "../components/LocationPickerMap";
+import { PlaceKind } from "../components/checkout/PlaceKind";
+import { MapPicker } from "../components/MapPicker";
 import { useAuth } from "../context/AuthContext";
+import { getAddressReference, MAX_SAVED_ADDRESSES, PLACE_KINDS, type SavedAddress } from "../utils/addresses";
 import { apiRequest } from "../utils/api";
+import { errorText, useLoad } from "../utils/useLoad";
+import "../styles/checkout.css";
 
-interface SelectedLocation {
-  latitude: number;
-  longitude: number;
-  address: string;
+const PROFILE = "/customer/profile";
+const loadAddresses = async (): Promise<SavedAddress[]> => (await apiRequest("/orders/customer/addresses")).addresses || [];
+
+// Two steps: the point on the map and how to find the door.
+// Without parameters it is the first place of a new customer, ?new=1 adds one and ?edit=ID changes one
+export const CustomerLocationSetup: React.FC = () => {
+  const [params] = useSearchParams();
+  const { data, error, reload } = useLoad(loadAddresses);
+  const editId = Number(params.get("edit")) || null;
+  const fromProfile = editId !== null || params.get("new") === "1";
+  // Only a restaurant page is accepted as the place to go back to
+  const returnTo = params.get("returnTo");
+  const back = fromProfile ? PROFILE : returnTo && /^\/r\/[a-z0-9-]+$/.test(returnTo) ? returnTo : "/restaurants";
+
+  const editing = editId ? data?.find((item) => item.id === editId) : undefined;
+  const problem = !data
+    ? error
+    : editId && !editing
+      ? "Esa ubicación ya no existe."
+      : !editId && data.length >= MAX_SAVED_ADDRESSES
+        ? `Ya tienes ${MAX_SAVED_ADDRESSES} ubicaciones guardadas, el máximo. Borra una para agregar otra.`
+        : "";
+
+  if (problem || !data) {
+    return (
+      <main className="ck-page">
+        <div className="ck-body is-single">
+          {problem ? (
+            <div>
+              <p className="ck-error" role="alert">{problem}</p>
+              <div className="ck-place-actions">
+                {!data && <button type="button" className="ck-dark-btn" onClick={reload}>Reintentar</button>}
+                <BackButton to={back} label={fromProfile ? "Volver a mi perfil" : "Ver restaurantes"} />
+              </div>
+            </div>
+          ) : (
+            <p className="ck-hint" role="status">Cargando...</p>
+          )}
+        </div>
+      </main>
+    );
+  }
+  return <LocationForm saved={data} editing={editing} back={back} after={fromProfile ? PROFILE : back === "/restaurants" ? "/restaurants?setup_preferences=true" : back} canSkip={!fromProfile} />;
+};
+
+const BackButton: React.FC<{ to: string; label: string }> = ({ to, label }) => {
+  const navigate = useNavigate();
+  return <button type="button" className="secondary-btn" onClick={() => navigate(to, { replace: true })}>{label}</button>;
+};
+
+interface FormProps {
+  saved: SavedAddress[];
+  editing?: SavedAddress;
+  back: string;
+  after: string;
+  canSkip: boolean;
 }
 
-export const CustomerLocationSetup: React.FC = () => {
+const LocationForm: React.FC<FormProps> = ({ saved, editing, back, after, canSkip }) => {
   const navigate = useNavigate();
   const { updateUser } = useAuth();
-  // ?new=1 adds one more saved address (work, family...) instead of the first one
-  const [searchParams] = useSearchParams();
-  const isExtraAddress = searchParams.get("new") === "1";
-  // Only a restaurant page is accepted as the place to go back to
-  const returnParam = searchParams.get("returnTo");
-  const restaurantReturnTo = returnParam && /^\/r\/[a-z0-9-]+(\/mesa\/\d+)?$/.test(returnParam) ? returnParam : null;
-  const [label, setLabel] = useState(isExtraAddress ? "" : "Casa");
   const [step, setStep] = useState<1 | 2>(1);
-  const [location, setLocation] = useState<SelectedLocation | null>(null);
-  const [floorApartment, setFloorApartment] = useState("");
-  const [secondaryStreet, setSecondaryStreet] = useState("");
-  const [references, setReferences] = useState("");
+  const [form, setForm] = useState(() => {
+    const free = PLACE_KINDS.find((kind) => !saved.some((item) => item.label === kind)) || "Otra";
+    const isKnown = !editing || PLACE_KINDS.includes(editing.label);
+    return {
+      lat: editing?.latitude ?? null,
+      lng: editing?.longitude ?? null,
+      address: editing?.address ?? "",
+      floor: editing?.floorApartment ?? "",
+      // Older places keep the crossing street apart: here it is one single reference
+      reference: editing ? getAddressReference({ ...editing, floorApartment: null }) : "",
+      kind: !editing ? free : isKnown ? editing.label : "Otra",
+      otherName: isKnown ? "" : editing!.label,
+    };
+  });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const patch = (fields: Partial<typeof form>) => setForm((current) => ({ ...current, ...fields }));
+  const hasPoint = form.lat !== null && form.lng !== null;
 
-  const selectLocation = (latitude: number, longitude: number, address?: string) => {
-    setLocation({
-      latitude,
-      longitude,
-      address: address?.trim() || `Loja (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`,
-    });
-    setError(null);
+  // Each step starts at the top, also for screen readers
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    titleRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  const goTo = (next: 1 | 2) => {
+    setError("");
+    setStep(next);
   };
 
-  const saveAddress = async (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!location) {
-      setError("Selecciona tu domicilio en el mapa para continuar.");
+    if (step === 1) {
+      if (hasPoint) goTo(2);
       return;
     }
+    const label = form.kind === "Otra" ? form.otherName.trim() : form.kind;
+    if (form.address.trim().length < 3) return setError("Escribe la dirección.");
+    if (!label) return setError("Ponle un nombre a esta ubicación, por ejemplo: Casa de mi mamá.");
 
     setSaving(true);
-    setError(null);
+    setError("");
     try {
-      if (isExtraAddress) {
-        const saved = await apiRequest("/orders/customer/addresses", {
-          method: "POST",
-          body: JSON.stringify({
-            label,
-            address: location.address,
-            latitude: location.latitude,
-            longitude: location.longitude,
-            floorApartment,
-            secondaryStreet,
-            references,
-          }),
-        });
-        if (saved?.profile) updateUser(saved.profile);
-        navigate("/customer/profile", { replace: true });
-        return;
-      }
-
-      const response = await apiRequest("/auth/profile", {
-        method: "PUT",
+      const res = await apiRequest(`/orders/customer/addresses${editing ? `/${editing.id}` : ""}`, {
+        method: editing ? "PUT" : "POST",
         body: JSON.stringify({
-          deliveryAddress: location.address,
-          deliveryLatitude: location.latitude,
-          deliveryLongitude: location.longitude,
-          deliveryFloorApartment: floorApartment,
-          deliverySecondaryStreet: secondaryStreet,
-          deliveryReferences: references,
+          label,
+          address: form.address.trim(),
+          latitude: form.lat,
+          longitude: form.lng,
+          floorApartment: form.floor.trim(),
+          secondaryStreet: null,
+          references: form.reference.trim(),
         }),
       });
-      if (!response?.success) {
-        throw new Error(response?.message || "No se pudo guardar tu dirección.");
-      }
-
-      updateUser({
-        deliveryAddress: location.address,
-        deliveryLatitude: location.latitude,
-        deliveryLongitude: location.longitude,
-        deliveryFloorApartment: floorApartment,
-        deliverySecondaryStreet: secondaryStreet,
-        deliveryReferences: references,
-      });
-      navigate(restaurantReturnTo || "/restaurants?setup_preferences=true", { replace: true });
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "No se pudo guardar tu dirección.");
-    } finally {
+      if (res.profile) updateUser(res.profile);
+      navigate(after, { replace: true });
+    } catch (err) {
+      setError(errorText(err, "No se pudo guardar la ubicación."));
       setSaving(false);
     }
   };
 
   return (
-    <main className="customer-location-setup">
-      <header className="location-setup-header">
-        <div className="location-setup-brand"><Utensils size={19} /> GoEats</div>
-        <span>{isExtraAddress ? "Agrega otra dirección" : "Configura tu domicilio"}</span>
+    <main className="ck-page">
+      <header className="ck-top">
+        <div className="ck-top-inner is-single">
+          <div className="ck-top-row">
+            <button type="button" className="ck-icon-btn" aria-label="Volver" onClick={() => (step === 2 ? goTo(1) : navigate(back, { replace: true }))}>
+              <ArrowLeft size={22} aria-hidden="true" />
+            </button>
+            <p>{editing ? `Cambiar "${editing.label}"` : saved.length ? "Nueva ubicación" : "Tu primera ubicación"}</p>
+            {canSkip && <button type="button" className="ck-add ck-skip" onClick={() => navigate(back, { replace: true })}>Ahora no</button>}
+          </div>
+          <ol className="ck-steps">
+            {(["Mapa", "Detalles"] as const).map((name, index) => (
+              <li key={name} className={step === index + 1 ? "is-now" : step > index + 1 ? "is-done" : ""} aria-current={step === index + 1 ? "step" : undefined}>
+                <button type="button" disabled={step <= index + 1} onClick={() => goTo(1)}>{index + 1}. {name}</button>
+              </li>
+            ))}
+          </ol>
+        </div>
       </header>
 
-      <section className="location-setup-card">
-        <div className="location-setup-progress" aria-label={`Paso ${step} de 2`}>
-          <span className={step === 1 ? "active" : "complete"}>1</span>
-          <i className={step === 2 ? "complete" : ""} />
-          <span className={step === 2 ? "active" : ""}>2</span>
-        </div>
-
-        {step === 1 ? (
-          <>
-            <span className="landing-eyebrow landing-eyebrow-dark">Paso 1 de 2</span>
-            <h1>{isExtraAddress ? "¿Dónde queda la nueva dirección?" : "¿Dónde queda tu domicilio?"}</h1>
-            <p className="location-setup-description">
-              Busca tu dirección o mueve el pin del mapa. La usaremos como punto de entrega.
-            </p>
-            <LocationPickerMap
-              showRestaurantLocation={false}
-              onLocationSelect={selectLocation}
-              height="330px"
-            />
-            {location && (
-              <div className="location-selected-address">
-                <MapPin size={17} />
-                <span><strong>Ubicación seleccionada</strong>{location.address}</span>
+      <form className="ck-body is-single" onSubmit={submit} noValidate>
+        <div>
+          {step === 1 ? (
+            <>
+              <h1 className="ck-title" ref={titleRef} tabIndex={-1}>¿Dónde te entregamos?</h1>
+              <p className="ck-hint">El motorizado llega al punto que marques aquí.</p>
+              <MapPicker
+                lat={form.lat}
+                lng={form.lng}
+                label={hasPoint ? "Aquí te entregamos" : "Mueve este punto"}
+                onSelect={(lat, lng, address) => patch(address === undefined ? { lat, lng } : { lat, lng, address })}
+                height="clamp(240px, 40dvh, 480px)"
+              />
+            </>
+          ) : (
+            <>
+              <h1 className="ck-title" ref={titleRef} tabIndex={-1}>¿Cómo encontramos tu puerta?</h1>
+              <div className="ck-place-form">
+                <div className="input-group">
+                  <label htmlFor="loc-address">Dirección</label>
+                  <input id="loc-address" className="input-field" maxLength={300} value={form.address} onChange={(e) => patch({ address: e.target.value })} placeholder="Ej: 24 de Mayo y Mercadillo" />
+                </div>
+                <div className="input-group">
+                  <label htmlFor="loc-floor">Piso o departamento (opcional)</label>
+                  <input id="loc-floor" className="input-field" maxLength={120} value={form.floor} onChange={(e) => patch({ floor: e.target.value })} placeholder="Ej: piso 2, departamento 3B" />
+                </div>
+                <div className="input-group">
+                  <label htmlFor="loc-reference">Referencia (opcional)</label>
+                  <input id="loc-reference" className="input-field" maxLength={500} value={form.reference} onChange={(e) => patch({ reference: e.target.value })} placeholder="Ej: casa blanca, portón negro, frente al parque" />
+                </div>
+                <PlaceKind kind={form.kind} otherName={form.otherName} onChange={patch} />
               </div>
+            </>
+          )}
+          {error && <p className="ck-error" role="alert">{error}</p>}
+          <div className="ck-foot">
+            {step === 1 ? (
+              <button key="next" type="submit" className="glow-btn" disabled={!hasPoint}>{hasPoint ? "Continuar" : "Marca un punto para continuar"}</button>
+            ) : (
+              <button key="save" type="submit" className="glow-btn" disabled={saving}>{saving ? "Guardando..." : "Guardar ubicación"}</button>
             )}
-            {error && <p className="location-setup-error" role="alert">{error}</p>}
-            <button
-              className="landing-primary-button location-setup-next"
-              disabled={!location}
-              onClick={() => setStep(2)}
-            >
-              Continuar con esta dirección <ArrowRight size={17} />
-            </button>
-          </>
-        ) : (
-          <form onSubmit={saveAddress}>
-            <button type="button" className="location-setup-back" onClick={() => setStep(1)}>
-              <ArrowLeft size={16} /> Cambiar ubicación
-            </button>
-            <span className="landing-eyebrow landing-eyebrow-dark">Paso 2 de 2</span>
-            <h1>Detalles para la entrega</h1>
-            <p className="location-setup-description">
-              Confirma el punto en el mapa y agrega información para que el repartidor te encuentre.
-            </p>
-
-            <div className="location-setup-map-summary">
-              <MapPin size={17} />
-              <span>{location?.address}</span>
-            </div>
-            {location && (
-              <LocationPickerMap
-                key={`${location.latitude}:${location.longitude}`}
-                initialLat={location.latitude}
-                initialLng={location.longitude}
-                showRestaurantLocation={false}
-                onLocationSelect={selectLocation}
-                height="250px"
-              />
-            )}
-
-            {isExtraAddress && (
-              <label className="location-setup-field">
-                Nombre de esta dirección
-                <input
-                  value={label}
-                  onChange={(event) => setLabel(event.target.value)}
-                  placeholder="Ej. Trabajo, Casa de mi mamá"
-                  maxLength={40}
-                  required
-                />
-              </label>
-            )}
-            <label className="location-setup-field">
-              Piso / apartamento
-              <input
-                value={floorApartment}
-                onChange={(event) => setFloorApartment(event.target.value)}
-                placeholder="Ej. Piso 2, departamento 3B"
-                autoComplete="address-line2"
-              />
-            </label>
-            <label className="location-setup-field">
-              Calle secundaria
-              <input
-                value={secondaryStreet}
-                onChange={(event) => setSecondaryStreet(event.target.value)}
-                placeholder="Ej. Calle que cruza con tu domicilio"
-                autoComplete="address-line1"
-              />
-            </label>
-            <label className="location-setup-field">
-              Referencias
-              <textarea
-                value={references}
-                onChange={(event) => setReferences(event.target.value)}
-                placeholder="Ej. Casa blanca frente al parque"
-                rows={3}
-              />
-            </label>
-
-            {error && <p className="location-setup-error" role="alert">{error}</p>}
-            <button className="landing-primary-button location-setup-next" disabled={saving || !location}>
-              {saving ? <><Loader2 className="spin" size={17} /> Guardando dirección...</> : <>{isExtraAddress ? "Guardar dirección" : "Guardar y continuar"} <ArrowRight size={17} /></>}
-            </button>
-          </form>
-        )}
-      </section>
+          </div>
+        </div>
+      </form>
     </main>
   );
 };

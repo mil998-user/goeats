@@ -1,5 +1,6 @@
 // Keep equal to MAX_ADDRESSES in the server (addresses.controller.ts)
 export const MAX_SAVED_ADDRESSES = 5;
+export const PLACE_KINDS = ["Casa", "Trabajo", "Otra"];
 
 export interface SavedAddress {
   id: number;

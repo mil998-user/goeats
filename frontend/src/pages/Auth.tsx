@@ -60,8 +60,8 @@ function getRestaurantReturnTo() {
 // A customer without an address sets it first, keeping the restaurant to go back to afterwards
 function getLocationSetupPath() {
   const restaurantPath = getRestaurantReturnTo();
-  // The delivery step of the order already asks for the address
-  if (restaurantPath?.endsWith("?paso=entrega")) return restaurantPath;
+  // The delivery step of the order already asks for the address, and at a table there is no delivery
+  if (restaurantPath?.endsWith("?paso=entrega") || restaurantPath?.includes("/mesa/")) return restaurantPath;
   return restaurantPath ? `/customer/location-setup?returnTo=${encodeURIComponent(restaurantPath)}` : "/customer/location-setup";
 }
 

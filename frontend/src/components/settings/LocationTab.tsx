@@ -5,7 +5,7 @@ import { readMapsLink } from "../../utils/mapsLink";
 import { errorText } from "../../utils/useLoad";
 import type { LocalForm, SetLocal } from "../../utils/useLocalSettings";
 import { OpeningHoursEditor } from "../OpeningHoursEditor";
-import { RestaurantLocationPicker } from "../RestaurantLocationPicker";
+import { MapPicker } from "../MapPicker";
 import { Block, Field } from "./parts";
 
 const CITIES = [
@@ -72,13 +72,7 @@ export const LocationTab: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form
             </div>
           </>
         )}
-        <RestaurantLocationPicker
-          initialLat={form.mapLatitude ?? undefined}
-          initialLng={form.mapLongitude ?? undefined}
-          restaurantName={form.name || "Mi local"}
-          onLocationSelect={place}
-          height="320px"
-        />
+        <MapPicker lat={form.mapLatitude} lng={form.mapLongitude} label={form.name || "Mi local"} onSelect={place} />
         <details className="adm-more">
           <summary>Usar un enlace de Google Maps o coordenadas <ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="adm-form" style={{ paddingTop: 6 }}>

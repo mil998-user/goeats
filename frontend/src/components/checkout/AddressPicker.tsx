@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Briefcase, Home, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { useAuth } from "../../context/AuthContext";
 import { appConfirm } from "../AppDialogs";
-import { LocationPickerMap } from "../LocationPickerMap";
-import { getAddressReference, MAX_SAVED_ADDRESSES, type SavedAddress } from "../../utils/addresses";
+import { MapPicker } from "../MapPicker";
+import { PlaceIcon } from "./PlaceIcon";
+import { PlaceKind } from "./PlaceKind";
+import { getAddressReference, MAX_SAVED_ADDRESSES, PLACE_KINDS, type SavedAddress } from "../../utils/addresses";
 
 export interface DeliveryPlace {
   address: string;
@@ -35,20 +37,13 @@ interface FormState extends DeliveryPlace {
   save: boolean;
 }
 
-const KINDS = ["Casa", "Trabajo", "Otra"];
-
-const PlaceIcon: React.FC<{ label: string }> = ({ label }) => {
-  const Icon = /casa|hogar/i.test(label) ? Home : /trabajo|oficina/i.test(label) ? Briefcase : MapPin;
-  return <Icon size={20} aria-hidden="true" />;
-};
-
 export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedId, current, onPickSaved, onUseOnce, canSave, onEditing, restaurant }) => {
   const { updateUser } = useAuth();
   const isFull = saved.length >= MAX_SAVED_ADDRESSES;
 
   const blankForm = (from?: DeliveryPlace | null): FormState => ({
     editing: null,
-    kind: KINDS.find((k) => !saved.some((a) => a.label === k)) || "Otra",
+    kind: PLACE_KINDS.find((k) => !saved.some((a) => a.label === k)) || "Otra",
     otherName: "",
     save: canSave && !isFull,
     address: from?.address || "",
@@ -74,8 +69,8 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
   const editSaved = (a: SavedAddress) =>
     openForm({
       editing: a,
-      kind: KINDS.includes(a.label) ? a.label : "Otra",
-      otherName: KINDS.includes(a.label) ? "" : a.label,
+      kind: PLACE_KINDS.includes(a.label) ? a.label : "Otra",
+      otherName: PLACE_KINDS.includes(a.label) ? "" : a.label,
       save: true,
       address: a.address,
       lat: a.latitude,
@@ -155,16 +150,14 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
     return (
       <form className="ck-place-form" onSubmit={submit} noValidate>
         <h3 className="ck-sub">{form.editing ? `Cambiar "${form.editing.label}"` : "Nueva ubicación"}</h3>
-        <LocationPickerMap
+        <MapPicker
           key={form.editing?.id ?? "nueva"}
-          initialLat={form.lat ?? undefined}
-          initialLng={form.lng ?? undefined}
-          restaurantLat={restaurant.lat ?? undefined}
-          restaurantLng={restaurant.lng ?? undefined}
-          restaurantName={restaurant.name}
-          showRestaurantLocation={restaurant.lat != null && restaurant.lng != null}
-          onLocationSelect={(lat, lng, address) => patch(address ? { lat, lng, address } : { lat, lng })}
-          height="260px"
+          lat={form.lat}
+          lng={form.lng}
+          label={form.lat == null ? "Mueve este punto" : "Aquí te entregamos"}
+          restaurant={restaurant}
+          onSelect={(lat, lng, address) => patch(address === undefined ? { lat, lng } : { lat, lng, address })}
+          height="280px"
         />
         <div className="input-group">
           <label htmlFor="ck-address">Dirección</label>
@@ -184,21 +177,7 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
           </label>
         ))}
 
-        {form.save && (
-          <fieldset className="ck-kinds">
-            <legend>Nombre de la ubicación</legend>
-            <div>
-              {KINDS.map((kind) => (
-                <button key={kind} type="button" className="pc-pick" aria-pressed={form.kind === kind} onClick={() => patch({ kind })}>
-                  {kind}
-                </button>
-              ))}
-            </div>
-            {form.kind === "Otra" && (
-              <input className="input-field" aria-label="Escribe el nombre" maxLength={40} value={form.otherName} onChange={(e) => patch({ otherName: e.target.value })} placeholder="Ej: Casa de mi mamá" />
-            )}
-          </fieldset>
-        )}
+        {form.save && <PlaceKind kind={form.kind} otherName={form.otherName} onChange={patch} />}
 
         {error && <p className="ck-error" role="alert">{error}</p>}
         <div className="ck-place-actions">
