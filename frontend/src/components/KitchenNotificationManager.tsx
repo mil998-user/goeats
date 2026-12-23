@@ -372,7 +372,7 @@ export const KitchenNotificationManager: React.FC = () => {
                   color: activeToast.type === "ORDER_ATTENTION" ? "var(--brand-red)" : activeToast.type === "ALMOST_READY" ? "var(--warning)" : "var(--success)",
                   letterSpacing: "0.5px"
                 }}>
-                  {activeToast.type === "ORDER_ATTENTION" ? "REVISAR PEDIDO" : activeToast.type === "ALMOST_READY" ? "CASI LISTO" : readyLabel(activeToast.orderType).toUpperCase()}
+                  {activeToast.type === "CALL_WAITER" ? "LLAMADO" : activeToast.type === "BILL" ? "PIDE LA CUENTA" : activeToast.type === "ORDER_ATTENTION" ? "REVISAR PEDIDO" : activeToast.type === "ALMOST_READY" ? "CASI LISTO" : readyLabel(activeToast.orderType).toUpperCase()}
                 </span>
                 <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
                   {activeToast.title}

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Request, Router } from "express";
 import {
   getAllRestaurants,
   getRestaurantById,
@@ -21,9 +21,15 @@ import { limitRequests } from "../../utils/rateLimit";
 const router = Router();
 
 const MINUTE_MS = 60 * 1000;
-const limitPublicOrders = limitRequests(60, 15 * MINUTE_MS, "Demasiados pedidos desde esta conexión. Espera unos minutos.");
-const limitWaiterCalls = limitRequests(30, 5 * MINUTE_MS, "Demasiados llamados desde esta conexión. Espera unos minutos.");
-const limitOrderStatus = limitRequests(120, 5 * MINUTE_MS, "Demasiadas consultas desde esta conexión. Espera unos minutos.");
+// People in the restaurant share its Wi-Fi, so they all come from one address: each table and each order counts apart
+const byTable = (req: Request) => {
+  const isOnline = req.body?.type === "DELIVERY" || req.body?.type === "TAKEOUT";
+  return isOnline ? `${req.ip}` : `${req.ip}:${parseInt(req.body?.tableId, 10) || "-"}`;
+};
+const byOrder = (req: Request) => `${req.ip}:${req.params.orderId}`;
+const limitPublicOrders = limitRequests(60, 15 * MINUTE_MS, "Demasiados pedidos desde esta conexión. Espera unos minutos.", byTable);
+const limitWaiterCalls = limitRequests(30, 5 * MINUTE_MS, "Demasiados llamados desde esta conexión. Espera unos minutos.", byTable);
+const limitOrderStatus = limitRequests(300, 5 * MINUTE_MS, "Demasiadas consultas desde esta conexión. Espera unos minutos.", byOrder);
 const limitMapLookups = limitRequests(30, 15 * MINUTE_MS, "Demasiadas búsquedas de ubicación. Espera unos minutos.");
 
 // Public routes for aggregator and client ordering

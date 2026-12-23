@@ -1,0 +1,58 @@
+/* Codigos QR de las mesas: ventana del dueno, eleccion de lo que puede hacer el cliente e impresion */
+.tq-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+.tq-choice button {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px; text-align: left;
+  border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); color: var(--text-primary);
+  font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer;
+}
+.tq-choice svg { flex: none; margin-top: 1px; }
+.tq-choice strong { display: block; font-size: 16px; font-weight: 700; }
+.tq-choice button:hover:not(:disabled) { border-color: var(--text-primary); }
+.tq-choice button[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface); }
+.tq-choice button[aria-pressed="true"] svg { color: var(--brand-yellow); }
+.tq-choice button:disabled { cursor: wait; }
+
+.tq {
+  width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow-y: auto;
+  border: none; border-radius: var(--r-sheet); background: var(--surface); color: var(--text-primary);
+}
+.tq::backdrop { background: rgba(20, 18, 16, 0.55); }
+.tq-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 20px; }
+.tq-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tq h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+.tq h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+.tq-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: inherit; cursor: pointer; }
+.tq-tables { display: flex; flex-wrap: wrap; gap: 8px; max-height: 168px; overflow-y: auto; }
+.tq-tables button {
+  min-width: 52px; min-height: 48px; padding: 4px 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl);
+  background: var(--surface); color: inherit; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.tq-tables small { display: block; font-size: 12px; font-weight: 500; }
+.tq-tables button[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface); }
+.tq-card { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.tq-card > img { width: 100%; border: 1px solid var(--po-line); border-radius: var(--r-card); }
+.tq-actions { display: grid; gap: 10px; }
+.tq-actions :is(a, button) {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px;
+  border-radius: var(--r-ctl); font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.tq-actions :is(a, button):not(.glow-btn) { border: 1px solid var(--po-line); background: var(--surface); color: var(--text-primary); }
+.tq-actions :is(a, button):not(.glow-btn):hover { border-color: var(--text-primary); }
+.tq-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.tq-error { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl); background: #fdeceb; color: #a3160c; font-size: 14px; font-weight: 600; }
+:is(.tq, .tq-choice) :is(a, button):focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .tq-in { padding: 16px; }
+  .tq-card { grid-template-columns: minmax(0, 1fr); }
+  .tq-card > img { max-width: 240px; margin: 0 auto; }
+}
+
+/* Al imprimir solo salen las tarjetas, cuatro por hoja A4 */
+#qr-print { display: none; }
+@media print {
+  body:has(> #qr-print) > :not(#qr-print) { display: none !important; }
+  body:has(> #qr-print) { background: #ffffff; }
+  #qr-print { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; justify-items: center; }
+  #qr-print img { width: auto; max-width: 88mm; height: auto; max-height: 128mm; border: 1px dashed #b5b0a8; break-inside: avoid; }
+  #qr-print.is-one { grid-template-columns: 1fr; }
+}

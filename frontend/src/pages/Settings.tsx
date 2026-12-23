@@ -44,6 +44,7 @@ import {
 import { ClipboardList, ShoppingBag, DollarSign } from "lucide-react";
 import { RestaurantLocationPicker } from "../components/RestaurantLocationPicker";
 import { TableQRModal } from "../components/TableQRModal";
+import { QrOrderingChoice } from "../components/QrOrderingChoice";
 
 
 interface BankAccount {
@@ -1394,12 +1395,12 @@ export const Settings: React.FC = () => {
 
             <h3 style={{ fontSize: "16px", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "12px", marginTop: "30px" }}>
               <Wifi size={18} style={{ marginRight: "8px", verticalAlign: "middle", color: "var(--accent-secondary)" }} />
-              Red WiFi local (Para Clientes en Mesa)
+              Wi-Fi para los clientes en la mesa
             </h3>
 
             <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginBottom: "20px" }}>
               <div className="input-group">
-                <label>SSID / Nombre de Red WiFi</label>
+                <label>Nombre de la red Wi-Fi</label>
                 <input
                   type="text"
                   placeholder="Ej. WiFi_Goeats"
@@ -1410,7 +1411,7 @@ export const Settings: React.FC = () => {
               </div>
 
               <div className="input-group">
-                <label>Contraseña WiFi</label>
+                <label>Clave del Wi-Fi</label>
                 <input
                   type="text"
                   placeholder="Contraseña de red"
@@ -1427,27 +1428,8 @@ export const Settings: React.FC = () => {
               </div>
             )}
 
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              marginTop: "25px",
-              padding: "15px",
-              backgroundColor: "var(--bg-tertiary)",
-              borderRadius: "var(--radius-sm)",
-              border: "1px solid var(--border-light)"
-            }}>
-              <input
-                type="checkbox"
-                id="qr-ordering"
-                checked={qrOrderingEnabled}
-                onChange={(e) => setQrOrderingEnabled(e.target.checked)}
-                style={{ width: "18px", height: "18px", accentColor: "var(--accent-primary)", cursor: "pointer" }}
-              />
-              <label htmlFor="qr-ordering" style={{ fontSize: "14px", fontWeight: 500, cursor: "pointer" }}>
-                Habilitar Autoservicio QR (Los clientes en mesa pueden realizar pedidos directos desde su celular)
-              </label>
-            </div>
+            <h3 style={{ fontSize: "16px", margin: "30px 0 12px" }}>Al escanear el QR de su mesa, el cliente puede</h3>
+            <QrOrderingChoice value={qrOrderingEnabled} onChange={setQrOrderingEnabled} />
 
             <fieldset style={{ marginTop: "15px", padding: "15px", border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", backgroundColor: "var(--bg-tertiary)", display: "flex", flexDirection: "column", gap: "14px" }}>
               <legend style={{ fontSize: "14px", fontWeight: 700, padding: "0 6px" }}>Atención en el local</legend>
@@ -4535,6 +4517,8 @@ export const Settings: React.FC = () => {
         wifiSsid={wifiSsid}
         wifiPassword={wifiPassword}
         suggestedNetworkIp={suggestedNetworkIp}
+        qrOrderingEnabled={qrOrderingEnabled}
+        onOrderingChange={setQrOrderingEnabled}
       />
     </div>
   );

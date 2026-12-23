@@ -106,6 +106,7 @@ export async function getDiningAreas(req: Request, res: Response, next: NextFunc
           logo: true,
           wifiSsid: true,
           wifiPassword: true,
+          qrOrderingEnabled: true,
         },
       }),
     ]);

@@ -722,6 +722,8 @@ export const TablesPage: React.FC = () => {
         wifiSsid={restaurantInfo?.wifiSsid}
         wifiPassword={restaurantInfo?.wifiPassword}
         suggestedNetworkIp={suggestedNetworkIp}
+        qrOrderingEnabled={restaurantInfo?.qrOrderingEnabled !== false}
+        onOrderingChange={(value) => setRestaurantInfo((info: any) => ({ ...info, qrOrderingEnabled: value }))}
       />
     </div>
   );

@@ -595,7 +595,6 @@
   border-radius: var(--r-sheet);
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--brand-black) 10%, transparent);
-  box-shadow: 0 8px 24px rgba(40, 28, 8, 0.06);
 }
 .pc-table-bar-head {
   display: flex;
@@ -639,18 +638,19 @@
 }
 .pc-table-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
 }
 .pc-table-btn {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 54px;
   padding: 12px 16px;
-  border-radius: 16px;
-  font-size: 16px;
+  border-radius: var(--r-ctl);
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease;
@@ -686,6 +686,36 @@
 .pc-table-status.is-ok { background: #e3f4e9; color: #166b3a; }
 .pc-table-status.is-wait { background: #fff3c4; color: #5a4300; }
 
+.pc-table-wifi { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--po-line); }
+.pc-table-wifi svg { flex: none; }
+.pc-table-wifi p { flex: 1 1 130px; min-width: 0; margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.pc-table-wifi strong { color: var(--text-primary); }
+.pc-table-wifi button {
+  flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl);
+  background: var(--surface); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.pc-table-wifi button:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
+
+/* En la mesa: solo el nombre del local y directo a la carta */
+.pc-hero.is-table .pc-hero-cover, .pc-hero.is-table .pc-hero-desc, .pc-hero.is-table .pc-hero-chips { display: none; }
+.pc-hero.is-table { margin-top: 12px; padding: 0 20px; }
+.pc-hero.is-table .pc-hero-body { flex-direction: row; align-items: center; gap: 14px; padding: 0; }
+.pc-hero.is-table .pc-hero-logo { width: 60px; height: 60px; margin: 0; padding: 4px; border-radius: var(--r-card); }
+.pc-hero.is-table .pc-hero-logo span { font-size: 26px; }
+.pc-hero.is-table .pc-hero-info { padding: 0; }
+.pc-hero.is-table .pc-hero-name { font-size: clamp(22px, 6vw, 30px); }
+
+/* Solo menu: precios sin boton, y el mesero siempre a la mano */
+.pc-price { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding-top: 10px; border-top: 1px solid var(--po-line); font-size: 15px; }
+.pc-price > span { min-width: 0; }
+.pc-price small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--pc-muted); }
+.pc-price strong { flex: none; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pc-price s { font-size: 14px; font-weight: 500; color: var(--pc-muted); }
+.pc-table-dock {
+  position: sticky; bottom: 0; z-index: 90; display: flex; flex-direction: column-reverse; gap: 10px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--po-line); background: var(--surface);
+}
+
 /* Como va el pedido de la mesa (cliente del QR) */
 .pc-table-orders {
   display: flex;
@@ -694,14 +724,7 @@
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--brand-black) 10%, transparent);
 }
-.pc-table-orders-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #5c5141;
-}
+.pc-table-orders-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary); }
 .pc-table-order {
   list-style: none;
   margin: 0;
@@ -712,15 +735,19 @@
 }
 .pc-table-order-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 14px;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 15px;
   color: var(--text-primary);
 }
 .pc-table-order-item > span:first-child { min-width: 0; }
-.pc-table-order-item small { color: #6b604f; }
-.pc-table-order-note { font-size: 13px; color: #5a4300; }
+.pc-table-order-item small { display: block; color: #6b604f; }
+.pc-table-order-item .pc-dish-state { display: inline-block; margin-top: 6px; }
+.pc-table-order-price { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pc-table-order-note { margin: 0; font-size: 14px; color: #5a4300; }
+.pc-table-total { display: flex; justify-content: space-between; margin: 0; padding-top: 12px; border-top: 1px solid var(--po-line); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pc-dish-state {
   flex: none;
   padding: 3px 10px;

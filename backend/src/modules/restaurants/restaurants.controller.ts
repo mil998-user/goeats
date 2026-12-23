@@ -168,7 +168,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     } = req.body;
 
     // Restaurant options: only real booleans, and a waiter call wait from 0 to 30 minutes
-    for (const [label, value] of [["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash]] as const) {
+    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash]] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         return res.status(400).json({ success: false, message: `La opción de ${label} no es válida.` });
       }
@@ -530,9 +530,10 @@ export async function getTableOrderStatus(req: Request, res: Response, next: Nex
       select: {
         id: true,
         status: true,
+        total: true,
         table: { select: { number: true } },
         items: {
-          select: { quantity: true, status: true, choices: true, variant: { select: { name: true, menuItem: { select: { name: true } } } } },
+          select: { quantity: true, price: true, status: true, choices: true, variant: { select: { name: true, menuItem: { select: { name: true } } } } },
           orderBy: { id: "asc" },
         },
       },
@@ -545,12 +546,14 @@ export async function getTableOrderStatus(req: Request, res: Response, next: Nex
       order: {
         id: order.id,
         status: order.status,
+        total: order.total,
         tableNumber: order.table?.number ?? null,
         items: order.items.map((item) => ({
           name: item.variant.menuItem.name,
           variant: item.variant.name,
           choices: item.choices,
           quantity: item.quantity,
+          price: item.price,
           status: item.status,
         })),
       },
@@ -662,10 +665,10 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
     if (typeEnum === OrderType.DINE_IN) {
       if (!restaurant.qrOrderingEnabled) {
-        return res.status(400).json({ success: false, message: "Dine-in QR ordering is disabled for this restaurant" });
+        return res.status(409).json({ success: false, code: "QR_ORDERING_OFF", message: "Este local toma los pedidos con el mesero. Llámalo desde aquí y te atiende en tu mesa." });
       }
       if (!tableId) {
-        return res.status(400).json({ success: false, message: "Table ID is required for dine-in orders" });
+        return res.status(400).json({ success: false, message: "Escanea el código QR de tu mesa para pedir." });
       }
     }
 
@@ -880,7 +883,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         orderTableId = await resolveOrderTable(tx, parsedTableId, restaurant.id);
 
         if (!orderTableId) {
-          throw new Error(`Table ID ${parsedTableId} not found`);
+          throw new Error("No encontramos tu mesa. Escanea otra vez el código QR o llama al mesero.");
         }
 
         // Dos celulares de la misma mesa pidiendo a la vez esperan su turno aqui: el segundo ya ve la cuenta

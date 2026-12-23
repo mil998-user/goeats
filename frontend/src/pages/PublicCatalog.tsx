@@ -5,7 +5,7 @@ import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
 import { apiRequest } from "../utils/api";
-import { ShoppingBag, ShoppingCart, Wifi, MapPin, Phone, Check, Plus, Minus, AlertCircle, Clock, X, ArrowLeft, BellRing, Receipt, HelpCircle, Trash2 } from "lucide-react";
+import { ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { appConfirm } from "../components/AppDialogs";
 import { DeliveryPinBox } from "../components/DeliveryPinBox";
@@ -18,11 +18,10 @@ import { StepsHeader } from "../components/checkout/StepsHeader";
 import { getAddressReference, type SavedAddress } from "../utils/addresses";
 import { getCheckoutSteps, PAYMENT_LABEL, resolveStep, type CheckoutStep, type PaymentMethod } from "../utils/checkoutSteps";
 import { SupportModal } from "../components/SupportModal";
-import { systemIconForEmoji } from "../utils/systemIcons";
 import { getMapEmbedUrl } from "../utils/maps";
 import { StarAverage } from "../components/Stars";
 import { ReserveTable } from "../components/ReserveTable";
-import { WifiQR } from "../components/WifiQR";
+import { TableActions, TableService, type TableNotice, type TableOrderStatus } from "../components/TableService";
 import { BrandLogo } from "../components/BrandLogo";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
@@ -126,19 +125,9 @@ interface TrackedTableOrder {
   tableId: string;
   savedAt: number;
 }
-interface TableOrderStatus {
-  id: number;
-  status: string;
-  items: { name: string; variant: string; choices?: string | null; quantity: number; status: string }[];
-}
+// Whoever adds dishes from the table does not write the name again
+const TABLE_NAME_KEY = "goeats_table_name";
 const TABLE_ORDER_MAX_AGE_MS = 8 * 60 * 60 * 1000;
-const TABLE_ITEM_LABEL: Record<string, string> = {
-  PENDING: "En cocina",
-  PREPARING: "En cocina",
-  READY: "Listo, ya te lo llevan",
-  SERVED: "Servido",
-};
-
 function readTrackedOrders(key: string): TrackedTableOrder[] {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || "[]");
@@ -219,7 +208,13 @@ export const PublicCatalog: React.FC = () => {
     reorderPrefs?.type === "TAKEOUT" ? "TAKEOUT" : "DELIVERY"
   );
   const [selectedTable, setSelectedTable] = useState<string>("");
-  const [customerName, setCustomerName] = useState("");
+  const [customerName, setCustomerName] = useState(() => {
+    try {
+      return (activeTableId && localStorage.getItem(TABLE_NAME_KEY)) || "";
+    } catch {
+      return "";
+    }
+  });
   const [deliveryAddress, setDeliveryAddress] = useState(() => reorderPrefs?.address || user?.deliveryAddress || "");
   const [deliveryReference, setDeliveryReference] = useState(() =>
     [user?.deliveryFloorApartment, user?.deliverySecondaryStreet, user?.deliveryReferences]
@@ -242,7 +237,7 @@ export const PublicCatalog: React.FC = () => {
   // The cart of this restaurant survives leaving the page or scanning the QR again (new tab), for a few hours
   const cartKey = `goeats_cart_${slug}`;
   // After logging in, come back to this restaurant instead of the general list
-  const loginPath = `/login?returnTo=${encodeURIComponent(urlTableId ? `/r/${slug}/mesa/${urlTableId}` : `/r/${slug}`)}`;
+  const loginPath = `/login?returnTo=${encodeURIComponent(activeTableId ? `/r/${slug}/mesa/${activeTableId}` : `/r/${slug}`)}`;
   const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
   // Dish whose options are being chosen; `editing` is the cart line that will be replaced
@@ -284,11 +279,8 @@ export const PublicCatalog: React.FC = () => {
       // Storage can be blocked; the order is still in "Mis pedidos"
     }
   };
-  const [waiterCallStatus, setWaiterCallStatus] = useState<string | null>(null);
-  const [waiterCallLoading, setWaiterCallLoading] = useState<boolean>(false);
-  const [waiterCallOk, setWaiterCallOk] = useState<boolean>(true);
-  // Cambia con cada llamado que llega: la campana del boton se mueve
-  const [ringKey, setRingKey] = useState(0);
+  const [tableNotice, setTableNotice] = useState<TableNotice | null>(null);
+  const [callingWaiter, setCallingWaiter] = useState(false);
 
   // Delivery estimation states
   const [deliveryRate, setDeliveryRate] = useState<any>(null);
@@ -319,13 +311,17 @@ export const PublicCatalog: React.FC = () => {
     ? calculateShippingCost(deliveryRate, shippingDistance)
     : 0;
 
+  // Who scanned the QR of a table. The owner decides if they order from here or only see the menu
+  const tableNumber = diningAreas.flatMap((a) => a.tables).find((t) => String(t.id) === String(activeTableId))?.number;
+  const menuOnly = Boolean(activeTableId) && (!restaurant?.qrOrderingEnabled || !tableNumber);
+
   // The order is made in steps, each with its own address (?paso=), so the phone's back button works
   const steps = getCheckoutSteps(orderType === "DINE_IN", appendToOrderId !== null);
   const [reached, setReached] = useState(1);
   const [stepError, setStepError] = useState<string | null>(null);
   const wantedStep = searchParams.get("paso");
   // Without dishes there is nothing to order: the menu is shown
-  const step: CheckoutStep | null = wantedStep && cart.length > 0 ? resolveStep(wantedStep, steps, reached) : null;
+  const step: CheckoutStep | null = wantedStep && cart.length > 0 && !menuOnly ? resolveStep(wantedStep, steps, reached) : null;
   const inCheckout = step !== null;
 
   const goToStep = (next: CheckoutStep | null, replace = false) => {
@@ -607,17 +603,25 @@ export const PublicCatalog: React.FC = () => {
         trackedOrders.map((o) =>
           apiRequest(`/restaurants/public/catalog/${slug}/order-status/${o.id}?token=${encodeURIComponent(o.token)}`)
             .then((res) => res.order as TableOrderStatus)
-            .catch(() => null)
+            .catch((err) => (err.status === 404 ? "gone" : null))
         )
       );
       if (stopped) return;
       const map: Record<number, TableOrderStatus> = {};
       results.forEach((r) => {
-        if (r) map[r.id] = r;
+        if (r && r !== "gone") map[r.id] = r;
       });
-      setTableOrderStatus(map);
+      // Without an answer (weak signal) the last known state stays on screen
+      setTableOrderStatus((known) => ({ ...known, ...map }));
       // Cobrado, cancelado o que ya no existe: deja de seguirse
-      const still = trackedOrders.filter((o) => map[o.id] && map[o.id].status !== "DELIVERED" && map[o.id].status !== "CANCELLED");
+      const isClosed = (status?: string) => status === "DELIVERED" || status === "CANCELLED";
+      const still = trackedOrders.filter((o, index) => results[index] !== "gone" && !isClosed(map[o.id]?.status));
+      const closed = Object.values(map).find((o) => isClosed(o.status));
+      if (closed) {
+        setTableNotice(closed.status === "DELIVERED"
+          ? { ok: true, text: "Tu cuenta quedó cerrada. ¡Gracias por tu visita!" }
+          : { ok: false, text: "El local canceló tu pedido. Pregunta al mesero." });
+      }
       if (still.length !== trackedOrders.length) {
         setTrackedOrders(still);
         try {
@@ -637,29 +641,19 @@ export const PublicCatalog: React.FC = () => {
     };
   }, [trackedOrders, slug, trackedKey]);
 
-  // Handle Calling Waiter or Requesting Bill from Table
-  const handleCallWaiter = async (action: "CALL" | "BILL") => {
-    if (!selectedTable) {
-      alert("Por favor selecciona tu número de mesa primero.");
-      return;
-    }
-    setWaiterCallLoading(true);
+  const askFromTable = async (action: "CALL" | "BILL") => {
+    setCallingWaiter(true);
     try {
       await apiRequest(`/restaurants/public/catalog/${slug}/call-waiter`, {
         method: "POST",
-        body: JSON.stringify({ tableId: selectedTable, action }),
+        body: JSON.stringify({ tableId: activeTableId, action }),
       });
-      setWaiterCallOk(true);
-      if (action === "CALL") setRingKey((k) => k + 1);
-      setWaiterCallStatus(action === "BILL" ? "Listo, pediste la cuenta. Enseguida se acercan a cobrar." : "Listo, avisamos al mesero. Enseguida se acerca a tu mesa.");
-      setTimeout(() => setWaiterCallStatus(null), 8000);
+      setTableNotice({ ok: true, text: action === "BILL" ? "Pediste la cuenta. Enseguida se acercan a cobrar." : "Avisamos al mesero. Enseguida va a tu mesa." });
     } catch (err: any) {
-      // A repeated call answers with how long to wait; show it in the same banner
-      setWaiterCallOk(false);
-      setWaiterCallStatus(err.message || "No se pudo avisar. Intenta de nuevo.");
-      setTimeout(() => setWaiterCallStatus(null), 8000);
+      // A repeated call answers with how long to wait
+      setTableNotice({ ok: false, text: err.message || "No se pudo avisar. Intenta de nuevo." });
     } finally {
-      setWaiterCallLoading(false);
+      setCallingWaiter(false);
     }
   };
 
@@ -859,6 +853,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         setTrackedOrders(next);
         try {
           localStorage.setItem(trackedKey, JSON.stringify(next));
+          localStorage.setItem(TABLE_NAME_KEY, customerName.trim());
         } catch {
           // Sin almacenamiento solo se sigue mientras la pagina este abierta
         }
@@ -867,11 +862,22 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       setAppendToOrderId(null);
 
       setCart([]);
-      setOrderSuccess(true);
+      if (data.order.type === "DINE_IN") {
+        setTableNotice({ ok: true, text: data.order.status === "PENDING" && restaurant?.payBeforeEating ? "Recibimos tu pedido. Paga en caja para que pase a cocina." : "Tu pedido ya está en cocina. Puedes pedir algo más cuando quieras." });
+      } else {
+        setOrderSuccess(true);
+      }
       setReached(1);
       menuScroll.current = 0; // la confirmacion queda arriba
       goToStep(null, true);
     } catch (err: any) {
+      if (err.code === "QR_ORDERING_OFF") {
+        // The owner changed it while this menu was open
+        setRestaurant((current) => current && { ...current, qrOrderingEnabled: false });
+        setTableNotice({ ok: false, text: err.message });
+        goToStep(null, true);
+        return;
+      }
       showStepError(err.message || "No se pudo enviar el pedido. Intenta de nuevo.");
     } finally {
       setSubmitting(false);
@@ -932,8 +938,6 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
   const closedNow = !!openStatus && !openStatus.isOpen && orderType !== "DINE_IN";
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const tableNumber = diningAreas.flatMap((a) => a.tables).find((t) => String(t.id) === String(selectedTable))?.number;
-  const qrOrderingOff = orderType === "DINE_IN" && !restaurant.qrOrderingEnabled;
 
   const quantityStepper = (item: CartItem) => (
     <div className="pc-stepper" role="group" aria-label={`Cantidad de ${item.itemName}`}>
@@ -1217,7 +1221,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 {orderType === "DINE_IN" && (
                   <>
                     {activeTableId ? (
-                      <p className="ck-fee"><span>Lo llevamos a tu mesa</span><strong>Mesa {tableNumber || activeTableId}</strong></p>
+                      <p className="ck-fee"><span>Lo llevamos a tu mesa</span><strong>Mesa {tableNumber}</strong></p>
                     ) : (
                       <div className="input-group">
                         <label htmlFor="pc-table-select">Elige tu mesa</label>
@@ -1264,20 +1268,17 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
               </>
             )}
 
-            {qrOrderingOff && (
-              <p className="ck-notice" role="status"><AlertCircle size={18} aria-hidden="true" /><span>Este local no recibe pedidos desde el celular en la mesa. Llama a un mesero para pedir.</span></p>
-            )}
             {stepError && <p className="ck-error" role="alert" ref={stepErrorRef}>{stepError}</p>}
 
             {!(step === "entrega" && (needsLogin || (orderType === "DELIVERY" && editingPlace))) && (
               <div className="ck-foot">
                 <span className="ck-foot-total">{totalLabel}<strong>{total}</strong></span>
                 {isLast ? (
-                  <button type="button" className="glow-btn" onClick={handleCheckout} disabled={submitting || closedNow || qrOrderingOff}>
-                    {submitting ? "Enviando..." : closedNow ? "Restaurante cerrado" : "Confirmar pedido"}
+                  <button type="button" className="glow-btn" onClick={handleCheckout} disabled={submitting || closedNow}>
+                    {submitting ? "Enviando..." : closedNow ? "Restaurante cerrado" : orderType === "DINE_IN" && !restaurant.payBeforeEating ? "Enviar a cocina" : "Confirmar pedido"}
                   </button>
                 ) : (
-                  <button type="button" className="glow-btn" onClick={goNext} disabled={qrOrderingOff}>Continuar</button>
+                  <button type="button" className="glow-btn" onClick={goNext}>Continuar</button>
                 )}
               </div>
             )}
@@ -1408,26 +1409,6 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </div>
                 )}
 
-                {restaurant.wifiSsid && (
-                  <div className="pc-info-row">
-                    <span className="pc-info-ico"><Wifi size={16} /></span>
-                    <div className="pc-info-text">
-                      <span className="pc-info-label">Wi-Fi de cortesía</span>
-                      <span className="pc-info-value">
-                        Red: <strong>{restaurant.wifiSsid}</strong>
-                        {restaurant.wifiPassword && (
-                          <span className="pc-info-muted"> • Clave: <code className="pc-info-code">{restaurant.wifiPassword}</code></span>
-                        )}
-                      </span>
-                      {restaurant.wifiPassword && (
-                        <div className="pc-info-qr">
-                          <WifiQR ssid={restaurant.wifiSsid} password={restaurant.wifiPassword} size={120} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
                 {restaurant.openingHours && (
                   <div className="pc-info-row">
                     <span className="pc-info-ico"><Clock size={16} /></span>
@@ -1524,21 +1505,24 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         marginBottom: "1px"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: isMobile ? "10px" : "20px", flex: 1 }}>
-          <button
-            type="button"
-            className="pc-back"
-            onClick={() => navigate("/restaurants")}
-            aria-label="Volver a los restaurantes"
-          >
-            <ArrowLeft size={16} />
-            {!isMobile && <span>Volver</span>}
-          </button>
+          {/* En la mesa no se sale de la carta por error */}
+          {!activeTableId && (
+            <button
+              type="button"
+              className="pc-back"
+              onClick={() => navigate("/restaurants")}
+              aria-label="Volver a los restaurantes"
+            >
+              <ArrowLeft size={16} />
+              {!isMobile && <span>Volver</span>}
+            </button>
+          )}
 
-          <BrandLogo size={isMobile ? 26 : 32} onClick={() => navigate("/restaurants")} />
+          <BrandLogo size={isMobile ? 26 : 32} onClick={activeTableId ? undefined : () => navigate("/restaurants")} />
         </div>
 
         <div style={{ display: "flex", gap: isMobile ? "6px" : "12px", alignItems: "center" }}>
-          {!isMobile && (
+          {!isMobile && !activeTableId && (
             <Link to="/plus" style={{
               fontSize: "13px",
               fontWeight: 600,
@@ -1612,7 +1596,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       </nav>
 
       {/* Portada del restaurante: foto redondeada y datos del local */}
-      <header className="pc-hero">
+      <header className={activeTableId ? "pc-hero is-table" : "pc-hero"}>
         <div
           className="pc-hero-cover"
           style={restaurant.coverImage ? { backgroundImage: `url("${restaurant.coverImage}")` } : undefined}
@@ -1667,103 +1651,25 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           </div>
         </div>
       </header>
-      {/* Table-specific Info bar (SSID) if active */}
-      {activeTableId && restaurant.wifiSsid && (
-        <div style={{ backgroundColor: "#ffeef0", borderBottom: "1px solid #ffe2e5", padding: "10px 30px" }}>
-          <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", alignItems: "center", gap: "12px", fontSize: "14px", color: "#d63031", fontWeight: 500 }}>
-            <Wifi size={16} />
-            <span>Estás en la mesa. WiFi local: <strong>{restaurant.wifiSsid}</strong> {restaurant.wifiPassword ? `(Clave: ${restaurant.wifiPassword})` : "(Red libre)"}</span>
-          </div>
-        </div>
-      )}
-
       {/* Main Grid */}
-      <div className="mobile-column-stack pc-main" style={{ maxWidth: "1200px", margin: "28px auto 40px", padding: "0 20px", display: "grid", gridTemplateColumns: "minmax(0, 1fr) 380px", gap: "32px" }}>
+      <div className="mobile-column-stack pc-main" style={{ maxWidth: "1200px", margin: "28px auto 40px", padding: "0 20px", display: "grid", gridTemplateColumns: menuOnly ? "minmax(0, 1fr)" : "minmax(0, 1fr) 380px", gap: "32px" }}>
         
         {/* Menu Catalog Section */}
         <main>
-          {/* Barra de la mesa: en que mesa esta el cliente y los botones para llamar o pedir la cuenta */}
-          {orderType === "DINE_IN" && (
-            <section className="pc-table-bar" aria-label="Servicio en tu mesa">
-              <div className="pc-table-bar-head">
-                <span className="pc-table-chip" aria-hidden="true">
-                  <small>Mesa</small>
-                  {selectedTable ? (diningAreas.flatMap(a => a.tables).find(t => String(t.id) === String(selectedTable))?.number || "–") : "–"}
-                </span>
-                <div style={{ minWidth: 0 }}>
-                  <p className="pc-table-bar-title">
-                    {selectedTable
-                      ? `Estás en la Mesa ${diningAreas.flatMap(a => a.tables).find(t => String(t.id) === String(selectedTable))?.number || ""}`
-                      : "Pedido en el local"}
-                  </p>
-                  <p className="pc-table-bar-text">
-                    {!selectedTable
-                      ? "Escanea el QR de tu mesa para pedir desde aquí."
-                      : restaurant.payBeforeEating
-                        ? "Este local cobra antes de preparar: tu pedido pasa a cocina cuando pagas en caja."
-                        : "Elige tus platos y envíalos: llegan directo a cocina."}
-                  </p>
-                </div>
-              </div>
-
-              {selectedTable && (
-                <div className="pc-table-actions">
-                  {restaurant.waiterCallEnabled !== false && (
-                    <button
-                      type="button"
-                      className="pc-table-btn is-call"
-                      onClick={() => handleCallWaiter("CALL")}
-                      disabled={waiterCallLoading}
-                    >
-                      <span key={ringKey} className={ringKey ? "anim-ring" : undefined}><BellRing size={20} aria-hidden="true" /></span>
-                      <span>{waiterCallLoading ? "Avisando..." : "Llamar al mesero"}</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="pc-table-btn is-bill"
-                    onClick={() => handleCallWaiter("BILL")}
-                    disabled={waiterCallLoading}
-                  >
-                    <Receipt size={20} aria-hidden="true" />
-                    <span>{waiterCallLoading ? "Avisando..." : "Pedir la cuenta"}</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Lo que pidio esta mesa desde este celular y como va cada plato */}
-              {(() => {
-                const mine = trackedOrders
-                  .filter((o) => !selectedTable || o.tableId === String(selectedTable))
-                  .map((o) => tableOrderStatus[o.id])
-                  .filter((o): o is TableOrderStatus => !!o);
-                if (mine.length === 0) return null;
-                return (
-                  <div className="pc-table-orders">
-                    <p className="pc-table-orders-title">Tu pedido</p>
-                    {mine.map((o) => (
-                      <ul key={o.id} className="pc-table-order" aria-label={`Pedido ${o.id}`}>
-                        {o.status === "PENDING" && <li className="pc-table-order-note">Este local cobra antes de preparar: paga en caja para que pase a cocina.</li>}
-                        {o.items.map((it, idx) => (
-                          <li key={idx} className="pc-table-order-item">
-                            <span><strong>{it.quantity}×</strong> {it.name} <small>{[it.variant, describeChoices(it.choices)].filter(Boolean).join(" · ")}</small></span>
-                            <span key={`${o.status}-${it.status}`} className={`pc-dish-state pc-dish-state--${it.status.toLowerCase()}`}>{o.status === "PENDING" ? "Por pagar" : TABLE_ITEM_LABEL[it.status] || it.status}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ))}
-                  </div>
-                );
-              })()}
-
-              {/* Respuesta del llamado: aviso enviado o cuanto falta para volver a llamar */}
-              {waiterCallStatus && (
-                <p className={`pc-table-status ${waiterCallOk ? "is-ok" : "is-wait"}`} role="status">
-                  {waiterCallOk ? <Check size={18} aria-hidden="true" /> : <Clock size={18} aria-hidden="true" />}
-                  <span>{waiterCallStatus}</span>
-                </p>
-              )}
-            </section>
+          {activeTableId && (
+            <TableService
+              tableNumber={tableNumber}
+              menuOnly={menuOnly}
+              payFirst={Boolean(restaurant.payBeforeEating)}
+              wifiSsid={restaurant.wifiSsid}
+              wifiPassword={restaurant.wifiPassword}
+              orders={trackedOrders.filter((o) => o.tableId === activeTableId).map((o) => tableOrderStatus[o.id]).filter(Boolean)}
+              showActions={!(menuOnly && isMobile)}
+              canCall={restaurant.waiterCallEnabled !== false}
+              busy={callingWaiter}
+              notice={tableNotice}
+              onAsk={askFromTable}
+            />
           )}
 
           {reorderNoticeBox}
@@ -1859,34 +1765,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </div>
                 );
               })()
-            ) : (
-              /* CONFIRMACIÓN EN MESA (DINE-IN QR) */
-              <div className="glass-card" style={{ padding: "40px", textAlign: "center", background: "rgba(30, 143, 78, 0.05)", borderColor: "var(--success)" }}>
-                <span className="anim-success" style={{ color: "var(--success)", marginBottom: "15px" }}>
-                  <Check size={48} aria-hidden="true" />
-                </span>
-                <h2 className="brand-accent-text" style={{ marginBottom: "10px" }}>¡Comanda Enviada a Cocina!</h2>
-                <p style={{ color: "var(--text-secondary)", marginBottom: "25px", fontSize: "1rem" }}>
-                  Los platos seleccionados para tu <strong>Mesa</strong> ya se encuentran en la pantalla del cocinero.
-                </p>
-
-                <div className="pc-table-actions" style={{ maxWidth: "460px", margin: "0 auto 20px" }}>
-                  {restaurant.waiterCallEnabled !== false && (
-                    <button type="button" className="pc-table-btn is-call" onClick={() => handleCallWaiter("CALL")} disabled={waiterCallLoading}>
-                      <BellRing size={20} aria-hidden="true" />
-                      <span>Llamar al mesero</span>
-                    </button>
-                  )}
-                  <button type="button" className="pc-table-btn is-bill" onClick={() => handleCallWaiter("BILL")} disabled={waiterCallLoading}>
-                    <Receipt size={20} aria-hidden="true" />
-                    <span>Pedir la cuenta</span>
-                  </button>
-                  <button type="button" className="glow-btn" onClick={() => setOrderSuccess(false)} style={{ gridColumn: "1 / -1", padding: "14px 20px" }}>
-                    {systemIconForEmoji("🍽️")} Pedir más platos
-                  </button>
-                </div>
-              </div>
-            )
+            ) : null
           ) : (
             <div className="pc-menu">
               {/* Atajos a cada categoria de la carta */}
@@ -1920,7 +1799,12 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
                           {/* Presentaciones y precios: cada una se agrega al pedido */}
                           <div className="pc-dish-prices">
-                            {item.variants.map((v) => (
+                            {menuOnly ? item.variants.map((v) => (
+                              <p key={v.id} className="pc-price">
+                                <span>{v.name === "Unidad" ? "Precio" : v.name}{readGroups(v.options, v.id).map((group) => <small key={group.name}>{group.name}: {group.choices.map((choice) => choice.name).join(", ")}</small>)}</span>
+                                <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}</strong>
+                              </p>
+                            )) : item.variants.map((v) => (
                               <button key={v.id} className="price-pill" onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={`Agregar ${item.name} ${v.name} al pedido`}>
                                 <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
                                 <span className="price-pill-name">{v.name === "Unidad" ? "Agregar" : v.name}</span>
@@ -1947,10 +1831,11 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         </main>
 
         {/* En celular el resumen es la barra de abajo */}
-        {!isMobile && <aside className="mobile-cart-aside pc-aside">{sideSummary}</aside>}
+        {!isMobile && !menuOnly && <aside className="mobile-cart-aside pc-aside">{sideSummary}</aside>}
       </div>
 
-      {localInfo}
+      {/* En la mesa no hace falta saber como llegar */}
+      {!activeTableId && localInfo}
 
       {/* FAQs Section - Solo se muestra si el dueño del restaurante configuró preguntas frecuentes */}
       {(() => {
@@ -2045,8 +1930,15 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         );
       })()}
 
+      {/* Solo menú: llamar al mesero queda siempre a la mano */}
+      {menuOnly && isMobile && tableNumber && (
+        <div className="pc-table-dock">
+          <TableActions canCall={restaurant.waiterCallEnabled !== false} busy={callingWaiter} notice={tableNotice} onAsk={askFromTable} />
+        </div>
+      )}
+
       {/* Floating cart button for mobile */}
-      {cart.length > 0 && (
+      {cart.length > 0 && !menuOnly && (
         <div
           className="mobile-show-flex animate-fade-in"
           style={{

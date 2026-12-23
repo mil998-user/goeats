@@ -2108,3 +2108,14 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - Lo elegido no descuenta inventario propio: la receta sigue siendo la de la porción.
 - **Carrito junto a la carta:** una fila por plato, crece hasta el alto de la pantalla y acompaña al bajar. Se quitó el recuadro "Hecho al momento".
 - Pruebas: `backend/tests/unit/dishChoices.test.ts` y `backend/tests/api/opciones.test.mjs`.
+
+## QR de la mesa: pedir o solo ver el menú (23/12/2026)
+
+- **El dueño decide** en Mesas > "Códigos QR de Mesas" (se guarda al tocar) o en Ajustes > Datos generales: el cliente puede "Ver el menú y pedir" o "Solo ver el menú" (`Restaurant.qrOrderingEnabled`). La caja lo ve, pero no lo cambia.
+- **Solo menú:** la carta muestra precios y opciones sin botones de agregar ni carrito. Llamar al mesero y pedir la cuenta quedan fijos abajo en el celular. El servidor rechaza un pedido de mesa con 409 y código `QR_ORDERING_OFF`; si el menú ya estaba abierto, la página cambia sola a este modo.
+- **En la mesa** (`TableService.tsx`): mesa, mesero, cuenta con precios, estado de cada plato y total, y Wi-Fi con "Copiar clave". No se muestran el botón de volver, el mapa ni Plus. El nombre queda guardado en el celular para el siguiente pedido.
+- **Seguimiento:** un corte de señal ya no borra el pedido de la pantalla. Los límites de pedidos, llamados y consultas se cuentan por mesa o por pedido, porque todo el salón sale con la misma dirección del Wi-Fi.
+- **Código de una mesa borrada:** avisa y deja solo el menú.
+- **Tarjeta** (`utils/tableCard.ts`): la misma imagen se ve, se descarga y se imprime (cuatro por hoja A4). Lleva el QR del menú y, aparte, el QR del Wi-Fi. Su texto sirve en los dos modos.
+- **Límite conocido:** el enlace lleva el número interno de la mesa; quien lo conozca puede pedir sin estar en el local.
+- Pruebas: `backend/tests/api/mesa.test.mjs`.

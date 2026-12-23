@@ -68,11 +68,11 @@ export function sendTooManyAttempts(res: Response, retryAfter: number, message: 
   return res.status(429).json({ success: false, message });
 }
 
-export function limitRequests(max: number, windowMs: number, message: string) {
+export function limitRequests(max: number, windowMs: number, message: string, getKey?: (req: Request) => string) {
   const limiter = new AttemptLimiter(max, windowMs);
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = req.ip || "unknown";
+    const key = getKey?.(req) || req.ip || "unknown";
     const retryAfter = limiter.retryAfter(key);
     if (retryAfter > 0) {
       return sendTooManyAttempts(res, retryAfter, message);
