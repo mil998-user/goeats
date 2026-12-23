@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import { WifiQR } from "../components/WifiQR";
 import { InvoicingSettings } from "../components/InvoicingSettings";
@@ -3236,7 +3237,7 @@ export const Settings: React.FC = () => {
                           <div style={{ display: "flex", flexDirection: "column", gap: "5px", borderTop: "1px dashed var(--border-light)", paddingTop: "8px", marginBottom: "10px" }}>
                             {order.items?.map((item: any) => (
                               <div key={item.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
-                                <span>{item.quantity}x {item.variant?.menuItem?.name} ({item.variant?.name}){item.choices && `. ${describeChoices(item.choices)}`}</span>
+                                <span>{showQuantity(item.quantity)}x {item.variant?.menuItem?.name} ({item.variant?.name}){item.choices && `. ${describeChoices(item.choices)}`}</span>
                                 <span style={{ fontWeight: 500 }}>${(item.quantity * item.price).toFixed(2)}</span>
                               </div>
                             ))}

@@ -325,3 +325,139 @@ test("100 pedidos mixtos cuadran al centavo", opts, async () => {
   assert.equal((await incomes(id)).length, 30);
   assert.equal(cents((await closeCash()).expectedSystemAmount), cents(100 + cash));
 });
+
+// ---- Separate bills: each person of a table pays their part (23 Dec 2026)
+let areaId;
+async function tableOrder(items) {
+  areaId ??= ok(await mine("POST", "/tables/dining-areas", { name: "Salón de cuentas" }), 201).diningArea.id;
+  const { table } = ok(await mine("POST", "/tables", { number: `S${++names}`, capacity: 4, diningAreaId: areaId }), 201);
+  const { order } = ok(await mine("POST", "/orders", { type: "DINE_IN", tableId: table.id, customerName: `Cuentas ${names}`, items }), 201);
+  return { table, order };
+}
+const readOrder = async (id) => ok(await mine("GET", `/orders/${id}`)).order;
+const cook = async (order, status = "READY") => {
+  for (const item of (await readOrder(order.id)).items) ok(await mine("PUT", `/kitchen/items/${item.id}/status`, { status }));
+};
+const tableStatus = async (table) => ok(await mine("GET", "/tables/dining-areas")).diningAreas.flatMap((a) => a.tables).find((t) => t.id === table.id).status;
+const payPart = (order, split, amount, extra) => charge(order, { split, paymentCash: amount, docTypeId: 4, ...extra });
+
+test("cuentas separadas: cada uno paga sus platos y la mesa se libera con el último", opts, async () => {
+  const { id: sessionId } = await openCash(10);
+  assert.ok(sessionId);
+  const start = await stock();
+  const { table, order } = await tableOrder([{ variantId, quantity: 3 }, { variantId, quantity: 1, comments: "sin sal" }]);
+  await cook(order);
+  const [three, one] = (await readOrder(order.id)).items;
+
+  // The amount is the one of the part, not what the browser says
+  assert.equal((await payPart(order, { items: [{ id: three.id, quantity: 2 }] }, 40)).status, 409);
+  const first = ok(await payPart(order, { items: [{ id: three.id, quantity: 2 }] }, 20), 201);
+  assert.deepEqual(first.rest, { orderId: order.id, total: 20 });
+  assert.notEqual(first.sale.orderId, order.id);
+  const part = await readOrder(first.sale.orderId);
+  assert.deepEqual([part.status, part.paymentStatus, part.splitFromId, part.total, part.tableId], ["DELIVERED", "APPROVED", order.id, 20, table.id]);
+  assert.deepEqual(part.items.map((i) => [i.quantity, i.status]), [[2, "READY"]]);
+
+  let open = await readOrder(order.id);
+  assert.deepEqual([open.status, open.total, open.sale], ["READY", 20, null]);
+  assert.equal(await tableStatus(table), "OCCUPIED");
+  // A screen with the old dishes can't bring back what was paid
+  const stale = await mine("PUT", `/orders/${order.id}`, { items: [{ variantId, quantity: 3 }, { variantId, quantity: 1, comments: "sin sal" }], expectedItemIds: [three.id, one.id] });
+  assert.equal(stale.json.code, "ORDER_CHANGED");
+
+  const second = ok(await payPart(order, { items: [{ id: one.id }] }, 10), 201);
+  assert.equal(second.rest.total, 10);
+  open = await readOrder(order.id);
+  const last = ok(await payPart(order, { items: open.items.map((i) => ({ id: i.id })) }, 10), 201);
+  assert.equal(last.rest, null);
+  assert.equal(last.sale.orderId, order.id);
+  assert.equal((await readOrder(order.id)).status, "DELIVERED");
+  assert.equal(await tableStatus(table), "FREE");
+  assert.equal(cents(start - (await stock())), 4 * RECIPE);
+  assert.equal((await payPart(order, { shares: 2 }, 5)).status, 409);
+  assert.equal((await closeCash()).expectedSystemAmount, 50);
+});
+
+test("cuentas separadas en partes iguales: suman el total y el inventario baja una vez", opts, async () => {
+  await openCash();
+  const start = await stock();
+  const { table, order } = await tableOrder([{ variantId, quantity: 1 }]);
+  await cook(order);
+  assert.equal(ok(await payPart(order, { shares: 3 }, 3.33), 201).rest.total, 6.67);
+  // More dishes can still be ordered on what is left, keeping the shared one as it is
+  const [left] = (await readOrder(order.id)).items;
+  ok(await mine("PUT", `/orders/${order.id}`, { items: [{ variantId, quantity: left.quantity }, { variantId, quantity: 1 }], expectedItemIds: [left.id] }));
+  assert.equal((await readOrder(order.id)).total, 16.67);
+  assert.equal((await mine("PUT", `/orders/${order.id}`, { items: [{ variantId, quantity: 0.5 }] })).status, 400);
+  await cook(order);
+  assert.equal(ok(await payPart(order, { shares: 2 }, 8.34), 201).rest.total, 8.33);
+  assert.equal(ok(await payPart(order, { shares: 1 }, 8.33), 201).rest, null);
+  assert.equal(await tableStatus(table), "FREE");
+  assert.equal(cents(start - (await stock())), 2 * RECIPE);
+  assert.equal((await closeCash()).expectedSystemAmount, 20);
+});
+
+test("cuentas separadas: lo que sigue en cocina no se cobra, lo servido sí", opts, async () => {
+  await openCash();
+  const { order } = await tableOrder([{ variantId, quantity: 1 }, { variantId, quantity: 1, comments: "tarda" }]);
+  const [done, waiting] = (await readOrder(order.id)).items;
+  ok(await mine("PUT", `/kitchen/items/${done.id}/status`, { status: "READY" }));
+  assert.equal((await payPart(order, { items: [{ id: waiting.id }] }, 10)).status, 409);
+  assert.equal((await payPart(order, { shares: 2 }, 10)).status, 409);
+  assert.equal(ok(await payPart(order, { items: [{ id: done.id }] }, 10), 201).rest.total, 10);
+  assert.equal((await readOrder(order.id)).status, "PREPARING");
+  assert.equal((await charge(order, { paymentCash: 10 })).status, 409);
+  await cook(order);
+  ok(await charge(order, { paymentCash: 10 }), 201);
+  await closeCash();
+});
+
+test("dos cajas cobrando la misma parte a la vez: solo una la cobra", opts, async () => {
+  await openCash();
+  const { order } = await tableOrder([{ variantId, quantity: 2 }]);
+  await cook(order);
+  const [item] = (await readOrder(order.id)).items;
+  const both = await Promise.all([1, 2].map(() => payPart(order, { items: [{ id: item.id, quantity: 1 }] }, 10)));
+  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+  assert.equal((await readOrder(order.id)).total, 10);
+  ok(await charge(order, { paymentCash: 10 }), 201);
+  await closeCash();
+});
+
+test("solo se dividen las cuentas de mesa, y el descuento es sobre la parte", opts, async () => {
+  await openCash();
+  assert.equal((await payPart(await counter(2), { shares: 2 }, 10)).status, 400);
+  const { order } = await tableOrder([{ variantId, quantity: 2 }]);
+  await cook(order);
+  assert.equal((await payPart(order, { shares: 2 }, 0, { discount: 12, discountReason: "cliente frecuente" })).status, 400);
+  assert.equal((await payPart(order, { shares: 0 }, 10)).status, 400);
+  const res = ok(await payPart(order, { shares: 2 }, 9, { discount: 1, discountReason: "cliente frecuente" }), 201);
+  assert.equal(res.sale.total, 9);
+  assert.match((await readOrder(res.sale.orderId)).comments, /Descuento \$1\.00: cliente frecuente/);
+  assert.equal((await readOrder(order.id)).comments, null);
+  ok(await charge(order, { paymentCash: 10 }), 201);
+  await closeCash();
+});
+
+test("cobrar antes de preparar: a cocina pasa solo lo pagado, con platos enteros", opts, async () => {
+  await openCash();
+  ok(await mine("PUT", `/restaurants/${owner.user.restaurantId}`, { payBeforeEating: true }));
+  try {
+    const { table, order } = await tableOrder([{ variantId, quantity: 1 }, { variantId, quantity: 1, comments: "aparte" }]);
+    const [a] = (await readOrder(order.id)).items;
+    assert.equal((await payPart(order, { shares: 2 }, 10)).status, 409);
+    const first = ok(await payPart(order, { items: [{ id: a.id }] }, 10), 201);
+    const part = await readOrder(first.sale.orderId);
+    assert.deepEqual([part.status, part.items[0].status, (await readOrder(order.id)).status], ["PREPARING", "PENDING", "PENDING"]);
+    ok(await charge(order, { paymentCash: 10 }), 201);
+    for (const o of [part, order]) {
+      assert.equal(await tableStatus(table), "OCCUPIED");
+      await cook(o);
+      ok(await mine("PUT", `/orders/${o.id}/status`, { status: "DELIVERED" }));
+    }
+    assert.equal(await tableStatus(table), "FREE");
+  } finally {
+    ok(await mine("PUT", `/restaurants/${owner.user.restaurantId}`, { payBeforeEating: false }));
+    await closeCash();
+  }
+});

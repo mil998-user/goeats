@@ -50,7 +50,7 @@ function xmlText(value: string, max = 300) {
     .replace(/'/g, "&apos;");
 }
 
-// Invoice of the SRI, version 1.1.0 (unit prices with 6 decimals). The amounts come already calculated
+// Invoice of the SRI, version 1.1.0 (unit prices, and quantities of shared dishes, with 6 decimals). The amounts come already calculated
 export function generateInvoiceXml(data: XmlInvoiceData): string {
   const { amounts, emisor, comprador } = data;
   const ivaCode = IVA_CODES[data.taxRate];
@@ -65,7 +65,7 @@ export function generateInvoiceXml(data: XmlInvoiceData): string {
     <detalle>
       <codigoPrincipal>${xmlText(item.code, 25)}</codigoPrincipal>
       <descripcion>${xmlText(item.name)}</descripcion>
-      <cantidad>${item.quantity.toFixed(2)}</cantidad>
+      <cantidad>${item.quantity.toFixed(Number.isInteger(item.quantity) ? 2 : 6)}</cantidad>
       <precioUnitario>${line.unitPrice.toFixed(6)}</precioUnitario>
       <descuento>${line.discount.toFixed(2)}</descuento>
       <precioTotalSinImpuesto>${line.base.toFixed(2)}</precioTotalSinImpuesto>

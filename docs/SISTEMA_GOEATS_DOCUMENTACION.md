@@ -2130,5 +2130,18 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Plato por mesa:** `OrderItem.forTable`. Es opcional; vacío es para todo el grupo. Lo que se pide con el QR se marca solo. Cambiar la marca no reinicia el plato en cocina.
 - **Si ya hay cuentas:** el servidor responde 409 `BILLS` con las cuentas y la pantalla pregunta. `merge` pasa los platos a una sola; la vacía queda enlazada con `Order.mergedIntoId`, no sale en las listas y el celular que la seguía ve la cuenta junta. `keep` las deja separadas en la misma mesa. Juntar no se puede deshacer.
 - **Al cobrar o cancelar la última cuenta** se liberan y separan todas (`releaseTable`). Si nadie pidió, al separar también quedan libres.
-- **Límites conocidos:** después de cobrar, el historial muestra solo la mesa principal. No hay una factura por persona.
+- **Límites conocidos:** después de cobrar, el historial muestra solo la mesa principal.
 - Migración aditiva `20261223210000_mesas_unidas`. Pruebas: `backend/tests/api/grupo.test.mjs`.
+
+## Cuentas separadas (23/12/2026)
+
+- **Dónde:** botón "Cuentas separadas" en el pedido de una mesa (`SplitBillDialog.tsx`), para caja y dueño. El mesero no cobra.
+- **Por platos:** se marcan los platos de esa persona, cuántas unidades paga y, si uno se comparte, entre cuántos. Con mesas unidas, un toque elige los platos de una mesa.
+- **Partes iguales:** se indica cuántas personas faltan por pagar. Baja sola después de cada pago; la última paga lo que queda, así la suma es exacta al centavo.
+- **Cada pago es una venta propia:** tiene su forma de pago, vuelto, descuento, cliente y factura. `POST /api/sales` recibe `split: {shares}` o `split: {items: [{id, quantity?, among?}]}` y responde `rest` con lo que falta (`modules/sales/splitBill.ts`).
+- **Cómo se guarda:** los platos pagados pasan a un pedido propio ya cerrado, enlazado con `Order.splitFromId`. Caja, inventario, reportes y SRI funcionan igual que con cualquier venta. Un plato compartido se divide por cantidad (0.333333), y la factura lleva esa cantidad con 6 decimales.
+- **La mesa** sigue ocupada hasta el último pago, que cierra el pedido original.
+- **Quien se va antes** puede pagar lo ya listo aunque cocina siga con otros platos. En partes iguales todo debe estar listo.
+- **Cobrar antes de preparar:** cada persona paga platos enteros y solo lo pagado pasa a cocina.
+- **Límites conocidos:** hasta 30 personas. Un pago hecho no se puede deshacer desde esta ventana.
+- Migración aditiva `20261223220000_cuentas_separadas`. Pruebas: `tests/unit/splitBill.test.ts` y el final de `tests/api/cierre.test.mjs`.

@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import { tableName } from "../utils/tableName";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
@@ -393,6 +394,7 @@ export const Orders: React.FC = () => {
                     )}
                   </div>
                   <div style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
+                    {order.splitFromId && <>Cuenta separada del #{order.splitFromId} • </>}
                     {order.items.length} platos • Total: <strong style={{ color: "var(--text-primary)" }}>${order.total.toFixed(2)}</strong>
                   </div>
                   <OrderStaffLine order={order} canAttend={user?.role === "MOZO"} onAttend={handleAttend} />
@@ -403,7 +405,7 @@ export const Orders: React.FC = () => {
                   <ul>
                     {order.items.slice(0, 3).map((item: any) => (
                       <li key={item.id}>
-                        {item.quantity}x {item.variant?.menuItem?.name} {item.variant?.name !== "Unidad" && `(${item.variant?.name})`}{item.choices && `. ${describeChoices(item.choices)}`}
+                        {showQuantity(item.quantity)}x {item.variant?.menuItem?.name} {item.variant?.name !== "Unidad" && `(${item.variant?.name})`}{item.choices && `. ${describeChoices(item.choices)}`}
                       </li>
                     ))}
                     {order.items.length > 3 && (

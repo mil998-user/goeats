@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
@@ -103,7 +104,7 @@ export const KitchenHistory: React.FC = () => {
                     {row.readyAt ? new Date(row.readyAt).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" }) : "-"}
                   </td>
                   <td data-label="Plato" style={{ padding: "8px" }}>
-                    {row.quantity}x {row.dish}
+                    {showQuantity(row.quantity)}x {row.dish}
                     {row.variant && row.variant !== "Unidad" ? ` (${row.variant})` : ""}
                     {row.choices ? `. ${describeChoices(row.choices)}` : ""}
                     {row.forTable ? ` · Mesa ${row.forTable}` : ""}

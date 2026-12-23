@@ -18,6 +18,7 @@ interface Invoice {
 interface Sale {
   id: number;
   orderId: number;
+  order?: { splitFromId: number | null };
   createdAt: string;
   channel: "REGISTER" | "TAKEOUT" | "DELIVERY";
   total: number;
@@ -196,7 +197,7 @@ export const Sales: React.FC = () => {
               <article key={sale.id} className="glass-card" data-testid={`sale-${sale.id}`} style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
                   <div style={{ minWidth: 0 }}>
-                    <strong style={{ fontSize: "16px" }}>Pedido #{sale.orderId}</strong>{" "}
+                    <strong style={{ fontSize: "16px" }}>Pedido #{sale.orderId}</strong>{sale.order?.splitFromId ? ` · Cuenta separada del #${sale.order.splitFromId}` : ""}{" "}
                     <span style={{ fontSize: "16px", fontWeight: 600 }}>${sale.total.toFixed(2)}</span>
                     <div style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px", overflowWrap: "anywhere" }}>
                       {dateLabel(sale.createdAt)} · {CHANNEL[sale.channel]} · {sale.client.identification === FINAL_CONSUMER ? "Consumidor final" : sale.client.name}

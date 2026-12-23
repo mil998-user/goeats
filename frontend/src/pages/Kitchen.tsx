@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
@@ -275,7 +276,7 @@ export const Kitchen: React.FC = () => {
                     const isReady = item.status === "READY";
                     return (
                       <li key={item.id} className={isReady ? "is-ready" : ""}>
-                        <span className="kit-qty">{item.quantity}</span>
+                        <span className="kit-qty">{showQuantity(item.quantity)}</span>
                         <div>
                           <strong>{item.variant.menuItem.name}</strong>
                           <span>{item.variant.name}</span>
@@ -292,7 +293,7 @@ export const Kitchen: React.FC = () => {
                           <button
                             type="button"
                             className="kit-check"
-                            aria-label={`Listo: ${item.quantity} ${item.variant.menuItem.name}`}
+                            aria-label={`Listo: ${showQuantity(item.quantity)} ${item.variant.menuItem.name}`}
                             disabled={busy.has(`i${item.id}`) || busy.has(`o${order.id}`)}
                             onClick={() => change(`i${item.id}`, [item], "READY", `${item.variant.menuItem.name} de ${nameOf(order)}: listo`)}
                           >
@@ -321,7 +322,7 @@ export const Kitchen: React.FC = () => {
                 {ready.map(({ order, items: dishes }) => (
                   <li key={order.id}>
                     <strong>{nameOf(order)}</strong>
-                    <span>#{order.id} · {dishes.map((i) => `${i.quantity} ${i.variant.menuItem.name}`).join(", ")}</span>
+                    <span>#{order.id} · {dishes.map((i) => `${showQuantity(i.quantity)} ${i.variant.menuItem.name}`).join(", ")}</span>
                     {order.type === "DELIVERY" ? (
                       <span>Esperando al motorizado</span>
                     ) : (

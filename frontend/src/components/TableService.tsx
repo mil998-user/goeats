@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import React, { useState } from "react";
 import { BellRing, Check, Clock, Receipt, Wifi } from "lucide-react";
 import { copyText } from "../utils/copyText";
@@ -98,7 +99,7 @@ export const TableService: React.FC<TableServiceProps> = ({ tableNumber, menuOnl
             {order.items.map((item, index) => (
               <li key={index} className="pc-table-order-item">
                 <span>
-                  <strong>{item.quantity}×</strong> {item.name}
+                  <strong>{showQuantity(item.quantity)}×</strong> {item.name}
                   <small>{[item.variant !== "Unidad" && item.variant, describeChoices(item.choices)].filter(Boolean).join(" · ")}</small>
                   <span key={`${order.status}-${item.status}`} className={`pc-dish-state pc-dish-state--${item.status.toLowerCase()}`}>
                     {order.status === "PENDING" ? (payFirst ? "Por pagar" : "Enviado") : ITEM_LABEL[item.status] || item.status}

@@ -699,7 +699,9 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const variantId = parseInt(item.variantId, 10);
         const quantity = Number(item.quantity);
 
-        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+        // What is left of a dish shared between separate bills (0.667) can stay, but not be changed
+        const isShared = existingOrder.items.some((previous) => previous.variantId === variantId && previous.quantity === quantity);
+        if (!isShared && (!Number.isInteger(quantity) || quantity < 1 || quantity > 99)) {
           throw new Error("La cantidad de cada plato debe ser de 1 a 99.");
         }
 

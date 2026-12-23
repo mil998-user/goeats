@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Banknote, CreditCard, Search, Split, X } from "lucide-react";
 import { apiRequest } from "../utils/api";
 import { appPrompt } from "./AppDialogs";
+import type { SplitChoice } from "./SplitBillDialog";
 import "../styles/restaurant.css";
 
 interface Client {
@@ -26,7 +27,7 @@ const METHODS = [
   { id: "cash", label: "Efectivo", Icon: Banknote },
   { id: "card", label: "Tarjeta", Icon: CreditCard },
   { id: "transfer", label: "Transferencia", Icon: ArrowLeftRight },
-  { id: "mixed", label: "Dividir", Icon: Split },
+  { id: "mixed", label: "Combinado", Icon: Split },
 ] as const;
 
 const DOCUMENTS = [
@@ -46,11 +47,13 @@ interface Props {
   orderId: number;
   title: string;
   subtotal: number;
+  split?: SplitChoice; // separate bills: only this part is charged
   onClose: () => void;
-  onPaid: () => void;
+  // part: only a part was charged. Its message is shown with what is left, not in a window of its own
+  onPaid: (part: { orderId: number; message: string } | null) => void;
 }
 
-export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, onClose, onPaid }) => {
+export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, split, onClose, onPaid }) => {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [parts, setParts] = useState({ cash: "", card: "", transfer: "" });
   const [received, setReceived] = useState("");
@@ -117,13 +120,14 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, onCl
           discount: cents(discount) / 100,
           clientId: client?.id || undefined,
           fiscalEmit,
+          split,
         }),
       });
       const back = method === "cash" && change ? ` Entrega ${money(change)} de vuelto.` : "";
-      if (res.fiscal && !res.fiscal.success) alert(`Pago registrado.${back} La factura no se creó: ${res.fiscal.error}`);
-      else if (res.fiscal) alert(`Pago registrado.${back} La factura se envía sola al SRI; mira cómo va en Ventas.`);
-      else alert(`Pago registrado.${back}`);
-      onPaid();
+      const invoice = !res.fiscal ? "" : res.fiscal.success ? " La factura se envía sola al SRI; mira cómo va en Ventas." : ` La factura no se creó: ${res.fiscal.error}`;
+      const message = `Pago registrado.${back}${invoice}`;
+      if (!res.rest) alert(message);
+      onPaid(res.rest ? { orderId: res.rest.orderId, message } : null);
     } catch (error) {
       alert(errorText(error, "No se pudo registrar el pago"));
     } finally {
@@ -206,7 +210,7 @@ export const CheckoutDialog: React.FC<Props> = ({ orderId, title, subtotal, onCl
 
         <div className="pay-body">
           <div className="pay-total">
-            <span>Total</span>
+            <span>{split ? "Esta persona paga" : "Total"}</span>
             <strong>{money(total)}</strong>
           </div>
 

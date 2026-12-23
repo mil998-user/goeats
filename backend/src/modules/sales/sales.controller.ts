@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
-import { OrderStatus, OrderType, Prisma } from "@prisma/client";
+import { OrderItemStatus, OrderStatus, OrderType, Prisma } from "@prisma/client";
 import { hasRealEmail, isValidEmail, parseAmount, roundMoney } from "../../utils/validation";
 import { getChargeError } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
@@ -10,6 +10,7 @@ import { getBuyerError, InvoiceError, issueInvoice, NO_ISSUER } from "../billing
 import { getInvoicePdf as buildInvoicePdf } from "../billing/invoiceDocument";
 import { closeOrder, getFinalConsumerId, lockRestaurant } from "./closeOrder";
 import { splitPayment } from "./saleMoney";
+import { createPart, pickPart, type BillPart, type SplitChoice } from "./splitBill";
 
 const PAYMENT_METHODS = ["01", "20"];
 // What the screens need of an invoice: never its XML files
@@ -26,6 +27,32 @@ const INVOICE_STATE = {
   tipoAmbiente: true,
 } satisfies Prisma.InvoiceSelect;
 const NO_CASH_SESSION = "Debe haber una sesión de caja abierta en el restaurante antes de emitir ventas";
+
+type Bill = Prisma.OrderGetPayload<{ include: { sale: { select: { id: true } }; items: true } }>;
+const DISH_READY: OrderItemStatus[] = [OrderItemStatus.READY, OrderItemStatus.SERVED];
+
+// Separate bills: what this person pays. When nothing would be left it is an ordinary charge of the whole bill (part: null)
+function readPart(bill: Bill, choice: SplitChoice, payBeforeEating: boolean): { part: BillPart | null } | { status: number; message: string } {
+  if (bill.type !== OrderType.DINE_IN) return { status: 400, message: "Solo se dividen las cuentas de una mesa." };
+  // A dish already served can be paid while the kitchen finishes the others
+  const status = bill.status === OrderStatus.PREPARING ? OrderStatus.READY : bill.status;
+  const chargeError = getChargeError({ ...bill, status }, !!bill.sale, payBeforeEating);
+  if (chargeError) return { status: 409, message: chargeError };
+  if (Array.isArray(choice?.items) && choice.items.some((item) => !bill.items.some((dish) => dish.id === item?.id))) {
+    return { status: 409, message: "La cuenta cambió. Revísala y vuelve a elegir los platos." };
+  }
+  const part = pickPart(bill.items, choice);
+  if (typeof part === "string") return { status: 400, message: part };
+  if (part.everything) return { part: null };
+  if (bill.status === OrderStatus.PENDING) {
+    if (part.taken.some((dish) => !Number.isInteger(dish.quantity) || !Number.isInteger(dish.left))) {
+      return { status: 409, message: "Este local cobra antes de preparar: aquí cada persona paga platos enteros." };
+    }
+  } else if (part.taken.some((dish) => !DISH_READY.includes(bill.items.find((item) => item.id === dish.id)!.status))) {
+    return { status: 409, message: "Uno de esos platos todavía está en cocina. Se cobra cuando esté listo." };
+  }
+  return { part };
+}
 
 export async function emitSale(req: Request, res: Response, next: NextFunction) {
   try {
@@ -48,6 +75,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       docTypeId, // ID from DocumentType model
       fiscalEmit, // boolean: emit electronic invoice
       discountReason,
+      split, // Separate bills: the part this person pays (SplitChoice)
     } = req.body;
 
     if (!orderId || !docTypeId) {
@@ -73,6 +101,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       where: { id: parseInt(orderId, 10), restaurantId },
       include: {
         sale: { select: { id: true } },
+        items: { orderBy: { id: "asc" } },
         restaurant: { select: { payBeforeEating: true, issuerId: true } },
       },
     });
@@ -82,31 +111,37 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     }
 
     const payBeforeEating = order.restaurant.payBeforeEating;
-    const chargeError = getChargeError(order, !!order.sale, payBeforeEating);
+    const picked = split ? readPart(order, split, payBeforeEating) : { part: null };
+    if ("message" in picked) {
+      return res.status(picked.status).json({ success: false, message: picked.message });
+    }
+    const { part } = picked;
+    const owed = part?.total ?? order.total;
+    const chargeError = part ? null : getChargeError(order, !!order.sale, payBeforeEating);
     if (chargeError) {
       return res.status(409).json({ success: false, message: chargeError });
     }
 
-    const saleTotal = roundMoney(order.total - disc);
+    const saleTotal = roundMoney(owed - disc);
     if (saleTotal < 0) {
-      return res.status(400).json({ success: false, message: "El descuento no puede superar el total del pedido" });
+      return res.status(400).json({ success: false, message: "El descuento no puede superar lo que se cobra" });
     }
     // A discount says why, and the cashier can give up to 20 % (provisional, 25 nov)
     const reasonText = typeof discountReason === "string" ? discountReason.replace(/\s+/g, " ").trim().slice(0, 80) : "";
     if (disc > 0 && reasonText.length < 3) {
       return res.status(400).json({ success: false, message: "Escribe el motivo del descuento." });
     }
-    if (disc > 0 && req.user?.role === "CAJERO" && disc > roundMoney(order.total * 0.2)) {
-      return res.status(403).json({ success: false, message: `El cajero puede descontar hasta el 20 % ($${(order.total * 0.2).toFixed(2)}). Para más, pídeselo al dueño.` });
+    if (disc > 0 && req.user?.role === "CAJERO" && disc > roundMoney(owed * 0.2)) {
+      return res.status(403).json({ success: false, message: `El cajero puede descontar hasta el 20 % ($${(owed * 0.2).toFixed(2)}). Para más, pídeselo al dueño.` });
     }
 
     // The register always records the amount owed, never what the browser says
-    const part = (value: unknown) => parseAmount(value ?? 0, { allowZero: true }) ?? -1;
-    const payment = splitPayment({ cash: part(paymentCash), card: part(paymentCard), transfer: part(paymentTransfer) }, saleTotal);
+    const paid = (value: unknown) => parseAmount(value ?? 0, { allowZero: true }) ?? -1;
+    const payment = splitPayment({ cash: paid(paymentCash), card: paid(paymentCard), transfer: paid(paymentTransfer) }, saleTotal);
     if (!payment) {
       return res.status(409).json({
         success: false,
-        message: `El total del pedido es ${saleTotal.toFixed(2)}. Revisa el pedido antes de cobrar.`,
+        message: `El total a cobrar es ${saleTotal.toFixed(2)}. Revisa el pedido antes de cobrar.`,
       });
     }
 
@@ -170,15 +205,24 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     // 5. Execute Transaction: sale + inventory deduction + order update
     let paidStatus: OrderStatus = order.status;
+    let paidOrderId = order.id;
     const sale = await prisma.$transaction(async (tx) => {
       // Charges of one restaurant go one at a time: same order or same number never repeat
       await lockRestaurant(tx, restaurantId);
+      // Nobody adds dishes to the bill while it is charged
+      await tx.$queryRaw`SELECT id FROM \`Order\` WHERE id = ${order.id} FOR UPDATE`;
 
       const currentOrder = await tx.order.findUnique({
         where: { id: order.id },
-        include: { sale: { select: { id: true } } },
+        include: { sale: { select: { id: true } }, items: { orderBy: { id: "asc" } } },
       });
-      if (!currentOrder || getChargeError(currentOrder, !!currentOrder.sale, payBeforeEating) || roundMoney(currentOrder.total - disc) !== saleTotal) {
+      if (!currentOrder) return null;
+      let currentPart: BillPart | null = null;
+      if (part) {
+        const again = readPart(currentOrder, split, payBeforeEating);
+        if ("message" in again || again.part?.total !== part.total) return null;
+        currentPart = again.part;
+      } else if (getChargeError(currentOrder, !!currentOrder.sale, payBeforeEating) || roundMoney(currentOrder.total - disc) !== saleTotal) {
         return null;
       }
 
@@ -186,8 +230,10 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       const cashSession = await findOpenSession(tx, restaurantId, userId);
       if (!cashSession) return NO_CASH_SESSION;
 
+      if (currentPart) paidOrderId = (await createPart(tx, currentOrder, currentPart)).id;
+
       const newSale = await closeOrder(tx, {
-        orderId: order.id,
+        orderId: paidOrderId,
         channel: "REGISTER",
         payment,
         discount: disc,
@@ -211,18 +257,18 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       }
 
       await tx.order.update({
-        where: { id: order.id },
+        where: { id: paidOrderId },
         data: {
           status: targetStatus,
           paymentStatus: "APPROVED",
           // The reason of the discount stays with the order
-          comments: disc > 0 ? [order.comments, `Descuento $${disc.toFixed(2)}: ${reasonText}`].filter(Boolean).join(" · ").slice(0, 191) : undefined,
+          comments: disc > 0 ? [part ? null : order.comments, `Descuento $${disc.toFixed(2)}: ${reasonText}`].filter(Boolean).join(" · ").slice(0, 191) : undefined,
         },
       });
       paidStatus = targetStatus;
 
-      // Free table if dine-in, unless the customers are still about to eat
-      if (order.type === OrderType.DINE_IN && order.tableId && !paidBeforeCooking) {
+      // Free table if dine-in, unless the customers are still about to eat or part of the bill is left
+      if (!part && order.type === OrderType.DINE_IN && order.tableId && !paidBeforeCooking) {
         await releaseTable(tx, order.tableId, order.id);
       }
 
@@ -241,15 +287,17 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     if (io) {
       io.to(`restaurant-${restaurantId}`).emit("sale-emitted", {
         sale,
-        orderId: order.id,
+        orderId: paidOrderId,
         tableId: order.tableId,
       });
       // Charging can send the order to the kitchen or close it: the kitchen and the customer find out
-      io.to(`restaurant-${restaurantId}`).to(`order-${order.id}`).emit("order-status-updated", {
-        orderId: order.id,
+      io.to(`restaurant-${restaurantId}`).to(`order-${paidOrderId}`).emit("order-status-updated", {
+        orderId: paidOrderId,
         status: paidStatus,
         paymentStatus: "APPROVED",
       });
+      // The bill of the table goes on with less to pay
+      if (part) io.to(`restaurant-${restaurantId}`).to(`order-${order.id}`).emit("order-status-updated", { orderId: order.id, status: order.status });
     }
 
     // 6. The invoice gets its number now and is sent on its own: charging never waits for the SRI
@@ -270,6 +318,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       success: true,
       message: "Sale processed successfully",
       sale,
+      rest: part ? { orderId: order.id, total: roundMoney(order.total - part.total) } : null,
       fiscal: fiscalResult,
     });
   } catch (error: any) {
@@ -384,7 +433,7 @@ export async function getSalesHistory(req: Request, res: Response, next: NextFun
         ...(isNaN(before) ? {} : { id: { lt: before } }),
         ...(req.query.unfinished === "1" ? { invoice: { is: { estado: { not: "AUTORIZADA" } } } } : {}),
         ...(search
-          ? { OR: [{ client: { name: { contains: search } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }] : [])] }
+          ? { OR: [{ client: { name: { contains: search } } }, { client: { identification: { startsWith: search } } }, ...(orderNumber ? [{ orderId: orderNumber }, { order: { splitFromId: orderNumber } }] : [])] }
           : {}),
       },
       select: {
@@ -394,6 +443,7 @@ export async function getSalesHistory(req: Request, res: Response, next: NextFun
         channel: true,
         total: true,
         client: { select: { name: true, identification: true } },
+        order: { select: { splitFromId: true } },
         invoice: { select: INVOICE_STATE },
       },
       orderBy: { id: "desc" },

@@ -302,7 +302,8 @@ export async function getWaiterReport(req: Request, res: Response, next: NextFun
       mozoMap.set(key, {
         id: order.mozo.id,
         name: order.mozo.name,
-        orderCount: existing.orderCount + 1,
+        // A part paid separately belongs to the same table order
+        orderCount: existing.orderCount + (order.splitFromId ? 0 : 1),
         salesTotal: existing.salesTotal + order.total,
       });
     }

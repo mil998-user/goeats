@@ -108,3 +108,10 @@ test("el código de barras de la clave es el mismo que hace otro programa", () =
   assert.equal(getAccessKeyBars("2212202601119000000000110010010000000767976168212").join(""), expected);
   assert.throws(() => getAccessKeyBars("123"));
 });
+
+test("un plato compartido entre tres se factura con su cantidad en decimales", () => {
+  const quantity = 0.333; // $3.33 of a $10 dish
+  const invoice = assertConsistent({ items: [{ price: 10, quantity }, { price: 2.5, quantity: 1 }], discount: 0, total: 5.83, taxRate: 15 });
+  // As it is written in the XML
+  assert.equal(cents(Number(quantity.toFixed(6)) * Number(invoice.lines[0].unitPrice.toFixed(6))), cents(invoice.lines[0].base));
+});

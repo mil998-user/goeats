@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import React, { useEffect, useState } from "react";
 import { CountUp } from "../components/CountUp";
 import { StatTile } from "../components/StatTile";
@@ -325,7 +326,7 @@ export const Reports: React.FC = () => {
                   <div>
                     <div style={{ fontSize: "13px", fontWeight: 500 }}>{item.name}</div>
                     <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "2px" }}>
-                      Cant: {item.quantity} unidades
+                      Cant: {showQuantity(item.quantity)} unidades
                     </div>
                   </div>
                   <strong style={{ color: "var(--text-primary)", fontSize: "14px" }}>
@@ -404,7 +405,7 @@ export const Reports: React.FC = () => {
                   cooks.map((cook) => (
                     <tr key={cook.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
                       <td style={{ padding: "10px", fontWeight: 500 }}>{cook.name}</td>
-                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 600 }}>{cook.dishCount}</td>
+                      <td style={{ padding: "10px", textAlign: "right", fontWeight: 600 }}>{showQuantity(cook.dishCount)}</td>
                     </tr>
                   ))
                 )}
@@ -440,7 +441,7 @@ export const Reports: React.FC = () => {
                   products.map(prod => (
                     <tr key={prod.id} style={{ borderBottom: "1px solid var(--border-light)" }}>
                       <td style={{ padding: "10px", fontWeight: 500 }}>{prod.name}</td>
-                      <td style={{ padding: "10px", textAlign: "center" }}>{prod.quantity}</td>
+                      <td style={{ padding: "10px", textAlign: "center" }}>{showQuantity(prod.quantity)}</td>
                       <td style={{ padding: "10px", textAlign: "right", color: "var(--text-primary)", fontWeight: 600 }}>
                         ${prod.salesTotal.toFixed(2)}
                       </td>

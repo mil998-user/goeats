@@ -390,11 +390,21 @@ export async function getKitchenHistory(req: Request, res: Response, next: NextF
         readyAt: true,
         preparedBy: { select: { id: true, name: true } },
         variant: { select: { name: true, menuItem: { select: { name: true } } } },
-        order: { select: { id: true, type: true, customerName: true, table: tableNumbers } },
+        order: { select: { id: true, splitFromId: true, type: true, customerName: true, table: tableNumbers } },
       },
     });
 
-    const rows = items.map((item) => {
+    // A dish divided between separate bills was cooked once: same table order, dish and finish time
+    const cooked = new Map<string, (typeof items)[number]>();
+    for (const item of items) {
+      const bill = item.order.splitFromId ?? item.order.id;
+      const key = JSON.stringify([bill, item.variant, item.comments, item.choices, item.forTable, item.createdAt, item.readyAt, item.preparedBy]);
+      const same = cooked.get(key);
+      if (same) same.quantity = Math.round((same.quantity + item.quantity) * 1000) / 1000;
+      else cooked.set(key, item);
+    }
+
+    const rows = [...cooked.values()].map((item) => {
       const minutes = item.readyAt ? Math.max(0, Math.round((item.readyAt.getTime() - item.createdAt.getTime()) / 60000)) : null;
       return {
         id: item.id,

@@ -1,6 +1,7 @@
 // One comanda for Pedidos, Caja and Mesas (bosses, 17 nov): only date and time, type of service,
 // order number and the dishes in big letters. No logo, RUC, prices or "no válido como factura".
 import { escapeHtml } from "./html";
+import { showQuantity } from "./quantity";
 import { describeChoices, type DishChoice } from "./dishOptions";
 import { tableName } from "./tableName";
 import { splitTakeAway } from "./takeAway";
@@ -45,7 +46,7 @@ export function buildComandaHtml(data: ComandaData) {
       const { takeAway, note } = splitTakeAway(item.comments);
       const isTakeAway = (item.takeAway ?? takeAway) && data.type === "DINE_IN";
       return `<li>
-        <div class="dish"><span class="qty">${item.quantity}×</span><span class="name">${escapeHtml(item.name)}${item.variant ? ` <small>(${escapeHtml(item.variant)})</small>` : ""}</span></div>
+        <div class="dish"><span class="qty">${showQuantity(item.quantity)}×</span><span class="name">${escapeHtml(item.name)}${item.variant ? ` <small>(${escapeHtml(item.variant)})</small>` : ""}</span></div>
         ${describeChoices(item.choices) ? `<div class="note">${escapeHtml(describeChoices(item.choices))}</div>` : ""}
         ${item.forTable ? `<div class="tag">MESA ${escapeHtml(item.forTable)}</div>` : ""}
         ${isTakeAway ? `<div class="tag">PARA LLEVAR</div>` : ""}

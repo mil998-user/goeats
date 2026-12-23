@@ -2,6 +2,8 @@ import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDi
 import { describeChoices, lineKey, parseChoices, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { appConfirm } from "../components/AppDialogs";
 import { CheckoutDialog } from "../components/CheckoutDialog";
+import { SplitBillDialog, type BillPart } from "../components/SplitBillDialog";
+import { showQuantity } from "../utils/quantity";
 import { isKitchenSoundOn } from "../utils/kitchenSound";
 import { useNow } from "../utils/useNow";
 import { getReservedSoon, getShownReservation, reservationPeople, reservationWhen, type TableReservation } from "../utils/tableReservation";
@@ -37,6 +39,7 @@ import {
   Clock,
   Printer,
   Link2,
+  Split,
 } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
 import { groupNumbers, mainTableOf, tableName, type GroupedTable } from "../utils/tableName";
@@ -154,6 +157,9 @@ const orderItemsToCart = (items: SavedOrderItem[]): CartItem[] =>
     ...cartNote(item.comments)
   }));
 
+// What is left of a dish that someone already paid in part (separate bills)
+const isShared = (item: Pick<CartItem, "quantity">) => !Number.isInteger(item.quantity);
+
 // What changes an order: dishes, amounts, notes and take away (not how far each dish is)
 const cartSignature = (items: CartItem[]) =>
   JSON.stringify(items.map((i) => [lineKey(i.variantId, i.choices), i.quantity, i.comments, !!i.takeAway, i.forTable || ""]));
@@ -252,6 +258,12 @@ export const POS: React.FC = () => {
 
   // Checkout Modal State
   const [showCheckout, setShowCheckout] = useState(false);
+  // Separate bills: choosing what one person pays, and the part being charged
+  const [showSplit, setShowSplit] = useState(false);
+  const [part, setPart] = useState<BillPart | null>(null);
+  const [splitNotice, setSplitNotice] = useState<string | null>(null);
+  const [splitEqual, setSplitEqual] = useState(false);
+  const [splitPeople, setSplitPeople] = useState(2);
   // Blocks a second click while the order is being sent, so it is not saved twice
   const [placingOrder, setPlacingOrder] = useState(false);
   // The order as it came from the server, to know if the cart has something new to send
@@ -721,9 +733,32 @@ export const POS: React.FC = () => {
     };
     const key = cartKey(added);
     setCart((prev) => {
-      const same = prev.find((i) => cartKey(i) === key);
+      const same = prev.find((i) => cartKey(i) === key && !isShared(i));
       return same ? prev.map((i) => (i === same ? { ...i, quantity: i.quantity + quantity } : i)) : [...prev, added];
     });
+  };
+
+  const closePaidOrder = () => {
+    setCart([]);
+    setSelectedTable(null);
+    setActiveOrderId(null);
+    // Without the order in the link, or it would load the paid order again
+    setSearchParams(user?.role === "CAJERO" ? { view: "tables" } : {});
+    loadInitialData();
+  };
+
+  // Separate bills: what is left on the bill after someone paid
+  const reloadBill = async (orderId: number) => {
+    try {
+      const { order } = await apiRequest(`/orders/${orderId}`);
+      const items: SavedOrderItem[] = order.items;
+      const lines = orderItemsToCart(items);
+      setCart(lines);
+      setLoadedCartSig(cartSignature(lines));
+      loadedItemIdsRef.current = items.map((i) => i.id);
+    } catch {
+      alert("El pago se guardó, pero no se pudo actualizar la cuenta. Vuelve a abrir la mesa.");
+    }
   };
 
   const handleUpdateQty = (uid: string, diff: number) => {
@@ -748,7 +783,7 @@ export const POS: React.FC = () => {
       const row = prev.find(i => i.uid === uid);
       if (!row) return prev;
       const moved = { ...row, takeAway: !row.takeAway };
-      const target = prev.find(i => i.uid !== uid && cartKey(i) === cartKey(moved));
+      const target = prev.find(i => i.uid !== uid && cartKey(i) === cartKey(moved) && !isShared(i) && !isShared(row));
       const rest = prev.filter(i => i.uid !== uid);
       if (!target) return prev.map(i => i.uid === uid ? moved : i);
       return rest.map(i => i.uid === target.uid ? { ...i, quantity: i.quantity + row.quantity, comments: i.comments || row.comments } : i);
@@ -764,7 +799,7 @@ export const POS: React.FC = () => {
   cartDirtyRef.current = cart.length > 0 && !cartUnchanged;
   // Finished dishes of the open table that the waiter can take to the table
   const readyToServe = activeOrderId && orderType === "DINE_IN"
-    ? cart.filter((i) => i.status === "READY").reduce((sum, i) => sum + i.quantity, 0)
+    ? cart.filter((i) => i.status === "READY").reduce((sum, i) => sum + Math.ceil(i.quantity), 0)
     : 0;
 
   // The kitchen finishes dishes while the table is open: show it without reopening the table
@@ -903,6 +938,11 @@ export const POS: React.FC = () => {
   const waitsTransfer = activeOrderObj?.status === "PENDING" && activeOrderObj?.paymentMethodString === "TRANSFER";
   // Same rule as the server: a table is charged once the kitchen finishes (with "pagar antes" it waits as PENDING instead)
   const stillCooking = !!activeOrderId && cookingTableOrders.includes(activeOrderId);
+  // Separate bills: whoever leaves first can pay the dishes already served while the kitchen finishes the others
+  const canSplit =
+    !isWaiter && !!activeOrderId && orderType === "DINE_IN" && cartUnchanged && calculateSubtotal() > 0 &&
+    !(activeOrderObj && (activeOrderObj.status === "CANCELLED" || activeOrderObj.paymentStatus === "APPROVED" || activeOrderObj.payphoneTransactionId)) &&
+    (!stillCooking || cart.some((i) => i.status === "READY" || i.status === "SERVED"));
 
   return (
     <div
@@ -1061,7 +1101,7 @@ export const POS: React.FC = () => {
           <span>Pedido</span>
           {cart.length > 0 && (
             <span className="mobile-tab-badge-cart">
-              {cart.reduce((sum, item) => sum + item.quantity, 0)}
+              {cart.reduce((sum, item) => sum + Math.ceil(item.quantity), 0)}
             </span>
           )}
         </button>
@@ -1503,7 +1543,7 @@ export const POS: React.FC = () => {
                   >
                     {searchedItems.map(item => {
                       // Find if item has quantity in cart
-                      const cartItem = cart.find(c => c.menuItemName === item.name && c.takeAway === addingTakeAway && (c.forTable || "") === (addFor || ""));
+                      const cartItem = cart.find(c => !isShared(c) && c.menuItemName === item.name && c.takeAway === addingTakeAway && (c.forTable || "") === (addFor || ""));
                       const isItemInCart = !!cartItem;
                       
                       return (
@@ -1571,7 +1611,7 @@ export const POS: React.FC = () => {
                                 onClick={() => handleAddToCart(item)}
                                 className="pos-dish-card-btn"
                               >
-                                {isItemInCart ? `Agregar otro (${cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0)})` : "Agregar"}
+                                {isItemInCart ? `Agregar otro (${showQuantity(cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0))})` : "Agregar"}
                               </button>
                             )}
                           </div>
@@ -1783,6 +1823,9 @@ export const POS: React.FC = () => {
                     </div>
                     {!!item.choices?.length && <p className="tk-line-choices">{describeChoices(item.choices)}</p>}
                     <div className="tk-line-edit">
+                      {isShared(item) ? (
+                        <span className="tk-shared">Ya pagaron una parte</span>
+                      ) : (
                       <div className="tk-qty">
                         <button type="button" onClick={() => handleUpdateQty(key, -1)} aria-label={item.quantity > 1 ? `Quitar un ${item.menuItemName}` : `Quitar ${item.menuItemName} del pedido`}>
                           {item.quantity > 1 ? <Minus size={18} aria-hidden="true" /> : <Trash2 size={18} aria-hidden="true" />}
@@ -1792,6 +1835,7 @@ export const POS: React.FC = () => {
                           <Plus size={18} aria-hidden="true" />
                         </button>
                       </div>
+                      )}
                       <input
                         type="text"
                         className="input-field"
@@ -1860,6 +1904,11 @@ export const POS: React.FC = () => {
               Cobrar ${calculateSubtotal().toFixed(2)}
             </button>
           )}
+          {canSplit && (
+            <button type="button" className="rst-btn" onClick={() => { setSplitNotice(null); setSplitEqual(false); setSplitPeople(2); setShowSplit(true); }} disabled={!hasCashSession}>
+              <Split size={20} aria-hidden="true" /> Cuentas separadas
+            </button>
+          )}
 
           {!isWaiter && (
             <button type="button" className="rst-btn" onClick={handlePrintComanda} disabled={cart.length === 0}>
@@ -1868,6 +1917,45 @@ export const POS: React.FC = () => {
           )}
         </footer>
       </aside>
+
+      {showSplit && activeOrderId && (
+        <SplitBillDialog
+          orderId={activeOrderId}
+          title={selectedTable ? tableName(selectedTable) : `Pedido #${activeOrderId}`}
+          notice={splitNotice}
+          equal={splitEqual}
+          people={splitPeople}
+          onEqualChange={setSplitEqual}
+          onPeopleChange={setSplitPeople}
+          onClose={() => setShowSplit(false)}
+          onPick={(chosen) => {
+            setShowSplit(false);
+            setPart(chosen);
+          }}
+        />
+      )}
+      {part && activeOrderId && (
+        <CheckoutDialog
+          orderId={activeOrderId}
+          title={part.left > 0 ? "su parte" : "lo que falta"}
+          subtotal={part.total}
+          split={part.split}
+          onClose={() => {
+            setPart(null);
+            setSplitNotice(null);
+            setShowSplit(true);
+          }}
+          onPaid={(paid) => {
+            setPart(null);
+            if (!paid) return closePaidOrder();
+            // The next person of the table
+            setSplitPeople((people) => Math.max(1, people - 1));
+            setSplitNotice(paid.message);
+            void reloadBill(paid.orderId);
+            setShowSplit(true);
+          }}
+        />
+      )}
 
       {showCheckout && activeOrderId && (
         <CheckoutDialog
@@ -1885,12 +1973,7 @@ export const POS: React.FC = () => {
           }}
           onPaid={() => {
             setShowCheckout(false);
-            setCart([]);
-            setSelectedTable(null);
-            setActiveOrderId(null);
-            // Without the order in the link, or it would load the paid order again
-            setSearchParams(user?.role === "CAJERO" ? { view: "tables" } : {});
-            loadInitialData();
+            closePaidOrder();
           }}
         />
       )}
@@ -2032,7 +2115,7 @@ export const POS: React.FC = () => {
                   fontWeight: 600,
                   fontSize: "13px"
                 }}>
-                  {cart.reduce((sum, item) => sum + item.quantity, 0)}
+                  {cart.reduce((sum, item) => sum + Math.ceil(item.quantity), 0)}
                 </div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: "14px", lineHeight: 1.1 }}>

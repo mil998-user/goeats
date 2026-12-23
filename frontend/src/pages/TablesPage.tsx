@@ -1,3 +1,4 @@
+import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState } from "react";
@@ -585,7 +586,7 @@ export const TablesPage: React.FC = () => {
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                        {item.quantity}x
+                        {showQuantity(item.quantity)}x
                       </span>
                       <p style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", marginTop: "2px" }}>
                         ${(item.price * item.quantity).toFixed(2)}

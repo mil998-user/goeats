@@ -1,0 +1,36 @@
+/* Cuentas separadas: que paga cada persona de la mesa */
+.sb { width: min(560px, calc(100vw - 24px)); }
+.sb .tq-in { gap: 16px; padding-bottom: 0; }
+.sb .tq-head p { margin: 4px 0 0; font-size: 15px; color: var(--text-secondary); }
+.sb .tq-head strong { color: var(--text-primary); }
+.sb-text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-secondary); }
+.sb-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb-tables { display: flex; flex-wrap: wrap; gap: 8px; }
+.sb .rst-pick:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.sb-equal { display: grid; justify-items: center; gap: 12px; padding: 12px 0 20px; }
+.sb-equal > span { font-size: 17px; font-weight: 700; text-align: center; }
+.sb-step { display: inline-flex; align-items: center; gap: 4px; }
+.sb-step button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); cursor: pointer; }
+.sb-step button:disabled { opacity: 0.4; cursor: not-allowed; }
+.sb-step output { min-width: 64px; font-size: 16px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.sb-equal .sb-step button { width: 56px; height: 56px; }
+.sb-equal .sb-step output { min-width: 88px; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+
+.sb-dishes { display: grid; margin: 0; padding: 0; list-style: none; }
+.sb-dishes li { border-top: 1px solid var(--po-line); }
+.sb-dish { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; cursor: pointer; }
+.sb-dish:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+.sb-dish input { width: 26px; height: 26px; margin: 0; accent-color: var(--text-primary); }
+.sb-dish strong { font-size: 16px; overflow-wrap: anywhere; }
+.sb-dish small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
+.sb-dish .sb-price { font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-picked .sb-price { font-weight: 800; }
+.sb-how { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 0 0 14px 38px; }
+.sb-how .input-field { width: auto; min-height: 44px; padding: 0 12px; font-size: 15px; font-weight: 600; }
+
+.sb-foot { position: sticky; bottom: 0; display: grid; gap: 12px; padding: 14px 0 20px; border-top: 1px solid var(--po-line); background: var(--surface); }
+.sb-foot p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font-size: 16px; font-weight: 700; }
+.sb-foot p strong { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.sb :is(.sb-step button, .sb-dish input, select):focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+.tk-shared { display: flex; align-items: center; flex: none; font-size: 14px; font-weight: 700; color: var(--text-secondary); }
