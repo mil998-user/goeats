@@ -1,7 +1,8 @@
-import { RestaurantStatus, Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { countPromoDishes, isPromoComplete } from "../../utils/promotions";
+import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
 import { getPlusEnd } from "../../utils/plus";
 import { hasRealEmail } from "../../utils/validation";
 import { getWebBase } from "../auth/passwordReset";
@@ -66,7 +67,7 @@ export async function getAllPromoStatus(now = new Date()) {
     getMinPromoDishes(),
     promoVariants(),
     prisma.restaurant.findMany({
-      where: { isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } },
+      where: PUBLIC_RESTAURANT,
       select: { id: true, name: true, needsFirstPromo: true },
       orderBy: { name: "asc" },
     }),

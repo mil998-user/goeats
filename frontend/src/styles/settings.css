@@ -97,3 +97,18 @@
 
 /* The notice never covers the save bar */
 .set-save ~ .set-done { bottom: 104px; }
+
+/* ---------- Suscripcion ---------- */
+.plan-state { display: grid; justify-items: start; gap: 8px; }
+.plan-state strong { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.set .plan-options { margin: 0; }
+.plan-options s { font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+.set-block-body .adm-note { margin: 0; }
+.plan-closed { display: grid; justify-items: center; gap: 10px; padding: 48px 20px; }
+.plan-closed h1 { margin: 0; font-size: 24px; color: var(--text-primary); }
+.plan-closed p { margin: 0; max-width: 44ch; }
+@media (max-width: 560px) {
+  .adm-now.plan-now { grid-template-columns: 1fr 1fr; }
+  .plan-now > :first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--po-line); }
+  .plan-now > :nth-child(2) { border-left: none; }
+}

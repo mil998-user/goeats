@@ -3,6 +3,7 @@ import { PaymentIntent } from "@prisma/client";
 import { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { notifySaasOrder } from "../../config/realtime";
+import { afterPlanPayment, grantPlanTime, RESTAURANT_PLAN } from "../restaurant-plan/restaurantPlan.service";
 import { Confirmation, getPayGateway, PayGateway } from "./payphone";
 
 const MINUTE_MS = 60 * 1000;
@@ -15,23 +16,31 @@ const GIVE_UP_MS = 10 * MINUTE_MS;
 
 export const PLUS = "PLUS_SUBSCRIPTION";
 
-export async function startPlusPayment(gateway: PayGateway, userId: number, plan: { name: string; amount: number }, webBase: string) {
-  const amountCents = Math.round(plan.amount * 100);
+export interface Purchase {
+  type: typeof PLUS | typeof RESTAURANT_PLAN;
+  planName: string;
+  amount: number;
+  reference: string;
+  restaurantId?: number;
+}
+
+export async function startCardPayment(gateway: PayGateway, userId: number, { type, planName, amount, reference, restaurantId }: Purchase, webBase: string) {
+  const amountCents = Math.round(amount * 100);
   // The same purchase opened twice is the same charge: nobody pays two times for a double tap
   const open = await prisma.paymentIntent.findFirst({
-    where: { userId, type: PLUS, planName: plan.name, amountCents, status: "OPEN", payUrl: { not: null }, createdAt: { gt: new Date(Date.now() - REUSE_MS) } },
+    where: { userId, type, restaurantId, planName, amountCents, status: "OPEN", payUrl: { not: null }, createdAt: { gt: new Date(Date.now() - REUSE_MS) } },
     orderBy: { id: "desc" },
   });
   if (open) return open;
 
   const intent = await prisma.paymentIntent.create({
-    data: { clientTransactionId: `GE-${crypto.randomBytes(16).toString("hex")}`, userId, type: PLUS, planName: plan.name, amountCents },
+    data: { clientTransactionId: `GE-${crypto.randomBytes(16).toString("hex")}`, userId, type, restaurantId, planName, amountCents },
   });
   try {
     const payUrl = await gateway.prepare({
       clientTransactionId: intent.clientTransactionId,
       amountCents,
-      reference: `GoEats Plus: ${plan.name}`,
+      reference,
       returnUrl: `${webBase}/pago/payphone`,
     });
     return await prisma.paymentIntent.update({ where: { id: intent.id }, data: { payUrl } });
@@ -91,15 +100,16 @@ async function settle(io: Server | undefined, gateway: PayGateway, intent: Payme
   await prisma.paymentIntent.updateMany({ where: { id: intent.id, status: "CONFIRMING" }, data: { status: before, payphoneId: null, attempts: 0 } });
 }
 
-// PAID gives the plan at once. REVIEW leaves the purchase waiting for the administrator. Either happens only once
+// PAID gives what was bought at once. REVIEW leaves the purchase waiting for the administrator. Either happens only once
 async function finish(io: Server | undefined, intent: PaymentIntent, status: "PAID" | "REVIEW") {
   const done = await prisma.$transaction(async (tx) => {
     const claimed = await tx.paymentIntent.updateMany({ where: { id: intent.id, status: "CONFIRMING" }, data: { status } });
-    if (claimed.count === 0) return false;
+    if (claimed.count === 0) return null;
     const order = await tx.saaSOrder.create({
       data: {
         userId: intent.userId,
         type: intent.type,
+        restaurantId: intent.restaurantId,
         planName: intent.planName,
         amount: intent.amountCents / 100,
         paymentMethod: "CARD",
@@ -108,10 +118,13 @@ async function finish(io: Server | undefined, intent: PaymentIntent, status: "PA
       },
     });
     await tx.paymentIntent.update({ where: { id: intent.id }, data: { saasOrderId: order.id } });
-    if (status === "PAID") await tx.user.update({ where: { id: intent.userId }, data: { isPlus: true } });
-    return true;
+    if (status === "PAID" && intent.type === RESTAURANT_PLAN) await grantPlanTime(tx, order);
+    else if (status === "PAID") await tx.user.update({ where: { id: intent.userId }, data: { isPlus: true } });
+    return order;
   });
-  if (done) notifySaasOrder(io, intent.userId);
+  if (!done) return;
+  notifySaasOrder(io, intent.userId);
+  if (status === "PAID" && intent.type === RESTAURANT_PLAN) afterPlanPayment(io, done, true);
 }
 
 // Payments whose confirmation got no answer, and the ones nobody finished

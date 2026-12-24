@@ -1,4 +1,4 @@
-// Buying Plus without leaving GoEats: PayPhone opens in its own window and this screen finds out by itself.
+// Buying Plus, or the subscription of a restaurant, without leaving GoEats: PayPhone opens in its own window and this screen finds out by itself.
 import React, { useEffect, useState } from "react";
 import { ArrowLeftRight, Check, Clock, CreditCard, ExternalLink, Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -27,6 +27,8 @@ interface Payment {
 
 interface Props {
   plan: PlusPlan;
+  // Without it, Plus is bought. Each route goes with what it sends
+  shop?: { card: [string, object]; transfer: [string, object]; paid: [string, string]; sent: string };
   onChanged?: () => void; // Something was bought or sent
 }
 
@@ -34,7 +36,7 @@ type Step = "choose" | "waiting" | "paid" | "review" | "sent";
 
 const errorText = (error: unknown) => (error instanceof Error && error.message) || "Algo salió mal. Intenta de nuevo.";
 
-export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
+export const PlusCheckout: React.FC<Props> = ({ plan, shop, onChanged }) => {
   const { updateUser } = useAuth();
   const [options, setOptions] = useState<{ card: boolean; demo: boolean } | null>(null);
   const [method, setMethod] = useState<"CARD" | "TRANSFER">("CARD");
@@ -63,7 +65,7 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     setPayment(now);
     if (now.status !== "OPEN" && now.status !== "CONFIRMING") void closePage();
     if (now.status === "PAID") {
-      updateUser({ isPlus: true });
+      if (!shop) updateUser({ isPlus: true });
       setStep("paid");
       onChanged?.();
     } else if (now.status === "REVIEW") {
@@ -82,7 +84,8 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     // Opened with the tap itself: later the phone would block it
     const page = IS_APP ? null : window.open("", "goeats-pago");
     try {
-      const res = await apiRequest("/payments", { method: "POST", body: JSON.stringify({ planName: plan.name, amount: plan.amount }) });
+      const [path, body] = shop?.card ?? ["/payments", { planName: plan.name, amount: plan.amount }];
+      const res = await apiRequest(path, { method: "POST", body: JSON.stringify(body) });
       setPayment(res.payment);
       setPayUrl(res.payUrl);
       setStep("waiting");
@@ -100,10 +103,8 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     setError("");
     setBusy(true);
     try {
-      await apiRequest("/saas/purchase", {
-        method: "POST",
-        body: JSON.stringify({ type: "PLUS_SUBSCRIPTION", planName: plan.name, amount: plan.amount, paymentMethod: "TRANSFER", paymentReceipt: receipt }),
-      });
+      const [path, body] = shop?.transfer ?? ["/saas/purchase", { type: "PLUS_SUBSCRIPTION", planName: plan.name, amount: plan.amount, paymentMethod: "TRANSFER" }];
+      await apiRequest(path, { method: "POST", body: JSON.stringify({ ...body, paymentReceipt: receipt }) });
       setStep("sent");
       onChanged?.();
     } catch (err) {
@@ -117,8 +118,8 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     return (
       <div className="pk-done" role="status">
         <span className="pk-icon is-good"><Check size={28} aria-hidden="true" /></span>
-        <h3>Ya tienes GoEats Plus</h3>
-        <p>Tu pago fue aprobado. Desde ahora ves tus precios Plus y el envío te sale en $0.00.</p>
+        <h3>{shop?.paid[0] ?? "Ya tienes GoEats Plus"}</h3>
+        <p>{shop?.paid[1] ?? "Tu pago fue aprobado. Desde ahora ves tus precios Plus y el envío te sale en $0.00."}</p>
       </div>
     );
   }
@@ -129,7 +130,7 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
         <h3>{step === "sent" ? "Recibimos tu comprobante" : "Estamos revisando tu pago"}</h3>
         <p>
           {step === "sent"
-            ? "Lo revisamos y tu Plus se activa solo. No tienes que hacer nada más."
+            ? shop?.sent ?? "Lo revisamos y tu Plus se activa solo. No tienes que hacer nada más."
             : "PayPhone no nos confirmó el pago. Lo revisamos nosotros; no pagues otra vez."}
         </p>
       </div>

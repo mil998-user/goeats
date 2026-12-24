@@ -8,7 +8,7 @@ type Status = "checking" | "PAID" | "CANCELED" | "EXPIRED" | "OPEN" | "CONFIRMIN
 
 const RETRY_MS = 3000;
 const TEXT: Record<Exclude<Status, "checking">, [string, string]> = {
-  PAID: ["Pago aprobado", "Ya tienes GoEats Plus. Vuelve a GoEats: tus precios ya cambiaron."],
+  PAID: ["Pago aprobado", "Vuelve a GoEats: tu cuenta ya está actualizada."],
   CANCELED: ["Pago cancelado", "No se te cobró nada. Puedes intentarlo otra vez cuando quieras."],
   EXPIRED: ["El pago se venció", "No se te cobró nada. Puedes intentarlo otra vez cuando quieras."],
   OPEN: ["No se completó el pago", "PayPhone no nos confirmó un cobro. Vuelve a GoEats e inténtalo otra vez."],
@@ -25,6 +25,7 @@ export const PaymentReturn: React.FC = () => {
   const id = params.get("id") ?? "";
   const clientTransactionId = params.get("clientTransactionId") ?? params.get("clientTransactionID") ?? "";
   const [status, setStatus] = useState<Status>("checking");
+  const [home, setHome] = useState("/customer/dashboard");
 
   useEffect(() => {
     let timer = 0;
@@ -33,9 +34,10 @@ export const PaymentReturn: React.FC = () => {
       let next: Status = "bad";
       let again = false;
       try {
-        const res = await fetchReturn(id, clientTransactionId);
-        next = res;
-        again = res === "CONFIRMING";
+        const payment = await fetchReturn(id, clientTransactionId);
+        next = payment.status;
+        again = next === "CONFIRMING";
+        if (payment.type === "RESTAURANT_PLAN" && !closed) setHome("/settings?tab=suscripcion");
       } catch (error) {
         // Without signal it keeps trying: the money depends on this answer
         const code = (error as { status?: number }).status ?? 0;
@@ -59,14 +61,14 @@ export const PaymentReturn: React.FC = () => {
   const good = status === "PAID";
   const waiting = status === "checking" || status === "CONFIRMING" || status === "REVIEW";
   return (
-    <AuthShell backLabel="Mi cuenta" onBack={() => navigate("/customer/dashboard")}>
+    <AuthShell backLabel="Mi cuenta" onBack={() => navigate(home)}>
       <div className="au-done" role="status">
         <span className={`au-done-icon${good ? "" : " is-off"}`}>{good ? <Check size={28} /> : waiting ? <Clock size={28} /> : <X size={28} />}</span>
         <h1>{title}</h1>
         <p>{text}</p>
         {status !== "checking" && (
           <>
-            <Link className="au-btn au-btn-primary" to="/customer/dashboard">Volver a GoEats</Link>
+            <Link className="au-btn au-btn-primary" to={home}>Volver a GoEats</Link>
             {window.opener && <button type="button" className="au-btn au-btn-ghost" onClick={() => window.close()}>Cerrar esta ventana</button>}
           </>
         )}
@@ -75,9 +77,9 @@ export const PaymentReturn: React.FC = () => {
   );
 };
 
-async function fetchReturn(id: string, clientTransactionId: string): Promise<Status> {
+async function fetchReturn(id: string, clientTransactionId: string): Promise<{ status: Exclude<Status, "checking">; type: string }> {
   const res = await apiRequest("/payments/payphone/return", { method: "POST", body: JSON.stringify({ id, clientTransactionId }) });
-  return res.payment.status;
+  return res.payment;
 }
 
 // Stands in for PayPhone while there is no account. It never asks for a card
@@ -97,7 +99,7 @@ export const PaymentDemo: React.FC = () => {
       <div className="au-done">
         <h1>Pago de demostración</h1>
         <p>Aquí irá la página de PayPhone. <strong>No se cobra nada</strong> y no te pedimos ninguna tarjeta.</p>
-        <p>GoEats Plus: <strong>${amount.toFixed(2)}</strong></p>
+        <p>Total: <strong>${amount.toFixed(2)}</strong></p>
         <button type="button" className="au-btn au-btn-primary" onClick={() => finish(1)}>Simular pago aprobado</button>
         <button type="button" className="au-btn au-btn-ghost" onClick={() => finish(2)}>Simular pago cancelado</button>
       </div>

@@ -8,6 +8,7 @@ import { KitchenTab } from "../components/settings/KitchenTab";
 import { LocalTab } from "../components/settings/LocalTab";
 import { LocationTab } from "../components/settings/LocationTab";
 import { PaymentsTab } from "../components/settings/PaymentsTab";
+import { PlanTab } from "../components/settings/PlanTab";
 import { ServiceTab } from "../components/settings/ServiceTab";
 import { TablesTab } from "../components/settings/TablesTab";
 import { RegistersTab, StaffTab } from "../components/settings/TeamTabs";
@@ -30,6 +31,7 @@ const SECTIONS = {
   facturacion: ["Facturación", "Tus datos del RUC y tu firma electrónica."],
   clientes: ["Clientes", "Quiénes te compraron y qué pidieron."],
   inventario: ["Inventario", "Tus insumos, compras y proveedores."],
+  suscripcion: ["Suscripción", "Hasta cuándo está al día tu local y cómo pagar."],
 } as const;
 type Section = keyof typeof SECTIONS;
 
@@ -84,6 +86,7 @@ export const Settings: React.FC = () => {
     if (tab === "clientes") return <CustomersTab />;
     if (tab === "inventario") return <InventoryTab onDone={onDone} />;
     if (tab === "cocina") return <KitchenTab onDone={onDone} />;
+    if (tab === "suscripcion") return <PlanTab />;
     // The rest needs the data of the local. Without it nothing can be edited, so nothing is overwritten
     if (!user?.restaurantId) return <p className="adm-empty">Tu cuenta no tiene un restaurante asignado.</p>;
     if (local.error) return <LoadError text={local.error} onRetry={local.reload} />;

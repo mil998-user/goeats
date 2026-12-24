@@ -88,6 +88,7 @@ Con al menos dos marcas; una debería ser Xiaomi o Samsung. Anoten modelo, versi
 - [ ] Un pedido completo sin recargar, pasando de wifi a datos y tras 30 minutos en el bolsillo.
 - [ ] Foto del comprobante con la cámara y desde la galería.
 - [ ] Plus con PayPhone: al pagar, la ventana se cierra sola y el plan queda activo.
+- [ ] GoEats Socios, dueño: Ajustes, Suscripción. Pagar con PayPhone y ver la nueva fecha. Antes de publicar, revisar si las reglas de cada tienda aceptan este pago dentro de la app.
 - [ ] El botón Atrás cierra primero la ventana abierta y no saca de la app por error.
 
 ### GoEats Socios, motorizado

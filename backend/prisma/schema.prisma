@@ -96,6 +96,11 @@ model Restaurant {
   kitchenMode                  KitchenMode      @default(SCREEN) // TICKETS: la cocina trabaja solo con comandas impresas
   readyReminderMin             Int              @default(20) // Solo comandas: minutos para recordar "Está listo"
   needsFirstPromo              Boolean          @default(false) // Local nuevo: no sale en la lista hasta tener su promoción mínima
+  planStartedAt                DateTime? // Suscripción: cuándo entró a GoEats
+  planFreeUntil                DateTime? // Hasta cuándo es gratis; vacío: sin fecha de fin
+  planPaidUntil                DateTime? // Hasta cuándo pagó
+  planCreditDays               Int              @default(0) // Días pagados que esperan mientras todo es gratis
+  planPausedAt                 DateTime? // Suspendido por no pagar. Es distinto de SUSPENDED, que lo decide GoEats
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
 
@@ -791,8 +796,13 @@ model SaaSOrder {
   paymentReceipt        String?  @db.LongText // Imagen base64 del comprobante
   payphoneTransactionId String?
   status                String // "PENDING", "APPROVED", "REJECTED"
+  restaurantId          Int? // Suscripción de un local (RESTAURANT_PLAN)
+  coversFrom            DateTime? // Desde y hasta cuándo cubre
+  coversUntil           DateTime?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+
+  @@index([restaurantId, status])
 }
 
 // Un cobro con PayPhone, desde que se abre hasta que se confirma. Nunca guarda datos de la tarjeta
@@ -801,7 +811,8 @@ model PaymentIntent {
   clientTransactionId String    @unique @db.VarChar(50) // Nuestro número, el que viaja a PayPhone
   userId              Int
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type                String    @db.VarChar(30) // PLUS_SUBSCRIPTION
+  type                String    @db.VarChar(30) // PLUS_SUBSCRIPTION, RESTAURANT_PLAN
+  restaurantId        Int?
   planName            String
   amountCents         Int // Lo que se debe cobrar, exacto
   status              String    @default("OPEN") @db.VarChar(20) // OPEN, CONFIRMING, PAID, CANCELED, EXPIRED, REVIEW
@@ -837,6 +848,18 @@ model ClosedAccountEntry {
 model PlatformSetting {
   id             Int      @id @default(1)
   minPromoDishes Int      @default(1) // Platos en promoción que debe tener cada local
+
+  // Suscripción de los restaurantes
+  restaurantMonthlyPrice Float     @default(10)
+  restaurantAnnualPrice  Float     @default(100)
+  restaurantPromoPercent Int       @default(0) // Descuento en los dos planes
+  restaurantPromoEndsAt  DateTime?
+  restaurantFreeMode     String    @default("OPEN") @db.VarChar(10) // OPEN sin fecha, DATE hasta un día, MONTHS meses por local
+  restaurantFreeUntil    DateTime?
+  restaurantFreeMonths   Int       @default(3)
+  restaurantFreeSince    DateTime? // MONTHS: cuándo empezó esta regla
+  restaurantGraceDays    Int       @default(5) // Días de espera antes de suspender
+
   updatedAt      DateTime @updatedAt
 }
 

@@ -443,6 +443,17 @@ export function renderEmailTemplate(
       return { subject, templatePath: "customer/plus-ending", html };
     }
 
+    case NotificationEvent.RESTAURANT_PLAN_NOTICE: {
+      const html = renderBaseLayout({
+        title: data.title,
+        recipientName,
+        badge: "SUSCRIPCIÓN",
+        contentHtml: `<p>${data.text}</p>`,
+        actionButton: { text: "Ver mi suscripción", url: data.appUrl },
+      });
+      return { subject: data.title, templatePath: "restaurant/plan-notice", html };
+    }
+
     case NotificationEvent.RESTAURANT_PROMO_ENDING: {
       const subject = data.ended ? "Tu local se quedó sin su promoción" : `Tu promoción termina el ${data.date}`;
       const html = renderBaseLayout({

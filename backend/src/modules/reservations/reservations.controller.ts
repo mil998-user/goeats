@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
-import { Prisma, RestaurantStatus, Role } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
 import { pushToStaff, pushToUser } from "../push/notices.service";
 import { canEncryptSecrets, decryptSecret, encryptSecret } from "../../utils/secrets";
 
@@ -15,7 +16,6 @@ const OPEN_STATUSES = ["PENDING", "CONFIRMED"];
 export const TABLE_HOLD_MS = 2 * HOUR_MS;
 const HOLDING_STATUSES = ["PENDING", "CONFIRMED", "SEATED"];
 const STAFF_STATUSES = ["PENDING", "CONFIRMED", "SEATED", "CANCELLED", "NO_SHOW"];
-const PUBLIC_RESTAURANT = { isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } };
 
 // The phone is personal data: stored encrypted whenever the key is configured
 const protectPhone = (phone: string) => (canEncryptSecrets() ? encryptSecret(phone) : phone);

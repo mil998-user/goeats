@@ -16,6 +16,7 @@ export function getBaseApiUrl(): string {
 }
 
 export const SESSION_EXPIRED_EVENT = "goeats:session-expired";
+export const PLAN_PAUSED_EVENT = "goeats:plan-paused"; // The restaurant is suspended for not paying
 
 // Login answers 401 for a wrong password; that is not an expired session
 const isLoginEndpoint = (endpoint: string) =>
@@ -79,6 +80,8 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {},
       if (session === "offline") throw new Error(OFFLINE_MESSAGE);
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
+
+    if (data.code === "PLAN_PAUSED") window.dispatchEvent(new Event(PLAN_PAUSED_EVENT));
 
     if (!response.ok) {
       // A proxy without backend answers 502-504

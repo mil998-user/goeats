@@ -5,6 +5,7 @@ import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../ut
 import { getPlusEnd } from "../../utils/plus";
 import { disconnectUser, notifySaasOrder, notifyWallet } from "../../config/realtime";
 import { pushToUser } from "../push/notices.service";
+import { afterPlanPayment, grantPlanTime, RESTAURANT_PLAN } from "../restaurant-plan/restaurantPlan.service";
 
 // The driver waits for the answer to his recharge to keep working
 function tellRecharge(order: { id: number; userId: number; type: string; amount: number }, approved: boolean) {
@@ -164,6 +165,7 @@ export async function cancelMySaaSOrder(req: Request, res: Response, next: NextF
 export async function getSaaSOrders(req: Request, res: Response, next: NextFunction) {
   try {
     const orders = await prisma.saaSOrder.findMany({
+      where: { paymentMethod: { not: "GIFT" } }, // Days given to a restaurant are not a payment
       orderBy: { createdAt: "desc" },
       // Los ultimos; los pendientes son pocos y siempre estan entre los recientes
       take: ADMIN_LIST_LIMIT,
@@ -177,7 +179,8 @@ export async function getSaaSOrders(req: Request, res: Response, next: NextFunct
             name: true,
             email: true,
             role: true,
-            cedula: true
+            cedula: true,
+            restaurant: { select: { name: true } }
           }
         }
       }
@@ -287,6 +290,8 @@ export async function approveSaaSOrder(req: Request, res: Response, next: NextFu
           where: { id: order.userId },
           data: { isPlus: true }
         });
+      } else if (order.type === RESTAURANT_PLAN) {
+        await grantPlanTime(tx, order);
       }
 
       return true;
@@ -299,6 +304,7 @@ export async function approveSaaSOrder(req: Request, res: Response, next: NextFu
     notifySaasOrder(req.app.get("io"), order.userId);
     notifyWallet(req.app.get("io"), order.userId);
     tellRecharge(order, true);
+    if (order.type === RESTAURANT_PLAN) afterPlanPayment(req.app.get("io"), order, true);
     return res.status(200).json({ success: true, message: "Pedido aprobado con éxito y beneficio otorgado." });
   } catch (error) {
     next(error);
@@ -333,6 +339,7 @@ export async function rejectSaaSOrder(req: Request, res: Response, next: NextFun
 
     notifySaasOrder(req.app.get("io"), order.userId);
     tellRecharge(order, false);
+    if (order.type === RESTAURANT_PLAN) afterPlanPayment(req.app.get("io"), order, false);
     return res.status(200).json({ success: true, message: "Pedido rechazado con éxito." });
   } catch (error) {
     next(error);

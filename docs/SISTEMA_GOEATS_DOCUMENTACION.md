@@ -2307,9 +2307,26 @@ La portada dejó de ser una página de presentación: ahora se pide desde ahí. 
 - **Piezas comunes:** `components/site/` (encabezado, pie, buscador, preguntas, pasos), estilos en `styles/site.css` (clases `.st-*`) y reglas sin React en `components/site/storeRules.ts`.
 - **Servidor:** `GET /api/site/promos` (hasta 12 platos en promoción, máximo 3 por local, sin agotados) y `GET /api/site/terms` (planes, tarifa del motorizado y mínimo de platos en promoción). Son públicas y no muestran datos de personas.
 - **Ningún precio está escrito en las páginas:** planes, tarifas y bono salen del servidor. Si no se pueden leer, esa parte no aparece.
-- **Costo para el restaurante:** gratis al comienzo; más adelante, plan mensual o anual con promociones. No hay monto ni fecha, y el cobro de ese plan no está programado. El texto está en `PRICES` de `ForRestaurants.tsx`.
+- **Costo para el restaurante:** el precio, la promoción y la etapa gratis salen del servidor. Ver "Suscripción de los restaurantes".
 - La portada muestra primero los locales abiertos, y no ofrece platos de locales cerrados ni promociones vencidas.
 - **Plus:** los planes se ven sin tener cuenta. Se quitaron promesas que el sistema no cumple: prioridad en cocina, motorizado más cercano y atención primero.
 - Quien ingresa para comprar un plan vuelve a los planes; antes se le mandaba a agregar su ubicación.
 - Las imágenes de `public/pantallas/` son pantallas reales con nombres y montos de ejemplo.
 - **Pruebas:** `frontend/tests/site.test.mjs` y `backend/tests/api/sitio.test.mjs`.
+
+## Suscripción de los restaurantes (24/12/2026)
+
+El restaurante paga por usar GoEats, por mes o por año. No hay comisión por pedido.
+
+- **Administrador** (`/admin/restaurants?tab=restaurant_plans`): cambia los dos precios, la promoción (porcentaje y fecha de fin), la etapa gratis y los días de espera. Ve quién está gratis, al día, vencido o suspendido, y puede regalar de 1 a 365 días.
+- **Valores iniciales:** $10 al mes, $100 al año, sin promoción, gratis sin fecha de fin y 5 días de espera. Mientras sea gratis sin fecha de fin, nadie paga ni se suspende.
+- **Etapa gratis:** sin fecha de fin, hasta una fecha igual para todos, o una cantidad de meses por local desde su aprobación. Al cambiarla, los locales que están gratis tienen por lo menos 7 días. El tiempo ya pagado no se pierde.
+- **Dueño** (`/settings?tab=suscripcion`): ve hasta cuándo está al día, paga con PayPhone o transferencia y revisa sus pagos. No se renueva solo ni se guarda la tarjeta. Pagar antes suma tiempo.
+- **Avisos** al teléfono y al correo: 7, 3 y 1 día antes, al vencer y al suspenderse.
+- **Suspensión automática:** a las 5:00 de Ecuador, después de los días de espera. Espera hasta 24 horas si hay pedidos en curso, y no suspende mientras haya un pago en revisión. El servidor lo revisa al arrancar y cada 10 minutos.
+- **Local suspendido:** no sale en la web ni en la app. El servidor responde 402 con `PLAN_PAUSED`; el dueño solo ve la pantalla para pagar y el personal, un aviso. Los datos no se borran. Al aprobarse el pago se abre solo. Es distinto del bloqueo manual del administrador (`SUSPENDED`).
+- **Código:** reglas en `backend/src/modules/restaurant-plan/planRules.ts`; rutas en `/api/restaurant-plan`; pantallas en `PlanTab.tsx`, `PlanGate.tsx` y `RestaurantPlansPanel.tsx`.
+- **Base de datos:** migración `20261227090000_suscripcion_restaurantes`; solo agrega columnas.
+- **Pruebas:** `tests/unit/restaurantPlan.test.ts`, `tests/api/suscripcion.test.mjs` (necesita `DATABASE_URL` de una base de prueba en el mismo equipo) y el pago con tarjeta en `tests/api/pago.test.mjs`.
+
+**Antes de cobrar de verdad:** cuenta de PayPhone Business, cuenta bancaria de GoEats para transferencias y definir con el contador la factura de cada suscripción, que el sistema no emite. Falta confirmar con Google y Apple si aceptan este pago dentro de la app GoEats Socios.

@@ -3,6 +3,7 @@ import { useLive } from "../../hooks/useLive";
 import { useNow } from "../../hooks/useNow";
 import { apiRequest } from "../../utils/api";
 import { getOpenStatus, parseWeeklyHours } from "../../utils/openingHours";
+import type { PlanOffer } from "../../utils/restaurantPlan";
 import type { PlusPlan } from "../PlusCheckout";
 import type { CourierTerms, PublicRestaurant } from "./storeRules";
 
@@ -22,6 +23,7 @@ export interface SiteTerms {
   plans: PlusPlan[];
   courier: CourierTerms;
   minPromoDishes: number;
+  restaurantPlan: PlanOffer;
 }
 
 const statusOf = (hours: string | null | undefined, now: number) => {

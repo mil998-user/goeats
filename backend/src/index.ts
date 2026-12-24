@@ -15,6 +15,7 @@ import { startAcceptanceWatcher } from "./modules/orders/acceptanceWatcher";
 import { startStaleOrdersWatcher } from "./modules/orders/staleOrders";
 import { startPrintWatcher } from "./modules/printing/printWatcher";
 import { startPlusWatcher } from "./utils/plus";
+import { startPlanWatcher } from "./modules/restaurant-plan/restaurantPlan.service";
 import { startPaymentWatcher } from "./modules/payments/payments.service";
 import { startEndingNotices } from "./modules/promotions/promotions.service";
 import { startInvoiceQueue } from "./modules/billing/invoiceQueue";
@@ -62,7 +63,7 @@ const PUBLIC_FORM_ROUTES = [
 app.use(PUBLIC_FORM_ROUTES, express.json({ limit: "100kb" }));
 app.use("/api/restaurants/public", express.json({ limit: "10mb" })); // Carries the transfer receipt
 // Only these routes carry pictures (logo, portada, QR de banco, foto del plato, comprobante)
-app.use(["/api/restaurants", "/api/menu", "/api/saas/purchase"], express.json({ limit: "25mb" }));
+app.use(["/api/restaurants", "/api/menu", "/api/saas/purchase", "/api/restaurant-plan/transfer"], express.json({ limit: "25mb" }));
 // Everything else is plain data: a small limit keeps huge requests from tiring the server
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
@@ -81,6 +82,8 @@ startPrintWatcher(io);
 startPlusWatcher();
 // Asks PayPhone again for the payments left without an answer
 startPaymentWatcher(io);
+// Warns and suspends the restaurants whose subscription is over
+startPlanWatcher(io);
 // Tells owners and Plus members, by e-mail, what ends in 3 days
 startEndingNotices();
 // Asks the customer to rate some minutes after the delivery
@@ -141,6 +144,7 @@ import reservationsRouter from "./modules/reservations/reservations.routes";
 import devicesRouter from "./modules/devices/devices.routes";
 import pushRouter from "./modules/push/push.routes";
 import appRouter from "./modules/app/app.routes";
+import restaurantPlanRouter from "./modules/restaurant-plan/restaurantPlan.routes";
 import siteRouter from "./modules/site/site.routes";
 
 // API routes
@@ -172,6 +176,7 @@ app.use("/api/devices", devicesRouter);
 app.use("/api/push", pushRouter);
 app.use("/api/app", appRouter);
 app.use("/api/site", siteRouter);
+app.use("/api/restaurant-plan", restaurantPlanRouter);
 
 
 // Global Error Handler

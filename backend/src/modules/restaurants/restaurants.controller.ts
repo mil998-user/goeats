@@ -4,11 +4,12 @@ import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { keepPublicList, publicListVersion, readPublicList } from "../../config/publicList";
-import { OrderType, OrderStatus, OrderItemStatus, Prisma, RestaurantStatus } from "@prisma/client";
+import { OrderType, OrderStatus, OrderItemStatus, Prisma } from "@prisma/client";
 
 // Only approved, active restaurants are visible to the public (marketplace, catalog, QR)
-const PUBLIC_RESTAURANT = { isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } };
 import { getSessionUser } from "../../middlewares/auth";
+import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
+import { startRestaurantPlan } from "../restaurant-plan/restaurantPlan.service";
 import { NotificationService } from "../notifications/notification.service";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { isPrepaidOrder } from "../delivery/deliveryMoney";
@@ -277,6 +278,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     // Notificaciones por cambio de estado del restaurante (Sección 4 y 5 del Plan)
     if (req.user?.role === "SUPER_ADMIN" && (req.body.status === "APPROVED" || req.body.status === "ACTIVE")) {
       await prisma.user.updateMany({ where: { restaurantId: restaurant.id, role: "RESTAURANT_OWNER" }, data: { isActive: true } });
+      await startRestaurantPlan(restaurant.id);
     }
     // Local apagado, rechazado o suspendido: su personal deja de recibir avisos en tiempo real
     if (!restaurant.isActive || restaurant.status === "REJECTED" || restaurant.status === "SUSPENDED") {
@@ -1390,6 +1392,7 @@ export async function approveRestaurant(req: Request, res: Response, next: NextF
       where: { restaurantId: id, role: "RESTAURANT_OWNER" },
       data: { isActive: true },
     });
+    await startRestaurantPlan(id);
 
     // Enviar correo de aprobación si el dueño tiene email
     const owner = restaurant.users[0];

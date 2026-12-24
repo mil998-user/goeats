@@ -7,6 +7,7 @@ import { useLive } from "./hooks/useLive";
 import { apiRequest } from "./utils/api";
 import { PrintingProvider } from "./context/PrintingContext";
 import { usePrinting } from "./context/usePrinting";
+import { PlanGate } from "./components/PlanGate";
 import { PrintBar } from "./components/PrintBar";
 import { AppDialogHost, installAppAlert } from "./components/AppDialogs";
 
@@ -250,6 +251,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/settings?tab=facturacion", label: "Facturación" },
         { to: "/settings?tab=clientes", label: "Clientes" },
         { to: "/settings?tab=inventario", label: "Inventario" },
+        { to: "/settings?tab=suscripcion", label: "Suscripción" },
       ]
     },
     {
@@ -261,6 +263,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/admin/restaurants?tab=home", label: "Inicio" },
         { to: "/admin/restaurants?tab=deliveries", label: "Entregas" },
         { to: "/admin/restaurants?tab=restaurants", label: "Restaurantes" },
+        { to: "/admin/restaurants?tab=restaurant_plans", label: "Suscripciones" },
         { to: "/admin/restaurants?tab=wallet", label: "Motorizados" },
         { to: "/admin/restaurants?tab=saas_orders", label: "Pagos" },
         { to: "/admin/restaurants?tab=saas_customers", label: "Clientes" },
@@ -515,7 +518,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* Page Content Viewport */}
         {/* La clave por ruta hace que cada pantalla entre suave (styles/anim.css) */}
         <div key={location.pathname} className="app-content route-enter" style={{ flex: 1, overflowY: "auto", position: "relative" }}>
-          {children}
+          <PlanGate>{children}</PlanGate>
         </div>
       </div>
     </div>

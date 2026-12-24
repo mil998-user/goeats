@@ -1,3 +1,4 @@
+import { RestaurantPlansPanel } from "../components/admin/RestaurantPlansPanel";
 import { PromotionsPanel } from "../components/admin/PromotionsPanel";
 import { PushPanel } from "../components/admin/PushPanel";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
@@ -40,7 +41,7 @@ interface Restaurant {
 
 type AdminTab =
   | "home" | "deliveries" | "restaurants" | "approvals" | "wallet" | "saas_orders" | "saas_customers"
-  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "emails" | "push";
+  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "restaurant_plans" | "emails" | "push";
 
 // Title and one line of help for each section
 const SECTIONS: Record<AdminTab, [string, string]> = {
@@ -49,10 +50,11 @@ const SECTIONS: Record<AdminTab, [string, string]> = {
   restaurants: ["Restaurantes", "Aprueba solicitudes y administra los locales."],
   approvals: ["Restaurantes", "Aprueba solicitudes y administra los locales."],
   wallet: ["Motorizados", "Sus cuentas y su saldo."],
-  saas_orders: ["Pagos", "Recargas de motorizados y membresías Plus."],
+  saas_orders: ["Pagos", "Recargas de motorizados, membresías Plus y suscripciones de locales."],
   saas_customers: ["Clientes", "Busca una cuenta o cambia su membresía Plus."],
   delivery: ["Tarifas de envío", "Cuánto paga el cliente por el envío y qué se descuenta al motorizado."],
   saas_plans: ["Planes y recargas", "Lo que pueden comprar los clientes y los motorizados."],
+  restaurant_plans: ["Suscripciones", "Cuánto pagan los restaurantes, la etapa gratis y quién está al día."],
   promotions: ["Promociones", "Cada local ofrece platos en promoción para todos, con mejor precio para clientes Plus."],
   saas_categories: ["Categorías", "Los tipos de comida con los que se buscan los restaurantes."],
   emails: ["Correos", "Los correos que envía GoEats y cómo está la conexión."],
@@ -65,6 +67,12 @@ const PAYMENT_TAG: Record<string, [string, string]> = {
   CANCELLED: ["Cancelado por el usuario", ""],
   REJECTED: ["Rechazado", "is-bad"],
 };
+
+const PAYMENT_TYPE: Record<string, string> = { RECHARGE: "Recarga", RESTAURANT_PLAN: "Suscripción" };
+const paymentType = (type: string) => PAYMENT_TYPE[type] ?? "Plus";
+const payerOf = (user: { role: string; restaurant?: { name: string } | null }) =>
+  user.role === "MOTORIZADO" ? "Motorizado" : user.role === "RESTAURANT_OWNER" ? "Restaurante" : "Cliente";
+const payerName = (user: { name: string; restaurant?: { name: string } | null }) => user.restaurant?.name ?? user.name;
 
 const money = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(2)}`;
 const shortDate = (value: string) => new Date(value).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" });
@@ -803,7 +811,7 @@ export const SuperAdmin: React.FC = () => {
       key: "payments",
       count: pendingPayments.length,
       title: pendingPayments.length === 1 ? "Pago por revisar" : "Pagos por revisar",
-      detail: `${money(pendingPayments.reduce((sum, o) => sum + o.amount, 0))} en recargas y Plus`,
+      detail: `${money(pendingPayments.reduce((sum, o) => sum + o.amount, 0))} en recargas, Plus y suscripciones`,
       onOpen: () => goTo("saas_orders"),
     },
     {
@@ -1167,7 +1175,7 @@ export const SuperAdmin: React.FC = () => {
       {/* ---------- Pagos ---------- */}
       {activeTab === "saas_orders" && (
         sortedOrders.length === 0 ? (
-          <p className="adm-empty">{attentionLoading ? "Cargando..." : attentionFailed ? "No se pudieron cargar los pagos." : "Todavía no hay pagos de recargas ni de Plus."}</p>
+          <p className="adm-empty">{attentionLoading ? "Cargando..." : attentionFailed ? "No se pudieron cargar los pagos." : "Todavía no hay pagos."}</p>
         ) : (
           <ul className="adm-list">
             {sortedOrders.map((order) => {
@@ -1176,13 +1184,13 @@ export const SuperAdmin: React.FC = () => {
                 <li key={order.id} className="adm-row" data-testid={`payment-${order.id}`}>
                   <div className="adm-row-main">
                     <div className="adm-row-name">
-                      {order.type === "RECHARGE" ? "Recarga" : "Plus"} de {order.user.name}
+                      {paymentType(order.type)} de {payerName(order.user)}
                       <span className={`adm-tag ${tone}`}>{tag}</span>
                       {order.warning && order.status === "PENDING" && <span className="adm-tag is-bad"><AlertTriangle size={14} aria-hidden="true" /> Revisa antes de aprobar</span>}
                     </div>
                     <div className="adm-meta">
                       <span>@{order.user.username}</span>
-                      <span>{order.user.role === "MOTORIZADO" ? "Motorizado" : "Cliente"}</span>
+                      <span>{payerOf(order.user)}</span>
                       <span>{order.planName}</span>
                       <span>{order.paymentMethod === "CARD" ? "Tarjeta" : "Transferencia"}</span>
                       <span>{shortDate(order.createdAt)}</span>
@@ -1299,6 +1307,7 @@ export const SuperAdmin: React.FC = () => {
       )}
 
       {activeTab === "promotions" && <PromotionsPanel />}
+      {activeTab === "restaurant_plans" && <RestaurantPlansPanel />}
 
       {/* ---------- Categorias ---------- */}
       {activeTab === "saas_categories" && (
@@ -1422,14 +1431,14 @@ export const SuperAdmin: React.FC = () => {
 
       {selectedReceiptOrder && (
         <AdminModal
-          title={`${selectedReceiptOrder.type === "RECHARGE" ? "Recarga" : "Plus"} de ${money(selectedReceiptOrder.amount)}`}
+          title={`${paymentType(selectedReceiptOrder.type)} de ${money(selectedReceiptOrder.amount)}`}
           subtitle={selectedReceiptOrder.paymentMethod === "CARD" ? "Compara el cobro con tu cuenta de PayPhone Business antes de aprobar." : "Compara el comprobante con tu cuenta del banco antes de aprobar."}
           onClose={() => setSelectedReceiptOrder(null)}
         >
           {selectedReceiptOrder.warning && <p className="adm-note is-bad" role="alert">{selectedReceiptOrder.warning}</p>}
           <dl className="adm-data">
-            <dt>{selectedReceiptOrder.user.role === "MOTORIZADO" ? "Motorizado" : "Cliente"}</dt>
-            <dd>{selectedReceiptOrder.user.name} (@{selectedReceiptOrder.user.username})</dd>
+            <dt>{payerOf(selectedReceiptOrder.user)}</dt>
+            <dd>{payerName(selectedReceiptOrder.user)} (@{selectedReceiptOrder.user.username})</dd>
             <dt>Plan</dt>
             <dd>{selectedReceiptOrder.planName}</dd>
             <dt>Pedido el</dt>
@@ -1443,7 +1452,7 @@ export const SuperAdmin: React.FC = () => {
           <div className="adm-modal-foot">
             <button type="button" className="adm-btn is-danger" onClick={() => handleRejectSaaSOrder(selectedReceiptOrder.id)}>Rechazar</button>
             <button type="button" className="adm-btn is-main" onClick={() => handleApproveSaaSOrder(selectedReceiptOrder.id)}>
-              {selectedReceiptOrder.type === "RECHARGE" ? "Aprobar y acreditar" : "Aprobar Plus"}
+              {selectedReceiptOrder.type === "RECHARGE" ? "Aprobar y acreditar" : `Aprobar ${paymentType(selectedReceiptOrder.type).replace("S", "s")}`}
             </button>
           </div>
         </AdminModal>

@@ -6,6 +6,8 @@ import { Photo } from "../components/Photo";
 import { Faq, REGISTER, SiteFooter, SiteHeader, Slider, Steps } from "../components/site/SiteChrome";
 import { courierGain, money } from "../components/site/storeRules";
 import { useTerms } from "../components/site/useStore";
+import { annualSaving, freeText, planDay, type PlanOffer } from "../utils/restaurantPlan";
+import { useNow } from "../utils/useNow";
 
 const EXAMPLE_KM = 2;
 
@@ -72,11 +74,37 @@ const KITCHENS = [
   { title: "Solo con comandas", need: "Una impresora de tickets de 58 u 80 mm", rows: ["Cada pedido sale impreso, sin equipos en cocina", "Si algo no se imprimió, el sistema te avisa", "Caja marca \"Está listo\" con un toque"] },
 ];
 
-// No amount or date yet: the owner has not set them
-const PRICES = [
-  { title: "Ahora: gratis", need: "Usas el sistema sin pagar mensualidad", rows: ["Todas las funciones de esta página", "Registrar tu local no cuesta", "Sin comisión por pedido"] },
-  { title: "Más adelante: mensual o anual", need: "Será un pago fijo por usar el sistema", rows: ["Eliges pagar por mes o por año", "Habrá promociones en los planes", "Sin comisión por pedido, igual que ahora"] },
-];
+// Prices and free stage as the administrator has them today
+const Pricing: React.FC<{ offer: PlanOffer; free: string | null }> = ({ offer, free }) => {
+  const { monthly, annual, promo } = offer;
+  const saving = annualSaving(offer);
+  const price = ({ amount, regular }: PlanOffer["monthly"]) => <>{money(amount)} {amount < regular && <s>{money(regular)}</s>}</>;
+  return (
+    <section className="st-section" id="precio">
+      <div className="st-wrap">
+        <h2>{free ? "Empieza gratis" : "Un solo precio, todo incluido"}</h2>
+        <p className="st-lead">
+          {free ? `${free}. Después eliges pagar por mes o por año.` : "Eliges pagar por mes o por año."} Nunca pagas comisión por pedido.
+          {promo && ` Promoción: ${promo.percent} % menos hasta el ${planDay(promo.endsAt)}.`}
+        </p>
+        <ul className="st-pair">
+          {free && (
+            <li>
+              <h3>Ahora: gratis</h3>
+              <p>{free}.</p>
+              <ul>{["Todas las funciones de esta página", "Registrar tu local no cuesta", "No pedimos tarjeta"].map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
+            </li>
+          )}
+          <li>
+            <h3>{free ? "Después: " : ""}{price(monthly)} al mes</h3>
+            <p>O {price(annual)} al año{saving > 0 && <>. Ahorras {money(saving)}</>}.</p>
+            <ul>{["Todas las funciones, sin planes recortados", "No se renueva solo", "Te avisamos antes de que venza"].map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
+          </li>
+        </ul>
+      </div>
+    </section>
+  );
+};
 
 const FEATURES = [
   { Icon: ClipboardList, title: "Pedidos", items: ["Domicilio, para llevar y en mesa", "Aceptar, rechazar o avisar una demora", "Reservas de mesa"] },
@@ -89,7 +117,11 @@ const FEATURES = [
 ];
 
 export const ForRestaurants: React.FC = () => {
-  const min = useTerms()?.minPromoDishes ?? 1;
+  const terms = useTerms();
+  const now = useNow();
+  const min = terms?.minPromoDishes ?? 1;
+  const offer = terms?.restaurantPlan;
+  const free = offer ? freeText(offer, now) : null;
   return (
     <div className="st">
       <SiteHeader action={{ to: REGISTER.restaurant, label: "Registrar mi restaurante", short: "Registrarme" }} />
@@ -97,7 +129,7 @@ export const ForRestaurants: React.FC = () => {
         <section className="st-wrap st-hero">
           <div className="st-hero-text">
             <h1>El sistema para tu restaurante en Loja</h1>
-            <p className="st-lead">Pedidos a domicilio, mesas, cocina, caja y facturas en un solo lugar. Gratis al comienzo y sin comisión por la comida que vendes.</p>
+            <p className="st-lead">Pedidos a domicilio, mesas, cocina, caja y facturas en un solo lugar. {free ? `${free} y sin` : "Sin"} comisión por la comida que vendes.</p>
             <div className="st-actions">
               <Link to={REGISTER.restaurant} className="st-btn is-main">Registrar mi restaurante</Link>
               <a href="#sistema" className="st-btn is-line">Ver el sistema</a>
@@ -142,21 +174,7 @@ export const ForRestaurants: React.FC = () => {
           </div>
         </section>
 
-        <section className="st-section" id="precio">
-          <div className="st-wrap">
-            <h2>Empieza gratis</h2>
-            <p className="st-lead">Más adelante el sistema tendrá un plan mensual o anual. Todavía no hay fecha ni valor.</p>
-            <ul className="st-pair">
-              {PRICES.map((k) => (
-                <li key={k.title}>
-                  <h3>{k.title}</h3>
-                  <p>{k.need}.</p>
-                  <ul>{k.rows.map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {offer && <Pricing offer={offer} free={free} />}
 
         <Steps
           id="empezar"
@@ -173,7 +191,12 @@ export const ForRestaurants: React.FC = () => {
 
         <Faq
           items={[
-            { q: "¿Cuánto cuesta usar el sistema?", a: "Al comienzo es gratis. Más adelante habrá un pago mensual o anual, con promociones. La fecha y el valor todavía no están definidos." },
+            ...(offer
+              ? [
+                  { q: "¿Cuánto cuesta usar el sistema?", a: `${free ? `${free}. Después cuesta` : "Cuesta"} ${money(offer.monthly.amount)} al mes o ${money(offer.annual.amount)} al año, a precios de hoy.` },
+                  { q: "¿Qué pasa si no pago?", a: `Te avisamos antes de que venza${offer.graceDays > 0 ? ` y tienes ${offer.graceDays} ${offer.graceDays === 1 ? "día" : "días"} más para pagar` : ""}. Después tu local se suspende: no recibe pedidos ni se puede usar el sistema. Tus datos se guardan y todo vuelve cuando se aprueba tu pago.` },
+                ]
+              : []),
             { q: "¿Cuánto cobra GoEats por cada pedido?", a: "Al restaurante, nada. Recibes el 100 % del valor de la comida." },
             { q: "¿Cómo recibo el dinero?", a: "Si el cliente paga por transferencia, el dinero llega directo a tu cuenta y tú revisas el comprobante antes de cocinar. Si paga en efectivo, el motorizado te paga la comida al retirarla." },
             { q: "¿Quién responde por el envío?", a: "El envío es entre el cliente y el motorizado. El cliente se lo paga al recibir y tu local no se hace cargo de ese valor." },

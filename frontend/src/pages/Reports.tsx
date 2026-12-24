@@ -1,3 +1,4 @@
+import { PlanNotice } from "../components/PlanGate";
 import { PromoNotice } from "../components/PromoNotice";
 import { showQuantity } from "../utils/quantity";
 import React, { useEffect, useState } from "react";
@@ -150,6 +151,7 @@ export const Reports: React.FC = () => {
 
   return (
     <div style={{ padding: "30px", minHeight: "100vh", backgroundColor: "var(--bg-primary)" }}>
+      <PlanNotice />
       <PromoNotice />
       {/* Header and Filter */}
       <div style={{

@@ -3,7 +3,7 @@
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { adminSession, api, configError, newCustomer, ownerSession } from "./helpers.mjs";
+import { adminSession, api, configError, login, newCustomer, ownerSession, TEST_PASSWORD } from "./helpers.mjs";
 
 const PORT = Number(process.env.TEST_PAYPHONE_PORT || 0);
 const opts = { skip: configError || (!PORT && "Falta TEST_PAYPHONE_PORT (PayPhone de prueba).") };
@@ -145,4 +145,39 @@ test("si PayPhone no responde, el servidor vuelve a preguntar solo", { ...opts, 
   assert.equal(status, "PAID");
   assert.equal(asked(), calls + 1);
   assert.equal(await isPlus(), true);
+});
+
+// Dates of a restaurant are moved in the database, so this one needs a test database on this machine
+const localDb = /@(127\.0\.0\.1|localhost)[:/]/.test(process.env.DATABASE_URL || "");
+test("la tarjeta activa la suscripción de un local suspendido una sola vez y no da Plus al dueño", { skip: opts.skip || (!localDb && "Falta DATABASE_URL de prueba.") }, async () => {
+  const { PrismaClient } = await import("@prisma/client");
+  const db = new PrismaClient();
+  const slug = `tarjeta-${Date.now()}`;
+  await api("POST", "/api/auth/register-owner", { body: { username: slug, password: TEST_PASSWORD, name: "Dueño Tarjeta", email: `${slug}@example.test`, restaurantName: slug, slug, phone: "0991234567" } });
+  const { id } = await db.restaurant.findUnique({ where: { slug } });
+  try {
+    await api("POST", `/api/restaurants/${id}/approve`, { token: admin.token, body: {} });
+    const owner = await login(slug, TEST_PASSWORD);
+    const old = new Date(Date.now() - 60 * 86400000);
+    await db.restaurant.update({ where: { id }, data: { planFreeUntil: old, planPausedAt: new Date() } });
+    const mine = async () => (await api("GET", "/api/restaurant-plan/mine", { token: owner.token })).json;
+    const { offer } = await mine();
+    const res = await api("POST", "/api/restaurant-plan/pay", { token: owner.token, body: { plan: "ANNUAL", amount: offer.annual.amount } });
+    assert.equal(res.status, 201, res.text);
+    const sent = prepared.find((p) => p.clientTransactionId === res.json.payment.id);
+    assert.equal(sent.amount, Math.round(offer.annual.amount * 100));
+    const payment = { id: res.json.payment.id, cents: sent.amount };
+    const payId = pay(payment);
+    await Promise.all([back(payment, payId), back(payment, payId)]);
+    assert.equal((await back(payment, payId)).json.payment.type, "RESTAURANT_PLAN");
+    const plan = await mine();
+    assert.equal(plan.status, "PAID");
+    const days = (new Date(plan.endsAt) - Date.now()) / 86400000;
+    assert.ok(days > 364 && days < 367, String(days));
+    assert.equal(plan.payments.length, 1);
+    assert.equal((await db.user.findUnique({ where: { username: slug } })).isPlus, false);
+  } finally {
+    await db.restaurant.update({ where: { id }, data: { isActive: false } });
+    await db.$disconnect();
+  }
 });

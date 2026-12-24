@@ -193,10 +193,12 @@ a.st-offer:hover { transform: translateY(-2px); }
 .st-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px !important; }
 .st-pair > li { padding: 28px; border: 1px solid var(--st-line); border-radius: 20px; }
 .st-pair h3 { font-size: 24px; }
+.st-pair s { font-weight: 500; color: var(--st-soft); }
 .st-pair p { margin-top: 6px; color: var(--st-soft); }
 .st-pair ul { margin-top: 16px; }
 .st-pair ul li, .st-checks li { display: flex; gap: 12px; padding: 10px 0; }
 .st-pair ul svg, .st-checks svg { flex: none; margin-top: 2px; }
+.st-pair > li:only-child { grid-column: 1 / -1; }
 .st-checks { margin: 20px 0 !important; font-size: 19px; }
 .st-checks li + li { border-top: 1px solid var(--st-line); }
 .st-checks li { padding: 14px 0; }

@@ -3,10 +3,11 @@ import { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { getWebBase } from "../auth/passwordReset";
 import { getPayGateway } from "./payphone";
-import { confirmPayment, PLUS, startPlusPayment } from "./payments.service";
+import { confirmPayment, PLUS, Purchase, startCardPayment } from "./payments.service";
 
-const publicIntent = (intent: { clientTransactionId: string; status: string; planName: string; amountCents: number }) => ({
+const publicIntent = (intent: { clientTransactionId: string; type: string; status: string; planName: string; amountCents: number }) => ({
   id: intent.clientTransactionId,
+  type: intent.type,
   status: intent.status,
   planName: intent.planName,
   amount: intent.amountCents / 100,
@@ -17,12 +18,23 @@ export function getPaymentOptions(_req: Request, res: Response) {
   return res.status(200).json({ success: true, card: !!gateway, demo: !!gateway?.demo });
 }
 
+// Opens the page of PayPhone for something already checked, with the price of the server
+export async function openCardPayment(req: Request, res: Response, purchase: Purchase) {
+  const gateway = getPayGateway();
+  if (!gateway) return res.status(409).json({ success: false, message: "El pago con tarjeta aún no está disponible. Puedes pagar por transferencia." });
+  const webBase = getWebBase(process.env, req.headers.origin);
+  if (!webBase) return res.status(500).json({ success: false, message: "Falta la dirección de la web en el servidor. Avísanos en Soporte." });
+  try {
+    const intent = await startCardPayment(gateway, req.user?.userId as number, purchase, webBase);
+    return res.status(201).json({ success: true, payUrl: intent.payUrl, payment: publicIntent(intent) });
+  } catch (error) {
+    console.error("[Payments] Could not open PayPhone:", error instanceof Error ? error.message : error);
+    return res.status(502).json({ success: false, message: "PayPhone no responde en este momento. No se te cobró nada. Intenta de nuevo en unos minutos." });
+  }
+}
+
 export async function startPayment(req: Request, res: Response, next: NextFunction) {
   try {
-    const userId = req.user?.userId as number;
-    const gateway = getPayGateway();
-    if (!gateway) return res.status(409).json({ success: false, message: "El pago con tarjeta aún no está disponible. Puedes pagar por transferencia." });
-
     // The price always comes from the plan, never from the phone
     const planName = typeof req.body?.planName === "string" ? req.body.planName : "";
     const plan = planName ? await prisma.saaSPlan.findFirst({ where: { name: planName, type: PLUS } }) : null;
@@ -31,16 +43,7 @@ export async function startPayment(req: Request, res: Response, next: NextFuncti
       return res.status(409).json({ success: false, message: `El precio de este plan cambió a $${plan.amount.toFixed(2)}. Vuelve a abrir la página y revísalo.` });
     }
 
-    const webBase = getWebBase(process.env, req.headers.origin);
-    if (!webBase) return res.status(500).json({ success: false, message: "Falta la dirección de la web en el servidor. Avísanos en Soporte." });
-
-    try {
-      const intent = await startPlusPayment(gateway, userId, plan, webBase);
-      return res.status(201).json({ success: true, payUrl: intent.payUrl, payment: publicIntent(intent) });
-    } catch (error) {
-      console.error("[Payments] Could not open PayPhone:", error instanceof Error ? error.message : error);
-      return res.status(502).json({ success: false, message: "PayPhone no responde en este momento. No se te cobró nada. Intenta de nuevo en unos minutos." });
-    }
+    return await openCardPayment(req, res, { type: PLUS, planName: plan.name, amount: plan.amount, reference: `GoEats Plus: ${plan.name}` });
   } catch (error) {
     next(error);
   }

@@ -15,6 +15,7 @@ export interface TokenPayload {
   role: Role;
   restaurantId: number | null;
   deviceId?: number; // Empty only in sessions opened before devices existed
+  planPaused?: boolean; // The restaurant is suspended for not paying its subscription
 }
 
 // Extend Express Request interface
@@ -51,7 +52,7 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
       restaurantId: true,
       isActive: true,
       password: true,
-      restaurant: { select: { isActive: true, status: true } },
+      restaurant: { select: { isActive: true, status: true, planPausedAt: true } },
       devices: { where: { id: decoded.deviceId ?? 0 } },
     },
   });
@@ -76,8 +77,13 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
     }
   }
 
-  return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId };
+  return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId, planPaused: !!user.restaurant?.planPausedAt };
 }
+
+// What still works in a suspended restaurant: paying, the own account and asking for help.
+// The sessions stay open, so everything comes back by itself with the payment
+const OPEN_WHILE_PAUSED = ["/api/restaurant-plan", "/api/payments", "/api/auth", "/api/devices", "/api/push", "/api/support", "/api/app"];
+const isOpenWhilePaused = (url: string) => OPEN_WHILE_PAUSED.some((path) => url === path || url.startsWith(`${path}/`) || url.startsWith(`${path}?`));
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -92,6 +98,13 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     const user = await getSessionUser(token);
     if (!user) {
       return res.status(401).json({ success: false, message: "Token is invalid or expired" });
+    }
+    if (user.planPaused && user.role !== Role.SUPER_ADMIN && !isOpenWhilePaused(req.originalUrl)) {
+      return res.status(402).json({
+        success: false,
+        code: "PLAN_PAUSED",
+        message: user.role === Role.RESTAURANT_OWNER ? "Tu local está suspendido por falta de pago. Paga tu suscripción para seguir." : "El local está suspendido en GoEats. Pregúntale al dueño.",
+      });
     }
     req.user = user;
     next();

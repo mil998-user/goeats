@@ -75,7 +75,7 @@ const PUBLIC_PAGES: Record<string, PageMeta> = {
   },
   "/para-restaurantes": {
     title: "Sistema para restaurantes en Loja, sin comisión | GoEats",
-    description: "Pedidos a domicilio, mesas con QR, cocina, caja, inventario y facturas en un solo sistema. El restaurante recibe el 100 % de la comida. Gratis al comienzo.",
+    description: "Pedidos a domicilio, mesas con QR, cocina, caja, inventario y facturas en un solo sistema. El restaurante recibe el 100 % de la comida. Mira el precio y registra tu local.",
   },
   "/para-motorizados": {
     title: "Trabaja como repartidor en Loja | GoEats",
