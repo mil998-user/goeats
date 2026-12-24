@@ -15,7 +15,7 @@ const loadCategories = async (): Promise<Category[]> => (await apiRequest("/saas
 const add = (list: number[], id: number) => [...new Set([...list, id])].sort((a, b) => a - b);
 
 const FoodTypes: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form, set }) => {
-  const { data, error, reload } = useLoad(loadCategories);
+  const { data, error, reload } = useLoad(loadCategories, ["categories"]);
   if (error) return <LoadError text={error} onRetry={reload} />;
   if (!data) return <p className="set-note">Cargando...</p>;
   if (data.length === 0) return <p className="set-note">GoEats todavía no tiene tipos de comida.</p>;

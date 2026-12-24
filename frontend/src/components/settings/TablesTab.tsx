@@ -35,7 +35,7 @@ const loadAreas = async () => {
 const people = (n: number) => (n === 1 ? "1 persona" : `${n} personas`);
 
 export const TablesTab: React.FC<Props> = ({ slug, restaurantName, wifiSsid, wifiPassword, qrOrderingEnabled, onOrderingChange, onDone }) => {
-  const { data, error, reload } = useLoad(loadAreas);
+  const { data, error, reload } = useLoad(loadAreas, ["tables"]);
   const [area, setArea] = useState<{ id?: number; name: string } | null>(null);
   const [table, setTable] = useState<{ id?: number; areaId: number; number: string; capacity: string } | null>(null);
   const [qr, setQr] = useState<{ table: Table | null } | null>(null);

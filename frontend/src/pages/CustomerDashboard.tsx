@@ -28,6 +28,7 @@ import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
 import { CustomerProfileView } from "../components/CustomerProfileView";
 import { SupportModal } from "../components/SupportModal";
 import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { systemIconForEmoji } from "../utils/systemIcons";
 import { ORDER_RATED_EVENT, OrderRatingBox, type OrderRating } from "../components/OrderRatingBox";
 import { MyReservations } from "../components/MyReservations";
@@ -113,7 +114,7 @@ interface CustomerDashboardProps {
 }
 
 export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab = "orders" }) => {
-  const { user, token, login } = useAuth();
+  const { user, token, login, updateUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -232,14 +233,21 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
   // Tiempo real: lista de pedidos y solicitudes de Plus sin recargar la pagina
   const refreshQuietly = async () => {
     try {
-      const [ordersRes, statsRes, saasRes] = await Promise.all([
+      const [ordersRes, statsRes, saasRes, profileRes] = await Promise.all([
         apiRequest("/orders/customer/my-orders"),
         apiRequest("/orders/customer/stats"),
         apiRequest("/saas/my"),
+        apiRequest("/auth/profile"),
       ]);
-      if (ordersRes.success) setOrders(ordersRes.orders || []);
+      if (ordersRes.success) {
+        const fresh: Order[] = ordersRes.orders || [];
+        setOrders(fresh);
+        // The open tracking window follows its order
+        setTrackingOrder((open) => (open ? fresh.find((o) => o.id === open.id) ?? open : open));
+      }
       if (statsRes.success) setStats(statsRes.stats);
       if (saasRes.success) setSaasOrders(saasRes.orders || []);
+      if (profileRes.user) updateUser({ isPlus: profileRes.user.isPlus });
     } catch {
       // Se intenta otra vez con el siguiente aviso
     }
@@ -251,65 +259,19 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
     .map((o: any) => o.id)
     .join(",");
 
+  const { isConnected } = useSocket();
   useEffect(() => {
-    if (!socket) return;
+    // Joined again after each reconnection: the server forgets the rooms
+    if (!socket || !isConnected) return;
     openOrderIds.split(",").filter(Boolean).forEach((id) => socket.emit("join-order", Number(id)));
-  }, [socket, openOrderIds]);
+  }, [socket, isConnected, openOrderIds]);
 
-  useEffect(() => {
-    let timer: number | undefined;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(refreshQuietly, 400);
-    };
-    const onVisible = () => {
-      if (!document.hidden) refresh();
-    };
-    const events = ["order-status-updated", "order-cancelled", "saas-order-changed", "connect"];
-    events.forEach((name) => socket?.on(name, refresh));
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      window.clearTimeout(timer);
-      events.forEach((name) => socket?.off(name, refresh));
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [socket]);
-
-  // Poll active orders every 8 seconds to update status in tracking modal (fallback)
-  useEffect(() => {
-    const activeOrders = orders.some(o => 
-      o.status !== "DELIVERED" && o.status !== "CANCELLED"
-    );
-
-    if (!activeOrders) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const ordersRes = await apiRequest("/orders/customer/my-orders");
-        if (ordersRes.success) {
-          const freshOrders: Order[] = ordersRes.orders || [];
-          setOrders(freshOrders);
-          
-          // Update currently tracking order details if modal is open
-          if (trackingOrder) {
-            const updated = freshOrders.find(o => o.id === trackingOrder.id);
-            if (updated) {
-              setTrackingOrder(updated);
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Error polling order updates:", err);
-      }
-      // Respaldo del tiempo real: los cambios llegan al instante por el socket
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [orders, trackingOrder]);
+  useLive({ events: ["order-status-updated", "order-cancelled", "saas-order-changed", "rate-order"] }, refreshQuietly);
+  useLive({ topics: ["plans"] }, async () => setPlans((await apiRequest("/saas/plans")).plans || []));
 
   // Real-time WebSocket listener for live driver GPS location and order updates
   useEffect(() => {
-    if (!socket || !isModalOpen || !trackingOrder?.id) return;
+    if (!socket || !isConnected || !isModalOpen || !trackingOrder?.id) return;
 
     // Join the order room
     socket.emit("join-order", trackingOrder.id);
@@ -353,7 +315,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       socket.off("driver-location-updated", handleLocationUpdate);
       socket.off("order-status-updated", handleStatusUpdate);
     };
-  }, [socket, isModalOpen, trackingOrder?.id]);
+  }, [socket, isConnected, isModalOpen, trackingOrder?.id]);
 
   useEffect(() => {
     if (isModalOpen || showPayphoneSimulator) {

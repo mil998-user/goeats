@@ -8,7 +8,8 @@ import { AdminModal } from "../components/admin/AdminModal";
 import { EmailNotificationsTab } from "../components/admin/EmailNotificationsTab";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
+import { useNow } from "../hooks/useNow";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Bell, ChevronDown, ExternalLink, Eye, EyeOff, Plus, Search, Trash2, X } from "lucide-react";
 import "../styles/admin.css";
@@ -359,6 +360,7 @@ export const SuperAdmin: React.FC = () => {
     }
   };
 
+  const [attentionAt, setAttentionAt] = useState(() => Date.now());
   // Everything waiting for a decision. One failure does not hide the rest, and Inicio says it is incomplete.
   const loadAttention = useCallback(async () => {
     const [waiting, progress, reports, driverList, orders] = await Promise.allSettled([
@@ -375,6 +377,7 @@ export const SuperAdmin: React.FC = () => {
     if (orders.status === "fulfilled") setSaasOrders(orders.value.orders || []);
     setAttentionFailed([waiting, progress, reports, driverList, orders].some((r) => r.status === "rejected"));
     setAttentionLoading(false);
+    setAttentionAt(Date.now());
   }, []);
 
   const handleToggleCustomerPlus = async (customerId: number) => {
@@ -604,24 +607,14 @@ export const SuperAdmin: React.FC = () => {
     }
   };
 
-  const { socket } = useSocket();
-
   // Live: orders without a driver, balances and payments. The minutes waiting also move on their own.
-  useEffect(() => {
-    let timer: number | undefined;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(loadAttention, 400);
-    };
-    const events = ["wallet-changed", "saas-order-changed", "dispatch-alert", "delivery-delayed", "delivery-board-changed"];
-    events.forEach((name) => socket?.on(name, refresh));
-    const every = window.setInterval(loadAttention, 60000);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearInterval(every);
-      events.forEach((name) => socket?.off(name, refresh));
-    };
-  }, [socket, loadAttention]);
+  useLive({ topics: ["accounts", "orders"], events: ["wallet-changed", "saas-order-changed", "dispatch-alert", "delivery-delayed", "delivery-board-changed"] }, loadAttention);
+  useLive({ topics: ["restaurants-list", "accounts"] }, loadRestaurants);
+  useLive({ topics: ["accounts"], events: ["saas-order-changed"], enabled: activeTab === "saas_customers" }, () => loadSaasCustomers());
+  useLive({ topics: ["categories"], enabled: activeTab === "saas_categories" }, loadCategories);
+  useLive({ topics: ["plans"], enabled: activeTab === "saas_plans" }, loadPlans);
+  useLive({ topics: ["rates"], enabled: activeTab === "delivery" }, loadRates);
+  const now = useNow();
 
   useEffect(() => {
     if (user?.role !== "SUPER_ADMIN") navigate("/login");
@@ -798,7 +791,7 @@ export const SuperAdmin: React.FC = () => {
       key: "unassigned",
       count: unassigned.length,
       title: unassigned.length === 1 ? "Pedido listo sin motorizado" : "Pedidos listos sin motorizado",
-      detail: oldest ? `El que más espera: #${oldest.id} de ${oldest.restaurant.name}, hace ${waitText(oldest.waitingMinutes)}` : "",
+      detail: oldest ? `El que más espera: #${oldest.id} de ${oldest.restaurant.name}, hace ${waitText(oldest.waitingMinutes + Math.max(0, Math.floor((now - attentionAt) / 60000)))}` : "",
       urgent: true,
       onOpen: openWaiting,
     },

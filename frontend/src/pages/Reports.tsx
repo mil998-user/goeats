@@ -5,7 +5,7 @@ import { StatTile } from "../components/StatTile";
 import { EmptyState } from "../components/EmptyState";
 import { usePrinting } from "../context/usePrinting";
 import { apiRequest } from "../utils/api";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { RestaurantRatings } from "../components/RestaurantRatings";
 import {
   TrendingUp,
@@ -133,20 +133,7 @@ export const Reports: React.FC = () => {
   }, [startDate, endDate]);
 
   // Tiempo real: ventas y pedidos del dia sin recargar
-  const { socket } = useSocket();
-  useEffect(() => {
-    let timer: number | undefined;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(fetchReports, 1500);
-    };
-    const events = ["new-order", "order-status-updated", "order-cancelled", "sale-emitted", "tables-updated"];
-    events.forEach((name) => socket?.on(name, refresh));
-    return () => {
-      window.clearTimeout(timer);
-      events.forEach((name) => socket?.off(name, refresh));
-    };
-  }, [socket, startDate, endDate]);
+  useLive({ topics: ["orders", "menu"], events: ["new-order", "order-status-updated", "order-cancelled", "sale-emitted", "tables-updated"], waitMs: 1500 }, fetchReports);
 
   if (loading && !data) {
     return (

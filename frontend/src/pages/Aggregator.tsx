@@ -4,6 +4,7 @@ import { StarAverage } from "../components/Stars";
 import { BrandLogo } from "../components/BrandLogo";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
+import { useLive } from "../hooks/useLive";
 import {
   Heart,
   Search,
@@ -327,8 +328,7 @@ export const Aggregator: React.FC = () => {
     return augmentedDb;
   };
 
-  useEffect(() => {
-    async function loadRestaurants() {
+  const loadRestaurants = async (quiet = false) => {
       try {
         const catRes = await apiRequest("/saas-categories");
         if (catRes.success) {
@@ -338,14 +338,19 @@ export const Aggregator: React.FC = () => {
         const res = await apiRequest("/restaurants/public/list");
         const list = res.restaurants || [];
         setRestaurants(getAugmentedRestaurants(list));
+        setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error al cargar restaurantes");
+        if (!quiet) setError(err instanceof Error ? err.message : "Error al cargar restaurantes");
       } finally {
         setLoading(false);
       }
-    }
-    loadRestaurants();
+  };
+  useEffect(() => {
+    const timer = setTimeout(() => loadRestaurants(), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens
   }, []);
+  useLive({ topics: ["restaurants-list", "categories"], watch: { name: "watch-list" }, waitMs: 1500 }, () => loadRestaurants(true));
 
   // Sync Food Preferences from user profile, localStorage, or setup query parameter
   useEffect(() => {

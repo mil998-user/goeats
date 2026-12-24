@@ -1,7 +1,8 @@
 // The QR of the table: the owner decides if customers order from the phone or only see the menu (23 Dec 2026).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { api, catalogVariant, configError, login, ownerSession, SLUG } from "./helpers.mjs";
+import { createRequire } from "node:module";
+import { api, API_URL, catalogVariant, configError, login, ownerSession, SLUG } from "./helpers.mjs";
 
 const opts = { skip: configError };
 const catalogPath = `/api/restaurants/public/catalog/${SLUG}`;
@@ -118,4 +119,25 @@ test("al cambiar la clave, el código anterior deja de servir", opts, async () =
   assert.notEqual(tableKey, old);
   assert.equal((await orderAtTable(5, old)).status, 403);
   assert.ok((await orderAtTable(5)).status < 300);
+});
+
+test("el celular de la mesa se entera solo de los cambios de su pedido", opts, async () => {
+  const { io } = createRequire(new URL("../../../frontend/package.json", import.meta.url))("socket.io-client");
+  const { order, statusToken } = (await orderAtTable()).json;
+  const phone = io(API_URL, { transports: ["websocket"], forceNew: true, reconnection: false });
+  try {
+    const events = [];
+    phone.onAny((name, data) => events.push([name, data]));
+    const watch = (data) => phone.timeout(2000).emitWithAck("watch-table-order", { slug: SLUG, orderId: order.id, ...data });
+    assert.equal(await watch({ token: "x".repeat(statusToken.length) }), false);
+    assert.equal(await watch({ token: statusToken }), true);
+    const { items } = (await mine("GET", `/orders/${order.id}`)).json.order;
+    assert.equal((await mine("PUT", `/kitchen/items/${items[0].id}/status`, { status: "READY" })).status, 200);
+    for (let i = 0; i < 40 && events.length === 0; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+    // Only that something changed: neither dishes nor names of the other tables
+    assert.ok(events.length > 0);
+    assert.deepEqual(events[0], ["live", { topics: ["orders"] }]);
+  } finally {
+    phone.disconnect();
+  }
 });

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
+import { useNow } from "../hooks/useNow";
 import { appAlert, appPrompt } from "./AppDialogs";
 
 interface Unassigned {
@@ -47,6 +49,9 @@ export const UnassignedDeliveries: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
+  // The minutes move on their own
+  const passed = Math.max(0, Math.floor((useNow() - loadedAt) / 60000));
 
   const load = useCallback(() => {
     Promise.all([apiRequest("/delivery/unassigned"), apiRequest("/delivery/in-progress"), apiRequest("/delivery/drivers")])
@@ -57,14 +62,13 @@ export const UnassignedDeliveries: React.FC = () => {
         setDrivers((list.drivers || []).filter((d: Driver) => d.isActive).sort((a: Driver, b: Driver) => b.walletBalance - a.walletBalance));
         setError(null);
         setLoaded(true);
+        setLoadedAt(Date.now());
       })
       .catch((err: unknown) => setError((err instanceof Error && err.message) || "No se pudo cargar."));
   }, []);
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 60000);
-    return () => window.clearInterval(timer);
   }, [load]);
 
   useEffect(() => {
@@ -75,13 +79,12 @@ export const UnassignedDeliveries: React.FC = () => {
     };
     socket.on("dispatch-alert", onAlert);
     socket.on("delivery-delayed", onAlert);
-    socket.on("delivery-board-changed", load);
     return () => {
       socket.off("dispatch-alert", onAlert);
       socket.off("delivery-delayed", onAlert);
-      socket.off("delivery-board-changed", load);
     };
   }, [socket, load]);
+  useLive({ topics: ["accounts"], events: ["delivery-board-changed", "wallet-changed"] }, load);
 
   const run = async (path: string, body: Record<string, unknown>) => {
     setBusy(true);
@@ -138,7 +141,7 @@ export const UnassignedDeliveries: React.FC = () => {
                 <div className="adm-row-main">
                   <div className="adm-row-name">
                     #{o.id} de {o.restaurant.name}
-                    <span className={`adm-tag ${o.alerted ? "is-bad" : "is-wait"}`}>Espera {waitText(o.waitingMinutes)}</span>
+                    <span className={`adm-tag ${o.alerted ? "is-bad" : "is-wait"}`}>Espera {waitText(o.waitingMinutes + passed)}</span>
                   </div>
                   <div className="adm-meta">
                     <span>${o.total.toFixed(2)}</span>
@@ -187,7 +190,7 @@ export const UnassignedDeliveries: React.FC = () => {
                   <div className="adm-meta">
                     <span>{o.deliveryDriver?.name || "Sin motorizado"}</span>
                     {o.deliveryDriver?.phone && <a href={`tel:${o.deliveryDriver.phone}`}>{o.deliveryDriver.phone}</a>}
-                    <span>Hace {waitText(o.minutes)}</span>
+                    <span>Hace {waitText(o.minutes + passed)}</span>
                     <span>{o.locationMinutes !== null ? `Ubicación de hace ${waitText(o.locationMinutes)}` : "Sin ubicación"}</span>
                   </div>
                 </div>

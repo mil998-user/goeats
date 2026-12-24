@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getUnassignedDeliveries } from "./dispatch";
 import { authMiddleware } from "../../middlewares/auth";
+import { announceAdmin } from "../../config/live";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
 import {
@@ -54,11 +55,11 @@ router.get("/history", authorize([Role.MOTORIZADO]), getDriverDeliveryHistory);
 
 // Super Admin endpoints (Role: SUPER_ADMIN)
 router.get("/drivers", authorize([Role.SUPER_ADMIN]), getDriversList);
-router.post("/drivers/:id/toggle-active", authorize([Role.SUPER_ADMIN]), toggleDriverActive);
+router.post("/drivers/:id/toggle-active", announceAdmin("accounts"), authorize([Role.SUPER_ADMIN]), toggleDriverActive);
 router.post("/recharge", authorize([Role.SUPER_ADMIN]), rechargeDriverWallet);
 router.post("/settle", authorize([Role.SUPER_ADMIN]), settleDriverBalance);
 router.get("/rates", authorize([Role.SUPER_ADMIN]), getDeliveryRates);
-router.post("/rates", authorize([Role.SUPER_ADMIN]), saveDeliveryRate);
+router.post("/rates", announceAdmin("rates"), authorize([Role.SUPER_ADMIN]), saveDeliveryRate);
 router.get("/incidents", authorize([Role.SUPER_ADMIN]), getIncidents);
 router.get("/in-progress", authorize([Role.SUPER_ADMIN]), getInProgressDeliveries);
 router.post("/orders/:id(\\d+)/assign", authorize([Role.SUPER_ADMIN]), assignOrderToDriver);

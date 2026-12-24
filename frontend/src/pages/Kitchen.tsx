@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
 import { usePrinting } from "../context/usePrinting";
 import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { apiRequest } from "../utils/api";
 import { ArrowLeft, BellRing, Check, History } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
@@ -152,28 +153,15 @@ const KitchenScreen: React.FC = () => {
       playAlert();
       fetchItems();
     };
-    const handleItemStatusUpdated = () => fetchItems();
-
     socket.on("new-order", handleNewOrder);
     // Platos sumados a una cuenta que ya estaba en cocina (QR de la mesa, mesero o cliente)
     socket.on("kitchen-items-added", handleNewOrder);
-    socket.on("kitchen-item-status-updated", handleItemStatusUpdated);
-    socket.on("order-status-updated", handleItemStatusUpdated);
-    // An order moved to another table, or tables joined or separated
-    socket.on("order-table-changed", handleItemStatusUpdated);
-    socket.on("tables-updated", handleItemStatusUpdated);
-    // When the connection comes back (signal, phone unlocked) the data is asked again
-    socket.on("connect", handleItemStatusUpdated);
     return () => {
       socket.off("new-order", handleNewOrder);
       socket.off("kitchen-items-added", handleNewOrder);
-      socket.off("kitchen-item-status-updated", handleItemStatusUpdated);
-      socket.off("order-status-updated", handleItemStatusUpdated);
-      socket.off("order-table-changed", handleItemStatusUpdated);
-      socket.off("tables-updated", handleItemStatusUpdated);
-      socket.off("connect", handleItemStatusUpdated);
     };
   }, [socket]);
+  useLive({ topics: ["orders"], events: ["kitchen-item-status-updated", "order-status-updated", "order-table-changed", "tables-updated"] }, fetchItems);
 
   const setMany = async (list: OrderItem[], status: "PENDING" | "READY" | "SERVED", undoText?: string) => {
     const done: number[] = [];

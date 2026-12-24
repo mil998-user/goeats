@@ -106,7 +106,7 @@ Las promociones nunca van mezcladas con estos avisos. Exigen permiso aparte (reg
 | Regla | Decisión |
 |---|---|
 | Comida y otros bienes físicos no usan el cobro de Apple | Los pedidos se pagan como hoy |
-| Una suscripción digital vendida en la app puede exigir el cobro de Apple o Google, con su comisión | **GoEats Plus no se vende en la app.** Quien ya lo tiene, usa sus beneficios. Se vende en la web, y la app no enlaza a esa compra |
+| Una suscripción digital puede exigir el cobro de Apple o Google; los bienes y servicios físicos, no | **GoEats Plus se vende dentro de la app con PayPhone** (decisión del dueño, 24 dic). Se presenta como lo que es: ahorro en comida y envíos reales. Ver sección 13 |
 | Recargar saldo del motorizado | No es una compra del consumidor, pero Apple podría objetarlo. Se explica en la revisión. Si lo rechazan, en iPhone se recarga desde la web |
 | Si hay entrada con Google o Facebook, Apple exige otra opción equivalente | La primera versión entra **solo con correo y clave**. Quien se registró con Google crea su clave con "¿Olvidaste tu contraseña?" |
 | Borrar la cuenta dentro de la app y también desde una página web | Existe para clientes. Falta en motorizado y personal, y la página pública `/eliminar-cuenta` |
@@ -134,6 +134,7 @@ Las promociones nunca van mezcladas con estos avisos. Exigen permiso aparte (reg
 | | Qué queda funcionando | Necesita del dueño |
 |---|---|---|
 | **1. Todo en tiempo real** | Nadie recarga: menú, precios, agotados, local abierto o cerrado, Ajustes, QR sin cuenta | Nada. Se hace en local |
+| **1B. Promociones y Plus con PayPhone** | Platos en promoción en todos los locales, mejor precio para Plus y cobro real de Plus | Cuenta de PayPhone Business y sus credenciales |
 | **2. Avisos y sesiones** | Fila de avisos, sesiones por aparato, push en la web y "Probar avisos" | Proyecto de Firebase para el envío real |
 | **3. App GoEats (clientes)** | App Android e iPhone con push | Servidor publicado, cuentas y teléfonos |
 | **4. App GoEats Socios** | Motorizado con ubicación y restaurante con avisos insistentes | Lo mismo |
@@ -154,7 +155,39 @@ Aprobar una entrega aprueba las suyas, no las de las siguientes.
 
 ## 12. Fuera de este plan
 
-Promociones por push, widgets, venta de Plus en la app, entrada con Google, Apple o Facebook en la app, app del Administrador y pedidos sin internet.
+Promociones por push, widgets, entrada con Google, Apple o Facebook en la app, app del Administrador y pedidos sin internet.
+
+## 13. GoEats Plus con PayPhone, sin salir de la app
+
+- El cliente toca "Pagar" y PayPhone se abre en una **ventana segura encima de la app**. Al terminar se cierra sola y vuelve a su compra. PayPhone prohíbe mostrar su página incrustada (`webview` o `iframe`), por eso se usa la ventana del sistema y no una pantalla nuestra.
+- GoEats nunca ve ni guarda los datos de la tarjeta.
+- El servidor crea el cobro con el precio del plan y lo confirma con PayPhone. Plus se activa **solo** si PayPhone responde aprobado, con el mismo valor y la misma compra. Lo que diga el teléfono no cuenta.
+- PayPhone devuelve el dinero si no se confirma en 5 minutos. El servidor revisa los cobros abiertos cada 30 segundos, aunque el cliente cierre la app.
+- Confirmar dos veces el mismo pago no suma dos meses.
+- Primera versión: se paga por período, sin renovación automática, con recordatorio 3 días antes. Guardar la tarjeta para renovar sola pide una autorización de PayPhone de 3 a 5 días hábiles; va después.
+- PayPhone publica un costo de 5 % + IVA por cobro con tarjeta. Hay que contarlo en el precio de Plus.
+- El mismo camino sirve luego para la recarga del motorizado y para pagar pedidos con tarjeta.
+
+**En las tiendas.** Google excluye de su cobro los servicios físicos y nombra el reparto de comida. Apple pide otro medio de pago para bienes y servicios que se consumen fuera de la app, y su cobro para funciones digitales. Plus encaja en lo primero **si todos sus beneficios son sobre comida y envíos**: no se le suman beneficios digitales, como quitar anuncios o insignias. La decisión final es de Apple. Se explica en la nota al revisor; si lo rechazara, en iPhone habría que ofrecer además el cobro de Apple.
+
+## 14. Platos en promoción
+
+Hoy un plato puede tener precio de promoción con fecha de fin, igual para todos. Plus solo da envío gratis.
+
+| | Precio de ejemplo |
+|---|---|
+| Normal | $8,00 |
+| Promoción, para todos | $6,50 |
+| Promoción Plus | $5,50 |
+
+- Cada local debe tener **al menos una promoción activa para todos** y, en ella, un precio Plus menor. El Administrador puede subir ese mínimo.
+- El precio Plus siempre es menor que el de promoción; el servidor lo exige.
+- Quien no es Plus ve los dos precios: "Con Plus: $5,50". Es la mejor invitación a suscribirse.
+- El precio lo decide el servidor según la cuenta. En la mesa, el cliente Plus lo recibe si pide desde su cuenta; en caja, si el cajero lo busca por su cédula.
+- La promoción la asume el restaurante, y se le dice claramente al crearla.
+- Si un local se queda sin promoción: aviso al dueño 3 días antes y el día que vence. El Administrador ve la lista. **No se apaga el local ni se inventa un descuento.**
+- Un local nuevo elige su plato en promoción antes de poder aparecer en la lista de restaurantes. Los actuales siguen visibles y reciben el aviso.
+- Las promociones salen primero en el menú y en "Promociones" del inicio.
 
 ---
 
@@ -187,6 +220,8 @@ Las entregas 1 y 2 están detalladas. De la 3 a la 5 se fijan decisiones, archiv
 
 ## Entrega 1. Todo en tiempo real
 
+> **Hecha el 24/12/2026.** Diferencias con lo escrito: (1) el servidor manda un solo aviso, `live`, con los temas que cambiaron; (2) se guardó en un solo commit; (3) al cambiar de cuenta en otra pestaña se conserva la recarga: es la única forma segura de que no quede en pantalla ningún dato de la cuenta anterior.
+
 ### Tarea 1.1: El servidor avisa todo cambio
 
 **Files:**
@@ -206,7 +241,7 @@ export function publishAdmin(io: Server | null | undefined, ...topics: LiveTopic
 ```
 Públicos: `menu` y `restaurant` van a `publicRoom`; `restaurant` llega también a `PUBLIC_LIST_ROOM` como `restaurants-list`. `staff`, `registers`, `inventory` y `customers` **nunca** salen a salas públicas.
 
-- [ ] **Step 1: Pruebas que fallan.** Unitaria con un `io` falso que anota sala y evento:
+- [x] **Step 1: Pruebas que fallan.** Unitaria con un `io` falso que anota sala y evento:
   - `menu reaches the staff and the public page`
   - `inventory never reaches public rooms`
 
@@ -215,10 +250,10 @@ Públicos: `menu` y `restaurant` van a `publicRoom`; `restaurant` llega también
   - `closing the restaurant reaches the public list`
   - `another restaurant receives nothing`
   - `a failed change (400) sends nothing`
-- [ ] **Step 2:** `npm run test:unit` y `npm run test:api`. Expected: FAIL, `live.ts` no existe.
-- [ ] **Step 3: Implementar.** Se llama después de guardar y antes de responder. Revisar las 38 rutas que modifican datos en `menu`, `restaurants`, `tables`, `inventory`, `clients` y `purchases`, y anotar en el commit las que no necesitan aviso y por qué.
-- [ ] **Step 4:** Pasar las pruebas. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: avisar en vivo los cambios de menú, local y ajustes`
+- [x] **Step 2:** `npm run test:unit` y `npm run test:api`. Expected: FAIL, `live.ts` no existe.
+- [x] **Step 3: Implementar.** Se llama después de guardar y antes de responder. Revisar las 38 rutas que modifican datos en `menu`, `restaurants`, `tables`, `inventory`, `clients` y `purchases`, y anotar en el commit las que no necesitan aviso y por qué.
+- [x] **Step 4:** Pasar las pruebas. Expected: PASS.
+- [x] **Step 5: Commit** `feat: avisar en vivo los cambios de menú, local y ajustes`
 
 ### Tarea 1.2: Una sola forma de escuchar en las pantallas
 
@@ -239,15 +274,15 @@ export function useLive(
 ```
 `useLive` recarga con sus temas y eventos, con `connect`, con `online` y al volver a la vista. Mientras no hay conexión y la pantalla está a la vista, recarga cada 20 s; conectado, no hace sondeos.
 
-- [ ] **Step 1: Pruebas que fallan** de `refreshQueue`, con reloj simulado:
+- [x] **Step 1: Pruebas que fallan** de `refreshQueue`, con reloj simulado:
   - `ten requests in 400 ms load once`
   - `a request during a load runs one more load at the end`
   - `a failed load doesn't block the next one`
   - `stop cancels the pending load`
-- [ ] **Step 2:** Expected: FAIL.
-- [ ] **Step 3: Implementar.** `ConnectionBar` sale tras 3 s sin conexión, para no parpadear, con el texto "Sin conexión. Reconectando…".
-- [ ] **Step 4:** Expected: PASS y `build` correcto.
-- [ ] **Step 5: Commit** `feat: una sola forma de actualizar las pantallas en vivo`
+- [x] **Step 2:** Expected: FAIL.
+- [x] **Step 3: Implementar.** `ConnectionBar` sale tras 3 s sin conexión, para no parpadear, con el texto "Sin conexión. Reconectando…".
+- [x] **Step 4:** Expected: PASS y `build` correcto.
+- [x] **Step 5: Commit** `feat: una sola forma de actualizar las pantallas en vivo`
 
 ### Tarea 1.3: Pasar todas las pantallas
 
@@ -265,11 +300,11 @@ export function useLive(
 
 El envío de ubicación del motorizado y el respaldo de 20 s de impresión se mantienen: no son recargas de pantalla. El contador de minutos del Administrador pasa a un reloj local que no pide datos.
 
-- [ ] **Step 1:** Recorrido automático con dos navegadores por pantalla. Anotar cuáles no cambian solas. Expected: Menú, Ajustes e inicio de clientes fallan.
-- [ ] **Step 2:** Cambiar cada pantalla a `useLive`. Los formularios guardan su propio borrador: `reload` cambia los datos de fondo, no los campos ya tocados. Si otra persona cambió lo mismo, se ve "Otra persona cambió estos datos" con "Ver lo nuevo".
-- [ ] **Step 3:** Si un plato del carrito se agota o cambia de precio, avisar en el carrito antes de confirmar. El servidor ya decide el precio final.
-- [ ] **Step 4:** Repetir el recorrido. Expected: todas cambian en menos de 2 s y ningún formulario pierde texto.
-- [ ] **Step 5: Commit** `feat: todas las pantallas se actualizan solas`
+- [x] **Step 1:** Recorrido automático con dos navegadores por pantalla. Anotar cuáles no cambian solas. Expected: Menú, Ajustes e inicio de clientes fallan.
+- [x] **Step 2:** Cambiar cada pantalla a `useLive`. Los formularios guardan su propio borrador: `reload` cambia los datos de fondo, no los campos ya tocados. Si otra persona cambió lo mismo, se ve "Otra persona cambió estos datos" con "Ver lo nuevo".
+- [x] **Step 3:** Si un plato del carrito se agota o cambia de precio, avisar en el carrito antes de confirmar. El servidor ya decide el precio final.
+- [x] **Step 4:** Repetir el recorrido. Expected: todas cambian en menos de 2 s y ningún formulario pierde texto.
+- [x] **Step 5: Commit** `feat: todas las pantallas se actualizan solas`
 
 ### Tarea 1.4: Tiempo real para clientes sin cuenta
 
@@ -279,23 +314,33 @@ El envío de ubicación del motorizado y el respaldo de 20 s de impresión se ma
 
 **Interfaces (Produces):** conexión sin token con `socket.data.user = null`; eventos del cliente `watch-restaurant` `{ slug }`, `watch-list` y `watch-table-order` `{ slug, orderId, token }`. Este último usa la **misma comprobación** que `/restaurants/public/catalog/:slug/order-status/:id`, extraída a una función compartida.
 
-- [ ] **Step 1: Pruebas que fallan:**
+- [x] **Step 1: Pruebas que fallan:**
   - `a guest hears the menu of the restaurant it watches`
   - `a guest with a wrong token doesn't join the order`
   - `a guest can't use join-order and never receives new-order`
   - `an invalid token is rejected, not treated as a guest`
   - `a guest can watch 5 orders at most`
-  - `the 21st connection from one address in a minute is rejected`
-- [ ] **Step 2:** Expected: FAIL (hoy se rechaza la conexión sin token).
-- [ ] **Step 3: Implementar.** El límite es solo para conexiones sin cuenta. Probarlo pensando en un local: todas sus mesas salen a internet por la misma dirección. Usar 20 por minuto y dejar el valor en `env.ts` como `GUEST_SOCKETS_PER_MINUTE`; quien pase el límite sigue con el respaldo de 20 s. Quitar el sondeo de 15 s.
-- [ ] **Step 4:** Expected: PASS. En el navegador, el QR muestra "En cocina" sin recargar.
-- [ ] **Step 5: Commit** `feat: tiempo real en el QR y en la web sin cuenta`
+  - `too many guest connections from one address are rejected`
+- [x] **Step 2:** Expected: FAIL (hoy se rechaza la conexión sin token).
+- [x] **Step 3: Implementar.** El límite es solo para conexiones sin cuenta. Probarlo pensando en un local: todas sus mesas salen a internet por la misma dirección. Usar 60 por minuto y dejar el valor en `env.ts` como `GUEST_SOCKETS_PER_MINUTE`; quien pase el límite sigue con el respaldo de 20 s. Quitar el sondeo de 15 s.
+- [x] **Step 4:** Expected: PASS. En el navegador, el QR muestra "En cocina" sin recargar.
+- [x] **Step 5: Commit** `feat: tiempo real en el QR y en la web sin cuenta`
 
 ### Tarea 1.5: Cierre de la entrega
 
-- [ ] Recorrido completo cortando el servidor 30 s: la barra sale, al volver todo se pone al día y no hay errores en la consola.
-- [ ] Cambio de cuenta en otra pestaña (`AuthContext`) sin recargar la página: se reemplaza la sesión en memoria. Probar que no quede ningún dato de la cuenta anterior; si queda, se conserva la recarga y se deja escrito.
-- [ ] Todas las pruebas, `build`, ESLint y `docs/SISTEMA_GOEATS_DOCUMENTACION.md` al día.
+- [x] Recorrido completo cortando el servidor 30 s: la barra sale, al volver todo se pone al día y no hay errores en la consola.
+- [x] Cambio de cuenta en otra pestaña (`AuthContext`) sin recargar la página: se reemplaza la sesión en memoria. Probar que no quede ningún dato de la cuenta anterior; si queda, se conserva la recarga y se deja escrito.
+- [x] Todas las pruebas, `build`, ESLint y `docs/SISTEMA_GOEATS_DOCUMENTACION.md` al día.
+
+---
+
+## Entrega 1B. Promociones y Plus con PayPhone
+
+**Decisiones fijas:** `MenuItemVariant.plusPromoPrice Float?`; `getEffectivePrice(variant, { isPlus, now })` en `utils/promotions.ts`, usado por web, mesa, caja y reportes; el mínimo de promociones en la configuración general. Pagos en `modules/payments/`: modelo `PaymentIntent` (compra, valor en centavos, `clientTransactionId` único, estado, vencimiento), `Prepare` y `V2/Confirm` de PayPhone detrás de una interfaz que las pruebas reemplazan. Credenciales solo en el servidor.
+
+**Pruebas que mandan:** el precio Plus no se cobra a quien no es Plus ni a un Plus vencido; Plus no puede costar igual o más que la promoción; un pago aprobado con otro valor no activa nada; confirmar dos veces activa una vez; cerrar la app tras pagar igual activa Plus; un pago cancelado no activa; al vencer Plus a mitad de compra, el cliente ve el precio nuevo antes de confirmar.
+
+El paso a paso se escribe al empezarla.
 
 ---
 
@@ -455,7 +500,7 @@ export interface PushAdapter {
 - Al 23 de diciembre de 2026, Capacitor 9 trabaja con iPhone desde iOS 16 y Android desde la versión 8. Google exige apuntar a Android 16 (API 36) o superior; Capacitor 9 usa API 37.
 - La app usa siempre las direcciones publicadas (`VITE_API_URL`, `VITE_SOCKET_URL`). CORS suma solo `https://localhost` y `capacitor://localhost`.
 - Las llaves de sesión van al almacén cifrado, no a `localStorage`. El JWT queda en memoria.
-- Compras Plus, entrada con Google o Facebook, pago simulado y simulador de reparto quedan fuera **al compilar**, no solo ocultos.
+- Entrada con Google o Facebook, pago simulado y simulador de reparto quedan fuera **al compilar**, no solo ocultos.
 - `GET /api/app/version` → `{ minimum, latest }`: una versión muy vieja pide actualizar. El servidor sigue atendiendo a la versión anterior.
 
 - `pushToken` guarda el identificador que entregue Firebase. El plugin 9 cambia de "token" a "Firebase Installation ID": al empezar se comprueba que `firebase-admin` lo acepte, antes de escribir el resto.
@@ -506,6 +551,8 @@ Orden: prueba interna → prueba cerrada (12 personas y 14 días si la cuenta es
 ## Fuentes consultadas el 23 de diciembre de 2026
 
 - Capacitor: [requisitos](https://capacitorjs.com/docs/getting-started/environment-setup), [versión 9](https://capacitorjs.com/docs/updating/9-0), [enlaces](https://capacitorjs.com/docs/guides/deep-links)
+- PayPhone: [botón de pago](https://docs.payphone.app/boton-de-pago-por-redireccion), [guardar tarjeta](https://docs.payphone.app/tokenizacion), [costo](https://docs.payphone.app/)
+- Google: [qué no usa su cobro](https://support.google.com/googleplay/android-developer/answer/10281818)
 - Push: [plugin de Firebase](https://capawesome.io/plugins/firebase/cloud-messaging/), [aparatos muertos](https://firebase.google.com/docs/cloud-messaging/manage-tokens), [prioridad](https://firebase.google.com/docs/cloud-messaging/android/message-priority), [precios](https://firebase.google.com/pricing)
 - Google: [API exigida](https://support.google.com/googleplay/android-developer/answer/11926878), [prueba cerrada](https://support.google.com/googleplay/android-developer/answer/14151465), [borrar cuenta](https://support.google.com/googleplay/android-developer/answer/13327111), [ubicación](https://support.google.com/googleplay/android-developer/answer/9799150), [cuenta](https://support.google.com/googleplay/android-developer/answer/6112435)
 - Android: [servicios en primer plano](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start), [permisos de ubicación](https://developer.android.com/develop/sensors-and-location/location/permissions)

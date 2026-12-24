@@ -2220,3 +2220,17 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Unir cuentas** ya no bloquea un instante todos los pedidos: antes podía rechazar un pedido nuevo que llegara justo entonces.
 - **Al publicar** hay que aplicar la migración `20261224090000_cocina_solo_comandas` (solo agrega columnas y tablas).
 - **Pruebas:** `tests/unit/{kitchenMode,ticketDiff,printQueue}.test.ts` y `tests/api/comandas.test.mjs`. Falta probar con una impresora, una tablet Android y un iPad reales.
+
+## Todo en tiempo real (24/12/2026)
+
+- **Nadie recarga.** Las pantallas del restaurante, cliente, motorizado y administrador, y las públicas, se actualizan solas. Se quitaron los botones "Actualizar" de Mesas y del motorizado, y las consultas cada 15, 30 y 60 segundos.
+- **Cómo funciona:** al guardarse un cambio, el servidor manda el aviso `live` con los temas que cambiaron (`menu`, `orders`, `tables`...), nunca con datos (`backend/src/config/live.ts`). Cada pantalla pide de nuevo solo lo suyo, con sus permisos (`frontend/src/hooks/useLive.ts`). Un cambio rechazado no avisa.
+- **Al crear una ruta que guarda cambios** hay que ponerle `announce("tema")` o `announceAdmin("tema")`; si no, las demás pantallas no se enteran.
+- **Sin cuenta también:** la portada, la lista, la carta y el pedido por QR. Quien no tiene cuenta solo sigue lo público y el pedido de su mesa, con la clave de ese pedido.
+- **Límite:** 60 conexiones nuevas por minuto sin cuenta y por dirección (`GUEST_SOCKETS_PER_MINUTE`). Quien lo pasa se actualiza cada 20 segundos.
+- **Lista pública:** sigue 30 segundos en memoria, pero se borra apenas cambia un local, su menú o una categoría (`backend/src/config/publicList.ts`).
+- **Formularios:** lo que se está escribiendo no se pierde. En Ajustes, si otra persona cambió lo mismo, se avisa y se elige "Ver lo nuevo" o guardar lo propio.
+- **Pedido del cliente:** si un plato se agota o cambia de precio, se avisa antes de confirmar.
+- **Sin conexión:** sale "Sin conexión. Reconectando…" y se conserva lo que estaba en pantalla. Al volver, todo se pone al día.
+- **Única recarga que queda:** al entrar con otra cuenta en otra pestaña, para que no quede a la vista ningún dato de la anterior.
+- **Pruebas:** `backend/tests/api/live.test.mjs`, `backend/tests/api/mesa.test.mjs` y, en `frontend`, `npm run test:unit`.

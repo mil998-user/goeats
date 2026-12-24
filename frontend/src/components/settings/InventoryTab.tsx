@@ -379,7 +379,7 @@ const Credits: React.FC<PartProps> = ({ data, send, saving }) => {
 };
 
 export const InventoryTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
-  const { data, error, reload } = useLoad(loadInventory);
+  const { data, error, reload } = useLoad(loadInventory, ["inventory", "orders"]);
   const [tab, setTab] = useState<"supplies" | "purchase" | "movements" | "suppliers" | "credits">("supplies");
   const [saving, setSaving] = useState(false);
 

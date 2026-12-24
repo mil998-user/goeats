@@ -1,6 +1,7 @@
 import { OrderItemStatus, OrderStatus, OrderType } from "@prisma/client";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
+import { publishDishesLeft, publishRestaurant } from "../../config/live";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { releaseTable, tableWithGroup } from "../../utils/tables";
@@ -108,6 +109,8 @@ export async function cancelOrderAndNotify(
 
   const safeOrder = hideDeliveryPin(updatedOrder);
   if (io) {
+    publishRestaurant(io, order.restaurantId, "orders", "tables");
+    void publishDishesLeft(io, order.restaurantId);
     notifyDeliveryBoard(io);
     if (ticketed) announceTickets(io, order.restaurantId);
     io.to(`restaurant-${updatedOrder.restaurantId}`).to(`order-${order.id}`).emit("order-cancelled", safeOrder);

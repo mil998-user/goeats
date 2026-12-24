@@ -5,7 +5,7 @@ import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { useAuth } from "../context/AuthContext";
 import { usePrinting } from "../context/usePrinting";
 import { OrderStaffLine } from "../components/OrderStaffLine";
@@ -30,7 +30,6 @@ const PAGE = 50;
 
 export const Orders: React.FC = () => {
   const navigate = useNavigate();
-  const { socket } = useSocket();
   const { user } = useAuth();
   const { usesTickets, copyOrder } = usePrinting();
   const [orders, setOrders] = useState<any[]>([]);
@@ -81,33 +80,8 @@ export const Orders: React.FC = () => {
 
   useEffect(() => {
     fetchOrders();
-
-    if (socket) {
-      const handleSocketUpdate = () => {
-        fetchOrders();
-      };
-      socket.on("new-order", handleSocketUpdate);
-      socket.on("order-status-updated", handleSocketUpdate);
-      socket.on("order-cancelled", handleSocketUpdate);
-      // Platos listos o servidos cambian lo que dice cada pedido
-      socket.on("kitchen-item-status-updated", handleSocketUpdate);
-      // An order moved to another table, or tables joined or separated
-      socket.on("order-table-changed", handleSocketUpdate);
-      socket.on("tables-updated", handleSocketUpdate);
-      // Al volver la conexion (senal, celular desbloqueado) se piden los datos de nuevo
-      socket.on("connect", handleSocketUpdate);
-
-      return () => {
-        socket.off("new-order", handleSocketUpdate);
-        socket.off("order-status-updated", handleSocketUpdate);
-        socket.off("order-cancelled", handleSocketUpdate);
-        socket.off("kitchen-item-status-updated", handleSocketUpdate);
-        socket.off("order-table-changed", handleSocketUpdate);
-        socket.off("tables-updated", handleSocketUpdate);
-        socket.off("connect", handleSocketUpdate);
-      };
-    }
-  }, [socket, fetchOrders]);
+  }, [fetchOrders]);
+  useLive({ topics: ["orders"], events: ["new-order", "order-status-updated", "order-cancelled", "kitchen-item-status-updated", "order-table-changed", "tables-updated"] }, fetchOrders);
 
   const handleApprovePayment = async (orderId: number) => {
     setVerifying(true);

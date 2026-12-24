@@ -3,6 +3,7 @@ import { getEffectivePrice, isPromoActive, toSaleVariant } from "../../utils/pro
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
+import { keepPublicList, publicListVersion, readPublicList } from "../../config/publicList";
 import { OrderType, OrderStatus, OrderItemStatus, Prisma, RestaurantStatus } from "@prisma/client";
 
 // Only approved, active restaurants are visible to the public (marketplace, catalog, QR)
@@ -426,16 +427,11 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
   }
 }
 
-// The public list is the same for every visitor and changes rarely, so it is kept for a few seconds
-// instead of asking the database on every visit. PUBLIC_LIST_CACHE_SECONDS=0 turns it off.
-const PUBLIC_LIST_CACHE_MS = Math.max(0, Number(process.env.PUBLIC_LIST_CACHE_SECONDS ?? 30)) * 1000 || 0;
-let publicListCache: { expiresAt: number; restaurants: unknown[] } | null = null;
-
 export async function getPublicRestaurantList(req: Request, res: Response, next: NextFunction) {
   try {
-    if (publicListCache && publicListCache.expiresAt > Date.now()) {
-      return res.status(200).json({ success: true, restaurants: publicListCache.restaurants });
-    }
+    const kept = readPublicList();
+    if (kept) return res.status(200).json({ success: true, restaurants: kept });
+    const asOf = publicListVersion();
 
     const startOfWeek = new Date();
     startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
@@ -504,9 +500,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       promoText: restaurant.promoText || (withPromo.has(restaurant.id) ? "Platos en promoción" : null),
       ordersThisWeek: orderCountByRestaurantId.get(restaurant.id) || 0,
     }));
-    if (PUBLIC_LIST_CACHE_MS > 0) {
-      publicListCache = { expiresAt: Date.now() + PUBLIC_LIST_CACHE_MS, restaurants: list };
-    }
+    keepPublicList(list, asOf);
 
     return res.status(200).json({ success: true, restaurants: list });
   } catch (error) {
@@ -598,6 +592,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     if (!restaurant) {
       return res.status(404).json({ success: false, message: "Restaurant not found or inactive" });
     }
+    req.restaurantId = restaurant.id; // For the live notice of the route
 
     if (!type || !customerName || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: "Type, customerName, and non-empty items are required" });

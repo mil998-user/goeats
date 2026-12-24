@@ -14,6 +14,7 @@ import {
   setRecipe,
 } from "./menu.controller";
 import { authMiddleware } from "../../middlewares/auth";
+import { announce } from "../../config/live";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
@@ -23,6 +24,7 @@ const router = Router();
 // Apply auth and tenant middlewares to all routes
 router.use(authMiddleware);
 router.use(tenantMiddleware);
+router.use(announce("menu"));
 
 // Categories routes
 router.get("/categories", authorize([Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO]), getMenuCategories);

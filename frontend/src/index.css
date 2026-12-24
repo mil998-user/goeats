@@ -5600,3 +5600,26 @@ body.has-tabbar .app-content {
   outline-offset: 2px;
 }
 
+
+/* No connection: a small white notice under the top bar, so it never covers its buttons */
+.ge-offline {
+  position: fixed;
+  top: calc(72px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #1a1a1a;
+  border-radius: var(--r-ctl);
+  background: #fff;
+  color: #1a1a1a;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -3,6 +3,7 @@ import { DishGroupsEditor } from "../components/DishGroupsEditor";
 import { draftToGroups, groupsToDraft, readDishOptions, splitIngredients, type GroupDraft } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
+import { useLive } from "../hooks/useLive";
 import {
   FolderPlus,
   Plus,
@@ -78,9 +79,9 @@ export const Menu: React.FC = () => {
   const [newIngredientSupplyId, setNewIngredientSupplyId] = useState("");
   const [newIngredientQty, setNewIngredientQty] = useState("");
 
-  const loadMenuData = async () => {
+  const loadMenuData = async (quiet = false) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const catRes = await apiRequest("/menu/categories?includeHidden=true");
       setCategories(catRes.categories || []);
       if (catRes.categories && catRes.categories.length > 0 && !selectedCategoryId) {
@@ -102,6 +103,8 @@ export const Menu: React.FC = () => {
   useEffect(() => {
     loadMenuData();
   }, []);
+  // Changed on another device: the list moves, an open form stays as it is
+  useLive({ topics: ["menu", "inventory"] }, () => loadMenuData(true));
 
   // CATEGORY OPERATIONS
   const handleSaveCategory = async (e: React.FormEvent) => {

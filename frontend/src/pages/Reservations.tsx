@@ -2,7 +2,7 @@ import { appAlert, appConfirm } from "../components/AppDialogs";
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Phone, Plus, Users, X } from "lucide-react";
 import { apiRequest } from "../utils/api";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 
 interface Reservation {
   id: number;
@@ -47,7 +47,6 @@ const todayInput = () => {
 const emptyForm = { name: "", phone: "", people: 2, date: todayInput(), time: "19:00", tableId: "", notes: "" };
 
 export const Reservations: React.FC = () => {
-  const { socket } = useSocket();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [tables, setTables] = useState<TableOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,8 +68,7 @@ export const Reservations: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    load();
+  const loadTables = () =>
     apiRequest("/tables/dining-areas")
       .then((res) =>
         setTables(
@@ -79,20 +77,14 @@ export const Reservations: React.FC = () => {
           )
         )
       )
-      .catch(() => setTables([]));
-  }, []);
+      .catch(() => undefined);
 
   useEffect(() => {
-    if (!socket) return;
-    const refresh = () => load();
-    socket.on("reservation-updated", refresh);
-    // Back online: ask again for what changed meanwhile
-    socket.on("connect", refresh);
-    return () => {
-      socket.off("reservation-updated", refresh);
-      socket.off("connect", refresh);
-    };
-  }, [socket]);
+    load();
+    loadTables();
+  }, []);
+  useLive({ events: ["reservation-updated"] }, load);
+  useLive({ topics: ["tables"], waitMs: 1000 }, loadTables);
 
   const visible = useMemo(
     () => reservations.filter((r) => showClosed || r.status === "PENDING" || r.status === "CONFIRMED"),

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { OrderStatus, OrderType } from "@prisma/client";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
+import { notifyDeliveryBoard } from "../../config/realtime";
 import { getShippingDistanceKm } from "../../utils/shipping";
 import { cancelOrderAndNotify } from "../orders/orderCancel";
 
@@ -75,6 +76,8 @@ export async function alertUnassignedDeliveries(io: Server | undefined, now = ne
     take: 50,
   });
 
+  // The wait is over: these orders are now for every driver, also those far away
+  if (waiting.length > 0) notifyDeliveryBoard(io);
   for (const order of waiting) {
     // Only the first check marks it, so two servers never alert twice
     const marked = await prisma.order.updateMany({

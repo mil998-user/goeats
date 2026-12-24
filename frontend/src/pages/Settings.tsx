@@ -111,9 +111,9 @@ export const Settings: React.FC = () => {
 
       {local.dirty && (
         <div className="set-save" role="region" aria-label="Cambios sin guardar">
-          <span>Tienes cambios sin guardar</span>
+          <span>{local.conflict ? "Otra persona cambió lo mismo. Si guardas, queda lo tuyo." : "Tienes cambios sin guardar"}</span>
           <div className="set-actions">
-            <button type="button" className="adm-btn" disabled={local.saving} onClick={local.discard}>Descartar</button>
+            <button type="button" className="adm-btn" disabled={local.saving} onClick={local.discard}>{local.conflict ? "Ver lo nuevo" : "Descartar"}</button>
             <button type="button" className="adm-btn is-main" disabled={local.saving} onClick={save}>{local.saving ? "Guardando..." : "Guardar cambios"}</button>
           </div>
         </div>

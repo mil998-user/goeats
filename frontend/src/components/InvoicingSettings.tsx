@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FileCheck2, FileWarning } from "lucide-react";
 import { apiRequest } from "../utils/api";
+import { useLive } from "../hooks/useLive";
 import { appConfirm } from "./AppDialogs";
 import { Block, Field, LoadError, Loading, SwitchRow } from "./settings/parts";
 
@@ -88,6 +89,11 @@ export const InvoicingSettings: React.FC = () => {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+  // Changed on another device: the signature is shown; what is being written here stays
+  useLive({ topics: ["billing"] }, async () => {
+    const { issuer: saved } = await apiRequest("/billing/issuer");
+    if (saved) showSignature(saved);
+  });
 
   const set = (key: keyof Issuer) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setIssuer((current) => ({ ...current, [key]: event.target.value }));

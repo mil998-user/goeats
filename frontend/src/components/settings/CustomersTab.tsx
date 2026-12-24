@@ -31,7 +31,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g
 const orderCount = (n: number) => (n === 1 ? "1 pedido" : `${n} pedidos`);
 
 export const CustomersTab: React.FC = () => {
-  const { data, error, reload } = useLoad(loadCustomers);
+  const { data, error, reload } = useLoad(loadCustomers, ["customers", "orders"]);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState<Customer | null>(null);

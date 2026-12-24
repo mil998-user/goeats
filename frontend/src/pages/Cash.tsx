@@ -3,7 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { CountUp } from "../components/CountUp";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { Loader2 } from "lucide-react";
 import "../styles/restaurant.css";
 
@@ -49,7 +49,6 @@ const describePayment = (sale: { paymentCash?: number; paymentCard?: number; pay
 };
 
 export const Cash: React.FC = () => {
-  const { socket } = useSocket();
   const [activeSession, setActiveSession] = useState<CashSession | null>(null);
   const [registers, setRegisters] = useState<CashRegister[]>([]);
   const [pendingIncomes, setPendingIncomes] = useState({ count: 0, total: 0 });
@@ -143,19 +142,7 @@ export const Cash: React.FC = () => {
     fetchSessionData();
   }, []);
 
-  useEffect(() => {
-    if (!socket) return;
-    const handleCashSessionChange = () => {
-      fetchSessionData();
-    };
-    socket.on("cash-session-changed", handleCashSessionChange);
-    // Al volver la conexion (senal, celular desbloqueado) se piden los datos de nuevo
-    socket.on("connect", handleCashSessionChange);
-    return () => {
-      socket.off("cash-session-changed", handleCashSessionChange);
-      socket.off("connect", handleCashSessionChange);
-    };
-  }, [socket]);
+  useLive({ topics: ["registers", "orders"], events: ["cash-session-changed", "sale-emitted"] }, fetchSessionData);
 
   const handleOpenSession = async (e: React.FormEvent) => {
     e.preventDefault();

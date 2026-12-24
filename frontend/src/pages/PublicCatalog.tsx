@@ -11,6 +11,8 @@ import { appConfirm } from "../components/AppDialogs";
 import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
 import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
+import { useNow } from "../hooks/useNow";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
 import { AddressPicker } from "../components/checkout/AddressPicker";
 import { PaymentPicker } from "../components/checkout/PaymentPicker";
@@ -411,8 +413,8 @@ export const PublicCatalog: React.FC = () => {
     return () => setStructuredData("restaurant", null);
   }, [restaurant]);
 
-  useEffect(() => {
-    async function loadCatalog() {
+  // `quiet`: the restaurant changed something while the customer looks at it. Nothing jumps, and the cart says what changed
+  const loadCatalog = async (quiet = false) => {
       try {
         const res = await apiRequest(`/restaurants/public/catalog/${slug}`, {
           params: activeTableId ? { tableId: activeTableId, k: tableKey } : undefined,
@@ -432,7 +434,7 @@ export const PublicCatalog: React.FC = () => {
         // "Pedir de nuevo": abrir el carrito y contar lo que cambio desde el pedido anterior
         const reorderKey = `goeats_reorder_${slug}`;
         let isReorder = false;
-        try {
+        if (!quiet) try {
           isReorder = sessionStorage.getItem(reorderKey) === "1";
           sessionStorage.removeItem(reorderKey);
         } catch {
@@ -447,10 +449,17 @@ export const PublicCatalog: React.FC = () => {
               return { before: Number(line.price), line: { ...line, choices, price: Number(variant.price) + sumChoices(choices) } };
             });
           const kept = lines.map(({ line }) => line);
+          const removed = saved.length - lines.length;
+          const repriced = lines.filter(({ before, line }) => Math.abs(before - line.price) > 0.001).length;
+          if (quiet && removed + repriced > 0) {
+            setReorderNotice([
+              removed > 0 && (removed === 1 ? "1 plato se agotó y salió de tu pedido." : `${removed} platos se agotaron y salieron de tu pedido.`),
+              repriced > 0 && (repriced === 1 ? "1 plato cambió de precio." : `${repriced} platos cambiaron de precio.`),
+              "Revisa tu total antes de confirmar.",
+            ].filter(Boolean).join(" "));
+          }
 
           if (isReorder) {
-            const removed = saved.length - lines.length;
-            const repriced = lines.filter(({ before, line }) => Math.abs(before - line.price) > 0.001).length;
             const notes: string[] = ["Cargamos tu pedido anterior. Quita o agrega lo que quieras y confirma."];
             if (removed > 0) notes.push(removed === 1 ? "1 plato ya no está disponible y se quitó." : `${removed} platos ya no están disponibles y se quitaron.`);
             if (repriced > 0) notes.push(repriced === 1 ? "1 plato cambió de precio; se usa el precio actual." : `${repriced} platos cambiaron de precio; se usa el precio actual.`);
@@ -460,6 +469,7 @@ export const PublicCatalog: React.FC = () => {
         });
         if (isReorder) goToStep("pedido", true);
 
+        if (quiet) return;
         // Auto-configure DINE_IN if table is provided via QR scan
         if (activeTableId) {
           setAtTable(res.atTable === true);
@@ -473,13 +483,17 @@ export const PublicCatalog: React.FC = () => {
           setSelectedTable(activeTableId);
         }
       } catch (err: any) {
-        setError(err.message || "Error al cargar el menú");
+        // Without signal, the menu that was on screen stays
+        if (!quiet) setError(err.message || "Error al cargar el menú");
       } finally {
         setLoading(false);
       }
-    }
+  };
+  useEffect(() => {
     loadCatalog();
   }, [slug, activeTableId]);
+  useLive({ topics: ["menu", "restaurant", "rates"], watch: { name: "watch-restaurant", data: { slug } }, waitMs: 1000 }, () => loadCatalog(true));
+  useNow(); // "Abierto" and "Cerrado" change at their hour
 
   // Prefill customer name if logged in
   useEffect(() => {
@@ -605,12 +619,13 @@ export const PublicCatalog: React.FC = () => {
     };
   }, [socket, activeOrder?.id]);
 
-  // Como va el pedido de la mesa: se pregunta cada 15 s mientras la pagina esta a la vista
+  // How the order of the table is going: asked again when the restaurant changes some order
+  const slugRef = useRef(slug);
   useEffect(() => {
-    if (trackedOrders.length === 0) return;
-    let stopped = false;
-    const check = async () => {
-      if (document.visibilityState === "hidden") return;
+    slugRef.current = slug;
+  });
+  const checkTableOrders = async () => {
+      if (trackedOrders.length === 0) return;
       const results = await Promise.all(
         trackedOrders.map((o) =>
           apiRequest(`/restaurants/public/catalog/${slug}/order-status/${o.id}?token=${encodeURIComponent(o.token)}`)
@@ -618,7 +633,7 @@ export const PublicCatalog: React.FC = () => {
             .catch((err) => (err.status === 404 ? "gone" : null))
         )
       );
-      if (stopped) return;
+      if (slugRef.current !== slug) return; // Another restaurant was opened meanwhile
       const map: Record<number, TableOrderStatus> = {};
       // When tables are joined, the order asked for may answer with the bill it was joined to
       results.forEach((r, index) => {
@@ -643,16 +658,15 @@ export const PublicCatalog: React.FC = () => {
           // nada que guardar
         }
       }
-    };
-    check();
-    const timer = window.setInterval(check, 15000);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      stopped = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
-    };
+  };
+  useEffect(() => {
+    checkTableOrders();
   }, [trackedOrders, slug, trackedKey]);
+  const followed = trackedOrders[trackedOrders.length - 1];
+  useLive(
+    { topics: ["orders"], watch: followed && { name: "watch-table-order", data: { slug, orderId: followed.id, token: followed.token } }, enabled: trackedOrders.length > 0 },
+    checkTableOrders,
+  );
 
   const askFromTable = async (action: "CALL" | "BILL") => {
     setCallingWaiter(true);

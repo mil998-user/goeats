@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useLive } from "../hooks/useLive";
 import { apiRequest } from "../utils/api";
 import {
   ArrowRight,
@@ -35,7 +36,9 @@ export const PlusPromo: React.FC = () => {
       setLoadingPlans(false);
       return;
     }
-    const fetchPlans = async () => {
+    fetchPlans();
+  }, [isAuthenticated]);
+  const fetchPlans = async () => {
       try {
         const res = await apiRequest("/saas/plans");
         if (res.success) {
@@ -47,8 +50,7 @@ export const PlusPromo: React.FC = () => {
         setLoadingPlans(false);
       }
     };
-    fetchPlans();
-  }, [isAuthenticated]);
+  useLive({ topics: ["plans"], enabled: isAuthenticated }, fetchPlans);
 
   React.useEffect(() => {
     if (location.hash !== "#pricing-plans") return;

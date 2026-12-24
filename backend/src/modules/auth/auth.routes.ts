@@ -18,6 +18,7 @@ import {
 } from "./auth.controller";
 import { checkResetLink, forgotPassword, resetPassword } from "./passwordRecovery.controller";
 import { authMiddleware } from "../../middlewares/auth";
+import { announce, announceAdmin } from "../../config/live";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
@@ -39,15 +40,16 @@ router.post("/reset-password/check", limitResetPassword, checkResetLink);
 router.post("/logout", authMiddleware, logout);
 router.post("/social-login", limitSocialLogin, socialLogin);
 router.post("/preferences", authMiddleware, savePreferences);
-router.post("/register-owner", limitRegistrations, registerOwner);
-router.post("/register-customer", limitRegistrations, registerCustomer);
-router.post("/register-driver", limitRegistrations, registerDriver);
+router.post("/register-owner", announceAdmin("accounts"), limitRegistrations, registerOwner);
+router.post("/register-customer", announceAdmin("accounts"), limitRegistrations, registerCustomer);
+router.post("/register-driver", announceAdmin("accounts"), limitRegistrations, registerDriver);
 
 // Protected staff routes
 router.post(
   "/register-staff",
   authMiddleware,
   tenantMiddleware,
+  announce("staff"),
   authorize([Role.RESTAURANT_OWNER]),
   registerStaff
 );
@@ -62,6 +64,7 @@ router.put(
   "/staff/:id",
   authMiddleware,
   tenantMiddleware,
+  announce("staff"),
   authorize([Role.RESTAURANT_OWNER]),
   updateStaff
 );
@@ -69,6 +72,7 @@ router.delete(
   "/staff/:id",
   authMiddleware,
   tenantMiddleware,
+  announce("staff"),
   authorize([Role.RESTAURANT_OWNER]),
   deleteStaff
 );

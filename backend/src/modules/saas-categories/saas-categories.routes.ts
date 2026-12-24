@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authMiddleware } from "../../middlewares/auth";
+import { announceAdmin } from "../../config/live";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
 import {
@@ -20,6 +21,7 @@ router.get("/", getPublicCategories);
 // Protected routes (SuperAdmin only)
 router.use(authMiddleware);
 router.use(authorize([Role.SUPER_ADMIN]));
+router.use(announceAdmin("categories"));
 
 router.post("/", createCategory);
 router.put("/:id", updateCategory);

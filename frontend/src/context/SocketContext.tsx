@@ -5,6 +5,8 @@ import { useAuth } from "./AuthContext";
 interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
+  // There was a live connection and it was lost, or the device has no internet
+  lostConnection: boolean;
 }
 
 const SocketContext = createContext<SocketContextType | undefined>(undefined);
@@ -13,17 +15,21 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const { user, isAuthenticated } = useAuth();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [wasConnected, setWasConnected] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      if (socket) {
-        socket.disconnect();
-        setSocket(null);
-        setIsConnected(false);
-      }
-      return;
-    }
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
 
+  useEffect(() => {
+    // Without an account the server only lets it follow what is public (menus, list, own table)
     const envSocketUrl = (import.meta as any).env?.VITE_SOCKET_URL;
     let socketUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:5000";
     if (envSocketUrl && !envSocketUrl.includes("localhost") && !envSocketUrl.includes("127.0.0.1") && envSocketUrl.startsWith("http")) {
@@ -37,32 +43,46 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     const newSocket = io(socketUrl, {
       transports: ["websocket", "polling"],
-      auth: (cb) => cb({ token: localStorage.getItem("goeats_token") }),
+      auth: (cb) => cb(isAuthenticated ? { token: localStorage.getItem("goeats_token") } : {}),
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
     });
 
+    let retry: number | undefined;
+    const retryLater = () => {
+      window.clearTimeout(retry);
+      retry = window.setTimeout(() => newSocket.connect(), 20000);
+    };
+
     newSocket.on("connect", () => {
-      console.log("[Socket] Connected to server:", newSocket.id);
       setIsConnected(true);
+      setWasConnected(true);
     });
 
     newSocket.on("disconnect", (reason) => {
-      console.log("[Socket] Disconnected from server:", reason);
       setIsConnected(false);
+      // Closed by the server (account or password changed): the screens ask again and learn why
+      if (reason === "io server disconnect") retryLater();
+    });
+    // Refused by the server: the library doesn't try again on its own
+    newSocket.on("connect_error", () => {
+      if (!newSocket.active) retryLater();
     });
 
     setSocket(newSocket);
 
     return () => {
+      window.clearTimeout(retry);
+      setIsConnected(false);
+      setWasConnected(false);
       newSocket.disconnect();
     };
   }, [isAuthenticated, user?.id]);
 
   return (
-    <SocketContext.Provider value={{ socket, isConnected }}>
+    <SocketContext.Provider value={{ socket, isConnected, lostConnection: !online || (wasConnected && !isConnected) }}>
       {children}
     </SocketContext.Provider>
   );

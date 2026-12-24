@@ -37,7 +37,7 @@ const loadRegisters = async () => {
 
 export const StaffTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
   const { usesTickets } = usePrinting();
-  const { data, error, reload } = useLoad(loadStaff);
+  const { data, error, reload } = useLoad(loadStaff, ["staff"]);
   const [member, setMember] = useState<{ id?: number; name: string; username: string; email: string; role: string; isActive: boolean; password: string } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -142,7 +142,7 @@ export const StaffTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone 
 };
 
 export const RegistersTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
-  const { data, error, reload } = useLoad(loadRegisters);
+  const { data, error, reload } = useLoad(loadRegisters, ["registers", "staff"]);
   const [register, setRegister] = useState<{ id?: number; name: string; userId: string; isActive: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
 

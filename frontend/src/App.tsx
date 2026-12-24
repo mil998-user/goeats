@@ -1,7 +1,9 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import { SocketProvider, useSocket } from "./context/SocketContext";
+import { SocketProvider } from "./context/SocketContext";
+import { ConnectionBar } from "./components/ConnectionBar";
+import { useLive } from "./hooks/useLive";
 import { apiRequest } from "./utils/api";
 import { PrintingProvider } from "./context/PrintingContext";
 import { usePrinting } from "./context/usePrinting";
@@ -114,7 +116,6 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const location = useLocation();
-  const { socket } = useSocket();
   const { info: printing, usesTickets } = usePrinting();
   const [pendingCounts, setPendingCounts] = React.useState<{ orders: number; kitchen: number }>({ orders: 0, kitchen: 0 });
 
@@ -129,47 +130,31 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     document.querySelectorAll(".pos-sidebar-sublink.active").forEach((link) => link.scrollIntoView({ block: "nearest" }));
   }, [location.pathname, location.search]);
 
-  React.useEffect(() => {
+  const loadCounts = React.useCallback(async () => {
     if (!seesOrders && !seesKitchen) return;
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    const [ordersRes, kitchenRes] = await Promise.all([
+      seesOrders ? apiRequest("/orders?active=1").catch(() => null) : null,
+      seesKitchen ? apiRequest("/kitchen/pending").catch(() => null) : null,
+    ]);
+    setPendingCounts((prev) => ({
+      orders: ordersRes?.orders
+        ? ordersRes.orders.filter((o: any) => o.status === "PENDING" || o.status === "PREPARING").length
+        : prev.orders,
+      kitchen: kitchenRes?.items
+        ? new Set(
+            kitchenRes.items
+              .filter((i: any) => i.status === "PENDING" || i.status === "PREPARING")
+              .map((i: any) => i.order?.id)
+          ).size
+        : prev.kitchen,
+    }));
+  }, [seesOrders, seesKitchen]);
 
-    const load = async () => {
-      const [ordersRes, kitchenRes] = await Promise.all([
-        seesOrders ? apiRequest("/orders?active=1").catch(() => null) : null,
-        seesKitchen ? apiRequest("/kitchen/pending").catch(() => null) : null,
-      ]);
-      if (cancelled) return;
-      setPendingCounts((prev) => ({
-        orders: ordersRes?.orders
-          ? ordersRes.orders.filter((o: any) => o.status === "PENDING" || o.status === "PREPARING").length
-          : prev.orders,
-        kitchen: kitchenRes?.items
-          ? new Set(
-              kitchenRes.items
-                .filter((i: any) => i.status === "PENDING" || i.status === "PREPARING")
-                .map((i: any) => i.order?.id)
-            ).size
-          : prev.kitchen,
-      }));
-    };
-
-    // Varios avisos seguidos se agrupan en una sola consulta
-    const refresh = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(load, 400);
-    };
-
-    load();
-    const events = ["new-order", "order-status-updated", "order-cancelled", "kitchen-item-status-updated"];
-    events.forEach((e) => socket?.on(e, refresh));
-
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-      events.forEach((e) => socket?.off(e, refresh));
-    };
-  }, [socket, seesOrders, seesKitchen]);
+  React.useEffect(() => {
+    const timer = setTimeout(loadCounts, 0);
+    return () => clearTimeout(timer);
+  }, [loadCounts]);
+  useLive({ topics: ["orders"], events: ["new-order", "order-status-updated", "order-cancelled", "kitchen-item-status-updated"], enabled: seesOrders || seesKitchen }, loadCounts);
 
   if (!user) return <>{children}</>;
 
@@ -535,6 +520,7 @@ function App() {
           <ThemeSync />
           <RouteMeta />
           <AppDialogHost />
+          <ConnectionBar />
           <CustomerTabBar />
           <RateReminder />
           <CustomerOrderAlerts />

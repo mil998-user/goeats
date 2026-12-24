@@ -11,6 +11,7 @@ import { getReservedSoon, getShownReservation, reservationPeople, reservationWhe
 import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState, useRef } from "react";
 import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
 import { usePrinting } from "../context/usePrinting";
@@ -365,12 +366,12 @@ export const POS: React.FC = () => {
           // Find register assigned to this user, if any
           const assigned = list.find((r: any) => r.assignedUserId === user?.id && r.isActive);
           if (assigned) {
-            setSelectedRegisterId(String(assigned.id));
+            setSelectedRegisterId((current) => current || String(assigned.id));
           } else if (list.length > 0) {
             // Select first active register
             const firstActive = list.find((r: any) => r.isActive);
             if (firstActive) {
-              setSelectedRegisterId(String(firstActive.id));
+              setSelectedRegisterId((current) => current || String(firstActive.id));
             }
           }
         }
@@ -384,7 +385,7 @@ export const POS: React.FC = () => {
       const menuRes = await apiRequest("/menu/categories");
       setMenuCategories(menuRes.categories || []);
       if (menuRes.categories && menuRes.categories.length > 0) {
-        setSelectedCategory(menuRes.categories[0].id);
+        setSelectedCategory((current) => current ?? menuRes.categories[0].id);
       }
 
       // Load external orders
@@ -563,8 +564,6 @@ export const POS: React.FC = () => {
     socket.on("order-table-changed", handleTableChange);
     socket.on("tables-updated", handleTableChange);
     socket.on("reservation-updated", handleTableChange);
-    // Al volver la conexion (senal, celular desbloqueado) se piden los datos de nuevo
-    socket.on("connect", handleTableChange);
     socket.on("cash-session-changed", handleCashSessionChange);
     socket.on("waiter-order-notification", handleWaiterNotification);
 
@@ -576,11 +575,12 @@ export const POS: React.FC = () => {
       socket.off("order-table-changed", handleTableChange);
       socket.off("tables-updated", handleTableChange);
       socket.off("reservation-updated", handleTableChange);
-      socket.off("connect", handleTableChange);
       socket.off("cash-session-changed", handleCashSessionChange);
       socket.off("waiter-order-notification", handleWaiterNotification);
     };
   }, [socket]);
+  // The menu, the tables or the register changed on another device. The order being taken stays as it is
+  useLive({ topics: ["menu", "tables", "restaurant", "registers"] }, loadInitialData);
 
   const handleSelectExternalOrder = (order: any) => {
     setSelectedTable(null); // Deselect table

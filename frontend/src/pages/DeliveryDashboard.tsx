@@ -1,11 +1,11 @@
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
-import { HelpCircle, RefreshCw } from "lucide-react";
+import { HelpCircle } from "lucide-react";
 import { RouteMap } from "../components/RouteMap";
 import { isDeliverySimulationRunning } from "../utils/deliverySimulator";
 import { SupportModal } from "../components/SupportModal";
@@ -38,7 +38,6 @@ export const DeliveryDashboard: React.FC = () => {
   const [activeOrders, setActiveOrders] = useState<Order[]>([]);
   
   // Wallet states
-  const { socket } = useSocket();
   const [walletBalance, setWalletBalance] = useState<number>(0);
   // Solicitudes de recarga del motorizado y sus entregas terminadas
   const [rechargeRequests, setRechargeRequests] = useState<any[]>([]);
@@ -87,7 +86,13 @@ export const DeliveryDashboard: React.FC = () => {
             method: "POST",
             body: JSON.stringify({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
           })
-            .then(() => setHasRecentLocation(true))
+            // The orders within reach depend on where the driver is
+            .then(() => apiRequest("/delivery/available"))
+            .then((res) => {
+              if (stopped || !res.success) return;
+              setAvailableOrders(res.orders || []);
+              setHasRecentLocation(res.hasRecentLocation !== false);
+            })
             .catch(() => {});
         },
         () => {},
@@ -214,39 +219,7 @@ export const DeliveryDashboard: React.FC = () => {
   }, []);
 
   // Tiempo real: pedidos, saldo y recargas se actualizan solos cuando el servidor avisa
-  useEffect(() => {
-    let timer: number | undefined;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => loadData(true), 400);
-    };
-    const onVisible = () => {
-      if (!document.hidden) refresh();
-    };
-    const events = ["delivery-board-changed", "wallet-changed", "saas-order-changed", "connect"];
-    events.forEach((name) => socket?.on(name, refresh));
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      window.clearTimeout(timer);
-      events.forEach((name) => socket?.off(name, refresh));
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [socket]);
-
-  // Los pedidos disponibles se revisan solos, sin tener que pulsar actualizar
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.hidden) return;
-      apiRequest("/delivery/available")
-        .then((res) => {
-          if (!res.success) return;
-          setAvailableOrders(res.orders || []);
-          setHasRecentLocation(res.hasRecentLocation !== false);
-        })
-        .catch(() => undefined);
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, []);
+  useLive({ topics: ["plans", "rates"], events: ["delivery-board-changed", "wallet-changed", "saas-order-changed"] }, () => loadData(true));
 
   const handleTakeOrder = async (orderId: number, commission: number) => {
     if (!canTakeOrders && commission > 0) {
@@ -417,9 +390,6 @@ export const DeliveryDashboard: React.FC = () => {
           </button>
           <button type="button" className="drv-icon" onClick={() => openHelp()} aria-label="Necesito ayuda" title="Necesito ayuda">
             <HelpCircle size={22} aria-hidden="true" />
-          </button>
-          <button type="button" className="drv-icon" onClick={() => loadData()} aria-label="Actualizar" title="Actualizar">
-            <RefreshCw size={20} aria-hidden="true" />
           </button>
         </div>
       </header>

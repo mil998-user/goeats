@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FileDown, Receipt, Search } from "lucide-react";
 import { appAlert, appPrompt } from "../components/AppDialogs";
 import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { apiRequest, downloadFile } from "../utils/api";
 
 interface Invoice {
@@ -109,16 +110,12 @@ export const Sales: React.FC = () => {
     const onInvoice = (payload: { saleId: number | null }) => {
       if (payload.saleId) refreshSale(payload.saleId).catch(() => undefined);
     };
-    const reload = () => load();
     socket.on("invoice-updated", onInvoice);
-    socket.on("sale-emitted", reload);
-    socket.on("connect", reload);
     return () => {
       socket.off("invoice-updated", onInvoice);
-      socket.off("sale-emitted", reload);
-      socket.off("connect", reload);
     };
-  }, [socket, load, refreshSale]);
+  }, [socket, refreshSale]);
+  useLive({ events: ["sale-emitted"] }, () => load());
 
   const send = async (sale: Sale, askClient: boolean) => {
     let identification: string | undefined;

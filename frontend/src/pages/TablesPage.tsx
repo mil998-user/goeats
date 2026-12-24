@@ -4,7 +4,7 @@ import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
-import { useSocket } from "../context/SocketContext";
+import { useLive } from "../hooks/useLive";
 import { useAuth } from "../context/AuthContext";
 import { usePrinting } from "../context/usePrinting";
 import { TableQRModal } from "../components/TableQRModal";
@@ -32,7 +32,6 @@ import { useNow } from "../utils/useNow";
 
 export const TablesPage: React.FC = () => {
   const navigate = useNavigate();
-  const { socket } = useSocket();
   const { user } = useAuth();
   const { usesTickets, copyOrder } = usePrinting();
   const now = useNow();
@@ -42,7 +41,6 @@ export const TablesPage: React.FC = () => {
   const [selectedAreaId, setSelectedAreaId] = useState<number | null>(null);
   const [selectedTable, setSelectedTable] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrTable, setQrTable] = useState<any | null>(null);
   const [restaurantInfo, setRestaurantInfo] = useState<any | null>(null);
@@ -51,10 +49,7 @@ export const TablesPage: React.FC = () => {
   const [showJoin, setShowJoin] = useState(false);
   const [pickedOrderId, setPickedOrderId] = useState<number | null>(null);
 
-  const fetchData = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    else setLoading(true);
-
+  const fetchData = async () => {
     try {
       // Dining areas with tables, and the open dine-in orders, at the same time
       const [areasRes, ordersRes] = await Promise.all([
@@ -89,37 +84,13 @@ export const TablesPage: React.FC = () => {
       console.error("Error fetching tables data:", err);
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   };
 
   useEffect(() => {
     fetchData();
-
-    if (socket) {
-      const handleSocketUpdate = () => {
-        fetchData();
-      };
-      socket.on("new-order", handleSocketUpdate);
-      socket.on("order-status-updated", handleSocketUpdate);
-      socket.on("order-cancelled", handleSocketUpdate);
-      socket.on("tables-updated", handleSocketUpdate);
-      socket.on("order-table-changed", handleSocketUpdate);
-      socket.on("reservation-updated", handleSocketUpdate);
-      // Al volver la conexion (senal, celular desbloqueado) se piden los datos de nuevo
-      socket.on("connect", handleSocketUpdate);
-
-      return () => {
-        socket.off("new-order", handleSocketUpdate);
-        socket.off("order-status-updated", handleSocketUpdate);
-        socket.off("order-cancelled", handleSocketUpdate);
-        socket.off("tables-updated", handleSocketUpdate);
-        socket.off("order-table-changed", handleSocketUpdate);
-        socket.off("reservation-updated", handleSocketUpdate);
-        socket.off("connect", handleSocketUpdate);
-      };
-    }
-  }, [socket, selectedAreaId]);
+  }, []);
+  useLive({ topics: ["tables", "orders", "restaurant"], events: ["new-order", "order-status-updated", "order-cancelled", "tables-updated", "order-table-changed", "reservation-updated"] }, fetchData);
 
   // Keep selected table details synced when activeOrders changes
   useEffect(() => {
@@ -250,16 +221,6 @@ export const TablesPage: React.FC = () => {
                 <Link2 size={18} aria-hidden="true" /> Unir mesas
               </button>
             )}
-
-            <button 
-              onClick={() => fetchData(true)} 
-              className="secondary-btn" 
-              style={{ padding: "8px 16px", fontSize: "13px", minHeight: "38px", whiteSpace: "nowrap" }}
-              disabled={refreshing}
-            >
-              <RefreshCw size={16} className={refreshing ? "spin" : ""} style={{ marginRight: "4px" }} />
-              {refreshing ? "Actualizando..." : "Actualizar"}
-            </button>
           </div>
         </div>
 
@@ -627,7 +588,7 @@ export const TablesPage: React.FC = () => {
                   onChanged={(message) => {
                     setTableNotice(message);
                     setTimeout(() => setTableNotice(null), 6000);
-                    fetchData(true);
+                    fetchData();
                   }}
                 />
               )}
@@ -722,7 +683,7 @@ export const TablesPage: React.FC = () => {
               <button type="button" className="glow-btn" style={{ width: "100%", minHeight: "48px" }} onClick={() => navigate(`/pos?tableId=${selectedTable.id}`)}>Tomar pedido</button>
             )}
             {(user?.role === "MOZO" || user?.role === "CAJERO") && (
-              <TableGroupActions table={selectedTable} areas={diningAreas} onChanged={() => fetchData(true)} />
+              <TableGroupActions table={selectedTable} areas={diningAreas} onChanged={() => fetchData()} />
             )}
           </div>
         ) : (
@@ -759,7 +720,7 @@ export const TablesPage: React.FC = () => {
           onDone={(mainTableId) => {
             setShowJoin(false);
             if (user?.role === "MOZO") navigate(`/pos?tableId=${mainTableId}`);
-            else fetchData(true);
+            else fetchData();
           }}
         />
       )}

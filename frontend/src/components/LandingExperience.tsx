@@ -4,6 +4,8 @@ import { ArrowRight, Bike, Check, ChefHat, Menu, Receipt, Search, X } from "luci
 import { BrandLogo } from "./BrandLogo";
 import { Photo } from "./Photo";
 import { useAuth } from "../context/AuthContext";
+import { useLive } from "../hooks/useLive";
+import { useNow } from "../hooks/useNow";
 import { apiRequest } from "../utils/api";
 import { getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { prefersReducedMotion } from "../utils/useReveal";
@@ -43,11 +45,11 @@ const searchPath = (text: string) => (text.trim() ? `/restaurants?q=${encodeURIC
 const foodNames = (r: PublicRestaurant) => [...new Set([...(r.subcategories || []), ...(r.categories || [])].map((c) => c.name))];
 
 // Open first, then the ones without a schedule, and the closed ones last
-const withStatus = (list: PublicRestaurant[]) =>
+const withStatus = (list: PublicRestaurant[], now: number) =>
   list
     .map((r) => {
       const week = parseWeeklyHours(r.openingHours);
-      const status = week ? getOpenStatus(week) : null;
+      const status = week ? getOpenStatus(week, new Date(now)) : null;
       return { r, status, rank: status ? (status.isOpen ? 0 : 2) : 1 };
     })
     .sort((a, b) => a.rank - b.rank || Number(!!b.r.promoText) - Number(!!a.r.promoText) || (b.r.ordersThisWeek || 0) - (a.r.ordersThisWeek || 0));
@@ -255,21 +257,18 @@ export const LandingExperience: React.FC = () => {
   // null while they load
   const [restaurants, setRestaurants] = useState<PublicRestaurant[] | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const loadList = () =>
     apiRequest("/restaurants/public/list")
-      .then((res) => {
-        if (active) setRestaurants((res.restaurants || []).filter((r: PublicRestaurant) => r.slug));
-      })
-      .catch(() => {
-        if (active) setRestaurants([]);
-      });
-    return () => {
-      active = false;
-    };
+      .then((res) => setRestaurants((res.restaurants || []).filter((r: PublicRestaurant) => r.slug)))
+      // What was on screen stays there if the signal fails
+      .catch(() => setRestaurants((shown) => shown ?? []));
+  useEffect(() => {
+    loadList();
   }, []);
+  useLive({ topics: ["restaurants-list"], watch: { name: "watch-list" }, waitMs: 1500 }, loadList);
+  const now = useNow(); // Opens and closes by itself at its hour
 
-  const listed = useMemo(() => withStatus(restaurants || []), [restaurants]);
+  const listed = useMemo(() => withStatus(restaurants || [], now), [restaurants, now]);
   const foods = useMemo(() => getFoods(restaurants || []), [restaurants]);
   const loading = restaurants === null;
   const total = listed.length;

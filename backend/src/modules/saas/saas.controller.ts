@@ -376,6 +376,7 @@ export async function toggleCustomerPlus(req: Request, res: Response, next: Next
       select: { id: true, isPlus: true }
     });
 
+    notifySaasOrder(req.app.get("io"), updated.id);
     return res.status(200).json({ success: true, isPlus: updated.isPlus });
   } catch (error) {
     next(error);

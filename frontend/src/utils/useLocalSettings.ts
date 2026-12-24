@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "./api";
+import { useLive } from "../hooks/useLive";
 import { errorText } from "./useLoad";
 
 export interface Faq {
@@ -100,6 +101,8 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Someone else saved, meanwhile, the same thing that is being edited here
+  const [conflict, setConflict] = useState(false);
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -123,6 +126,19 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
 
   const changed = form && saved ? (Object.keys(form) as (keyof LocalForm)[]).filter((key) => !same(form[key], saved[key])) : [];
   const dirty = changed.length > 0;
+
+  // Another device saved: its changes come in, and what is being written here stays
+  useLive({ topics: ["restaurant"], enabled: Boolean(restaurantId) }, async () => {
+    const { restaurant } = await apiRequest(`/restaurants/${restaurantId}`);
+    const loaded = toForm(restaurant);
+    if (!form || !saved || saving) return;
+    const mine = Object.fromEntries(changed.map((key) => [key, form[key]]));
+    if (changed.some((key) => !same(loaded[key], saved[key]) && !same(loaded[key], form[key]))) setConflict(true);
+    setSaved(loaded);
+    setForm({ ...loaded, ...mine });
+    setHasPayphoneToken(Boolean(restaurant.hasPayphoneToken));
+    setBankAccounts(readList<BankAccount>(restaurant.bankAccountsJson));
+  });
 
   // Closing or reloading the page asks first when something is not saved
   useEffect(() => {
@@ -153,6 +169,7 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
       const next = { ...form, faqs, payphoneToken: "" };
       setSaved(next);
       setForm(next);
+      setConflict(false);
       if (form.payphoneToken.trim()) setHasPayphoneToken(true);
     } finally {
       setSaving(false);
@@ -166,9 +183,12 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
   };
 
   return {
-    form, slug, hasPayphoneToken, bankAccounts, error, saving, dirty, save, saveBankAccounts,
+    form, slug, hasPayphoneToken, bankAccounts, error, saving, dirty, conflict: conflict && dirty, save, saveBankAccounts,
     set: (patch: Partial<LocalForm>) => setForm((current) => current && { ...current, ...patch }),
-    discard: () => setForm(saved),
+    discard: () => {
+      setForm(saved);
+      setConflict(false);
+    },
     reload: () => setAttempt((n) => n + 1),
     // The QR window saves this option by itself
     orderingSaved: (qrOrderingEnabled: boolean) => {

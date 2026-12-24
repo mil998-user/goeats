@@ -10,6 +10,7 @@ import {
   getUnitsOfMeasure,
 } from "./inventory.controller";
 import { authMiddleware } from "../../middlewares/auth";
+import { announce } from "../../config/live";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
@@ -18,6 +19,7 @@ const router = Router();
 
 // Apply auth and tenant middlewares to all routes
 router.use(authMiddleware);
+router.use(announce("inventory"));
 
 // Metadata routes (don't strictly need tenant context as they are global in the seed)
 router.get("/categories", getSupplyCategories);
