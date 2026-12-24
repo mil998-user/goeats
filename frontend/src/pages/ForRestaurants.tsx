@@ -72,6 +72,12 @@ const KITCHENS = [
   { title: "Solo con comandas", need: "Una impresora de tickets de 58 u 80 mm", rows: ["Cada pedido sale impreso, sin equipos en cocina", "Si algo no se imprimió, el sistema te avisa", "Caja marca \"Está listo\" con un toque"] },
 ];
 
+// No amount or date yet: the owner has not set them
+const PRICES = [
+  { title: "Ahora: gratis", need: "Usas el sistema sin pagar mensualidad", rows: ["Todas las funciones de esta página", "Registrar tu local no cuesta", "Sin comisión por pedido"] },
+  { title: "Más adelante: mensual o anual", need: "Será un pago fijo por usar el sistema", rows: ["Eliges pagar por mes o por año", "Habrá promociones en los planes", "Sin comisión por pedido, igual que ahora"] },
+];
+
 const FEATURES = [
   { Icon: ClipboardList, title: "Pedidos", items: ["Domicilio, para llevar y en mesa", "Aceptar, rechazar o avisar una demora", "Reservas de mesa"] },
   { Icon: QrCode, title: "Carta y QR", items: ["Platos con foto, tamaños e ingredientes a elegir", "Código QR por mesa, para ver la carta o también pedir", "Platos agotados y límite por día"] },
@@ -91,7 +97,7 @@ export const ForRestaurants: React.FC = () => {
         <section className="st-wrap st-hero">
           <div className="st-hero-text">
             <h1>El sistema para tu restaurante en Loja</h1>
-            <p className="st-lead">Pedidos a domicilio, mesas, cocina, caja y facturas en un solo lugar. Sin comisión por la comida que vendes.</p>
+            <p className="st-lead">Pedidos a domicilio, mesas, cocina, caja y facturas en un solo lugar. Gratis al comienzo y sin comisión por la comida que vendes.</p>
             <div className="st-actions">
               <Link to={REGISTER.restaurant} className="st-btn is-main">Registrar mi restaurante</Link>
               <a href="#sistema" className="st-btn is-line">Ver el sistema</a>
@@ -136,6 +142,22 @@ export const ForRestaurants: React.FC = () => {
           </div>
         </section>
 
+        <section className="st-section" id="precio">
+          <div className="st-wrap">
+            <h2>Empieza gratis</h2>
+            <p className="st-lead">Más adelante el sistema tendrá un plan mensual o anual. Todavía no hay fecha ni valor.</p>
+            <ul className="st-pair">
+              {PRICES.map((k) => (
+                <li key={k.title}>
+                  <h3>{k.title}</h3>
+                  <p>{k.need}.</p>
+                  <ul>{k.rows.map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <Steps
           id="empezar"
           title="Cómo entra tu restaurante"
@@ -151,6 +173,7 @@ export const ForRestaurants: React.FC = () => {
 
         <Faq
           items={[
+            { q: "¿Cuánto cuesta usar el sistema?", a: "Al comienzo es gratis. Más adelante habrá un pago mensual o anual, con promociones. La fecha y el valor todavía no están definidos." },
             { q: "¿Cuánto cobra GoEats por cada pedido?", a: "Al restaurante, nada. Recibes el 100 % del valor de la comida." },
             { q: "¿Cómo recibo el dinero?", a: "Si el cliente paga por transferencia, el dinero llega directo a tu cuenta y tú revisas el comprobante antes de cocinar. Si paga en efectivo, el motorizado te paga la comida al retirarla." },
             { q: "¿Quién responde por el envío?", a: "El envío es entre el cliente y el motorizado. El cliente se lo paga al recibir y tu local no se hace cargo de ese valor." },

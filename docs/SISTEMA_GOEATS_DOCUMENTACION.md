@@ -2307,6 +2307,7 @@ La portada dejó de ser una página de presentación: ahora se pide desde ahí. 
 - **Piezas comunes:** `components/site/` (encabezado, pie, buscador, preguntas, pasos), estilos en `styles/site.css` (clases `.st-*`) y reglas sin React en `components/site/storeRules.ts`.
 - **Servidor:** `GET /api/site/promos` (hasta 12 platos en promoción, máximo 3 por local, sin agotados) y `GET /api/site/terms` (planes, tarifa del motorizado y mínimo de platos en promoción). Son públicas y no muestran datos de personas.
 - **Ningún precio está escrito en las páginas:** planes, tarifas y bono salen del servidor. Si no se pueden leer, esa parte no aparece.
+- **Costo para el restaurante:** gratis al comienzo; más adelante, plan mensual o anual con promociones. No hay monto ni fecha, y el cobro de ese plan no está programado. El texto está en `PRICES` de `ForRestaurants.tsx`.
 - La portada muestra primero los locales abiertos, y no ofrece platos de locales cerrados ni promociones vencidas.
 - **Plus:** los planes se ven sin tener cuenta. Se quitaron promesas que el sistema no cumple: prioridad en cocina, motorizado más cercano y atención primero.
 - Quien ingresa para comprar un plan vuelve a los planes; antes se le mandaba a agregar su ubicación.
