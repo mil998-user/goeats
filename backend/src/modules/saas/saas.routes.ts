@@ -4,6 +4,7 @@ import { announceAdmin } from "../../config/live";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
 import { SHOPPERS } from "../../utils/shoppers";
+import { correctIdentity, resolveIdentityIssue } from "../identity/identity.controller";
 import {
   submitSaaSOrder,
   getSaaSOrders,
@@ -44,6 +45,8 @@ router.post("/orders/:id/approve", authorize([Role.SUPER_ADMIN]), approveSaaSOrd
 router.post("/orders/:id/reject", authorize([Role.SUPER_ADMIN]), rejectSaaSOrder);
 router.get("/customers", authorize([Role.SUPER_ADMIN]), getCustomers);
 router.post("/customers/:id/toggle-plus", announceAdmin("accounts"), authorize([Role.SUPER_ADMIN]), toggleCustomerPlus);
+router.put("/customers/:id/identity", announceAdmin("accounts"), authorize([Role.SUPER_ADMIN]), correctIdentity);
+router.post("/customers/:id/identity-issue", announceAdmin("accounts"), authorize([Role.SUPER_ADMIN]), resolveIdentityIssue);
 router.delete("/customers/:id", announceAdmin("accounts"), authorize([Role.SUPER_ADMIN]), deleteCustomer);
 
 export default router;

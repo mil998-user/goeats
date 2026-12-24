@@ -3,7 +3,7 @@
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { adminSession, api, configError, login, newCustomer, ownerSession, TEST_PASSWORD } from "./helpers.mjs";
+import { adminSession, api, configError, login, newCustomer, ownerSession, TEST_PASSWORD, testCedula } from "./helpers.mjs";
 
 const PORT = Number(process.env.TEST_PAYPHONE_PORT || 0);
 const opts = { skip: configError || (!PORT && "Falta TEST_PAYPHONE_PORT (PayPhone de prueba).") };
@@ -157,7 +157,7 @@ test("la tarjeta activa la suscripción de un local suspendido una sola vez y no
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient();
   const slug = `tarjeta-${Date.now()}`;
-  await api("POST", "/api/auth/register-owner", { body: { username: slug, password: TEST_PASSWORD, name: "Dueño Tarjeta", email: `${slug}@example.test`, restaurantName: slug, slug, phone: "0991234567" } });
+  await api("POST", "/api/auth/register-owner", { body: { username: slug, cedula: testCedula(), password: TEST_PASSWORD, name: "Dueño Tarjeta", email: `${slug}@example.test`, restaurantName: slug, slug, phone: "0991234567" } });
   const { id } = await db.restaurant.findUnique({ where: { slug } });
   try {
     await api("POST", `/api/restaurants/${id}/approve`, { token: admin.token, body: {} });

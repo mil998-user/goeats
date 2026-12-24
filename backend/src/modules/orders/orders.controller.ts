@@ -1,3 +1,4 @@
+import { billingIdentity, isPassportNumber, normalizePassport } from "../../utils/identity";
 import { getEffectivePrice, isPromoComplete } from "../../utils/promotions";
 import { hasPlus } from "../../utils/plus";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
@@ -295,7 +296,7 @@ export async function getBillingCustomer(req: Request, res: Response, next: Next
     const order = await prisma.order.findFirst({
       where: { id, restaurantId },
       select: {
-        customer: { select: { name: true, cedula: true, email: true, phone: true, deliveryAddress: true } },
+        customer: { select: { name: true, cedula: true, passport: true, billingRuc: true, email: true, phone: true, deliveryAddress: true } },
       },
     });
     if (!order) {
@@ -303,15 +304,15 @@ export async function getBillingCustomer(req: Request, res: Response, next: Next
     }
 
     const customer = order.customer;
-    if (!customer?.cedula) {
+    const identity = customer && billingIdentity(customer);
+    if (!customer || !identity) {
       return res.json({ success: true, customer: null });
     }
     return res.json({
       success: true,
       customer: {
         name: customer.name,
-        typeId: customer.cedula.length === 13 ? "04" : "05",
-        identification: customer.cedula,
+        ...identity,
         email: customer.email || "",
         phone: customer.phone || "",
         address: customer.deliveryAddress || "",
@@ -593,12 +594,20 @@ export async function applyPlusPrices(req: Request, res: Response, next: NextFun
     const id = parseInt(req.params.id, 10);
     const restaurantId = req.restaurantId;
     const cedula = typeof req.body?.cedula === "string" ? req.body.cedula.trim() : "";
+    // A customer from another country says the passport number
+    const passport = normalizePassport(cedula);
     if (isNaN(id) || !restaurantId) return res.status(400).json({ success: false, message: "Pedido no válido." });
-    if (!isValidCedula(cedula)) return res.status(400).json({ success: false, message: "Escribe una cédula válida, de 10 números." });
+    const byCedula = isValidCedula(cedula);
+    if (!byCedula && !isPassportNumber(passport)) return res.status(400).json({ success: false, message: "Escribe una cédula de 10 números o un pasaporte." });
 
-    const member = await prisma.user.findFirst({ where: { cedula, role: { in: SHOPPERS }, isActive: true }, select: { id: true, name: true } });
+    const found = await prisma.user.findMany({
+      where: { ...(byCedula ? { cedula } : { passport: { endsWith: `:${passport}` } }), role: { in: SHOPPERS }, isActive: true },
+      select: { id: true, name: true },
+      take: 2,
+    });
+    const member = found.length === 1 ? found[0] : null;
     if (!member || !(await hasPlus(member.id))) {
-      return res.status(404).json({ success: false, message: "Esa cédula no tiene GoEats Plus activo." });
+      return res.status(404).json({ success: false, message: "Esa identificación no tiene GoEats Plus activo." });
     }
 
     const result = await prisma.$transaction(async (tx) => {

@@ -10,7 +10,7 @@ import { getDeliveryPayout, getFinancialBreakdown, getSettlement, getTakeCost, i
 import { readReason } from "./deliveryIncidents.controller";
 import { getDriverAverages } from "../ratings/ratings.controller";
 import { freshReadyWhere, getDispatchView } from "./dispatch";
-import { disconnectUser, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
+import { disconnectUser, notifyAccount, notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { closeOrder, lockDriver, lockRestaurant } from "../sales/closeOrder";
 import { cancelOrderAndNotify, CANCEL_REASON_MESSAGE, readCancelReason } from "../orders/orderCancel";
 
@@ -727,7 +727,7 @@ export async function rechargeDriverWallet(req: Request, res: Response, next: Ne
 export async function getDriversList(req: Request, res: Response, next: NextFunction) {
   try {
     const drivers = await prisma.user.findMany({
-      where: { role: Role.MOTORIZADO },
+      where: { OR: [{ role: Role.MOTORIZADO }, { role: Role.CUSTOMER, requestedRole: Role.MOTORIZADO }] },
       select: {
         id: true,
         username: true,
@@ -735,6 +735,8 @@ export async function getDriversList(req: Request, res: Response, next: NextFunc
         email: true,
         phone: true,
         cedula: true,
+        passport: true,
+        requestedRole: true,
         vehicleType: true,
         vehiclePlate: true,
         walletBalance: true,
@@ -753,8 +755,11 @@ export async function getDriversList(req: Request, res: Response, next: NextFunc
 
     return res.status(200).json({
       success: true,
-      drivers: drivers.map((driver) => ({
+      drivers: drivers.map(({ requestedRole, ...driver }) => ({
         ...driver,
+        // A customer who asked to deliver: already uses the account to order, and does not work yet
+        applying: requestedRole === Role.MOTORIZADO,
+        isActive: driver.isActive && !requestedRole,
         ratingAverage: ratings.get(driver.id)?.average ?? null,
         ratingCount: ratings.get(driver.id)?.count ?? 0,
         // Shown to the administrator, never corrected on its own
@@ -775,6 +780,27 @@ export async function toggleDriverActive(req: Request, res: Response, next: Next
     const driver = await prisma.user.findUnique({
       where: { id: parseInt(id, 10) },
     });
+
+    if (driver?.role === Role.CUSTOMER && driver.requestedRole === Role.MOTORIZADO) {
+      const note = typeof reason === "string" ? reason.trim().slice(0, 300) : "";
+      if (!isActive && note.length < 5) return res.status(400).json({ success: false, message: "Escribe el motivo del rechazo (al menos 5 letras): se le envía a la persona." });
+      const { count } = await prisma.user.updateMany({
+        where: { id: driver.id, role: Role.CUSTOMER, requestedRole: Role.MOTORIZADO },
+        data: isActive ? { role: Role.MOTORIZADO, requestedRole: null, requestNote: null } : { requestedRole: null, requestNote: note },
+      });
+      if (count === 0) return res.status(409).json({ success: false, message: "Esa solicitud ya se resolvió." });
+      notifyAccount(req.app.get("io"), driver.id);
+      if (driver.email) {
+        const person = { id: driver.id, name: driver.name, email: driver.email };
+        (isActive ? NotificationService.notifyDriverApproved(person) : NotificationService.notifyDriverRejected(person, note))
+          .catch((e) => console.warn("[Email] Error driver request:", e));
+      }
+      return res.status(200).json({
+        success: true,
+        message: isActive ? "Motorizado aprobado. Sigue usando su misma cuenta." : "Solicitud rechazada. La persona sigue como cliente.",
+        driver: { id: driver.id, name: driver.name, isActive: !!isActive },
+      });
+    }
 
     if (!driver || driver.role !== Role.MOTORIZADO) {
       return res.status(404).json({ success: false, message: "Motorizado no encontrado" });

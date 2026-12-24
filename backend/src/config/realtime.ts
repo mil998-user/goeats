@@ -24,6 +24,11 @@ export function notifySaasOrder(io: Server | null | undefined, userId: number) {
   io?.to(userRoom(userId)).to(ADMIN_ROOM).emit("saas-order-changed", { userId });
 }
 
+// The administrator changed something of the account: its role, its ID or its request to work
+export function notifyAccount(io: Server | null | undefined, userId: number) {
+  io?.to(userRoom(userId)).emit("account-changed");
+}
+
 // Corta el tiempo real de una cuenta desactivada, borrada o con clave nueva:
 // sin esto seguiria recibiendo avisos hasta recargar la pagina
 export function disconnectUser(io: Server | null | undefined, userId: number) {

@@ -77,6 +77,8 @@ export interface User {
   email?: string | null;
   phone?: string | null;
   cedula?: string | null;
+  passport?: string | null; // "CO:AB123456"
+  billingRuc?: string | null;
   role: Role;
   restaurantId: number | null;
   restaurantName?: string | null;

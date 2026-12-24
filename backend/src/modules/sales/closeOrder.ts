@@ -1,5 +1,6 @@
 import { OrderItemStatus, Prisma, SaleChannel } from "@prisma/client";
-import { hasRealEmail, isValidIdentification, normalizeIdentification } from "../../utils/validation";
+import { billingIdentity } from "../../utils/identity";
+import { hasRealEmail } from "../../utils/validation";
 import { getSaleTotals, getSriPaymentMethod, type PaymentParts, splitPayment } from "./saleMoney";
 
 // Every sold order becomes one sale here, whatever way it was paid (spec 22 Dec 2026, section 5).
@@ -39,21 +40,24 @@ export async function getFinalConsumerId(db: Pick<Tx, "client">, restaurantId: n
 interface Account {
   name: string;
   cedula: string | null;
+  passport: string | null;
+  billingRuc: string | null;
   email: string | null;
   phone: string | null;
   deliveryAddress: string | null;
 }
 
-// Client of an online sale: the account that ordered, if it has a valid cédula or RUC
+// Client of an online sale: the account that ordered, if it has a cédula, a RUC or a passport
 async function getAccountClientId(tx: Tx, restaurantId: number, account: Account | null) {
-  const identification = normalizeIdentification(account?.cedula ?? "");
-  if (!account || !identification || !isValidIdentification(identification)) return getFinalConsumerId(tx, restaurantId);
+  const identity = account && billingIdentity(account);
+  if (!account || !identity) return getFinalConsumerId(tx, restaurantId);
+  const { typeId, identification } = identity;
   const client = await tx.client.upsert({
     where: { identification_restaurantId: { identification, restaurantId } },
     update: {},
     create: {
       name: account.name,
-      typeId: identification.length === 13 ? "04" : "05",
+      typeId,
       identification,
       address: account.deliveryAddress || "S/N",
       email: hasRealEmail(account.email) ? account.email.trim() : "",
@@ -101,7 +105,7 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
     include: {
       sale: { select: { id: true } },
       items: itemsWithRecipe,
-      customer: { select: { name: true, cedula: true, email: true, phone: true, deliveryAddress: true } },
+      customer: { select: { name: true, cedula: true, passport: true, billingRuc: true, email: true, phone: true, deliveryAddress: true } },
       restaurant: { select: { taxRate: true, issuer: true } },
     },
   });

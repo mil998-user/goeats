@@ -50,7 +50,7 @@ export const DeleteAccount: React.FC = () => {
       <p>Se hace al momento y no se puede deshacer.</p>
       <h2 className="del-title">Qué se borra</h2>
       <ul className="del-list">
-        <li>Tu nombre, usuario, correo, teléfono, cédula y contraseña.</li>
+        <li>Tu nombre, usuario, correo, teléfono, cédula o pasaporte y contraseña.</li>
         <li>Tus direcciones, tus gustos y los aparatos donde entraste.</li>
         <li>Tu GoEats Plus, si todavía te quedan días.</li>
       </ul>

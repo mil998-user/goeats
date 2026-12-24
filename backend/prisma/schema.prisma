@@ -104,6 +104,9 @@ model Restaurant {
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
 
+  applicantId Int?  @unique // El cliente que pidió abrir este local; al aprobarlo pasa a ser su dueño
+  applicant   User? @relation("RestaurantApplicant", fields: [applicantId], references: [id], onDelete: SetNull)
+
   users           User[]
   diningAreas     DiningArea[]
   menuCategories  MenuCategory[]
@@ -166,7 +169,14 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  cedula                  String?             @unique
+  cedula                  String?             @unique // Una persona, una cuenta: cédula de 10 números...
+  passport                String?             @unique @db.VarChar(20) // ...o pasaporte con su país: "CO:AB123456"
+  billingRuc              String?             @db.VarChar(13) // Solo para las facturas; puede repetirse
+  identityDueAt           DateTime? // Cuenta antigua sin cédula ni pasaporte: hasta cuándo puede completarlo
+  identityIssue           String?             @db.VarChar(20) // Lo que escribió y ya estaba en otra cuenta; lo revisa el administrador
+  requestedRole           Role? // El cliente que pidió ser motorizado, mientras se aprueba
+  requestNote             String?             @db.VarChar(300) // Motivo del último rechazo
+  application             Restaurant?         @relation("RestaurantApplicant")
   phone                   String?
   vehicleType             String? // "MOTO", "BICI", "AUTO"
   vehiclePlate            String?
@@ -205,6 +215,19 @@ model User {
   incomes           Income[]
   purchases         Purchase[]
   assignedRegisters CashRegister[] @relation("AssignedUser")
+}
+
+// Quién corrigió la cédula o el pasaporte de una cuenta
+model IdentityChange {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  byUserId  Int
+  before    String?  @db.VarChar(20)
+  after     String?  @db.VarChar(20)
+  reason    String?  @db.VarChar(300)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model DiningArea {

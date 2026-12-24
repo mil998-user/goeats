@@ -14,9 +14,8 @@ import { AttemptLimiter, sendTooManyAttempts } from "../../utils/rateLimit";
 import {
   getAccountError,
   getPasswordError,
-  getSameIdentityValues,
   isValidEmail,
-  isValidIdentification,
+  isValidRuc,
   normalizeIdentification,
 } from "../../utils/validation";
 import { saveProfileAddressAsDefault } from "../orders/addresses.controller";
@@ -28,17 +27,9 @@ async function isEmailTaken(email: unknown) {
 }
 const EMAIL_TAKEN = "Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.";
 
-// One account per person: an ID and the RUC built from it count as the same person
-async function isIdentificationTaken(identification: string, exceptUserId?: number) {
-  const taken = await prisma.user.findFirst({
-    where: {
-      cedula: { in: getSameIdentityValues(identification) },
-      ...(exceptUserId ? { NOT: { id: exceptUserId } } : {}),
-    },
-    select: { id: true },
-  });
-  return !!taken;
-}
+import { createPendingRestaurant } from "./restaurantSignup";
+import { readIdentity } from "../../utils/identity";
+import { findIdentityHolder, IDENTITY_TAKEN } from "../identity/identity.service";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { revokeToken } from "../../config/session";
 import { closeDevices, keepOnlyThisDevice, openSession, refreshSession } from "../devices/devices.service";
@@ -180,6 +171,8 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         name: user.name,
         role: user.role,
         cedula: user.cedula || null,
+        passport: user.passport,
+        billingRuc: user.billingRuc,
         walletBalance: user.walletBalance,
         restaurantId: user.restaurantId,
         restaurantName: user.restaurant?.name || null,
@@ -216,6 +209,10 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
       return res.status(400).json({ success: false, message: accountError });
     }
 
+    const read = readIdentity(req.body);
+    if ("error" in read) return res.status(400).json({ success: false, message: read.error });
+    if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
+
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({ where: { username } });
     if (existingUser) {
@@ -235,16 +232,7 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
 
     // Run in a transaction to create both the restaurant and the owner user
     const result = await prisma.$transaction(async (tx) => {
-      const restaurant = await tx.restaurant.create({
-        data: {
-          name: restaurantName,
-          slug: slug.toLowerCase().trim(),
-          address: address || null,
-          phone: phone || null,
-          status: "PENDING", // Queda pendiente de aprobación por el SuperAdmin
-          needsFirstPromo: true,
-        },
-      });
+      const restaurant = await createPendingRestaurant(tx, { name: restaurantName, slug: slug.toLowerCase().trim(), address, phone });
 
       const user = await tx.user.create({
         data: {
@@ -253,64 +241,10 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
           name,
           email,
           phone: phone || null,
+          ...read.identity,
           role: Role.RESTAURANT_OWNER,
           restaurantId: restaurant.id,
           isActive: false, // RESTAURANTE: Requiere aprobación previa del SuperAdmin
-        },
-      });
-
-      // 1. Create Default Dining Area & Tables
-      const diningArea = await tx.diningArea.create({
-        data: {
-          name: "Salón Principal",
-          restaurantId: restaurant.id,
-        },
-      });
-
-      await tx.table.createMany({
-        data: [
-          { number: "1", capacity: 4, diningAreaId: diningArea.id },
-          { number: "2", capacity: 4, diningAreaId: diningArea.id },
-          { number: "3", capacity: 4, diningAreaId: diningArea.id },
-        ],
-      });
-
-      // 2. Create Default Cash Register
-      await tx.cashRegister.create({
-        data: {
-          name: "Caja Principal POS",
-          restaurantId: restaurant.id,
-          isActive: true,
-        },
-      });
-
-      // 3. Create Default Client (Consumidor Final)
-      await tx.client.create({
-        data: {
-          name: "CONSUMIDOR FINAL",
-          typeId: "07",
-          identification: "9999999999999",
-          address: "S/N",
-          email: "",
-          phone: "0999999999",
-          restaurantId: restaurant.id,
-        },
-      });
-
-      // 4. Create Production Areas (Cocina, Bar)
-      await tx.productionArea.createMany({
-        data: [
-          { name: "Cocina", restaurantId: restaurant.id },
-          { name: "Bar", restaurantId: restaurant.id },
-        ],
-      });
-
-      // 5. Create default menu categories
-      await tx.menuCategory.create({
-        data: {
-          name: "General",
-          description: "Categoría inicial de platos",
-          restaurantId: restaurant.id,
         },
       });
 
@@ -437,6 +371,8 @@ export async function getProfile(req: Request, res: Response, next: NextFunction
         phone: (user as any).phone || null,
         role: user.role,
         cedula: user.cedula || null,
+        passport: user.passport,
+        billingRuc: user.billingRuc,
         walletBalance: user.walletBalance,
         restaurantId: user.restaurantId,
         restaurant: user.restaurant ? hideRestaurantSecrets(user.restaurant) : null,
@@ -467,6 +403,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       name,
       phone,
       cedula,
+      billingRuc,
       password,
       currentPassword,
       deliveryAddress,
@@ -486,13 +423,13 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       return res.status(404).json({ success: false, message: "Usuario no encontrado" });
     }
 
-    const cleanCedula = normalizeIdentification(cedula);
-    if (cedula && !isValidIdentification(cleanCedula, canShop(existingUser.role) && existingUser.role !== Role.MOTORIZADO)) {
-      return res.status(400).json({ success: false, message: "La cédula o el RUC no es válido." });
+    // It says who the person is: only GoEats corrects it, or it would be free for a second account
+    if (cedula !== undefined && normalizeIdentification(cedula) !== (existingUser.cedula ?? "")) {
+      return res.status(400).json({ success: false, message: "La cédula no se puede cambiar ni quitar. Si tiene un error, escríbenos por Ayuda." });
     }
-    // GoEats knows its couriers by it
-    if (existingUser.role === Role.MOTORIZADO && existingUser.cedula && cedula !== undefined && !cleanCedula) {
-      return res.status(400).json({ success: false, message: "Tu cédula es necesaria para repartir. Puedes corregirla, pero no quitarla." });
+    const cleanRuc = normalizeIdentification(billingRuc);
+    if (cleanRuc && !isValidRuc(cleanRuc)) {
+      return res.status(400).json({ success: false, message: "El RUC no es válido. Son 13 números." });
     }
     if (password) {
       const passwordError = getPasswordError(password);
@@ -505,16 +442,6 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       }
     }
 
-    // Validar unicidad de cédula si se proporciona una nueva
-    if (cleanCedula && cleanCedula !== existingUser.cedula) {
-      if (await isIdentificationTaken(cleanCedula, userId)) {
-        return res.status(409).json({
-          success: false,
-          message: "El número de identificación o cédula ya se encuentra registrado con otra cuenta.",
-        });
-      }
-    }
-
     const dataToUpdate: any = {};
     if (name !== undefined && name.trim() !== "") {
       dataToUpdate.name = name.trim();
@@ -522,8 +449,8 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     if (phone !== undefined) {
       dataToUpdate.phone = phone ? phone.trim() : null;
     }
-    if (cedula !== undefined) {
-      dataToUpdate.cedula = cleanCedula || null;
+    if (billingRuc !== undefined) {
+      dataToUpdate.billingRuc = cleanRuc || null;
     }
     if (password && password.trim() !== "") {
       dataToUpdate.password = await bcrypt.hash(password.trim(), SALT_ROUNDS);
@@ -585,6 +512,8 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
         email: updatedUser.email,
         phone: (updatedUser as any).phone || null,
         cedula: updatedUser.cedula || null,
+        passport: updatedUser.passport,
+        billingRuc: updatedUser.billingRuc,
         role: updatedUser.role,
         walletBalance: updatedUser.walletBalance,
         restaurantId: updatedUser.restaurantId,
@@ -608,12 +537,12 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
 
 export async function registerCustomer(req: Request, res: Response, next: NextFunction) {
   try {
-    const { username, password, name, email, cedula, phone } = req.body;
+    const { username, password, name, email, phone } = req.body;
 
-    if (!username || !password || !name || !cedula) {
+    if (!username || !password || !name) {
       return res.status(400).json({
         success: false,
-        message: "El nombre de usuario, contraseña, nombre y cédula son requeridos.",
+        message: "El nombre de usuario, la contraseña y el nombre son requeridos.",
       });
     }
 
@@ -622,17 +551,9 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
       return res.status(400).json({ success: false, message: accountError });
     }
 
-    const cleanCedula = normalizeIdentification(cedula);
-    if (!isValidIdentification(cleanCedula)) {
-      return res.status(400).json({ success: false, message: "La cédula o el RUC no es válido." });
-    }
-
-    if (await isIdentificationTaken(cleanCedula)) {
-      return res.status(409).json({
-        success: false,
-        message: "Ya existe una cuenta con esta cédula o RUC. Inicia sesión o recupera tu contraseña.",
-      });
-    }
+    const read = readIdentity(req.body);
+    if ("error" in read) return res.status(400).json({ success: false, message: read.error });
+    if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
 
     const existingUser = await prisma.user.findUnique({ where: { username } });
     if (existingUser) {
@@ -651,7 +572,7 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
         name,
         email,
         phone: phone || null,
-        cedula: cleanCedula,
+        ...read.identity,
         role: Role.CUSTOMER,
         walletBalance: 0.0,
         isActive: true, // CLIENTE: Activo inmediatamente sin requerir aprobación
@@ -676,6 +597,8 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
         name: user.name,
         role: user.role,
         cedula: user.cedula,
+        passport: user.passport,
+        billingRuc: user.billingRuc,
         phone: user.phone,
         deliveryAddress: user.deliveryAddress,
         deliveryLatitude: user.deliveryLatitude,
@@ -692,12 +615,12 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
 
 export async function registerDriver(req: Request, res: Response, next: NextFunction) {
   try {
-    const { username, password, name, email, cedula, phone, vehicleType, vehiclePlate } = req.body;
+    const { username, password, name, email, phone, vehicleType, vehiclePlate } = req.body;
 
-    if (!username || !password || !name || !cedula) {
+    if (!username || !password || !name) {
       return res.status(400).json({
         success: false,
-        message: "El nombre de usuario, contraseña, nombre y cédula son requeridos.",
+        message: "El nombre de usuario, la contraseña y el nombre son requeridos.",
       });
     }
 
@@ -706,17 +629,9 @@ export async function registerDriver(req: Request, res: Response, next: NextFunc
       return res.status(400).json({ success: false, message: accountError });
     }
 
-    const cleanCedula = normalizeIdentification(cedula);
-    if (!isValidIdentification(cleanCedula, false)) {
-      return res.status(400).json({ success: false, message: "La cédula no es válida." });
-    }
-
-    if (await isIdentificationTaken(cleanCedula)) {
-      return res.status(409).json({
-        success: false,
-        message: "Ya existe un usuario registrado con esta cédula.",
-      });
-    }
+    const read = readIdentity(req.body);
+    if ("error" in read) return res.status(400).json({ success: false, message: read.error });
+    if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
 
     const existingUser = await prisma.user.findUnique({ where: { username } });
     if (existingUser) {
@@ -737,7 +652,7 @@ export async function registerDriver(req: Request, res: Response, next: NextFunc
         phone: phone || null,
         vehicleType: vehicleType || "MOTO",
         vehiclePlate: vehiclePlate ? vehiclePlate.toUpperCase().trim() : null,
-        cedula: cleanCedula,
+        ...read.identity,
         role: Role.MOTORIZADO,
         walletBalance: 0.0,
         isActive: false, // REPARTIDOR: Requiere aprobación previa del SuperAdmin
@@ -758,6 +673,8 @@ export async function registerDriver(req: Request, res: Response, next: NextFunc
         name: user.name,
         role: user.role,
         cedula: user.cedula,
+        passport: user.passport,
+        billingRuc: user.billingRuc,
         phone: user.phone,
         vehicleType: user.vehicleType,
         vehiclePlate: user.vehiclePlate,
@@ -1026,12 +943,19 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
     if (user && user.role !== Role.CUSTOMER) {
       return res.status(403).json({
         success: false,
-        message: `Esta cuenta pertenece a un perfil con rol ${user.role}. Por principios de seguridad de la plataforma, el personal administrativo y empleados deben ingresar con su usuario y contraseña.`,
+        message: "Las cuentas de trabajo entran con usuario y contraseña. Si no la recuerdas o nunca la creaste, usa «¿Olvidaste tu contraseña?».",
       });
     }
 
     let isNewUser = false;
     if (!user) {
+      // Google and Facebook only prove the e-mail: without an ID there is no account
+      if (!req.body.cedula && !req.body.passport) {
+        return res.status(409).json({ success: false, code: "IDENTITY_NEEDED", message: "Falta un paso: escribe tu cédula o tu pasaporte.", name });
+      }
+      const read = readIdentity(req.body);
+      if ("error" in read) return res.status(400).json({ success: false, message: read.error });
+      if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
       isNewUser = true;
 
       // Generar nombre de usuario seguro y no predecible
@@ -1053,6 +977,7 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
           password: securePassword,
           name: name || username,
           email,
+          ...read.identity,
           role: Role.CUSTOMER,
           walletBalance: 0.0,
         },
@@ -1088,6 +1013,8 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
         email: user.email,
         role: user.role,
         cedula: user.cedula || null,
+        passport: user.passport,
+        billingRuc: user.billingRuc,
         walletBalance: user.walletBalance,
         isPlus: user.isPlus,
         avatar: avatar || null,

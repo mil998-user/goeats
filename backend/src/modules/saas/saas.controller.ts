@@ -1,3 +1,5 @@
+import { identityFromKey } from "../../utils/identity";
+import { findIdentityHolder } from "../identity/identity.service";
 import { Request, Response, NextFunction } from "express";
 import { Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/database";
@@ -358,7 +360,9 @@ export async function getCustomers(req: Request, res: Response, next: NextFuncti
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
     // An owner or a courier appears here when they have Plus, or when they are searched for
     const people: Prisma.UserWhereInput = q
-      ? { role: { in: SHOPPERS }, OR: [{ name: { contains: q } }, { username: { contains: q } }, { email: { contains: q } }, { cedula: { contains: q } }] }
+      ? { role: { in: SHOPPERS }, OR: [{ name: { contains: q } }, { username: { contains: q } }, { email: { contains: q } }, { cedula: { contains: q } }, { passport: { contains: q } }] }
+      : req.query.identity === "1"
+      ? { identityIssue: { not: null } }
       : { OR: [{ role: Role.CUSTOMER }, { role: { in: SHOPPERS }, isPlus: true }] };
     const customers = await prisma.user.findMany({
       where: people,
@@ -370,13 +374,20 @@ export async function getCustomers(req: Request, res: Response, next: NextFuncti
         name: true,
         email: true,
         cedula: true,
+        passport: true,
+        identityIssue: true,
         role: true,
         isPlus: true,
         createdAt: true
       }
     });
+    // Two accounts with the same ID: the administrator sees which is the other one
+    const listed = await Promise.all(customers.map(async (customer) => ({
+      ...customer,
+      identityHolder: customer.identityIssue ? await findIdentityHolder(identityFromKey(customer.identityIssue), customer.id) : null,
+    })));
 
-    return res.status(200).json({ success: true, customers, limited: customers.length >= ADMIN_LIST_LIMIT });
+    return res.status(200).json({ success: true, customers: listed, limited: customers.length >= ADMIN_LIST_LIMIT });
   } catch (error) {
     next(error);
   }

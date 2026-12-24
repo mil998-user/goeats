@@ -5,6 +5,7 @@ import { apiRequest } from "../utils/api";
 import { saveToken } from "../platform/session";
 import { 
   Bell,
+  Briefcase,
   User, 
   Mail, 
   Phone, 
@@ -26,6 +27,7 @@ import { FoodPreferencesModal } from "./FoodPreferencesModal";
 import { FOOD_PREFERENCE_CATEGORIES, normalizeFoodPreferences } from "../utils/foodPreferences";
 import { Link } from "react-router-dom";
 import { systemIconForEmoji } from "../utils/systemIcons";
+import { identityText } from "../utils/identity";
 import { SavedAddresses } from "./SavedAddresses";
 
 
@@ -41,7 +43,7 @@ export const CustomerProfileView: React.FC = () => {
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState(user?.phone || "");
-  const [cedula, setCedula] = useState(user?.cedula || "");
+  const [billingRuc, setBillingRuc] = useState(user?.billingRuc || "");
   const [username, setUsername] = useState(user?.username || "");
   const [createdAt, setCreatedAt] = useState(user?.createdAt || "");
   const [isPlus, setIsPlus] = useState(user?.isPlus || false);
@@ -72,7 +74,7 @@ export const CustomerProfileView: React.FC = () => {
         setName(u.name || "");
         setEmail(u.email || "");
         setPhone(u.phone || "");
-        setCedula(u.cedula || "");
+        setBillingRuc(u.billingRuc || "");
         setUsername(u.username || "");
         setCreatedAt(u.createdAt || "");
         setIsPlus(u.isPlus || false);
@@ -83,6 +85,8 @@ export const CustomerProfileView: React.FC = () => {
           email: u.email,
           phone: u.phone,
           cedula: u.cedula,
+          passport: u.passport,
+          billingRuc: u.billingRuc,
           isPlus: u.isPlus,
           createdAt: u.createdAt,
           preferences: u.preferences,
@@ -126,13 +130,13 @@ export const CustomerProfileView: React.FC = () => {
       const payload: {
         name: string;
         phone: string | null;
-        cedula: string | null;
+        billingRuc: string | null;
         password?: string;
         currentPassword?: string;
       } = {
         name: name.trim(),
         phone: phone.trim() || null,
-        cedula: cedula.trim() || null,
+        billingRuc: billingRuc.trim() || null,
       };
 
       if (showPasswordChange && newPassword) {
@@ -152,7 +156,7 @@ export const CustomerProfileView: React.FC = () => {
         updateUser({
           name: res.user.name,
           phone: res.user.phone,
-          cedula: res.user.cedula,
+          billingRuc: res.user.billingRuc,
         });
         if (showPasswordChange) {
           setNewPassword("");
@@ -516,19 +520,51 @@ export const CustomerProfileView: React.FC = () => {
                 </span>
               </div>
 
-              {/* Cédula o RUC para Facturación SRI */}
+              {/* Identificación: una persona, una cuenta */}
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "6px" }}>
-                  Cédula o RUC (Facturación Electrónica SRI)
+                <label htmlFor="profile-identity" style={{ display: "block", fontSize: "13px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "6px" }}>
+                  Identificación
                 </label>
                 <div style={{ position: "relative" }}>
                   <CreditCard size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
                   <input
+                    id="profile-identity"
                     type="text"
+                    readOnly
+                    value={identityText(user ?? {})}
+                    style={{
+                      width: "100%",
+                      padding: "11px 14px 11px 40px",
+                      borderRadius: "10px",
+                      border: "1px solid var(--brand-cream)",
+                      backgroundColor: "var(--surface-warm)",
+                      fontSize: "14px",
+                      color: "var(--text-primary)",
+                      outline: "none",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
+                  No se puede cambiar. Si tiene un error, <Link to="/support">escríbenos</Link>.
+                </span>
+              </div>
+
+              {/* RUC para la factura */}
+              <div>
+                <label htmlFor="profile-ruc" style={{ display: "block", fontSize: "13px", fontWeight: 500, color: "var(--text-primary)", marginBottom: "6px" }}>
+                  RUC para tus facturas (opcional)
+                </label>
+                <div style={{ position: "relative" }}>
+                  <CreditCard size={16} style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+                  <input
+                    id="profile-ruc"
+                    type="text"
+                    inputMode="numeric"
                     maxLength={13}
-                    value={cedula}
-                    onChange={(e) => setCedula(e.target.value)}
-                    placeholder="Ej. 1712345678"
+                    value={billingRuc}
+                    onChange={(e) => setBillingRuc(e.target.value.replace(/\D/g, ""))}
+                    placeholder="13 números"
                     style={{
                       width: "100%",
                       padding: "11px 14px 11px 40px",
@@ -542,7 +578,7 @@ export const CustomerProfileView: React.FC = () => {
                   />
                 </div>
                 <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
-                  Requerido por los restaurantes para emitir tu factura electrónica
+                  Si lo dejas vacío, la factura sale con tu identificación
                 </span>
               </div>
             </div>
@@ -756,6 +792,11 @@ export const CustomerProfileView: React.FC = () => {
           )}
         </div>
 
+        {user?.role === "CUSTOMER" && (
+          <Link to="/customer/trabajar" className="secondary-btn" style={{ minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" }}>
+            <Briefcase size={18} aria-hidden="true" /> Trabaja con GoEats
+          </Link>
+        )}
         <Link to="/aparatos" className="secondary-btn" style={{ minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" }}>
           <Bell size={18} aria-hidden="true" /> Avisos y aparatos
         </Link>

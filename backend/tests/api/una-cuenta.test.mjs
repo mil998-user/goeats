@@ -2,7 +2,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { adminSession, api, API_URL, catalogVariant, configError, login, newCustomer, newDriver, ownerSession, SLUG, TEST_PASSWORD } from "./helpers.mjs";
+import { adminSession, api, API_URL, catalogVariant, configError, login, newCustomer, newDriver, ownerSession, SLUG, TEST_PASSWORD, testCedula } from "./helpers.mjs";
 
 const { io } = createRequire(new URL("../../../frontend/package.json", import.meta.url))("socket.io-client");
 const localDb = /@(127\.0\.0\.1|localhost)[:/]/.test(process.env.DATABASE_URL || "");
@@ -39,7 +39,7 @@ before(async () => {
   db = new PrismaClient();
   [host, admin, { restaurant, variant }] = await Promise.all([ownerSession(), adminSession(), catalogVariant()]);
   const slug = `doble-${Date.now()}`;
-  await api("POST", "/api/auth/register-owner", { body: { username: slug, password: TEST_PASSWORD, name: "Dueño que pide", email: `${slug}@example.test`, restaurantName: `Local ${slug}`, slug, phone: "0991234567" } });
+  await api("POST", "/api/auth/register-owner", { body: { username: slug, cedula: testCedula(), password: TEST_PASSWORD, name: "Dueño que pide", email: `${slug}@example.test`, restaurantName: `Local ${slug}`, slug, phone: "0991234567" } });
   guestRestaurantId = (await db.restaurant.findUnique({ where: { slug } })).id;
   assert.equal((await login(slug, TEST_PASSWORD).catch(() => null)), null, "sin aprobar todavía no entra");
   ok(await api("POST", `/api/restaurants/${guestRestaurantId}/approve`, { token: admin.token, body: {} }));

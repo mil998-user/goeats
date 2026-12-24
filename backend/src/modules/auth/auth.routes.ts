@@ -23,6 +23,7 @@ import { announce, announceAdmin } from "../../config/live";
 import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
+import { becomeDriver, becomeOwner, checkIdentity, completeIdentity, getAccountStatus } from "../identity/identity.controller";
 import { limitRequests } from "../../utils/rateLimit";
 
 const router = Router();
@@ -42,6 +43,13 @@ router.post("/logout", authMiddleware, logout);
 router.post("/refresh", limitRequests(300, HOUR_MS, "Demasiados intentos. Espera un momento."), refresh);
 router.post("/social-login", limitSocialLogin, socialLogin);
 router.post("/preferences", authMiddleware, savePreferences);
+// One person, one account
+router.post("/check-identity", limitRequests(40, HOUR_MS, "Demasiados intentos. Espera unos minutos."), checkIdentity);
+router.get("/account-status", authMiddleware, getAccountStatus);
+router.post("/identity", authMiddleware, limitRequests(20, HOUR_MS, "Demasiados intentos. Espera unos minutos."), announceAdmin("accounts"), completeIdentity);
+router.post("/become-driver", authMiddleware, announceAdmin("accounts"), becomeDriver);
+router.post("/become-owner", authMiddleware, limitRegistrations, announceAdmin("accounts"), becomeOwner);
+
 router.post("/register-owner", announceAdmin("accounts"), limitRegistrations, registerOwner);
 router.post("/register-customer", announceAdmin("accounts"), limitRegistrations, registerCustomer);
 router.post("/register-driver", announceAdmin("accounts"), limitRegistrations, registerDriver);

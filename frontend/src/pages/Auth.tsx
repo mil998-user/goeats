@@ -8,7 +8,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Shield,
   ShoppingBag,
   Store,
   User as UserIcon,
@@ -22,14 +21,15 @@ import { apiRequest, getBaseApiUrl } from "../utils/api";
 import { APP, APP_NAME, IS_APP, STORE_LINK } from "../platform/app";
 import { roleProblem, type AppId } from "../platform/rules";
 import { thisDevice } from "../platform/session";
+import { IdentityFields } from "../components/auth/IdentityFields";
+import { EMPTY_IDENTITY, getIdentityError, identityPayload, identityParts } from "../utils/identity";
+import { slugFrom } from "../utils/slug";
 import {
   getEmailError,
   getNameError,
   getPasswordError,
   getPhoneError,
   getUsernameError,
-  isValidCedula,
-  isValidRuc,
 } from "../utils/accountValidation";
 
 declare global {
@@ -109,7 +109,7 @@ function translateError(message?: string) {
 }
 
 type Role = "customer" | "driver" | "restaurant";
-type StepId = "role" | "personal" | "contact" | "vehicle" | "business" | "account";
+type StepId = "role" | "identity" | "personal" | "vehicle" | "business" | "account";
 
 const ROLE_INFO: Record<Role, { label: string; desc: string; icon: React.ElementType }> = {
   customer: { label: "Cliente", desc: "Pide comida a domicilio o para retirar.", icon: ShoppingBag },
@@ -119,15 +119,15 @@ const ROLE_INFO: Record<Role, { label: string; desc: string; icon: React.Element
 
 // Steps of the sign up, one small group of fields at a time
 const ROLE_STEPS: Record<Role, StepId[]> = {
-  customer: ["personal", "contact", "account"],
-  driver: ["personal", "contact", "vehicle", "account"],
-  restaurant: ["personal", "business", "account"],
+  customer: ["identity", "personal", "account"],
+  driver: ["identity", "personal", "vehicle", "account"],
+  restaurant: ["identity", "personal", "business", "account"],
 };
 
 const STEP_TITLES: Record<StepId, string> = {
   role: "¿Qué cuenta quieres crear?",
+  identity: "Tu identificación",
   personal: "Cuéntanos quién eres",
-  contact: "¿Cómo te contactamos?",
   vehicle: "Tu vehículo",
   business: "Tu restaurante",
   account: "Crea tu acceso",
@@ -147,6 +147,12 @@ const readRoleParam = (): Role | null => {
   const role = new URLSearchParams(window.location.search).get("role");
   return APP_ROLES.find((allowed) => allowed === role) ?? null;
 };
+
+interface SocialLogin {
+  provider: "google" | "facebook";
+  idToken?: string;
+  accessToken?: string;
+}
 
 export const Auth: React.FC = () => {
   const { login } = useAuth();
@@ -178,7 +184,10 @@ export const Auth: React.FC = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [cedula, setCedula] = useState("");
+  const [identity, setIdentity] = useState(EMPTY_IDENTITY);
+  const [taken, setTaken] = useState(false); // That ID already has an account
+  // Google or Facebook said who they are; the ID is missing to create the account
+  const [social, setSocial] = useState<SocialLogin | null>(null);
   const [restaurantName, setRestaurantName] = useState("");
   const [slug, setSlug] = useState("");
   const [address, setAddress] = useState("");
@@ -204,14 +213,7 @@ export const Auth: React.FC = () => {
 
   const handleRestaurantNameChange = (val: string) => {
     setRestaurantName(val);
-    setSlug(
-      val
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-    );
+    setSlug(slugFrom(val));
   };
 
   const goTo = (next: "login" | "register") => {
@@ -219,11 +221,13 @@ export const Auth: React.FC = () => {
     if (next === "register") setSkipRole(APP_ROLES.length === 1);
     setWrongApp(null);
     setError(null);
+    setTaken(false);
+    setSocial(null);
     setConfirming(false);
     setStepIndex(0);
   };
 
-  const handleSocialSuccess = async (data: { provider: "google" | "facebook"; idToken?: string; accessToken?: string }) => {
+  const handleSocialSuccess = async (data: SocialLogin & Record<string, unknown>) => {
     if (IS_APP) return;
     setError(null);
     setLoading(true);
@@ -235,13 +239,19 @@ export const Auth: React.FC = () => {
       login(res.token, res.user);
       navigate(res.user.role === "CUSTOMER" ? getCustomerHome(res.user.deliveryAddress) : "/restaurants");
     } catch (err: any) {
+      if (err.code === "IDENTITY_NEEDED") {
+        setSocial(data);
+        setIdentity(EMPTY_IDENTITY);
+        return;
+      }
+      if (err.code === "IDENTITY_TAKEN") setTaken(true);
       setError(err.message || "Error al autenticar credenciales con el servidor.");
     } finally {
       setLoading(false);
     }
   };
 
-  const showSocial = !IS_APP && (mode === "login" || (regRole === "customer" && step === "personal" && !confirming));
+  const showSocial = !IS_APP && !social && (mode === "login" || (regRole === "customer" && step === "identity" && !confirming));
 
   // Google Identity Services: one tap and the official button where the social buttons are shown.
   // El script de Google carga aparte (async): se espera a que este listo antes de prepararlo
@@ -414,12 +424,10 @@ export const Auth: React.FC = () => {
     switch (id) {
       case "role":
         return regRole ? null : "Elige el tipo de cuenta.";
+      case "identity":
+        return getIdentityError(identity);
       case "personal":
-        return getNameError(name) || getEmailError(email);
-      case "contact":
-        if (getPhoneError(phone)) return getPhoneError(phone);
-        if (regRole === "driver") return isValidCedula(cedula) ? null : "Revisa tu cédula, el número no es válido.";
-        return isValidCedula(cedula) || isValidRuc(cedula) ? null : "Revisa tu cédula o RUC, el número no es válido.";
+        return getNameError(name) || getEmailError(email) || (regRole === "restaurant" ? null : getPhoneError(phone));
       case "vehicle":
         if (vehicleType === "BICI") return null;
         return /^[A-Z0-9-]{5,9}$/.test(vehiclePlate.trim()) ? null : "Escribe la placa del vehículo (ej. ABC-1234).";
@@ -436,15 +444,16 @@ export const Auth: React.FC = () => {
   // What the person checks before moving on
   const stepSummary = (id: StepId): { label: string; value: string }[] => {
     switch (id) {
+      case "identity": {
+        const sent = identityPayload(identity);
+        const [label, value] = identityParts({ cedula: sent.cedula, passport: sent.passport && `${sent.passportCountry}:${sent.passport}` }) ?? ["Cédula", ""];
+        return [{ label, value }];
+      }
       case "personal":
         return [
           { label: regRole === "restaurant" ? "Responsable" : "Nombre", value: name.trim() },
           { label: "Correo", value: email.trim() },
-        ];
-      case "contact":
-        return [
-          { label: "Celular", value: phone.trim() },
-          { label: regRole === "driver" ? "Cédula" : "Cédula o RUC", value: cedula },
+          ...(regRole === "restaurant" ? [] : [{ label: "Celular", value: phone.trim() }]),
         ];
       case "vehicle":
         return [
@@ -465,9 +474,10 @@ export const Auth: React.FC = () => {
     }
   };
 
-  const handleContinue = (e: React.FormEvent) => {
+  const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setTaken(false);
     const problem = stepError(step);
     if (problem) {
       setError(problem);
@@ -476,6 +486,19 @@ export const Auth: React.FC = () => {
     if (step === "role") {
       setStepIndex((i) => i + 1);
       return;
+    }
+    // Known before filling in the rest
+    if (step === "identity") {
+      setLoading(true);
+      try {
+        await apiRequest("/auth/check-identity", { method: "POST", body: JSON.stringify(identityPayload(identity)) });
+      } catch (err: any) {
+        setTaken(err.code === "IDENTITY_TAKEN");
+        setError(err.message);
+        return;
+      } finally {
+        setLoading(false);
+      }
     }
     setConfirming(true);
   };
@@ -490,8 +513,21 @@ export const Auth: React.FC = () => {
     setStepIndex((i) => i + 1);
   };
 
+  const handleSocialIdentity = (e: React.FormEvent) => {
+    e.preventDefault();
+    const problem = getIdentityError(identity);
+    setTaken(false);
+    setError(problem);
+    if (!problem && social) handleSocialSuccess({ ...social, ...identityPayload(identity) });
+  };
+
   const handleBack = () => {
     setError(null);
+    setTaken(false);
+    if (social) {
+      setSocial(null);
+      return;
+    }
     if (mode === "login") {
       navigate("/");
       return;
@@ -522,16 +558,14 @@ export const Auth: React.FC = () => {
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
+        ...identityPayload(identity),
       };
       let endpoint = "/auth/register-customer";
-      if (regRole === "customer") {
-        payload.cedula = cedula;
-      } else if (regRole === "driver") {
+      if (regRole === "driver") {
         endpoint = "/auth/register-driver";
-        payload.cedula = cedula;
         payload.vehicleType = vehicleType;
         payload.vehiclePlate = vehicleType === "BICI" ? "" : vehiclePlate.trim();
-      } else {
+      } else if (regRole === "restaurant") {
         endpoint = "/auth/register-owner";
         payload.restaurantName = restaurantName.trim();
         payload.slug = slug;
@@ -674,6 +708,13 @@ export const Auth: React.FC = () => {
             })}
           </div>
         );
+      case "identity":
+        return (
+          <>
+            <IdentityFields value={identity} onChange={(value) => { setIdentity(value); setError(null); setTaken(false); }} />
+            <p className="au-hint">Cada persona tiene una sola cuenta. Con ella pides comida y, si quieres, también trabajas en GoEats.</p>
+          </>
+        );
       case "personal":
         return (
           <>
@@ -696,36 +737,19 @@ export const Auth: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
-          </>
-        );
-      case "contact":
-        return (
-          <>
-            <Field label="Celular (WhatsApp)" icon={Phone}>
-              <input
-                type="tel"
-                inputMode="tel"
-                className="au-input"
-                placeholder="Ej. 0991234567"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </Field>
-            <Field
-              label={regRole === "driver" ? "Cédula" : "Cédula o RUC"}
-              icon={Shield}
-              hint={regRole === "driver" ? "10 dígitos." : "10 dígitos (cédula) o 13 (RUC)."}
-            >
-              <input
-                className="au-input"
-                inputMode="numeric"
-                placeholder={regRole === "driver" ? "10 dígitos" : "10 o 13 dígitos"}
-                maxLength={regRole === "driver" ? 10 : 13}
-                value={cedula}
-                onChange={(e) => setCedula(e.target.value.replace(/\D/g, ""))}
-              />
-            </Field>
+            {regRole !== "restaurant" && (
+              <Field label="Celular (WhatsApp)" icon={Phone}>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  className="au-input"
+                  placeholder="Ej. 0991234567"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </Field>
+            )}
           </>
         );
       case "vehicle":
@@ -823,7 +847,30 @@ export const Auth: React.FC = () => {
     }
   };
 
+  const takenHelp = taken && (
+    <div className="au-taken">
+      <button type="button" className="au-btn au-btn-primary" onClick={() => goTo("login")}>Iniciar sesión</button>
+      <Link to="/recuperar" className="au-btn au-btn-ghost">Recuperar mi contraseña</Link>
+      {regRole && regRole !== "customer" && <p className="au-hint">¿Tu cuenta es de cliente? Entra con ella{IS_APP ? " en la web o en la app GoEats" : ""} y en tu perfil elige «Trabaja con GoEats».</p>}
+    </div>
+  );
+
   // ---------- Screens ----------
+  const renderSocialIdentity = () => (
+    <>
+      <div className="au-head">
+        <h1>Un último paso</h1>
+        <p>Escribe tu identificación para crear tu cuenta. Solo se pide esta vez.</p>
+      </div>
+      {error && <p className="au-error" role="alert">{error}</p>}
+      <form className="au-step" onSubmit={handleSocialIdentity} noValidate>
+        <IdentityFields value={identity} onChange={(value) => { setIdentity(value); setError(null); setTaken(false); }} />
+        {!taken && <button type="submit" className="au-btn au-btn-primary" disabled={loading}>{loading ? "Creando..." : "Crear mi cuenta"}</button>}
+      </form>
+      {takenHelp}
+    </>
+  );
+
   const renderLogin = () => (
     <>
       <div className="au-head">
@@ -944,9 +991,9 @@ export const Auth: React.FC = () => {
               </span>
             </div>
           )}
-          <h1>{confirming ? "¿Tus datos están bien?" : STEP_TITLES[step]}</h1>
+          <h1>{confirming ? (step === "identity" ? "¿Tu identificación está bien?" : "¿Tus datos están bien?") : STEP_TITLES[step]}</h1>
           {step === "role" && <p>Elige una opción para empezar.</p>}
-          {confirming && <p>Revísalos antes de seguir. Si algo está mal, puedes corregirlo.</p>}
+          {confirming && <p>{step === "identity" ? "Revísala bien: después solo GoEats la puede corregir." : "Revísalos antes de seguir. Si algo está mal, puedes corregirlo."}</p>}
         </div>
 
         {error && (
@@ -977,11 +1024,14 @@ export const Auth: React.FC = () => {
         ) : (
           <form className="au-step" key={step} onSubmit={handleContinue} noValidate>
             {renderStepFields()}
-            <button type="submit" className="au-btn au-btn-primary" disabled={loading}>
-              Continuar <ArrowRight size={18} />
-            </button>
+            {!taken && (
+              <button type="submit" className="au-btn au-btn-primary" disabled={loading}>
+                Continuar <ArrowRight size={18} />
+              </button>
+            )}
           </form>
         )}
+        {takenHelp}
 
         {showSocial && socialButtons}
 
@@ -997,7 +1047,7 @@ export const Auth: React.FC = () => {
 
   return (
     <AuthShell backLabel={mode === "login" ? "Inicio" : "Volver"} onBack={IS_APP && APP === "socios" && mode === "login" ? undefined : handleBack} intro cardRef={cardRef}>
-      {mode === "login" ? renderLogin() : renderRegister()}
+      {social ? renderSocialIdentity() : mode === "login" ? renderLogin() : renderRegister()}
     </AuthShell>
   );
 };

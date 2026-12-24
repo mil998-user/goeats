@@ -4,6 +4,7 @@ import { env } from "../config/env";
 import { prisma } from "../config/database";
 import { Role } from "@prisma/client";
 import { isTokenRevoked, passwordStamp } from "../config/session";
+import { isIdentityOverdue } from "../modules/identity/identity.service";
 import { isDeviceAlive } from "../modules/devices/deviceRules";
 
 // "Last used" is written at most this often
@@ -15,6 +16,7 @@ export interface TokenPayload {
   role: Role;
   restaurantId: number | null;
   deviceId?: number; // Empty only in sessions opened before devices existed
+  identityOverdue?: boolean; // An older account that did not complete its ID in time
   planPaused?: boolean; // The restaurant is suspended for not paying its subscription
 }
 
@@ -51,6 +53,10 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
       role: true,
       restaurantId: true,
       isActive: true,
+      cedula: true,
+      passport: true,
+      identityDueAt: true,
+      identityIssue: true,
       password: true,
       restaurant: { select: { isActive: true, status: true, planPausedAt: true } },
       devices: { where: { id: decoded.deviceId ?? 0 } },
@@ -77,14 +83,17 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
     }
   }
 
-  return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId, planPaused: !!user.restaurant?.planPausedAt };
+  return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId, planPaused: !!user.restaurant?.planPausedAt, identityOverdue: isIdentityOverdue(user) };
 }
 
 // What still works in a suspended restaurant: paying, the own account, asking for help and ordering food as a customer.
 // The sessions stay open, so everything comes back by itself with the payment
 const OPEN_WHILE_PAUSED = ["/api/restaurant-plan", "/api/payments", "/api/auth", "/api/devices", "/api/push", "/api/support", "/api/app",
   "/api/orders/customer", "/api/reservations/mine", "/api/reservations/public", "/api/ratings/pending", "/api/ratings/orders", "/api/saas/purchase", "/api/saas/my", "/api/saas/plans", "/api/delivery/active-rate"];
-const isOpenWhilePaused = (url: string) => OPEN_WHILE_PAUSED.some((path) => url === path || url.startsWith(`${path}/`) || url.startsWith(`${path}?`));
+
+// What works until the person completes the ID: doing it, asking for help and what is already on its way
+const OPEN_WITHOUT_IDENTITY = ["/api/auth", "/api/devices", "/api/push", "/api/support", "/api/app", "/api/payments", "/api/restaurant-plan", "/api/orders/customer"];
+const matches = (paths: string[], url: string) => paths.some((path) => url === path || url.startsWith(`${path}/`) || url.startsWith(`${path}?`));
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -100,12 +109,19 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     if (!user) {
       return res.status(401).json({ success: false, message: "Token is invalid or expired" });
     }
-    if (user.planPaused && user.role !== Role.SUPER_ADMIN && !isOpenWhilePaused(req.originalUrl)) {
+    if (user.planPaused && user.role !== Role.SUPER_ADMIN && !matches(OPEN_WHILE_PAUSED, req.originalUrl)) {
       return res.status(402).json({
         success: false,
         code: "PLAN_PAUSED",
         message: user.role === Role.RESTAURANT_OWNER ? "Tu local está suspendido por falta de pago. Paga tu suscripción para seguir." : "El local está suspendido en GoEats. Pregúntale al dueño.",
       });
+    }
+    if (user.identityOverdue && !matches(OPEN_WITHOUT_IDENTITY, req.originalUrl)) {
+      // A courier finishes the order in his hands first
+      const carrying = user.role === Role.MOTORIZADO && (await prisma.order.count({ where: { deliveryDriverId: user.userId, status: "DELIVERING" } })) > 0;
+      if (!carrying) {
+        return res.status(403).json({ success: false, code: "IDENTITY_REQUIRED", message: "Completa tu cédula o pasaporte para seguir usando GoEats." });
+      }
     }
     req.user = user;
     next();

@@ -7,6 +7,8 @@ import { useLive } from "./hooks/useLive";
 import { apiRequest } from "./utils/api";
 import { PrintingProvider } from "./context/PrintingContext";
 import { usePrinting } from "./context/usePrinting";
+import { AccountGate } from "./components/AccountGate";
+import { WorkWithUs } from "./pages/WorkWithUs";
 import { PlanGate } from "./components/PlanGate";
 import { PrintBar } from "./components/PrintBar";
 import { AppDialogHost, installAppAlert } from "./components/AppDialogs";
@@ -105,6 +107,9 @@ const GuestOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, user } = useAuth();
   // Solo se decide al entrar, para no cortar la redireccion propia del login
   const [alreadyIn] = React.useState(isAuthenticated);
+  // Someone who already has an account asks to work with it, instead of creating another one
+  const wanted = new URLSearchParams(useLocation().search).get("role");
+  if (alreadyIn && user?.role === "CUSTOMER" && (wanted === "driver" || wanted === "restaurant")) return <Navigate to={`/customer/trabajar?como=${wanted}`} replace />;
   if (alreadyIn) return <Navigate to={homeForRole(user?.role)} replace />;
   return <>{children}</>;
 };
@@ -558,6 +563,7 @@ function App() {
           <AppDialogHost />
           <ConnectionBar />
           <CustomerTabBar />
+          <AccountGate />
           <RateReminder />
           <CustomerOrderAlerts />
           <WorkNotices />
@@ -690,6 +696,13 @@ function App() {
               </ProtectedRoute>
             } />
 
+            <Route path="/customer/trabajar" element={
+              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+                <AppLayout>
+                  <WorkWithUs />
+                </AppLayout>
+              </ProtectedRoute>
+            } />
             <Route path="/aparatos" element={
               <ProtectedRoute>
                 <AppLayout>

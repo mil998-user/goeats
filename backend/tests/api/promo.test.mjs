@@ -92,7 +92,7 @@ test("en caja, la cédula de un cliente Plus baja solo los platos en promoción"
 test("un local nuevo sale en la lista cuando tiene su primera promoción y ya no se quita", opts, async () => {
   const slug = `promo-${Date.now()}`;
   const registered = await api("POST", "/api/auth/register-owner", {
-    body: { username: slug, password: TEST_PASSWORD, name: "Dueño Promo", email: `${slug}@example.test`, restaurantName: `Local ${slug}`, slug, phone: "0991234567" },
+    body: { username: slug, cedula: testCedula(), password: TEST_PASSWORD, name: "Dueño Promo", email: `${slug}@example.test`, restaurantName: `Local ${slug}`, slug, phone: "0991234567" },
   });
   assert.equal(registered.status, 201, registered.text);
   const all = (await api("GET", "/api/restaurants", { token: admin.token })).json.restaurants;

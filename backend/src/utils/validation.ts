@@ -74,15 +74,6 @@ export function isValidIdentification(value: string, allowRuc = true) {
   return isValidCedula(value) || (allowRuc && isValidRuc(value));
 }
 
-// Every stored value that belongs to the same person: an ID and that person's RUC
-export function getSameIdentityValues(value: string) {
-  if (isValidCedula(value)) return [value, `${value}001`];
-  if (value.length === 13 && Number(value[2]) < 6) {
-    return [...new Set([value, value.slice(0, 10), `${value.slice(0, 10)}001`])];
-  }
-  return [value];
-}
-
 // Shared by every register form. Returns the error to show, or null
 export function getAccountError({ username, password, name, email, phone }: Record<string, unknown>) {
   if (typeof username !== "string" || !/^[\w.@+-]{3,30}$/.test(username)) {

@@ -92,7 +92,7 @@ export const ForDrivers: React.FC = () => {
             <div>
               <h2>Requisitos para repartir</h2>
               <ul className="st-checks">
-                <li><Check size={22} aria-hidden="true" /> Cédula ecuatoriana</li>
+                <li><Check size={22} aria-hidden="true" /> Cédula, o pasaporte si vienes de otro país</li>
                 <li><Check size={22} aria-hidden="true" /> Celular con internet y ubicación</li>
                 <li><Bike size={22} aria-hidden="true" /> Moto o auto con placa, o bicicleta</li>
                 <li><Wallet size={22} aria-hidden="true" /> Saldo en GoEats para tomar pedidos{courier && `: ${money(courier.costPerOrder)} por cada uno`}</li>

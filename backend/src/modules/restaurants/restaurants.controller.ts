@@ -26,7 +26,8 @@ import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/ma
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
 import { resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
-import { disconnectRestaurant, notifyDeliveryBoard } from "../../config/realtime";
+import { disconnectRestaurant, notifyAccount, notifyDeliveryBoard } from "../../config/realtime";
+import { promoteApplicant } from "../identity/identity.service";
 import { announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
 import { isTableQrKey } from "../../utils/tableQrKey";
@@ -81,6 +82,9 @@ function normalizeMapValue(value: string) {
 // IVA rates a restaurant can choose. 15 % is the general rate in Ecuador
 export const TAX_RATES = [0, 5, 12, 15] as const;
 
+// The customer who asked to open the restaurant; until it is approved, still a customer
+const APPLICANT = { id: true, username: true, name: true, email: true, phone: true } as const;
+
 export async function getAllRestaurants(req: Request, res: Response, next: NextFunction) {
   try {
     const restaurants = await prisma.restaurant.findMany({
@@ -89,6 +93,7 @@ export async function getAllRestaurants(req: Request, res: Response, next: NextF
         users: {
           select: { id: true, username: true, name: true, role: true, email: true, phone: true, isActive: true },
         },
+        applicant: { select: APPLICANT },
         issuer: true,
       },
     });
@@ -234,6 +239,12 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       return res.status(400).json({ success: false, message: "El horario de atención no es válido." });
     }
 
+    const approving = req.user?.role === "SUPER_ADMIN" && (req.body.status === "APPROVED" || req.body.status === "ACTIVE");
+    if (approving) {
+      const promoted = await promoteApplicant(id);
+      if (promoted.error) return res.status(409).json({ success: false, message: promoted.error });
+      if (promoted.userId) notifyAccount(req.app.get("io"), promoted.userId);
+    }
     const restaurant = await prisma.restaurant.update({
       where: { id },
       data: {
@@ -1361,6 +1372,11 @@ export async function approveRestaurant(req: Request, res: Response, next: NextF
       return res.status(400).json({ success: false, message: "ID de restaurante inválido" });
     }
 
+    // Before anything else: a request of a customer turns that same account into the owner
+    const promoted = await promoteApplicant(id);
+    if (promoted.error) return res.status(409).json({ success: false, message: promoted.error });
+    if (promoted.userId) notifyAccount(req.app.get("io"), promoted.userId);
+
     const restaurant = await prisma.restaurant.findUnique({
       where: { id },
       include: {
@@ -1430,6 +1446,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
     const restaurant = await prisma.restaurant.findUnique({
       where: { id },
       include: {
+        applicant: { select: APPLICANT },
         users: {
           where: { role: "RESTAURANT_OWNER" },
           select: { id: true, name: true, email: true, username: true },
@@ -1451,6 +1468,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
         users: {
           select: { id: true, username: true, name: true, role: true, email: true, phone: true, isActive: true },
         },
+        applicant: { select: APPLICANT },
         issuer: true,
       },
     });
@@ -1460,10 +1478,15 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       where: { restaurantId: id, role: "RESTAURANT_OWNER" },
       data: { isActive: false },
     });
+    // Who asked for it goes on as a customer, and sees why
+    if (restaurant.applicant) {
+      await prisma.user.update({ where: { id: restaurant.applicant.id }, data: { requestNote: reason.slice(0, 300) } });
+      notifyAccount(req.app.get("io"), restaurant.applicant.id);
+    }
     disconnectRestaurant(req.app.get("io"), id);
 
     // Enviar correo de rechazo con el motivo
-    const owner = restaurant.users[0];
+    const owner = restaurant.users[0] ?? restaurant.applicant;
     if (owner && owner.email) {
       NotificationService.notifyRestaurantRejected(
         { id: restaurant.id, name: restaurant.name },
@@ -1492,6 +1515,7 @@ export async function reviewRestaurant(req: Request, res: Response, next: NextFu
     const restaurant = await prisma.restaurant.findUnique({
       where: { id },
       include: {
+        applicant: { select: APPLICANT },
         users: {
           where: { role: "RESTAURANT_OWNER" },
           select: { id: true, name: true, email: true, username: true },
@@ -1512,11 +1536,12 @@ export async function reviewRestaurant(req: Request, res: Response, next: NextFu
         users: {
           select: { id: true, username: true, name: true, role: true, email: true, phone: true, isActive: true },
         },
+        applicant: { select: APPLICANT },
         issuer: true,
       },
     });
 
-    const owner = restaurant.users[0];
+    const owner = restaurant.users[0] ?? restaurant.applicant;
     if (owner && owner.email) {
       NotificationService.notifyRestaurantUnderReview(
         { id: restaurant.id, name: restaurant.name },

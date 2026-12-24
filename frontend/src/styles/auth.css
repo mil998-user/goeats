@@ -426,9 +426,9 @@
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 .au-chip.is-selected {
-  border-color: var(--brand-orange);
-  background: var(--brand-orange-soft);
-  color: var(--brand-orange);
+  border-color: var(--brand-black);
+  background: var(--brand-black);
+  color: var(--brand-white);
 }
 
 /* Confirmar datos */
@@ -742,4 +742,30 @@
   .au-card.is-alone {
     margin-top: 12px;
   }
+}
+
+/* Los mismos campos fuera de la pantalla de ingreso: ventanas y paneles */
+.au-scope {
+  --au-ink: var(--brand-black);
+  --au-muted: var(--brand-black-55);
+  --au-line: color-mix(in srgb, var(--brand-black) 10%, transparent);
+  --au-field: #faf9f7;
+  --au-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  display: grid;
+  gap: 16px;
+}
+.au-scope > * { margin: 0; }
+.work-form { max-width: 520px; }
+.au-chips.is-two {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0;
+}
+.au-chips.is-two .au-chip {
+  min-height: 48px;
+  justify-content: center;
+}
+.au-taken {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
 }

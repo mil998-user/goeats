@@ -2356,3 +2356,20 @@ El dueño de un local y el motorizado piden comida con su misma cuenta. El clien
 - **Administrador, Clientes:** muestra a los dueños y motorizados que tienen Plus o que se buscan, con su etiqueta. Desde ahí no se pueden eliminar.
 - **Código:** los roles que piden están en `backend/src/utils/shoppers.ts` y `frontend/src/utils/shopper.ts`; deben ser iguales. No hay migración ni cuentas nuevas.
 - **Pruebas:** `backend/tests/api/una-cuenta.test.mjs`.
+
+## Una persona, una cuenta: cédula o pasaporte (24/12/2026)
+
+Cliente, motorizado y dueño se identifican con su cédula o, si vienen de otro país, con su pasaporte (país y número). Cada identificación sirve para una sola cuenta. Caja, mesero y cocina no la necesitan: son accesos de trabajo que crea el dueño y no pueden pedir.
+
+- **Registro:** es el primer paso. Si ya tiene cuenta se avisa ahí mismo, con botones para entrar o recuperar la contraseña, sin mostrar datos de esa cuenta. El RUC no sirve para registrarse y no se aceptan pasaportes de Ecuador.
+- **Google o Facebook:** la primera vez piden la identificación; sin ella no se crea la cuenta (`IDENTITY_NEEDED`). Dueños y motorizados entran con usuario y contraseña.
+- **Perfil:** la identificación no se cambia ni se borra. El RUC es un dato aparte, solo para la factura (`billingRuc`).
+- **Cuentas anteriores sin identificación:** desde que entran tienen 15 días. Después el servidor responde 403 con `IDENTITY_REQUIRED` hasta que la escriban; el motorizado termina antes el pedido que lleva. Nada se borra.
+- **Identificación repetida:** la persona sigue usando su cuenta y el caso llega a Administrador, Inicio y Clientes. Se puede **juntar** (queda la cuenta que la escribió, recibe el Plus y la otra, que debe ser de cliente, se cierra) o **pedir otra**. No deja juntar si la otra tiene pedidos en curso, pagos en revisión, saldo o una solicitud.
+- **Corregir:** Administrador, Clientes, **Identificación**, con motivo. Cada cambio queda en `IdentityChange` con quién, cuándo, antes y después.
+- **Cliente que quiere trabajar:** desde Perfil, **Trabaja con GoEats** (`/customer/trabajar`), con su misma cuenta. Sigue pidiendo mientras espera. Al aprobarlo, la cuenta pasa a motorizado o dueño y se le avisa al instante (`account-changed`); si se rechaza, sigue como cliente y ve el motivo. Una cuenta tiene un solo trabajo: motorizado o dueño, no ambos.
+- **Cuenta suspendida:** mantiene ocupada su identificación.
+- **Límites:** se comprueba que el número sea válido, no que pertenezca a la persona. Si alguien tiene cédula y pasaporte, el sistema no puede saber que es la misma persona.
+- **Código:** reglas en `backend/src/utils/identity.ts` y `frontend/src/utils/identity.ts` (la misma lista de países, revisada por una prueba); rutas en `backend/src/modules/identity/`; pantallas en `IdentityFields.tsx`, `AccountGate.tsx`, `WorkWithUs.tsx` e `IdentityModal.tsx`.
+- **Base de datos:** migración `20261228090000_identidad_unica`; solo agrega columnas y una tabla.
+- **Pruebas:** `backend/tests/api/identidad.test.mjs` (necesita `DATABASE_URL` de una base de prueba en el mismo equipo), `backend/tests/unit/identity.test.ts` y `frontend/tests/identity.test.mjs`.

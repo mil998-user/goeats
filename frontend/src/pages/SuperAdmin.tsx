@@ -8,6 +8,8 @@ import { UnassignedDeliveries } from "../components/UnassignedDeliveries";
 import { StarAverage } from "../components/Stars";
 import { AdminHome, type TodoItem } from "../components/admin/AdminHome";
 import { AdminModal } from "../components/admin/AdminModal";
+import { IdentityModal, type IdentityPerson } from "../components/admin/IdentityModal";
+import { identityText } from "../utils/identity";
 import { EmailNotificationsTab } from "../components/admin/EmailNotificationsTab";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
@@ -37,6 +39,8 @@ interface Restaurant {
     role: string;
     isActive?: boolean;
   }>;
+  // A customer who asked to open it: becomes the owner when it is approved
+  applicant?: { id: number; username: string; name: string; email?: string; phone?: string } | null;
 }
 
 type AdminTab =
@@ -83,7 +87,7 @@ const waitText = (minutes: number) =>
 const isWaiting = (r: Restaurant) => r.status === "PENDING" || r.status === "UNDER_REVIEW";
 const isRejected = (r: Restaurant) => r.status === "REJECTED" || r.status === "SUSPENDED";
 const isApproved = (r: Restaurant) => !isWaiting(r) && !isRejected(r);
-const ownerOf = (r: Restaurant) => r.users.find((u) => u.role === "RESTAURANT_OWNER");
+const ownerOf = (r: Restaurant): { username: string; name: string; email?: string; phone?: string; isActive?: boolean } | undefined => r.users.find((u) => u.role === "RESTAURANT_OWNER") ?? r.applicant ?? undefined;
 const restaurantTag = (r: Restaurant): [string, string] =>
   r.status === "PENDING" ? ["Por aprobar", "is-wait"]
     : r.status === "UNDER_REVIEW" ? ["En revisión", "is-wait"]
@@ -91,7 +95,7 @@ const restaurantTag = (r: Restaurant): [string, string] =>
     : r.isActive ? ["Activo", "is-good"] : ["Desactivado", ""];
 
 // The server does not say if an inactive driver is new or paused: without money or ratings it is treated as new
-const isNewDriver = (d: any) => !d.isActive && !d.ratingCount && !d.walletBalance;
+const isNewDriver = (d: any) => d.applying || (!d.isActive && !d.ratingCount && !d.walletBalance);
 
 export const SuperAdmin: React.FC = () => {
   const { user } = useAuth();
@@ -130,6 +134,8 @@ export const SuperAdmin: React.FC = () => {
   const [rejectingRestaurant, setRejectingRestaurant] = useState(false);
 
   const [drivers, setDrivers] = useState<any[]>([]);
+  const [identityCases, setIdentityCases] = useState<IdentityPerson[]>([]);
+  const [identityOf, setIdentityOf] = useState<IdentityPerson | null>(null);
   const [rates, setRates] = useState<any[]>([]);
 
   // What is waiting for a decision (Inicio and the bell)
@@ -376,19 +382,21 @@ export const SuperAdmin: React.FC = () => {
   const [attentionAt, setAttentionAt] = useState(() => Date.now());
   // Everything waiting for a decision. One failure does not hide the rest, and Inicio says it is incomplete.
   const loadAttention = useCallback(async () => {
-    const [waiting, progress, reports, driverList, orders] = await Promise.allSettled([
+    const [waiting, progress, reports, driverList, orders, repeated] = await Promise.allSettled([
       apiRequest("/delivery/unassigned"),
       apiRequest("/delivery/in-progress"),
       apiRequest("/delivery/incidents"),
       apiRequest("/delivery/drivers"),
       apiRequest("/saas/orders"),
+      apiRequest("/saas/customers?identity=1"),
     ]);
     if (waiting.status === "fulfilled") setUnassigned(waiting.value.orders || []);
     if (progress.status === "fulfilled") setOnTheWay((progress.value.orders || []).length);
     if (reports.status === "fulfilled") setIncidents(reports.value.incidents || []);
     if (driverList.status === "fulfilled") setDrivers(driverList.value.drivers || []);
     if (orders.status === "fulfilled") setSaasOrders(orders.value.orders || []);
-    setAttentionFailed([waiting, progress, reports, driverList, orders].some((r) => r.status === "rejected"));
+    if (repeated.status === "fulfilled") setIdentityCases(repeated.value.customers || []);
+    setAttentionFailed([waiting, progress, reports, driverList, orders, repeated].some((r) => r.status === "rejected"));
     setAttentionLoading(false);
     setAttentionAt(Date.now());
   }, []);
@@ -542,7 +550,17 @@ export const SuperAdmin: React.FC = () => {
 
   const handleToggleDriverStatus = async (driver: any) => {
     const isApproving = !driver.isActive;
-    const confirmAction = await appConfirm(
+    await setDriverStatus(driver, isApproving);
+  };
+
+  // A customer who asked to deliver goes on as a customer, and sees the reason
+  const handleRejectDriver = async (driver: any) => {
+    const reason = await appPrompt(`¿Por qué no se aprueba a ${driver.name}? Se le envía el motivo.`, { placeholder: "Falta la matrícula", confirmLabel: "Rechazar" });
+    if (reason) await setDriverStatus(driver, false, reason.trim());
+  };
+
+  const setDriverStatus = async (driver: any, isApproving: boolean, reason?: string) => {
+    const confirmAction = !!reason || await appConfirm(
       isApproving
         ? `¿Confirmas que deseas APROBAR y activar al motorizado ${driver.name}?\n\nAl aprobarlo, podrá iniciar sesión y aceptar pedidos de entrega. Se le enviará un correo de confirmación.`
         : `¿Deseas suspender o desactivar al motorizado ${driver.name}?`
@@ -552,7 +570,7 @@ export const SuperAdmin: React.FC = () => {
     try {
       const res = await apiRequest(`/delivery/drivers/${driver.id}/toggle-active`, {
         method: "POST",
-        body: JSON.stringify({ isActive: isApproving })
+        body: JSON.stringify({ isActive: isApproving, reason })
       });
       if (res.success) {
         alert(res.message || (isApproving ? "Motorizado aprobado con éxito." : "Estado actualizado."));
@@ -830,6 +848,13 @@ export const SuperAdmin: React.FC = () => {
       onOpen: () => goTo("wallet"),
     },
     {
+      key: "identity",
+      count: identityCases.length,
+      title: identityCases.length === 1 ? "Identificación repetida" : "Identificaciones repetidas",
+      detail: identityCases.slice(0, 3).map((p) => p.name).join(", ") + (identityCases.length > 3 ? "…" : ""),
+      onOpen: () => goTo("saas_customers"),
+    },
+    {
       key: "incidents",
       count: incidents.length,
       title: incidents.length === 1 ? "Incidencia de reparto" : "Incidencias de reparto",
@@ -849,7 +874,7 @@ export const SuperAdmin: React.FC = () => {
   };
   const filteredRestaurants = restaurants.filter((r) => {
     const s = searchTerm.trim().toLowerCase();
-    const matchesSearch = [r.name, r.slug, r.address, ...r.users.flatMap((u) => [u.name, u.email, u.username])]
+    const matchesSearch = [r.name, r.slug, r.address, ...r.users.flatMap((u) => [u.name, u.email, u.username]), r.applicant?.name, r.applicant?.email, r.applicant?.username]
       .some((text) => text?.toLowerCase().includes(s));
     if (!matchesSearch) return false;
     if (restaurantFilter === "PENDING") return isWaiting(r);
@@ -1121,11 +1146,12 @@ export const SuperAdmin: React.FC = () => {
                         <span className={`adm-tag ${driver.isActive ? "is-good" : "is-wait"}`}>
                           {driver.isActive ? "Activo" : isNewDriver(driver) ? "Por aprobar" : "En pausa"}
                         </span>
+                        {driver.applying && <span className="adm-tag">Ya es cliente</span>}
                         <StarAverage average={driver.ratingAverage ?? null} count={driver.ratingCount ?? 0} />
                       </div>
                       <div className="adm-meta">
                         <span>@{driver.username}</span>
-                        <span>{driver.cedula ? `Cédula ${driver.cedula}` : "Sin cédula"}</span>
+                        <span>{identityText(driver)}</span>
                         {driver.phone ? <a href={`tel:${driver.phone}`}>{driver.phone}</a> : <span>Sin teléfono</span>}
                         {driver.email && <a href={`mailto:${driver.email}`}>{driver.email}</a>}
                       </div>
@@ -1153,9 +1179,10 @@ export const SuperAdmin: React.FC = () => {
                           {isNewDriver(driver) ? "Aprobar" : "Activar"}
                         </button>
                       )}
-                      <button type="button" className="adm-btn" onClick={() => { setSelectedDriver(driver); setShowRechargeModal(true); }}>
+                      {driver.applying && <button type="button" className="adm-btn is-danger" onClick={() => handleRejectDriver(driver)}>Rechazar</button>}
+                      {!driver.applying && <button type="button" className="adm-btn" onClick={() => { setSelectedDriver(driver); setShowRechargeModal(true); }}>
                         {balance < 0 ? "Abonar deuda" : "Recargar"}
-                      </button>
+                      </button>}
                       {balance > 0 && (
                         <button type="button" className="adm-btn" onClick={() => handleSettleBalance(driver)} title="Registrar que ya le transferiste su saldo">
                           Liquidar
@@ -1221,7 +1248,7 @@ export const SuperAdmin: React.FC = () => {
                 type="search"
                 className="input-field"
                 aria-label="Buscar cliente"
-                placeholder="Nombre, usuario, correo o cédula"
+                placeholder="Nombre, usuario, correo, cédula o pasaporte"
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
                 maxLength={60}
@@ -1229,6 +1256,12 @@ export const SuperAdmin: React.FC = () => {
             </label>
             <button type="submit" className="adm-btn is-dark">Buscar</button>
           </form>
+          {identityCases.map((person) => (
+            <div key={person.id} className="adm-note" role="alert">
+              <span><strong>{person.name}</strong> (@{person.username}) escribió una identificación que ya está en otra cuenta{person.identityHolder && `, @${person.identityHolder.username}`}.</span>
+              <button type="button" className="adm-btn is-dark" onClick={() => setIdentityOf(person)}>Revisar</button>
+            </div>
+          ))}
           {customersLimited && <p className="adm-note">Se muestran los primeros 200 clientes. Usa el buscador para encontrar a los demás.</p>}
           {saasCustomers.length === 0 ? (
             <p className="adm-empty">{customersState === "loading" ? "Cargando..." : customersState === "error" ? "No se pudieron cargar los clientes." : customerSearch ? "Ningún cliente coincide con la búsqueda." : "Todavía no hay clientes."}</p>
@@ -1244,11 +1277,12 @@ export const SuperAdmin: React.FC = () => {
                     </div>
                     <div className="adm-meta">
                       <span>@{customer.username}</span>
-                      <span>{customer.cedula ? `Cédula ${customer.cedula}` : "Sin cédula"}</span>
+                      <span>{identityText(customer)}</span>
                       <span>{customer.email || "Sin correo"}</span>
                     </div>
                   </div>
                   <div className="adm-row-end">
+                    <button type="button" className="adm-btn" onClick={() => setIdentityOf(customer)}>Identificación</button>
                     <button type="button" className="adm-btn" onClick={() => handleToggleCustomerPlus(customer.id)}>
                       {customer.isPlus ? "Quitar Plus" : "Dar Plus"}
                     </button>
@@ -1460,6 +1494,14 @@ export const SuperAdmin: React.FC = () => {
         </AdminModal>
       )}
 
+      {identityOf && (
+        <IdentityModal
+          person={identityOf}
+          onClose={() => setIdentityOf(null)}
+          onDone={(message) => { setIdentityOf(null); appAlert(message); loadAttention(); loadSaasCustomers(); }}
+        />
+      )}
+
       {selectedApproveRestaurant && (() => {
         const restaurant = selectedApproveRestaurant;
         const owner = ownerOf(restaurant);
@@ -1473,7 +1515,7 @@ export const SuperAdmin: React.FC = () => {
               <dt>Correo</dt><dd>{owner?.email || "Sin correo"}</dd>
             </dl>
             <p className="adm-note">
-              Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar.{owner?.email ? " Le avisamos por correo." : ""}
+              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
             </p>
             <div className="adm-modal-foot">
               {!isRejected(restaurant) && (
@@ -1500,7 +1542,7 @@ export const SuperAdmin: React.FC = () => {
       {selectedRejectRestaurant && (
         <AdminModal
           title={`${isApproved(selectedRejectRestaurant) ? "Suspender" : "Rechazar"} ${selectedRejectRestaurant.name}`}
-          subtitle="Deja de aparecer para los clientes y su dueño no podrá entrar."
+          subtitle={selectedRejectRestaurant.applicant ? "La persona sigue como cliente y puede enviar otra solicitud." : "Deja de aparecer para los clientes y su dueño no podrá entrar."}
           onClose={() => { setSelectedRejectRestaurant(null); setRejectReason(""); }}
         >
           <label className="adm-field">

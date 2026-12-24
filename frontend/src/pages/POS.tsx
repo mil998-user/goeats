@@ -786,13 +786,13 @@ export const POS: React.FC = () => {
   const [plusMember, setPlusMember] = useState<{ orderId: number; name: string } | null>(null);
   const applyPlus = async () => {
     if (!activeOrderId) return;
-    const cedula = await appPrompt("Cédula del cliente Plus", { placeholder: "10 números", confirmLabel: "Aplicar precios Plus" });
+    const cedula = await appPrompt("Cédula o pasaporte del cliente Plus", { placeholder: "Número del documento", confirmLabel: "Aplicar precios Plus" });
     if (!cedula) return;
     try {
       const res = await apiRequest(`/orders/${activeOrderId}/plus`, { method: "POST", body: JSON.stringify({ cedula: cedula.trim() }) });
       await reloadBill(activeOrderId);
       setPlusMember({ orderId: activeOrderId, name: res.name });
-      alert(res.saved > 0 ? `${res.name} ahorra $${res.saved.toFixed(2)}. Confirma que sea la persona de la cédula.` : `${res.name} tiene Plus, pero no hay más platos en promoción para rebajar.`);
+      alert(res.saved > 0 ? `${res.name} ahorra $${res.saved.toFixed(2)}. Confirma que sea la persona del documento.` : `${res.name} tiene Plus, pero no hay más platos en promoción para rebajar.`);
     } catch (error) {
       alert((error as Error).message || "No se pudieron aplicar los precios Plus");
     }

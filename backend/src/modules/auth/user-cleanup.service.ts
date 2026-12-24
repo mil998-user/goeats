@@ -85,7 +85,11 @@ export async function safeDeleteUser(userId: number): Promise<{ success: boolean
         data: { userId: null },
       });
 
-      // 7. Eliminar el registro del usuario
+      // 7. Su solicitud para abrir un local queda rechazada y se borra el registro de su identificación
+      await tx.restaurant.updateMany({ where: { applicantId: userId }, data: { applicantId: null, status: "REJECTED", isActive: false } });
+      await tx.identityChange.deleteMany({ where: { userId } });
+
+      // 8. Eliminar el registro del usuario
       await tx.user.delete({
         where: { id: userId },
       });

@@ -2,7 +2,7 @@
 // It moves dates in the database, so it also needs DATABASE_URL of a test database on this machine.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { adminSession, api, configError, login, newCustomer, TEST_PASSWORD } from "./helpers.mjs";
+import { adminSession, api, configError, login, newCustomer, TEST_PASSWORD, testCedula } from "./helpers.mjs";
 
 const localDb = /@(127\.0\.0\.1|localhost)[:/]/.test(process.env.DATABASE_URL || "");
 const opts = { skip: configError || (!localDb && "Falta DATABASE_URL de una base de prueba en este equipo.") };
@@ -31,7 +31,7 @@ before(async () => {
   const { settings } = await all();
   saved = { ...settings, promoEndsAt: day(settings.promoEndsAt), freeUntil: day(settings.freeUntil) };
   slug = `plan-${Date.now()}`;
-  await api("POST", "/api/auth/register-owner", { body: { username: slug, password: TEST_PASSWORD, name: "Dueño Plan", email: `${slug}@example.test`, restaurantName: `Local ${slug}`, slug, phone: "0991234567" } });
+  await api("POST", "/api/auth/register-owner", { body: { username: slug, cedula: testCedula(), password: TEST_PASSWORD, name: "Dueño Plan", email: `${slug}@example.test`, restaurantName: `Local ${slug}`, slug, phone: "0991234567" } });
   id = (await db.restaurant.findUnique({ where: { slug } })).id;
   assert.equal((await api("POST", `/api/restaurants/${id}/approve`, { token: admin.token, body: {} })).status, 200);
   owner = await login(slug, TEST_PASSWORD);
