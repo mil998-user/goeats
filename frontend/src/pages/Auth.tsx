@@ -147,7 +147,9 @@ export const Auth: React.FC = () => {
   );
   // The role only matters to sign up; logging in is the same for everyone
   const [regRole, setRegRole] = useState<Role | null>(readRoleParam);
-  const [roleFromLink] = useState(() => readRoleParam() !== null);
+  // "Crear cuenta" always asks which kind. Only a link that already says it skips the question ("Registrar mi restaurante"),
+  // and the apps with a single kind of account
+  const [skipRole, setSkipRole] = useState(() => APP_ROLES.length === 1 || (mode === "register" && regRole !== null));
   const [stepIndex, setStepIndex] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [registeredRole, setRegisteredRole] = useState<Role | null>(null);
@@ -176,7 +178,7 @@ export const Auth: React.FC = () => {
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Steps of the current sign up; the role choice comes first unless the link already chose it
-  const steps: StepId[] = regRole ? [...(roleFromLink ? [] : (["role"] as StepId[])), ...ROLE_STEPS[regRole]] : ["role"];
+  const steps: StepId[] = regRole ? [...(skipRole ? [] : (["role"] as StepId[])), ...ROLE_STEPS[regRole]] : ["role"];
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const countedSteps = steps.filter((s) => s !== "role");
   const stepNumber = step === "role" ? 0 : countedSteps.indexOf(step) + 1;
@@ -204,6 +206,7 @@ export const Auth: React.FC = () => {
 
   const goTo = (next: "login" | "register") => {
     setMode(next);
+    if (next === "register") setSkipRole(APP_ROLES.length === 1);
     setWrongApp(null);
     setError(null);
     setConfirming(false);

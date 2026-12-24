@@ -2330,3 +2330,9 @@ El restaurante paga por usar GoEats, por mes o por año. No hay comisión por pe
 - **Pruebas:** `tests/unit/restaurantPlan.test.ts`, `tests/api/suscripcion.test.mjs` (necesita `DATABASE_URL` de una base de prueba en el mismo equipo) y el pago con tarjeta en `tests/api/pago.test.mjs`.
 
 **Antes de cobrar de verdad:** cuenta de PayPhone Business, cuenta bancaria de GoEats para transferencias y definir con el contador la factura de cada suscripción, que el sistema no emite. Falta confirmar con Google y Apple si aceptan este pago dentro de la app GoEats Socios.
+
+## Crear cuenta: elegir el tipo de usuario (24/12/2026)
+
+- "Crear cuenta" siempre pregunta primero: Cliente, Repartidor o Restaurante. Vale para la cabecera, el pie de página, la lista de restaurantes y la pantalla de ingreso. El enlace es `/login?mode=register`.
+- Los botones que ya dicen el tipo ("Registrar mi restaurante", "Quiero repartir" y la compra de Plus) van directo a su formulario con `role`.
+- En las apps salen solo los tipos de cada una: GoEats, clientes; GoEats Socios, repartidores y restaurantes.

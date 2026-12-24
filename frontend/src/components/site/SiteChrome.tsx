@@ -8,7 +8,7 @@ import { IS_APP } from "../../platform/app";
 import "../../styles/site.css";
 
 export const REGISTER = {
-  customer: "/login?role=customer&mode=register",
+  any: "/login?mode=register", // Asks which kind of account
   restaurant: "/login?role=restaurant&mode=register",
   driver: "/login?role=driver&mode=register",
 };
@@ -48,7 +48,7 @@ export const SiteHeader: React.FC<HeaderProps> = ({ action }) => {
   }
 
   const close = () => setOpen(false);
-  const button = action ?? (isAuthenticated ? { to: "/customer/dashboard", label: "Mis pedidos", short: "Pedidos" } : { to: REGISTER.customer, label: "Crear cuenta", short: "Crear cuenta" });
+  const button = action ?? (isAuthenticated ? { to: "/customer/dashboard", label: "Mis pedidos", short: "Pedidos" } : { to: REGISTER.any, label: "Crear cuenta", short: "Crear cuenta" });
   return (
     <header className="st-header">
       <a className="st-skip" href="#contenido">Ir al contenido</a>
@@ -84,7 +84,7 @@ export const SiteFooter: React.FC = () => {
             <h3>Pedir</h3>
             <Link to="/restaurants">Todos los restaurantes</Link>
             <Link to="/plus">GoEats Plus</Link>
-            <Link to={REGISTER.customer}>Crear mi cuenta</Link>
+            <Link to={REGISTER.any}>Crear mi cuenta</Link>
           </div>
           <div>
             <h3>Trabajar con GoEats</h3>

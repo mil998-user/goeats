@@ -1553,7 +1553,7 @@ export const Aggregator: React.FC = () => {
                 <h3>Para clientes</h3>
                 <button type="button" onClick={() => setPreferencesModalOpen(true)}>Cambiar mis gustos</button>
                 <Link to="/plus">GoEats Plus</Link>
-                {!isAuthenticated && <Link to="/login?role=customer&mode=register">Crear mi cuenta</Link>}
+                {!isAuthenticated && <Link to="/login?mode=register">Crear mi cuenta</Link>}
                 {!isAuthenticated && <Link to="/login">Iniciar sesión</Link>}
               </div>
               <div>
