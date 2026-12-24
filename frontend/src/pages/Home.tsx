@@ -9,6 +9,7 @@ import { TrackDemo } from "../components/site/TrackDemo";
 import { foodNames, getFoods, matchesSearch, money, planMonths, safeImage } from "../components/site/storeRules";
 import { useStore, useTerms, type Listed, type PromoDish } from "../components/site/useStore";
 import { useAuth } from "../context/AuthContext";
+import { canShop } from "../utils/shopper";
 import { apiRequest } from "../utils/api";
 import type { SavedAddress } from "../utils/addresses";
 
@@ -60,12 +61,12 @@ const DeliverTo: React.FC = () => {
   const { user } = useAuth();
   const [place, setPlace] = useState<SavedAddress | null | undefined>();
   useEffect(() => {
-    if (user?.role !== "CUSTOMER") return;
+    if (!canShop(user?.role)) return;
     apiRequest("/orders/customer/addresses")
       .then((res) => setPlace((res.addresses || []).find((a: SavedAddress) => a.isDefault) || res.addresses?.[0] || null))
       .catch(() => undefined);
   }, [user?.role, user?.id]);
-  if (user?.role !== "CUSTOMER" || place === undefined) return null;
+  if (!canShop(user?.role) || place === undefined) return null;
   return (
     <Link to={place ? "/customer/profile" : "/customer/location-setup?new=1"} className="st-place">
       <MapPin size={20} aria-hidden="true" />
@@ -131,7 +132,7 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
-        {user?.role === "CUSTOMER" && <div className="st-wrap"><OpenOrderStrip /></div>}
+        {canShop(user?.role) && <div className="st-wrap"><OpenOrderStrip /></div>}
 
         {(loading || foods.length > 2) && (
           <section className="st-foods" aria-label="Elige por antojo">

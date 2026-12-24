@@ -1,4 +1,5 @@
 import { Role } from "@prisma/client";
+import { canShop } from "../utils/shoppers";
 import { Server, Socket } from "socket.io";
 import { prisma } from "./database";
 import { getSessionUser, TokenPayload } from "../middlewares/auth";
@@ -67,7 +68,8 @@ async function canJoinOrder(user: TokenPayload, orderId: number) {
   if (!order) return false;
 
   if (user.role === Role.SUPER_ADMIN) return true;
-  if (user.role === Role.CUSTOMER) return order.customerId === user.userId;
+  if (canShop(user.role) && order.customerId === user.userId) return true; // Their own order, whatever their work is
+  if (user.role === Role.CUSTOMER) return false;
   if (user.role === Role.MOTORIZADO) return order.deliveryDriverId === user.userId;
   return order.restaurantId === user.restaurantId;
 }

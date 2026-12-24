@@ -47,10 +47,11 @@ import { MobileTableLabels } from "./components/MobileTableLabels";
 import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
 import { CustomerOrderAlerts } from "./components/CustomerOrderAlerts";
-import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, Receipt, User, HelpCircle, CalendarDays, Bell } from "lucide-react";
+import { ArrowLeft, ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, Receipt, User, HelpCircle, CalendarDays, Bell } from "lucide-react";
 import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada pagina
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
+import { canShop, isShopPath, SHOPPERS, workPlace } from "./utils/shopper";
 import { useThemeSync } from "./utils/theme";
 import { APP, IS_APP } from "./platform/app";
 import { DeleteAccount } from "./pages/DeleteAccount";
@@ -73,23 +74,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-    // Redirect unauthorized user to their default landing page
-    if (user.role === "SUPER_ADMIN") {
-      return <Navigate to="/admin/restaurants" replace />;
-    }
-    if (user.role === "PRODUCCION") {
-      return <Navigate to="/kitchen" replace />;
-    }
-    if (user.role === "MOTORIZADO") {
-      return <Navigate to="/delivery" replace />;
-    }
-    if (user.role === "RESTAURANT_OWNER") {
-      return <Navigate to="/reports" replace />;
-    }
-    if (user.role === "CAJERO" || user.role === "MOZO") {
-      return <Navigate to="/pos" replace />;
-    }
-    return <Navigate to="/restaurants" replace />;
+    return <Navigate to={homeForRole(user.role)} replace />;
   }
 
   return <>{children}</>;
@@ -130,6 +115,16 @@ const AppHome: React.FC = () => {
   return <Navigate to={isAuthenticated ? homeForRole(user?.role) : APP === "socios" ? "/login" : "/restaurants"} replace />;
 };
 
+const SHOP_LINKS = ["/restaurants", "/customer/dashboard", "/customer/profile"];
+
+// The owner who is ordering, outside the panel, still hears the restaurant
+const WorkNotices: React.FC = () => {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const inPanel = pathname.startsWith("/customer/") && pathname !== "/customer/location-setup";
+  return user?.role === "RESTAURANT_OWNER" && isShopPath(pathname) && !inPanel ? <KitchenNotificationManager onlyNotices /> : null;
+};
+
 // Main Layout with Navbar for Auth Users
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
@@ -139,6 +134,9 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [pendingCounts, setPendingCounts] = React.useState<{ orders: number; kitchen: number }>({ orders: 0, kitchen: 0 });
 
   const role = user?.role;
+  // The owner and the courier also order: on those pages the panel is the one of a customer
+  const shopping = role === "CUSTOMER" || (canShop(role) && isShopPath(location.pathname));
+  const work = workPlace(role);
   const seesOrders = role === "RESTAURANT_OWNER" || role === "CAJERO" || role === "MOZO";
   // Until it is known how the kitchen works, its count is not asked for
   const seesKitchen = !!printing && !usesTickets && (role === "RESTAURANT_OWNER" || role === "PRODUCCION");
@@ -285,19 +283,19 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       to: "/restaurants",
       label: "Restaurantes",
       icon: Utensils,
-      visible: user.role === "CUSTOMER",
+      visible: shopping,
     },
     {
       to: "/customer/dashboard",
       label: "Mis Pedidos",
       icon: ShoppingBag,
-      visible: user.role === "CUSTOMER",
+      visible: shopping,
     },
     {
       to: "/customer/profile",
       label: "Mi Perfil",
       icon: User,
-      visible: user.role === "CUSTOMER",
+      visible: shopping,
     },
     {
       to: "/aparatos",
@@ -313,7 +311,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     },
   ];
 
-  const visibleLinks = links.filter(l => l.visible);
+  const visibleLinks = shopping && work ? links.filter((l) => SHOP_LINKS.includes(l.to)) : links.filter((l) => l.visible);
+  const place = (!shopping && user.restaurantName) || "GoEats";
 
   // Generate initials
   const initials = user.name
@@ -330,8 +329,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           <div className="pos-sidebar-logo-icon">
             <img src="/brand/boca-negra.png" alt="GoEats" width={24} height={24} style={{ objectFit: "contain" }} />
           </div>
-          <span className="pos-sidebar-logo-text" title={user.restaurantName || "GoEats"}>
-            {user.restaurantName || "GoEats"}
+          <span className="pos-sidebar-logo-text" title={place}>
+            {place}
           </span>
         </div>
 
@@ -392,6 +391,12 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
               <span className="pos-sidebar-profile-role">{ROLE_LABELS[user.role] ?? user.role}</span>
             </div>
           </div>
+          {work && canShop(role) && (
+            <Link to={shopping ? work.to : "/"} onClick={() => setMenuOpen(false)} className="pos-sidebar-switch">
+              {shopping ? <ArrowLeft size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" />}
+              <span>{shopping ? work.label : "Pedir comida"}</span>
+            </Link>
+          )}
           <button onClick={logout} className="pos-sidebar-logout-btn">
             <LogOut size={16} />
             <span>Salir</span>
@@ -402,8 +407,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   };
 
   return (
-    <div className="app-shell" data-panel={user.role === "CUSTOMER" ? "customer" : "staff"} style={{ display: "flex", width: "100%", overflow: "hidden", backgroundColor: "var(--bg-primary)" }}>
-      <KitchenNotificationManager />
+    <div className="app-shell" data-panel={shopping ? "customer" : "staff"} style={{ display: "flex", width: "100%", overflow: "hidden", backgroundColor: "var(--bg-primary)" }}>
+      <KitchenNotificationManager onlyNotices={shopping} />
 
       {/* Left Sidebar navigation (Desktop) */}
       {renderSidebar(false)}
@@ -451,7 +456,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           
           <div style={{ display: "flex", alignItems: "center", gap: "8px", maxWidth: "calc(100vw - 120px)", overflow: "hidden" }}>
             <img src="/brand/boca-roja.png" alt="" width={24} height={21} style={{ objectFit: "contain", flexShrink: 0 }} />
-            {user.restaurantName ? (
+            {place !== "GoEats" ? (
               <span style={{
                 fontSize: "15px",
                 fontFamily: "var(--font-body)",
@@ -460,7 +465,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 overflow: "hidden",
                 textOverflow: "ellipsis"
               }}>
-                {user.restaurantName}
+                {place}
               </span>
             ) : (
               // Sin local (cliente, motorizado, admin): la palabra del logo, igual que en restaurantes y catalogo
@@ -496,7 +501,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           return (
             <header className="app-topbar mobile-hide">
               <nav className="app-topbar-trail" aria-label="Ubicación">
-                <span>{user.restaurantName || "GoEats"}</span>
+                <span>{place}</span>
                 {here && <><span aria-hidden="true">/</span><strong>{sub?.label ?? here.label}</strong></>}
               </nav>
               <div className="app-topbar-user">
@@ -513,7 +518,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <MobileTableLabels />
         <PrintBar />
         {/* A customer is asked in "Mis pedidos", after the first order */}
-        {user.role !== "CUSTOMER" && user.role !== "SUPER_ADMIN" && location.pathname !== "/aparatos" && <PushPrompt />}
+        {!shopping && user.role !== "SUPER_ADMIN" && location.pathname !== "/aparatos" && <PushPrompt />}
 
         {/* Page Content Viewport */}
         {/* La clave por ruta hace que cada pantalla entre suave (styles/anim.css) */}
@@ -555,6 +560,7 @@ function App() {
           <CustomerTabBar />
           <RateReminder />
           <CustomerOrderAlerts />
+          <WorkNotices />
           <PlusSync />
           <PushSync />
           {AppBridge && <React.Suspense><AppBridge /></React.Suspense>}
@@ -665,19 +671,19 @@ function App() {
               </ProtectedRoute>
             } />
             <Route path="/customer/dashboard" element={
-              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+              <ProtectedRoute allowedRoles={SHOPPERS}>
                 <AppLayout>
                   <CustomerDashboard />
                 </AppLayout>
               </ProtectedRoute>
             } />
             <Route path="/customer/location-setup" element={
-              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+              <ProtectedRoute allowedRoles={SHOPPERS}>
                 <CustomerLocationSetup />
               </ProtectedRoute>
             } />
             <Route path="/customer/profile" element={
-              <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+              <ProtectedRoute allowedRoles={SHOPPERS}>
                 <AppLayout>
                   <CustomerDashboard defaultTab="profile" />
                 </AppLayout>

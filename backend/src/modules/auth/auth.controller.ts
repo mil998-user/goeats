@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { prisma } from "../../config/database";
+import { canShop } from "../../utils/shoppers";
 import { env } from "../../config/env";
 import { isLocalDatabase } from "../../config/databaseUrl";
 import { Role } from "@prisma/client";
@@ -486,8 +487,12 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     }
 
     const cleanCedula = normalizeIdentification(cedula);
-    if (cedula && !isValidIdentification(cleanCedula, existingUser.role === Role.CUSTOMER)) {
+    if (cedula && !isValidIdentification(cleanCedula, canShop(existingUser.role) && existingUser.role !== Role.MOTORIZADO)) {
       return res.status(400).json({ success: false, message: "La cédula o el RUC no es válido." });
+    }
+    // GoEats knows its couriers by it
+    if (existingUser.role === Role.MOTORIZADO && existingUser.cedula && cedula !== undefined && !cleanCedula) {
+      return res.status(400).json({ success: false, message: "Tu cédula es necesaria para repartir. Puedes corregirla, pero no quitarla." });
     }
     if (password) {
       const passwordError = getPasswordError(password);
@@ -552,7 +557,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       include: { restaurant: true },
     });
 
-    if (updatedUser.role === Role.CUSTOMER && deliveryAddress !== undefined) {
+    if (canShop(updatedUser.role) && deliveryAddress !== undefined) {
       await saveProfileAddressAsDefault(userId);
     }
 

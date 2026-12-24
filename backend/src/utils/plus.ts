@@ -1,4 +1,5 @@
 import { prisma } from "../config/database";
+import { SHOPPERS } from "./shoppers";
 
 // Plus lasts what the plan paid for (engineers' answer pending; provisional, 25 nov):
 // monthly 1 month, six-monthly 6, yearly 12. Plus given by hand by the administrator has no end.
@@ -54,7 +55,7 @@ export async function expirePlusIfDue(userId: number, now = new Date()) {
 // Every hour, all the customers whose Plus is over
 export function startPlusWatcher() {
   const run = async () => {
-    const users = await prisma.user.findMany({ where: { isPlus: true, role: "CUSTOMER" }, select: { id: true }, take: 2000 });
+    const users = await prisma.user.findMany({ where: { isPlus: true, role: { in: SHOPPERS } }, select: { id: true }, take: 2000 });
     for (const user of users) await expirePlusIfDue(user.id);
   };
   run().catch((error) => console.error("[Plus] Could not check expired plans:", error));

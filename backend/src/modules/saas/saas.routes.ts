@@ -3,6 +3,7 @@ import { authMiddleware } from "../../middlewares/auth";
 import { announceAdmin } from "../../config/live";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
+import { SHOPPERS } from "../../utils/shoppers";
 import {
   submitSaaSOrder,
   getSaaSOrders,
@@ -25,11 +26,11 @@ const router = Router();
 router.use(authMiddleware);
 
 // Customer or driver submits a purchase request
-router.post("/purchase", authorize([Role.CUSTOMER, Role.MOTORIZADO]), submitSaaSOrder);
+router.post("/purchase", authorize(SHOPPERS), submitSaaSOrder);
 
 // Retrieve logged-in user's orders
-router.get("/my", authorize([Role.CUSTOMER, Role.MOTORIZADO]), getMySaaSOrders);
-router.post("/my/:id/cancel", authorize([Role.CUSTOMER, Role.MOTORIZADO]), cancelMySaaSOrder);
+router.get("/my", authorize(SHOPPERS), getMySaaSOrders);
+router.post("/my/:id/cancel", authorize(SHOPPERS), cancelMySaaSOrder);
 
 // SaaS plans routes
 router.get("/plans", getSaaSPlans); // Read access for all logged in users

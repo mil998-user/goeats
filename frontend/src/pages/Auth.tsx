@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { AuthShell } from "../components/auth/AuthShell";
 import { Field, PasswordField } from "../components/auth/AuthField";
-import { useAuth } from "../context/AuthContext";
+import { useAuth, type User } from "../context/AuthContext";
+import { canShop, forThisApp } from "../utils/shopper";
 import { apiRequest, getBaseApiUrl } from "../utils/api";
 import { APP, APP_NAME, IS_APP, STORE_LINK } from "../platform/app";
 import { roleProblem, type AppId } from "../platform/rules";
@@ -64,15 +65,24 @@ function getLocationSetupPath() {
   return restaurantPath ? `/customer/location-setup?returnTo=${encodeURIComponent(restaurantPath)}` : "/customer/location-setup";
 }
 
+// They came to buy Plus: back to its plans
+function getPlusReturnTo() {
+  const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+  return returnTo === "/plus#pricing-plans" ? returnTo : null;
+}
+
 // Where a customer lands: back to the Plus plans when they came to buy one, else to order
 function getCustomerHome(deliveryAddress?: string | null) {
-  const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-  if (returnTo === "/plus#pricing-plans") return returnTo;
+  const plus = getPlusReturnTo();
+  if (plus) return plus;
   return deliveryAddress ? getRestaurantReturnTo() || "/restaurants" : getLocationSetupPath();
 }
 
-// Each role lands on its own panel after logging in
-function getHomeForRole(user: { role: string; deliveryAddress?: string | null }) {
+// Each role lands on its own panel after logging in. The owner and the courier who came to order go on ordering
+function getHomeForRole(account: User) {
+  const user = forThisApp(account);
+  const ordering = getRestaurantReturnTo() || getPlusReturnTo();
+  if (ordering && user.role !== "CUSTOMER" && canShop(user.role)) return ordering;
   switch (user.role) {
     case "SUPER_ADMIN":
       return "/admin/restaurants";

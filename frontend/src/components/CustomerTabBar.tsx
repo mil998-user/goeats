@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Home, Receipt, Sparkles, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { canShop } from "../utils/shopper";
 import { IS_APP } from "../platform/app";
 
 // Rutas del cliente donde va la barra; el catalogo no, porque alli abajo va el carrito
@@ -23,7 +24,7 @@ export const CustomerTabBar: React.FC = () => {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  const isCustomer = !isAuthenticated || user?.role === "CUSTOMER";
+  const isCustomer = !isAuthenticated || canShop(user?.role);
   const visible = isMobile && isCustomer && ROUTES.includes(location.pathname);
 
   // Espacio abajo para que la barra no tape el contenido

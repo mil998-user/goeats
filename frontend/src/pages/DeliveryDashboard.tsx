@@ -151,7 +151,7 @@ export const DeliveryDashboard: React.FC = () => {
   };
 
   // A request waiting for GoEats: only one at a time (the server checks it too)
-  const pendingRecharge = rechargeRequests.find((r) => r.status === "PENDING" && r.type !== "PLUS_SUBSCRIPTION");
+  const pendingRecharge = rechargeRequests.find((r) => r.status === "PENDING");
 
   const cancelRecharge = async (id: number) => {
     if (!(await appConfirm("¿Cancelar esta solicitud de recarga? GoEats ya no la revisará y podrás enviar otra."))) return;
@@ -198,7 +198,7 @@ export const DeliveryDashboard: React.FC = () => {
 
       // 4. Solicitudes de recarga e historial de entregas
       try {
-        const [mine, history] = await Promise.all([apiRequest("/saas/my"), apiRequest("/delivery/history")]);
+        const [mine, history] = await Promise.all([apiRequest("/saas/my?type=RECHARGE"), apiRequest("/delivery/history")]);
         if (mine.success) setRechargeRequests(mine.orders || []);
         if (history.success) setDeliveryHistory(history.orders || []);
       } catch (histErr) {

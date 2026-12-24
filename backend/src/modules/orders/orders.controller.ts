@@ -3,6 +3,7 @@ import { hasPlus } from "../../utils/plus";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
+import { SHOPPERS } from "../../utils/shoppers";
 import { OrderType, OrderStatus, OrderItemStatus, Prisma, Role } from "@prisma/client";
 import { NotificationService } from "../notifications/notification.service";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, isValidCedula, isValidPhone, parseAmount, readCustomerName, roundMoney } from "../../utils/validation";
@@ -595,7 +596,7 @@ export async function applyPlusPrices(req: Request, res: Response, next: NextFun
     if (isNaN(id) || !restaurantId) return res.status(400).json({ success: false, message: "Pedido no válido." });
     if (!isValidCedula(cedula)) return res.status(400).json({ success: false, message: "Escribe una cédula válida, de 10 números." });
 
-    const member = await prisma.user.findFirst({ where: { cedula, role: Role.CUSTOMER, isActive: true }, select: { id: true, name: true } });
+    const member = await prisma.user.findFirst({ where: { cedula, role: { in: SHOPPERS }, isActive: true }, select: { id: true, name: true } });
     if (!member || !(await hasPlus(member.id))) {
       return res.status(404).json({ success: false, message: "Esa cédula no tiene GoEats Plus activo." });
     }

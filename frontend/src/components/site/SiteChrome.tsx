@@ -5,6 +5,7 @@ import { Menu, Search, X } from "lucide-react";
 import { BrandLogo } from "../BrandLogo";
 import { useAuth } from "../../context/AuthContext";
 import { IS_APP } from "../../platform/app";
+import { canShop, workPlace } from "../../utils/shopper";
 import "../../styles/site.css";
 
 export const REGISTER = {
@@ -26,7 +27,7 @@ interface HeaderProps {
 }
 
 export const SiteHeader: React.FC<HeaderProps> = ({ action }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -48,7 +49,8 @@ export const SiteHeader: React.FC<HeaderProps> = ({ action }) => {
   }
 
   const close = () => setOpen(false);
-  const button = action ?? (isAuthenticated ? { to: "/customer/dashboard", label: "Mis pedidos", short: "Pedidos" } : { to: REGISTER.any, label: "Crear cuenta", short: "Crear cuenta" });
+  const work = workPlace(user?.role);
+  const button = action ?? (isAuthenticated ? (canShop(user?.role) ? { to: "/customer/dashboard", label: "Mis pedidos", short: "Pedidos" } : { to: "/login", label: "Ir a mi panel", short: "Mi panel" }) : { to: REGISTER.any, label: "Crear cuenta", short: "Crear cuenta" });
   return (
     <header className="st-header">
       <a className="st-skip" href="#contenido">Ir al contenido</a>
@@ -57,7 +59,7 @@ export const SiteHeader: React.FC<HeaderProps> = ({ action }) => {
         <nav id="st-links" className={`st-links${open ? " is-open" : ""}`} aria-label="Secciones de GoEats">
           {SECTIONS.map((s) => <NavLink key={s.to} to={s.to} end onClick={close}>{s.label}</NavLink>)}
           {/* With a session open, /login takes each role to its own screen */}
-          <Link to="/login" className="st-login" onClick={close}>{isAuthenticated ? "Mi cuenta" : "Iniciar sesión"}</Link>
+          <Link to={work?.to ?? "/login"} className="st-login" onClick={close}>{work?.label ?? (isAuthenticated ? "Mi cuenta" : "Iniciar sesión")}</Link>
         </nav>
         <Link to={button.to} className="st-btn is-small" onClick={close}>
           <span className="st-long">{button.label}</span><span className="st-short">{button.short}</span>

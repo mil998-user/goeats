@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { authMiddleware } from "../../middlewares/auth";
 import { authorize } from "../../middlewares/rbac";
 import { tenantMiddleware } from "../../middlewares/tenant";
+import { SHOPPERS } from "../../utils/shoppers";
 import { limitRequests } from "../../utils/rateLimit";
 import {
   cancelMyReservation,
@@ -20,9 +21,9 @@ const STAFF = [Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO];
 router.use(authMiddleware);
 
 // Customer
-router.post("/public/:slug", authorize([Role.CUSTOMER]), limitReservations, createCustomerReservation);
-router.get("/mine", authorize([Role.CUSTOMER]), getMyReservations);
-router.post("/mine/:id(\\d+)/cancel", authorize([Role.CUSTOMER]), cancelMyReservation);
+router.post("/public/:slug", authorize(SHOPPERS), limitReservations, createCustomerReservation);
+router.get("/mine", authorize(SHOPPERS), getMyReservations);
+router.post("/mine/:id(\\d+)/cancel", authorize(SHOPPERS), cancelMyReservation);
 
 // Restaurant staff
 router.get("/", tenantMiddleware, authorize(STAFF), getRestaurantReservations);

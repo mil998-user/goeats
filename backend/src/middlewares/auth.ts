@@ -80,9 +80,10 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
   return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId, planPaused: !!user.restaurant?.planPausedAt };
 }
 
-// What still works in a suspended restaurant: paying, the own account and asking for help.
+// What still works in a suspended restaurant: paying, the own account, asking for help and ordering food as a customer.
 // The sessions stay open, so everything comes back by itself with the payment
-const OPEN_WHILE_PAUSED = ["/api/restaurant-plan", "/api/payments", "/api/auth", "/api/devices", "/api/push", "/api/support", "/api/app"];
+const OPEN_WHILE_PAUSED = ["/api/restaurant-plan", "/api/payments", "/api/auth", "/api/devices", "/api/push", "/api/support", "/api/app",
+  "/api/orders/customer", "/api/reservations/mine", "/api/reservations/public", "/api/ratings/pending", "/api/ratings/orders", "/api/saas/purchase", "/api/saas/my", "/api/saas/plans", "/api/delivery/active-rate"];
 const isOpenWhilePaused = (url: string) => OPEN_WHILE_PAUSED.some((path) => url === path || url.startsWith(`${path}/`) || url.startsWith(`${path}?`));
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction) {

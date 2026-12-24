@@ -201,7 +201,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
 
       // Fetch SaaS orders
       try {
-        const saasRes = await apiRequest("/saas/my");
+        const saasRes = await apiRequest("/saas/my?type=PLUS_SUBSCRIPTION");
         if (saasRes.success) {
           setSaasOrders(saasRes.orders || []);
           setPlusEndsAt(saasRes.plusEndsAt ?? null);
@@ -226,7 +226,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       const [ordersRes, statsRes, saasRes, profileRes] = await Promise.all([
         apiRequest("/orders/customer/my-orders"),
         apiRequest("/orders/customer/stats"),
-        apiRequest("/saas/my"),
+        apiRequest("/saas/my?type=PLUS_SUBSCRIPTION"),
         apiRequest("/auth/profile"),
       ]);
       if (ordersRes.success) {
@@ -582,7 +582,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         </div>
       </div>
 
-      {order.status === "DELIVERED" && (
+      {order.status === "DELIVERED" && order.restaurant.id !== user?.restaurantId && (
         <OrderRatingBox
           orderId={order.id}
           hasDriver={order.type === "DELIVERY" && !!order.deliveryDriver}

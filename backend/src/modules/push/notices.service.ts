@@ -6,6 +6,7 @@ import { tableName, tableWithGroup } from "../../utils/tables";
 import { Audience, noticesFor, OrderNow, readState, stateOf } from "./notices";
 import { enqueuePush, PushNotice, sendDue, startPushQueue } from "./pushQueue";
 import { pushReady } from "./pushSender";
+import { isOwnPlace } from "../../utils/shoppers";
 
 const MINUTE = 60 * 1000;
 const CHECK_EVERY_MS = 2000;
@@ -19,7 +20,7 @@ const people = async (db: Db, restaurantId: number, roles: Role[]) =>
   (await db.user.findMany({ where: { restaurantId, role: { in: roles }, isActive: true }, select: { id: true } })).map((user) => user.id);
 
 // Drivers connected in the last minutes and with room for one more order
-async function driversFor(db: Db, restaurantId: number, onlyNear: boolean) {
+async function driversFor(db: Db, restaurantId: number, onlyNear: boolean, customerId: number | null) {
   const [restaurant, rate, drivers] = await Promise.all([
     db.restaurant.findUnique({ where: { id: restaurantId }, select: { mapLatitude: true, mapLongitude: true } }),
     getActiveDeliveryRate(),
@@ -29,13 +30,13 @@ async function driversFor(db: Db, restaurantId: number, onlyNear: boolean) {
       take: 500,
     }),
   ]);
-  const free = drivers.filter((driver) => driver._count.driverOrders < DRIVER_MAX_ORDERS);
+  const free = drivers.filter((driver) => driver.id !== customerId && driver._count.driverOrders < DRIVER_MAX_ORDERS);
   if (!onlyNear || restaurant?.mapLatitude == null || restaurant.mapLongitude == null) return free.map((driver) => driver.id);
   const order = { readyAt: null, updatedAt: new Date(), restaurant };
   return free.filter((driver) => (getDriverDistanceKm(order, driver) ?? Infinity) <= rate.dispatchRadiusKm).map((driver) => driver.id);
 }
 
-async function whoIs(db: Db, audience: Audience, restaurantId: number): Promise<number[]> {
+async function whoIs(db: Db, audience: Audience, restaurantId: number, customerId: number | null): Promise<number[]> {
   switch (audience.to) {
     case "customer":
     case "driver":
@@ -49,7 +50,7 @@ async function whoIs(db: Db, audience: Audience, restaurantId: number): Promise<
       return audience.userId && waiters.includes(audience.userId) ? [audience.userId] : waiters;
     }
     default:
-      return driversFor(db, restaurantId, audience.to === "drivers-near");
+      return driversFor(db, restaurantId, audience.to === "drivers-near", customerId);
   }
 }
 
@@ -93,7 +94,7 @@ async function tellOrder(row: OrderRow, now: number) {
       if (mine.count === 0 || now - row.createdAt.getTime() > START_FROM_MS) return;
     }
     for (const { audience, ...notice } of noticesFor(saved ? readState(saved.state) : null, order)) {
-      await enqueuePush(await whoIs(tx, audience, row.restaurantId), notice, tx);
+      await enqueuePush(await whoIs(tx, audience, row.restaurantId, row.customerId), notice, tx);
     }
     if (saved && readState(saved.state).status === "PENDING" && row.status !== "PENDING") await quietNewOrder(tx, row.id);
   });
@@ -124,11 +125,11 @@ export async function readOrderChanges(now = Date.now()) {
 export async function isStillNeeded(message: PushMessage) {
   const orderId = Number(/^order:(\d+):/.exec(message.dedupeKey)?.[1]);
   if (!orderId || message.kind === "cancelled" || message.kind === "answered") return true;
-  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, deliveryDriverId: true, rating: { select: { restaurantStars: true } } } });
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, deliveryDriverId: true, restaurantId: true, customer: { select: { restaurantId: true } }, rating: { select: { restaurantStars: true } } } });
   if (!order) return false;
   if (message.kind === "new-order") return order.status === "PENDING";
   if (message.kind === "offer" || message.kind === "no-driver") return order.status === "READY" && !order.deliveryDriverId;
-  if (message.kind === "rate") return order.status === "DELIVERED" && order.rating?.restaurantStars == null;
+  if (message.kind === "rate") return order.status === "DELIVERED" && order.rating?.restaurantStars == null && !isOwnPlace(order.customer, order.restaurantId);
   return order.status !== "CANCELLED";
 }
 

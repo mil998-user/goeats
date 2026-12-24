@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
+import { Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { canShop, SHOPPERS } from "../../utils/shoppers";
 import { safeDeleteUser } from "../auth/user-cleanup.service";
 import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../utils/validation";
 import { getPlusEnd } from "../../utils/plus";
@@ -20,9 +22,9 @@ function tellRecharge(order: { id: number; userId: number; type: string; amount:
   });
 }
 
-const PURCHASE_ROLE_BY_TYPE: Record<string, string> = {
-  RECHARGE: "MOTORIZADO",
-  PLUS_SUBSCRIPTION: "CUSTOMER",
+const PURCHASE_ROLES: Record<string, Role[]> = {
+  RECHARGE: [Role.MOTORIZADO],
+  PLUS_SUBSCRIPTION: SHOPPERS,
 };
 
 // 1. Submit purchase request for recharge or subscription (Driver or Customer)
@@ -39,7 +41,7 @@ export async function submitSaaSOrder(req: Request, res: Response, next: NextFun
       return res.status(400).json({ success: false, message: "Faltan campos requeridos" });
     }
 
-    if (PURCHASE_ROLE_BY_TYPE[type] !== req.user?.role) {
+    if (!req.user || !PURCHASE_ROLES[type]?.includes(req.user.role)) {
       return res.status(403).json({ success: false, message: "Este plan no corresponde a tu cuenta" });
     }
 
@@ -354,13 +356,12 @@ export async function getCustomers(req: Request, res: Response, next: NextFuncti
   try {
     // Busqueda opcional por nombre, usuario, correo o cedula
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
+    // An owner or a courier appears here when they have Plus, or when they are searched for
+    const people: Prisma.UserWhereInput = q
+      ? { role: { in: SHOPPERS }, OR: [{ name: { contains: q } }, { username: { contains: q } }, { email: { contains: q } }, { cedula: { contains: q } }] }
+      : { OR: [{ role: Role.CUSTOMER }, { role: { in: SHOPPERS }, isPlus: true }] };
     const customers = await prisma.user.findMany({
-      where: {
-        role: "CUSTOMER",
-        ...(q
-          ? { OR: [{ name: { contains: q } }, { username: { contains: q } }, { email: { contains: q } }, { cedula: { contains: q } }] }
-          : {}),
-      },
+      where: people,
       orderBy: { name: "asc" },
       take: ADMIN_LIST_LIMIT,
       select: {
@@ -369,6 +370,7 @@ export async function getCustomers(req: Request, res: Response, next: NextFuncti
         name: true,
         email: true,
         cedula: true,
+        role: true,
         isPlus: true,
         createdAt: true
       }
@@ -392,7 +394,7 @@ export async function toggleCustomerPlus(req: Request, res: Response, next: Next
       where: { id: customerId }
     });
 
-    if (!customer || customer.role !== "CUSTOMER") {
+    if (!customer || !canShop(customer.role)) {
       return res.status(404).json({ success: false, message: "Cliente no encontrado" });
     }
 
@@ -416,8 +418,10 @@ export async function getMySaaSOrders(req: Request, res: Response, next: NextFun
     if (!userId) {
       return res.status(401).json({ success: false, message: "No autorizado" });
     }
+    // Each screen asks for its own: the wallet of the courier, the Plus of the customer
+    const type = typeof req.query.type === "string" ? req.query.type : undefined;
     const orders = await prisma.saaSOrder.findMany({
-      where: { userId },
+      where: { userId, type },
       orderBy: { createdAt: "desc" },
       // The receipt image stays on the server: the list only needs the state
       omit: { paymentReceipt: true },
@@ -512,7 +516,7 @@ export async function createSaaSPlan(req: Request, res: Response, next: NextFunc
     }
 
     const parsedPlanAmount = parseAmount(amount);
-    if (parsedPlanAmount === null || !PURCHASE_ROLE_BY_TYPE[type]) {
+    if (parsedPlanAmount === null || !PURCHASE_ROLES[type]) {
       return res.status(400).json({ success: false, message: "Monto o tipo de plan inválido" });
     }
 
@@ -550,7 +554,7 @@ export async function updateSaaSPlan(req: Request, res: Response, next: NextFunc
     }
 
     const parsedPlanAmount = parseAmount(amount);
-    if (parsedPlanAmount === null || !PURCHASE_ROLE_BY_TYPE[type]) {
+    if (parsedPlanAmount === null || !PURCHASE_ROLES[type]) {
       return res.status(400).json({ success: false, message: "Monto o tipo de plan inválido" });
     }
 

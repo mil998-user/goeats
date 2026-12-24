@@ -2264,7 +2264,7 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 ## Apps de Android: GoEats y GoEats Socios (24/12/2026)
 
 - **No usan Flutter.** Son las mismas pantallas de React, dentro de una app con Capacitor 9. Un cambio en la web sirve para las dos. `goeats_customer_app` (Flutter) queda sin uso.
-- **GoEats** (`ec.goeats.app`) es para clientes; **GoEats Socios** (`ec.goeats.socios`), para restaurantes y motorizados. Quien entra en la app equivocada ve cuál es la suya. El Administrador sigue en la web. Los identificadores no se pueden cambiar después de publicar.
+- **GoEats** (`ec.goeats.app`) es para pedir (clientes, y también dueños y motorizados con su misma cuenta); **GoEats Socios** (`ec.goeats.socios`), para restaurantes y motorizados. Quien entra en la app equivocada ve cuál es la suya. El Administrador sigue en la web. Los identificadores no se pueden cambiar después de publicar.
 - **Entrada única a lo del teléfono:** `frontend/src/platform` (sesión, cámara, ubicación, compartir, vibración, botón Atrás, enlaces). Los proyectos de Android están en `frontend/apps/{goeats,socios}/android`.
 - **Sesión:** la llave va en el almacén cifrado de Android y el token solo en memoria. Se renueva sola. Sin internet no se pierde: la app espera y entra cuando vuelve.
 - **Avisos:** tres canales que la persona puede silenciar por separado: Pedidos, Avisos y Recordatorios. Al tocar uno se abre su pantalla.
@@ -2336,3 +2336,23 @@ El restaurante paga por usar GoEats, por mes o por año. No hay comisión por pe
 - "Crear cuenta" siempre pregunta primero: Cliente, Repartidor o Restaurante. Vale para la cabecera, el pie de página, la lista de restaurantes y la pantalla de ingreso. El enlace es `/login?mode=register`.
 - Los botones que ya dicen el tipo ("Registrar mi restaurante", "Quiero repartir" y la compra de Plus) van directo a su formulario con `role`.
 - En las apps salen solo los tipos de cada una: GoEats, clientes; GoEats Socios, repartidores y restaurantes.
+
+## Una sola cuenta para trabajar y para pedir (24/12/2026)
+
+El dueño de un local y el motorizado piden comida con su misma cuenta. El cliente solo pide.
+
+| Cuenta | Trabaja | Pide como cliente |
+|---|---|---|
+| Cliente | No | Sí |
+| Dueño del local, motorizado | Sí | Sí |
+| Caja, mesero, cocina, administrador | Sí | No: la cuenta es de trabajo |
+
+- **Entrar:** cada uno llega a su panel, como siempre. En el menú está **Pedir comida**; del lado de pedir, **Volver a mi local** o **Volver a mis entregas**. Quien ingresa desde la carta de un restaurante o desde los planes de Plus se queda ahí.
+- **Apps:** en GoEats, el dueño y el motorizado son un cliente más, sin sus pantallas de trabajo. GoEats Socios sigue solo para trabajar.
+- **Reglas del servidor:** el motorizado no ve ni toma su propio pedido, y el administrador no se lo puede asignar. El dueño puede pedir en su local, pero no calificarlo. Las compras no tocan las ventas de su local ni su saldo.
+- **Plus es personal:** aparte de la suscripción del local y de las recargas (`GET /api/saas/my?type=`).
+- **Local suspendido por falta de pago:** el dueño no lo puede usar, pero sí pedir (`OPEN_WHILE_PAUSED` en `middlewares/auth.ts`).
+- **Avisos al teléfono:** los de compras van a la web y a GoEats; los de trabajo, a la web y a GoEats Socios (`fitsApp` en `push/pushRules.ts`). En la web, el dueño que está pidiendo sigue viendo y oyendo los avisos de cocina.
+- **Administrador, Clientes:** muestra a los dueños y motorizados que tienen Plus o que se buscan, con su etiqueta. Desde ahí no se pueden eliminar.
+- **Código:** los roles que piden están en `backend/src/utils/shoppers.ts` y `frontend/src/utils/shopper.ts`; deben ser iguales. No hay migración ni cuentas nuevas.
+- **Pruebas:** `backend/tests/api/una-cuenta.test.mjs`.

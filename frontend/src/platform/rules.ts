@@ -9,8 +9,8 @@ export const isOlder = (version: string, than: string) => older(version.split(".
 // Where this person should go instead, or null if this is the right app
 export function roleProblem(app: AppId, role: string): AppId | "web" | null {
   if (role === "SUPER_ADMIN") return "web";
-  const right: AppId = role === "CUSTOMER" ? "goeats" : "socios";
-  return right === app ? null : right;
+  if (app === "goeats") return ["CUSTOMER", "RESTAURANT_OWNER", "MOTORIZADO"].includes(role) ? null : "socios"; // Owners and couriers order too
+  return role === "CUSTOMER" ? "goeats" : null;
 }
 
 // A link that opened the app: only pages of GoEats meant for it

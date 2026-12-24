@@ -2,7 +2,7 @@ import { Device, Prisma, PushMessage } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { passwordStamp } from "../../config/session";
 import { isDeviceAlive } from "../devices/deviceRules";
-import { nextAttempt } from "./pushRules";
+import { fitsApp, nextAttempt } from "./pushRules";
 import { pushReady, sendPush } from "./pushSender";
 
 const CHECK_EVERY_MS = 2000;
@@ -31,7 +31,7 @@ export async function enqueuePush(userIds: number[], notice: PushNotice, db: Db 
     include: { user: { select: { isActive: true, password: true } } },
   });
   const sendAt = new Date(Date.now() + (notice.afterMs ?? 0));
-  const data = devices.filter(canReceive).map((device) => ({
+  const data = devices.filter((device) => canReceive(device) && fitsApp(notice.url, device.app)).map((device) => ({
     deviceId: device.id,
     kind: notice.kind,
     title: notice.title.slice(0, 80),

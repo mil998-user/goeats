@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { authMiddleware } from "../../middlewares/auth";
 import { authorize } from "../../middlewares/rbac";
 import { tenantMiddleware } from "../../middlewares/tenant";
+import { SHOPPERS } from "../../utils/shoppers";
 import {
   getMyDriverRating,
   getMyRestaurantRatings,
@@ -15,8 +16,8 @@ const router = Router();
 
 router.use(authMiddleware);
 
-router.get("/pending", authorize([Role.CUSTOMER]), getPendingRating);
-router.post("/orders/:id(\\d+)", authorize([Role.CUSTOMER]), rateOrderAsCustomer);
+router.get("/pending", authorize(SHOPPERS), getPendingRating);
+router.post("/orders/:id(\\d+)", authorize(SHOPPERS), rateOrderAsCustomer);
 router.post("/orders/:id(\\d+)/customer", authorize([Role.MOTORIZADO]), rateCustomerAsDriver);
 router.get("/driver/me", authorize([Role.MOTORIZADO]), getMyDriverRating);
 router.get(

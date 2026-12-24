@@ -9,6 +9,7 @@ import { IS_APP } from "../platform/app";
 import { buzz, shareLink } from "../platform/phone";
 import { ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Share2, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { canShop, workPlace } from "../utils/shopper";
 import { appAlert, appConfirm } from "../components/AppDialogs";
 import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
@@ -248,6 +249,7 @@ export const PublicCatalog: React.FC = () => {
   // The cart of this restaurant survives leaving the page or scanning the QR again (new tab), for a few hours
   const cartKey = `goeats_cart_${slug}`;
   // After logging in, come back to this restaurant instead of the general list
+  const work = workPlace(user?.role);
   const loginPath = `/login?returnTo=${encodeURIComponent(activeTableId ? `/r/${slug}/mesa/${activeTableId}` : `/r/${slug}`)}`;
   const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
@@ -521,7 +523,7 @@ export const PublicCatalog: React.FC = () => {
 
   // Saved addresses: the customer picks one instead of typing it again
   useEffect(() => {
-    if (!isAuthenticated || user?.role !== "CUSTOMER") return;
+    if (!isAuthenticated || !canShop(user?.role)) return;
     apiRequest("/orders/customer/addresses")
       .then((res) => {
         const list: SavedAddress[] = res.addresses || [];
@@ -556,7 +558,7 @@ export const PublicCatalog: React.FC = () => {
 
   // After a reload, bring back the order the customer just placed, with its PIN
   useEffect(() => {
-    if (!isAuthenticated || user?.role !== "CUSTOMER") return;
+    if (!isAuthenticated || !canShop(user?.role)) return;
     let savedId: number | null = null;
     try {
       savedId = Number(sessionStorage.getItem(activeOrderKey)) || null;
@@ -1195,7 +1197,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                     {orderType === "DELIVERY" && (
                       <section className="ck-block">
                         <h2 className="ck-sub">¿A dónde lo llevamos?</h2>
-                        {user?.role === "CUSTOMER" && !addressesReady ? (
+                        {canShop(user?.role) && !addressesReady ? (
                           <p className="ck-hint" role="status">Cargando tus ubicaciones...</p>
                         ) : (
                           <AddressPicker
@@ -1212,7 +1214,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                               setDeliveryReference(place.reference);
                               setStepError(null);
                             }}
-                            canSave={user?.role === "CUSTOMER"}
+                            canSave={canShop(user?.role)}
                             onEditing={setEditingPlace}
                             restaurant={{ name: restaurant.name, lat: restaurant.mapLatitude, lng: restaurant.mapLongitude }}
                           />
@@ -1573,7 +1575,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
             </button>
           )}
 
-          <BrandLogo size={isMobile ? 26 : 32} onClick={activeTableId ? undefined : () => navigate("/restaurants")} />
+          <BrandLogo size={isMobile ? 26 : 32} iconOnly={isMobile && !!work} onClick={activeTableId ? undefined : () => navigate("/restaurants")} />
         </div>
 
         <div style={{ display: "flex", gap: isMobile ? "6px" : "12px", alignItems: "center" }}>
@@ -1603,19 +1605,19 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 </div>
               )}
 
-              {user.role === "CUSTOMER" && (
+              {canShop(user.role) && (
                 <Link to="/customer/dashboard" className="pc-head-btn">
                   {isMobile ? "Pedidos" : "Mis pedidos"}
                 </Link>
               )}
 
-              {user.role === "MOTORIZADO" && (
-                <Link to="/delivery" className="pc-head-btn">
-                  {isMobile ? "Entregas" : "Entregas"}
+              {work && (
+                <Link to={work.to} className="pc-head-btn pc-head-btn--soft">
+                  {isMobile ? work.short : work.label}
                 </Link>
               )}
 
-              {(user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
+              {(user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
                 <Link to="/pos" className="pc-head-btn">
                   {isMobile ? "POS" : "Ir al POS"}
                 </Link>
@@ -1627,9 +1629,12 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 </Link>
               )}
 
-              <button type="button" onClick={logout} className="pc-head-btn pc-head-btn--soft">
-                Salir
-              </button>
+              {/* On a phone there is no room for three, and the panel has it too */}
+              {!(isMobile && work) && (
+                <button type="button" onClick={logout} className="pc-head-btn pc-head-btn--soft">
+                  Salir
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -1697,7 +1702,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 <button
                   type="button"
                   className="pc-chip pc-chip--action"
-                  onClick={() => (isAuthenticated && user?.role === "CUSTOMER" ? setReserveOpen(true) : navigate(loginPath))}
+                  onClick={() => (isAuthenticated && canShop(user?.role) ? setReserveOpen(true) : navigate(loginPath))}
                 >
                   Reservar mesa
                 </button>

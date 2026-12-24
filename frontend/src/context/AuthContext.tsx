@@ -3,6 +3,7 @@ import { SESSION_EXPIRED_EVENT, apiRequest, getBaseApiUrl } from "../utils/api";
 import { normalizeFoodPreferences } from "../utils/foodPreferences";
 import { IS_APP } from "../platform/app";
 import { dropToken, getToken, saveToken } from "../platform/session";
+import { canShop, forThisApp } from "../utils/shopper";
 
 // Seguridad: la sesion se cierra sola tras 1 hora sin usar la app, y el servidor la vence a las 8 horas
 const IDLE_LIMIT_MS = 60 * 60 * 1000;
@@ -110,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const storedUser = localStorage.getItem("goeats_user");
     if (!storedUser) return null;
     try {
-      return JSON.parse(storedUser);
+      return forThisApp(JSON.parse(storedUser));
     } catch {
       localStorage.removeItem("goeats_user");
       return null;
@@ -146,7 +147,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   // Stable functions, so pages that depend on them don't run their effects again on every render
-  const login = useCallback((newToken: string, newUser: User, refreshToken?: string) => {
+  const login = useCallback((newToken: string, account: User, refreshToken?: string) => {
+    const newUser = forThisApp(account);
     saveToken(newToken, refreshToken);
     localStorage.setItem("goeats_user", JSON.stringify(newUser));
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
@@ -211,7 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Si la cuenta ya tiene gustos propios, se respetan y no se pisan.
   const syncedPrefsFor = useRef<number | null>(null);
   useEffect(() => {
-    if (!token || !user || user.role !== "CUSTOMER") return;
+    if (!token || !user || !canShop(user.role)) return;
     if (syncedPrefsFor.current === user.id) return;
     syncedPrefsFor.current = user.id;
 

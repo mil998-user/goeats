@@ -1,10 +1,11 @@
 // Tells the customer, on any page, that the order went to the kitchen, is ready or is on its way,
 // and shows the open order at the top of the restaurants page.
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Bike, ChefHat, ChevronRight, PartyPopper, ShoppingBag, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
+import { canShop, isShopPath, workPlace } from "../utils/shopper";
 import { apiRequest } from "../utils/api";
 import { OrderTracker, type TrackableOrder } from "./OrderTracker";
 
@@ -18,19 +19,24 @@ const STRIP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 function useCustomerOrders(): CustomerOrder[] | null {
   const { user, isAuthenticated } = useAuth();
   const { socket } = useSocket();
-  const customerId = isAuthenticated && user?.role === "CUSTOMER" ? user.id : null;
+  const customerId = isAuthenticated && user && canShop(user.role) ? user.id : null;
+  // Someone at work hears about every order of the restaurant: there, only their own purchases make this ask again
+  const { pathname } = useLocation();
+  const shopping = !workPlace(user?.role) || isShopPath(pathname);
   const [loaded, setLoaded] = useState<{ customerId: number; orders: CustomerOrder[] } | null>(null);
 
   useEffect(() => {
     if (!customerId) return;
     let cancelled = false;
     let timer: number | undefined;
+    let own: number[] = [];
     const load = async () => {
       try {
         const res = await apiRequest("/orders/customer/my-orders");
         if (cancelled) return;
         const orders: CustomerOrder[] = res.orders || [];
-        orders.filter(isOpen).forEach((order) => socket?.emit("join-order", order.id));
+        own = orders.filter(isOpen).map((order) => order.id);
+        own.forEach((id) => socket?.emit("join-order", id));
         setLoaded({ customerId: Number(customerId), orders });
       } catch {
         // Asked again with the next notice
@@ -40,21 +46,24 @@ function useCustomerOrders(): CustomerOrder[] | null {
       window.clearTimeout(timer);
       timer = window.setTimeout(load, 300);
     };
+    const onStatus = (data?: { orderId?: number; id?: number }) => {
+      if (shopping || own.includes(Number(data?.orderId ?? data?.id))) refresh();
+    };
     const onVisible = () => {
       if (!document.hidden) refresh();
     };
     load();
-    socket?.on("order-status-updated", refresh);
+    socket?.on("order-status-updated", onStatus);
     socket?.on("connect", refresh);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
-      socket?.off("order-status-updated", refresh);
+      socket?.off("order-status-updated", onStatus);
       socket?.off("connect", refresh);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [customerId, socket]);
+  }, [customerId, socket, shopping]);
 
   return customerId && loaded?.customerId === Number(customerId) ? loaded.orders : null;
 }

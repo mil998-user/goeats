@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextAttempt, readFcmAnswer, toFcm } from "../../src/modules/push/pushRules";
+import { fitsApp, nextAttempt, readFcmAnswer, toFcm } from "../../src/modules/push/pushRules";
 
 const NOW = new Date("2026-12-24T15:00:00Z");
 const wait = (attempts: number) => { const at = nextAttempt(attempts, NOW); return at && (at.getTime() - NOW.getTime()) / 1000; };
@@ -45,4 +45,11 @@ test("el pedido ya respondido reemplaza al aviso que sonaba, sin ruido", () => {
   assert.equal(answered.tag, ringing.tag);
   assert.equal(answered.channel_id, "silencio");
   assert.equal(answered.sound, undefined);
+});
+test("quien trabaja y también pide recibe cada aviso en la app que lo puede abrir", () => {
+  const where = (url: string) => ["web", "goeats", "socios"].filter((app) => fitsApp(url, app));
+  assert.deepEqual(where("/customer/dashboard?tab=orders"), ["web", "goeats"]);
+  assert.deepEqual(where("/delivery"), ["web", "socios"]);
+  assert.deepEqual(where("/orders?type=TAKEOUT"), ["web", "socios"]);
+  assert.deepEqual(where("/aparatos"), ["web", "goeats", "socios"]);
 });

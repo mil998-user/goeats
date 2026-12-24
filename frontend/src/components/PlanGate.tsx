@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { CalendarClock, Lock } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLive } from "../hooks/useLive";
+import { canShop, isShopPath } from "../utils/shopper";
 import { apiRequest, PLAN_PAUSED_EVENT } from "../utils/api";
 import { describePlan, needsNotice, type PlanState } from "../utils/restaurantPlan";
 import { useNow } from "../utils/useNow";
@@ -18,7 +19,7 @@ export const PlanGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [paused, setPaused] = useState(false);
-  const inRestaurant = !!user?.restaurantId && user.role !== "SUPER_ADMIN";
+  const inRestaurant = !!user?.restaurantId && user.role !== "SUPER_ADMIN" && user.role !== "CUSTOMER";
 
   const check = useCallback(async () => {
     try {
@@ -39,7 +40,7 @@ export const PlanGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }, [inRestaurant, check]);
   useLive({ topics: ["restaurant"], enabled: inRestaurant }, check);
 
-  if (!inRestaurant || !paused || ALWAYS_OPEN.includes(pathname)) return <>{children}</>;
+  if (!inRestaurant || !paused || ALWAYS_OPEN.includes(pathname) || (canShop(user.role) && isShopPath(pathname))) return <>{children}</>;
   if (user.role === "RESTAURANT_OWNER") {
     return (
       <div className="adm set" data-testid="plan-paused">

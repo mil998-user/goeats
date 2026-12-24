@@ -72,7 +72,8 @@ const PAYMENT_TYPE: Record<string, string> = { RECHARGE: "Recarga", RESTAURANT_P
 const paymentType = (type: string) => PAYMENT_TYPE[type] ?? "Plus";
 const payerOf = (user: { role: string; restaurant?: { name: string } | null }) =>
   user.role === "MOTORIZADO" ? "Motorizado" : user.role === "RESTAURANT_OWNER" ? "Restaurante" : "Cliente";
-const payerName = (user: { name: string; restaurant?: { name: string } | null }) => user.restaurant?.name ?? user.name;
+// An owner pays the subscription for the restaurant, but Plus for themself
+const payerName = ({ type, user }: { type: string; user: { name: string; restaurant?: { name: string } | null } }) => (type === "PLUS_SUBSCRIPTION" ? user.name : user.restaurant?.name ?? user.name);
 
 const money = (value: number) => `${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(2)}`;
 const shortDate = (value: string) => new Date(value).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" });
@@ -1184,7 +1185,7 @@ export const SuperAdmin: React.FC = () => {
                 <li key={order.id} className="adm-row" data-testid={`payment-${order.id}`}>
                   <div className="adm-row-main">
                     <div className="adm-row-name">
-                      {paymentType(order.type)} de {payerName(order.user)}
+                      {paymentType(order.type)} de {payerName(order)}
                       <span className={`adm-tag ${tone}`}>{tag}</span>
                       {order.warning && order.status === "PENDING" && <span className="adm-tag is-bad"><AlertTriangle size={14} aria-hidden="true" /> Revisa antes de aprobar</span>}
                     </div>
@@ -1239,6 +1240,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="adm-row-name">
                       {customer.name}
                       {customer.isPlus && <span className="adm-tag is-wait">Plus</span>}
+                      {customer.role !== "CUSTOMER" && <span className="adm-tag">{customer.role === "MOTORIZADO" ? "Motorizado" : "Dueño de local"}</span>}
                     </div>
                     <div className="adm-meta">
                       <span>@{customer.username}</span>
@@ -1250,7 +1252,7 @@ export const SuperAdmin: React.FC = () => {
                     <button type="button" className="adm-btn" onClick={() => handleToggleCustomerPlus(customer.id)}>
                       {customer.isPlus ? "Quitar Plus" : "Dar Plus"}
                     </button>
-                    <button
+                    {customer.role === "CUSTOMER" && <button
                       type="button"
                       className="adm-btn is-icon"
                       disabled={deletingCustomerId === customer.id}
@@ -1259,7 +1261,7 @@ export const SuperAdmin: React.FC = () => {
                       title="Eliminar cliente"
                     >
                       <Trash2 size={17} aria-hidden="true" />
-                    </button>
+                    </button>}
                   </div>
                 </li>
               ))}
@@ -1438,7 +1440,7 @@ export const SuperAdmin: React.FC = () => {
           {selectedReceiptOrder.warning && <p className="adm-note is-bad" role="alert">{selectedReceiptOrder.warning}</p>}
           <dl className="adm-data">
             <dt>{payerOf(selectedReceiptOrder.user)}</dt>
-            <dd>{payerName(selectedReceiptOrder.user)} (@{selectedReceiptOrder.user.username})</dd>
+            <dd>{payerName(selectedReceiptOrder)} (@{selectedReceiptOrder.user.username})</dd>
             <dt>Plan</dt>
             <dd>{selectedReceiptOrder.planName}</dd>
             <dt>Pedido el</dt>

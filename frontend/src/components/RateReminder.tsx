@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
+import { canShop } from "../utils/shopper";
 import { apiRequest } from "../utils/api";
 import { ORDER_RATED_EVENT, OrderRatingBox } from "./OrderRatingBox";
 
@@ -34,7 +35,7 @@ export const RateReminder: React.FC = () => {
   const [order, setOrder] = useState<PendingRating | null>(null);
   const [thanks, setThanks] = useState(false);
 
-  const isCustomer = isAuthenticated && user?.role === "CUSTOMER";
+  const isCustomer = isAuthenticated && canShop(user?.role);
   const userId = user?.id;
   const orderId = order?.id;
 

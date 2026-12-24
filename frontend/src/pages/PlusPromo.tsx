@@ -8,6 +8,7 @@ import { Faq, SiteFooter, SiteHeader, Slider } from "../components/site/SiteChro
 import { money, planMonths, plusSaving, type CourierTerms } from "../components/site/storeRules";
 import { useStore, useTerms } from "../components/site/useStore";
 import { useAuth } from "../context/AuthContext";
+import { canShop } from "../utils/shopper";
 import "../styles/plus.css";
 
 const PLANS_LINK = "/login?role=customer&mode=register&returnTo=%2Fplus%23pricing-plans";
@@ -46,7 +47,7 @@ export const PlusPromo: React.FC = () => {
   const [selected, setSelected] = useState<PlusPlan | null>(null);
 
   const plans = terms?.plans ?? [];
-  const isCustomer = user?.role === "CUSTOMER";
+  const isCustomer = canShop(user?.role);
   const perMonth = (p: PlusPlan) => p.amount / planMonths(p.period);
   const cheapest = plans.length ? plans.reduce((a, b) => (perMonth(b) < perMonth(a) ? b : a)) : null;
   const monthly = plans.find((p) => planMonths(p.period) === 1);

@@ -22,7 +22,7 @@ import {
   HelpCircle,
   ChevronDown,
   ShoppingBag,
-  Bike,
+  ArrowLeft,
   Store,
   Shield,
   Pizza,
@@ -34,6 +34,7 @@ import {
   ArrowUp,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { canShop, workPlace } from "../utils/shopper";
 import { OpenOrderStrip } from "../components/CustomerOrderAlerts";
 import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
 import { normalizeFoodPreferences } from "../utils/foodPreferences";
@@ -244,6 +245,7 @@ export const Aggregator: React.FC = () => {
     });
   };
 
+  const work = workPlace(user?.role);
   const getInitials = (name?: string) => {
     if (!name) return "U";
     const parts = name.trim().split(" ");
@@ -801,7 +803,7 @@ export const Aggregator: React.FC = () => {
 
                   {/* Dropdown Options */}
                   <div style={{ padding: "8px" }}>
-                    {user.role === "CUSTOMER" && (
+                    {canShop(user.role) && (
                       <>
                         <Link
                           to="/customer/dashboard"
@@ -894,9 +896,9 @@ export const Aggregator: React.FC = () => {
                       </>
                     )}
 
-                    {user.role === "MOTORIZADO" && (
+                    {work && (
                       <Link
-                        to="/delivery"
+                        to={work.to}
                         onClick={() => setUserDropdownOpen(false)}
                         style={{
                           display: "flex",
@@ -913,12 +915,12 @@ export const Aggregator: React.FC = () => {
                         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f7f0de")}
                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                       >
-                        <Bike size={16} color="#1e8f4e" />
-                        <span>Panel de Repartos</span>
+                        <ArrowLeft size={16} color="#000000" />
+                        <span>{work.label}</span>
                       </Link>
                     )}
 
-                    {(user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
+                    {(user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
                       <Link
                         to="/pos"
                         onClick={() => setUserDropdownOpen(false)}
@@ -1151,7 +1153,7 @@ export const Aggregator: React.FC = () => {
 
               {isAuthenticated && user ? (
                 <>
-                  {user.role === "CUSTOMER" && (
+                  {canShop(user.role) && (
                     <>
                       <Link
                         to="/customer/dashboard"
@@ -1198,9 +1200,9 @@ export const Aggregator: React.FC = () => {
                     </>
                   )}
 
-                  {user.role === "MOTORIZADO" && (
+                  {work && (
                     <Link
-                      to="/delivery"
+                      to={work.to}
                       onClick={() => setMenuOpen(false)}
                       style={{
                         display: "flex",
@@ -1217,11 +1219,11 @@ export const Aggregator: React.FC = () => {
                         textDecoration: "none"
                       }}
                     >
-                      Entregas
+                      {work.label}
                     </Link>
                   )}
 
-                  {(user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
+                  {(user.role === "CAJERO" || user.role === "MOZO" || user.role === "PRODUCCION") && (
                     <Link
                       to="/pos"
                       onClick={() => setMenuOpen(false)}

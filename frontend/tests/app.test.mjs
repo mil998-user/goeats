@@ -68,7 +68,8 @@ test("compara versiones por número, no por letras", () => {
 });
 test("cada quien en su app", () => {
   assert.equal(roleProblem("goeats", "CUSTOMER"), null);
-  assert.equal(roleProblem("goeats", "MOTORIZADO"), "socios");
+  for (const role of ["MOTORIZADO", "RESTAURANT_OWNER"]) assert.equal(roleProblem("goeats", role), null, "también piden comida");
+  for (const role of ["CAJERO", "MOZO", "PRODUCCION"]) assert.equal(roleProblem("goeats", role), "socios");
   assert.equal(roleProblem("socios", "CUSTOMER"), "goeats");
   assert.equal(roleProblem("socios", "RESTAURANT_OWNER"), null);
   assert.equal(roleProblem("socios", "SUPER_ADMIN"), "web");

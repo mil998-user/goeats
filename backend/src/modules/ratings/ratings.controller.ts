@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { OrderStatus } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { isOwnPlace } from "../../utils/shoppers";
 import { RATING_AFTER_MS } from "./ratingReminder";
 
 const RATING_PENDING_DAYS = 3;
@@ -58,6 +59,7 @@ export async function getPendingRating(req: Request, res: Response, next: NextFu
     const order = await prisma.order.findFirst({
       where: {
         customerId: req.user?.userId ?? -1,
+        ...(req.user?.restaurantId ? { restaurantId: { not: req.user.restaurantId } } : {}), // Never their own place
         status: OrderStatus.DELIVERED,
         updatedAt: { gte: new Date(now - RATING_PENDING_DAYS * 24 * 60 * 60 * 1000), lte: new Date(now - RATING_AFTER_MS) },
         OR: [{ rating: { is: null } }, { rating: { is: { restaurantStars: null } } }],
@@ -93,6 +95,9 @@ export async function rateOrderAsCustomer(req: Request, res: Response, next: Nex
     });
     if (!order) {
       return res.status(404).json({ success: false, message: "Pedido no encontrado." });
+    }
+    if (isOwnPlace(req.user, order.restaurantId)) {
+      return res.status(403).json({ success: false, message: "No puedes calificar tu propio local." });
     }
     if (order.status !== OrderStatus.DELIVERED) {
       return res.status(400).json({ success: false, message: "Puedes calificar cuando el pedido haya sido entregado." });

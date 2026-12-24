@@ -34,7 +34,8 @@ const readyLabel = (orderType?: KitchenNotification["orderType"]) =>
   orderType === "TAKEOUT" ? "Listo para retirar" : orderType === "DELIVERY" ? "Listo para enviar" : "Listo para servir";
 const isExternal = (notif: KitchenNotification) => notif.orderType === "TAKEOUT" || notif.orderType === "DELIVERY";
 
-export const KitchenNotificationManager: React.FC = () => {
+// onlyNotices: while the owner orders food, without the bell
+export const KitchenNotificationManager: React.FC<{ onlyNotices?: boolean }> = ({ onlyNotices }) => {
   const { user } = useAuth();
   const { socket } = useSocket();
   const navigate = useNavigate();
@@ -407,7 +408,7 @@ export const KitchenNotificationManager: React.FC = () => {
       )}
 
       {/* 3. Floating Persistent Quick-Access Bell Button (Bottom-Right) */}
-      {createPortal(
+      {!onlyNotices && createPortal(
         <div className="floating-kitchen-bell-container" style={{ position: "fixed", bottom: "25px", right: "25px", zIndex: 99999 }}>
           <button
             type="button"

@@ -154,6 +154,24 @@
   background: var(--brand-yellow);
   color: var(--md-ink);
 }
+/* Between the work and ordering food, for the owner and the courier */
+.pos-sidebar-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--text-primary);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.pos-sidebar-switch:hover { background: var(--md-rail); }
+.pos-sidebar-switch:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
 .app-shell .pos-sidebar-logout-btn {
   color: var(--md-muted);
   background: transparent;

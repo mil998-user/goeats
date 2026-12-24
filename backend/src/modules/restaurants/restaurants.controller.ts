@@ -3,6 +3,7 @@ import { getEffectivePrice, isPromoActive, toSaleVariant } from "../../utils/pro
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
+import { canShop } from "../../utils/shoppers";
 import { keepPublicList, publicListVersion, readPublicList } from "../../config/publicList";
 import { OrderType, OrderStatus, OrderItemStatus, Prisma } from "@prisma/client";
 
@@ -399,7 +400,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     const { basePrice, pricePerKm } = deliveryRate;
     // A Plus member sees their own prices; everyone else, how much they would pay with it
     const viewer = req.headers.authorization?.startsWith("Bearer ") ? await getSessionUser(req.headers.authorization.split(" ")[1]) : null;
-    const isPlus = viewer?.role === "CUSTOMER" && (await hasPlus(viewer.userId));
+    const isPlus = !!viewer && canShop(viewer.role) && (await hasPlus(viewer.userId));
     const now = new Date();
     const rating = ratings.get(restaurant.id);
     const leftToday = await getLeftToday(prisma, menuCategories.flatMap((c) => c.items).flatMap((i) => i.variants));
@@ -707,12 +708,13 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
     const authHeader = req.headers.authorization;
     const session = authHeader && authHeader.startsWith("Bearer ") ? await getSessionUser(authHeader.split(" ")[1]) : null;
-    if (session && session.role === "CUSTOMER") {
+    if (session && canShop(session.role)) {
       customerId = session.userId;
       isPlusClient = await hasPlus(customerId);
     }
     if (typeEnum !== OrderType.DINE_IN && !customerId) {
-      return res.status(401).json({ success: false, message: "Inicia sesión con tu cuenta de cliente para pedir." });
+      if (session) return res.status(403).json({ success: false, message: "Esta cuenta es de trabajo. Para pedir comida entra con tu cuenta personal." });
+      return res.status(401).json({ success: false, message: "Inicia sesión para pedir." });
     }
 
     // Para llevar: "Agregar platos" suma al mismo pedido mientras siga abierto, sin pagar y en efectivo (8 dic).

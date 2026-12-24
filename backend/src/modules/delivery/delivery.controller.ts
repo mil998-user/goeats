@@ -101,6 +101,8 @@ export async function getAvailableOrders(req: Request, res: Response, next: Next
         deliveryDriverId: null,
         // Old ready orders are not offered: the watcher cancels them
         ...freshReadyWhere(),
+        // Nobody carries their own order. "NOT" would also leave out the ones without an account
+        AND: { OR: [{ customerId: null }, { customerId: { not: req.user?.userId } }] },
       },
       include: {
         restaurant: {
@@ -220,6 +222,10 @@ async function performTake(
 
     if (!order) {
       return res.status(404).json({ success: false, message: "El pedido ya no está disponible o ya fue tomado" });
+    }
+
+    if (order.customerId === userId) {
+      return res.status(409).json({ success: false, message: options.admin ? "Ese motorizado hizo este pedido. Elige a otro." : "Este pedido es tuyo. Lo lleva otro motorizado." });
     }
 
     const isPlusOrder = isPlusDelivery(order);

@@ -3,13 +3,13 @@ import { cancelMyOrder, getMyOrders, getCustomerStats, togglePlusSubscription } 
 import { createAddress, deleteAddress, getMyAddresses, setDefaultAddress, updateAddress } from "./addresses.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { authorize } from "../../middlewares/rbac";
-import { Role } from "@prisma/client";
+import { SHOPPERS } from "../../utils/shoppers";
 
 const router = Router();
 
-// Secure these endpoints with authentication and customer role auth
+// What each person orders as a customer. Owners and couriers too
 router.use(authMiddleware);
-router.use(authorize([Role.CUSTOMER]));
+router.use(authorize(SHOPPERS));
 
 router.get("/my-orders", getMyOrders);
 router.get("/stats", getCustomerStats);

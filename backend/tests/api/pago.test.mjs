@@ -68,8 +68,12 @@ test("el precio lo pone el servidor y las partes suman el total", opts, async ()
   assert.ok(sent.clientTransactionId.length <= 50);
   assert.equal((await start()).id, payment.id); // Two taps, one charge
   assert.equal((await api("GET", `/api/payments/${payment.id}`, { token: customer.token })).json.payment.status, "OPEN");
-  const other = await ownerSession();
-  assert.equal((await api("POST", "/api/payments", { token: other.token, body: { planName: plan.name } })).status, 403);
+  // The staff works with accounts of the restaurant: Plus is personal
+  const username = `cajaplus${Date.now()}`;
+  const owner = await ownerSession();
+  assert.equal((await api("POST", "/api/auth/register-staff", { token: owner.token, body: { username, password: TEST_PASSWORD, name: "Caja Prueba", role: "CAJERO" } })).status, 201);
+  const staff = await login(username, TEST_PASSWORD);
+  assert.equal((await api("POST", "/api/payments", { token: staff.token, body: { planName: plan.name } })).status, 403);
 });
 
 test("la compra con tarjeta ya no se aprueba con un número que mande el teléfono", opts, async () => {

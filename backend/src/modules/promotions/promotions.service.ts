@@ -1,5 +1,6 @@
 import { Role } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { SHOPPERS } from "../../utils/shoppers";
 import { env } from "../../config/env";
 import { countPromoDishes, isPromoComplete } from "../../utils/promotions";
 import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
@@ -119,7 +120,7 @@ export async function sendEndingNotices(now = new Date()) {
     });
   }
 
-  const members = await prisma.user.findMany({ where: { isPlus: true, isActive: true, role: Role.CUSTOMER }, select: { id: true, name: true, email: true }, take: 2000 });
+  const members = await prisma.user.findMany({ where: { isPlus: true, isActive: true, role: { in: SHOPPERS } }, select: { id: true, name: true, email: true }, take: 2000 });
   for (const member of members) {
     if (!hasRealEmail(member.email)) continue;
     const end = await getPlusEnd(member.id);

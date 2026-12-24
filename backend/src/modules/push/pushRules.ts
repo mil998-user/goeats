@@ -8,6 +8,9 @@ export function nextAttempt(attempts: number, now = new Date()): Date | null {
   return wait ? new Date(now.getTime() + wait * 1000) : null;
 }
 
+// Someone who works and also orders has both apps: each notice goes to the one that can open it. The web opens all
+export const fitsApp = (url: string, app: string) => (app === "socios" ? !url.startsWith("/customer") : app !== "goeats" || url === "/aparatos" || url.startsWith("/customer"));
+
 interface Message {
   id: number;
   kind: string;
