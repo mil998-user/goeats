@@ -2197,3 +2197,12 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Correo sin conectar:** la pantalla dice que todavía no se pueden enviar correos y manda a Soporte.
 - **Al publicar** hace falta `APP_URL` (o la primera dirección de `CORS_ORIGINS`) para armar el enlace.
 - **Pruebas:** `tests/api/recuperar-clave.test.mjs` usa un buzón simulado. La API se inicia con `SMTP_HOST=127.0.0.1 SMTP_PORT=PUERTO SMTP_SECURE=false SMTP_USER=buzon@example.test` y la prueba usa `TEST_SMTP_PORT=PUERTO`.
+
+## Librerías con fallos conocidos (23/12/2026)
+
+- `npm audit` pasó de 8 avisos en el servidor y 2 en la web a **0 en ambos**.
+- **bcrypt 6** (contraseñas): las claves ya guardadas siguen sirviendo. Trae sus archivos listos y ya no usa `tar`.
+- **nodemailer 10** (correos): pide Node 20 o más y trae sus propios tipos, por eso se quitó `@types/nodemailer`. No se pasó a la 11 porque salió el 22/12/2026.
+- **react-router-dom 7** (navegación de la web): sin cambios en las rutas.
+- **Prisma sigue en la 6.** Sus dos piezas con fallos (`effect` y `deepmerge-ts`) se corrigen con `overrides` en `backend/package.json`. Al cambiar de versión de Prisma hay que revisar si todavía hacen falta.
+- Al bajar estos cambios hay que ejecutar `npm ci` en `backend` y en `frontend`.
