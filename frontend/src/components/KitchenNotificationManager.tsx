@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { IS_APP } from "../platform/app";
 import { createPortal } from "react-dom";
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
@@ -55,7 +56,7 @@ export const KitchenNotificationManager: React.FC = () => {
 
   // 1. Register Service Worker on mount for real native background Push Notifications
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+    if (!IS_APP && "serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js")
         .then((reg) => {
@@ -153,7 +154,7 @@ export const KitchenNotificationManager: React.FC = () => {
     };
 
     // Primary: Service Worker showNotification (works on Android Chrome & desktop background)
-    if ("serviceWorker" in navigator) {
+    if (!IS_APP && "serviceWorker" in navigator) {
       try {
         const reg = await navigator.serviceWorker.ready;
         await reg.showNotification(title, options);

@@ -17,7 +17,10 @@ import {
 import { AuthShell } from "../components/auth/AuthShell";
 import { Field, PasswordField } from "../components/auth/AuthField";
 import { useAuth } from "../context/AuthContext";
-import { apiRequest } from "../utils/api";
+import { apiRequest, getBaseApiUrl } from "../utils/api";
+import { APP, APP_NAME, IS_APP, STORE_LINK } from "../platform/app";
+import { roleProblem, type AppId } from "../platform/rules";
+import { thisDevice } from "../platform/session";
 import {
   getEmailError,
   getNameError,
@@ -39,6 +42,7 @@ declare global {
 function getSafeReturnTo() {
   const params = new URLSearchParams(window.location.search);
   const returnTo = params.get("returnTo");
+  if (returnTo === "/eliminar-cuenta") return returnTo;
   if (!params.get("expired") || !returnTo) return null;
   if (!returnTo.startsWith("/") || returnTo.startsWith("//") || returnTo.startsWith("/\\") || returnTo.startsWith("/login")) {
     return null;
@@ -118,9 +122,13 @@ const VEHICLES = [
   { id: "AUTO", label: "Auto", icon: Car },
 ] as const;
 
+// Each app signs up only its own people
+const APP_ROLES: Role[] = !IS_APP ? ["customer", "driver", "restaurant"] : APP === "socios" ? ["driver", "restaurant"] : ["customer"];
+
 const readRoleParam = (): Role | null => {
+  if (APP_ROLES.length === 1) return APP_ROLES[0];
   const role = new URLSearchParams(window.location.search).get("role");
-  return role === "customer" || role === "driver" || role === "restaurant" ? role : null;
+  return APP_ROLES.find((allowed) => allowed === role) ?? null;
 };
 
 export const Auth: React.FC = () => {
@@ -143,6 +151,7 @@ export const Auth: React.FC = () => {
       : null
   );
   const [loading, setLoading] = useState(false);
+  const [wrongApp, setWrongApp] = useState<AppId | "web" | null>(null);
 
   // After choosing a new password, the user name is already written
   const [username, setUsername] = useState((useLocation().state as { account?: string } | null)?.account || "");
@@ -188,12 +197,14 @@ export const Auth: React.FC = () => {
 
   const goTo = (next: "login" | "register") => {
     setMode(next);
+    setWrongApp(null);
     setError(null);
     setConfirming(false);
     setStepIndex(0);
   };
 
   const handleSocialSuccess = async (data: { provider: "google" | "facebook"; idToken?: string; accessToken?: string }) => {
+    if (IS_APP) return;
     setError(null);
     setLoading(true);
     try {
@@ -213,7 +224,7 @@ export const Auth: React.FC = () => {
     }
   };
 
-  const showSocial = mode === "login" || (regRole === "customer" && step === "personal" && !confirming);
+  const showSocial = !IS_APP && (mode === "login" || (regRole === "customer" && step === "personal" && !confirming));
 
   // Google Identity Services: one tap and the official button where the social buttons are shown.
   // El script de Google carga aparte (async): se espera a que este listo antes de prepararlo
@@ -292,7 +303,7 @@ export const Auth: React.FC = () => {
   // Facebook SDK
   useEffect(() => {
     const fbAppId = (import.meta as any).env.VITE_FACEBOOK_APP_ID;
-    if (!fbAppId) return;
+    if (IS_APP || !fbAppId) return;
     const initFB = () => {
       if (window.FB) window.FB.init({ appId: fbAppId, cookie: true, xfbml: true, version: "v19.0" });
     };
@@ -362,9 +373,17 @@ export const Auth: React.FC = () => {
     try {
       const res = await apiRequest("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify({ username: username.trim(), password, ...(await thisDevice()) }),
       });
-      login(res.token, res.user);
+      const wrong = IS_APP ? roleProblem(APP, res.user.role) : null;
+      if (wrong) {
+        // This session is not going to be used: it is closed on the server too
+        await fetch(`${getBaseApiUrl()}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${res.token}` } }).catch(() => {});
+        setWrongApp(wrong);
+        setPassword("");
+        return;
+      }
+      login(res.token, res.user, res.refreshToken);
       navigate(getSafeReturnTo() || getHomeForRole(res.user));
     } catch (err: any) {
       setError(translateError(err.message));
@@ -502,11 +521,11 @@ export const Auth: React.FC = () => {
         payload.address = address.trim();
       }
 
-      const res = await apiRequest(endpoint, { method: "POST", body: JSON.stringify(payload) });
+      const res = await apiRequest(endpoint, { method: "POST", body: JSON.stringify({ ...payload, ...(await thisDevice()) }) });
 
       if (regRole === "customer") {
         if (!res?.token || !res?.user) throw new Error("No se pudo crear la cuenta. Intenta de nuevo.");
-        login(res.token, res.user);
+        login(res.token, res.user, res.refreshToken);
         const returnTo = new URLSearchParams(window.location.search).get("returnTo");
         navigate(returnTo === "/plus#pricing-plans" ? returnTo : getLocationSetupPath());
         return;
@@ -607,7 +626,7 @@ export const Auth: React.FC = () => {
       case "role":
         return (
           <div className="au-choices" role="radiogroup" aria-label="Tipo de cuenta">
-            {(Object.keys(ROLE_INFO) as Role[]).map((role) => {
+            {APP_ROLES.map((role) => {
               const info = ROLE_INFO[role];
               const Icon = info.icon;
               const selected = regRole === role;
@@ -793,13 +812,20 @@ export const Auth: React.FC = () => {
     <>
       <div className="au-head">
         <h1>Bienvenido de vuelta</h1>
-        <p>Clientes, restaurantes y repartidores entran por aquí.</p>
+        <p>{!IS_APP ? "Clientes, restaurantes y repartidores entran por aquí." : APP === "socios" ? "Para restaurantes y repartidores de GoEats." : "Entra para pedir y seguir tus pedidos."}</p>
       </div>
 
       {error && (
         <p className="au-error" role="alert">
           {error}
         </p>
+      )}
+
+      {wrongApp && (
+        <div className="au-error" role="alert">
+          {wrongApp === "web" ? "El Administrador se usa desde la página web de GoEats." : `Tu cuenta se usa en la app ${APP_NAME[wrongApp]}.`}
+          {wrongApp !== "web" && STORE_LINK[wrongApp] && <> <a href={STORE_LINK[wrongApp]} target="_blank" rel="noreferrer">Abrir {APP_NAME[wrongApp]}</a></>}
+        </div>
       )}
 
       <form className="au-step" onSubmit={handleLogin} noValidate>
@@ -825,7 +851,13 @@ export const Auth: React.FC = () => {
         </button>
       </form>
 
-      {socialButtons}
+      {IS_APP ? (
+        <p className="au-social-note app-note">
+          Al continuar aceptas la <Link to="/privacidad">política de privacidad</Link>.{APP === "goeats" && " Si te registraste con Google o Facebook, crea tu clave con «¿Olvidaste tu contraseña?»."}
+        </p>
+      ) : (
+        socialButtons
+      )}
 
       <p className="au-switch">
         ¿No tienes cuenta?{" "}
@@ -948,7 +980,7 @@ export const Auth: React.FC = () => {
   };
 
   return (
-    <AuthShell backLabel={mode === "login" ? "Inicio" : "Volver"} onBack={handleBack} intro cardRef={cardRef}>
+    <AuthShell backLabel={mode === "login" ? "Inicio" : "Volver"} onBack={IS_APP && APP === "socios" && mode === "login" ? undefined : handleBack} intro cardRef={cardRef}>
       {mode === "login" ? renderLogin() : renderRegister()}
     </AuthShell>
   );

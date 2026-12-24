@@ -1,3 +1,4 @@
+import { IS_APP } from "../platform/app";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -17,7 +18,7 @@ import { StarAverage } from "../components/Stars";
 import { RateCustomerModal } from "../components/RateCustomerModal";
 
 // Card payments stay off until the payment provider account exists (set VITE_CARD_PAYMENTS=true to turn them on)
-const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
+const CARD_PAYMENTS_ENABLED = !IS_APP && import.meta.env.VITE_CARD_PAYMENTS === "true";
 
 
 type Order = DriverOrder;
@@ -751,7 +752,7 @@ export const DeliveryDashboard: React.FC = () => {
       )}
 
       {/* Payphone Simulator Modal */}
-      {showPayphoneSimulator && selectedCard && (
+      {!IS_APP && showPayphoneSimulator && selectedCard && (
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>

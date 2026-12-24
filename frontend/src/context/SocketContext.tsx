@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "./AuthContext";
+import { IS_APP } from "../platform/app";
+import { freshToken } from "../platform/session";
+import { getBaseApiUrl } from "../utils/api";
 
 interface SocketContextType {
   socket: Socket | null;
@@ -32,7 +35,9 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Without an account the server only lets it follow what is public (menus, list, own table)
     const envSocketUrl = (import.meta as any).env?.VITE_SOCKET_URL;
     let socketUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:5000";
-    if (envSocketUrl && !envSocketUrl.includes("localhost") && !envSocketUrl.includes("127.0.0.1") && envSocketUrl.startsWith("http")) {
+    if (IS_APP) {
+      socketUrl = new URL(envSocketUrl || getBaseApiUrl()).origin;
+    } else if (envSocketUrl && !envSocketUrl.includes("localhost") && !envSocketUrl.includes("127.0.0.1") && envSocketUrl.startsWith("http")) {
       socketUrl = envSocketUrl.replace(/\/$/, "");
     } else {
       // Publicado sin VITE_SOCKET_URL: el tiempo real va al mismo servidor que la API
@@ -43,7 +48,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     const newSocket = io(socketUrl, {
       transports: ["websocket", "polling"],
-      auth: (cb) => cb(isAuthenticated ? { token: localStorage.getItem("goeats_token") } : {}),
+      auth: (cb) => void (isAuthenticated ? freshToken() : Promise.resolve(null)).then((token) => cb(token ? { token } : {})),
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: Infinity,

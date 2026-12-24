@@ -1,5 +1,6 @@
+import { IS_APP } from "../platform/app";
 // Delivery simulator (plan 9.12): only in development or in a test build with VITE_DELIVERY_SIMULATOR=true
-export const SIMULATOR_ENABLED = import.meta.env.DEV || import.meta.env.VITE_DELIVERY_SIMULATOR === "true";
+export const SIMULATOR_ENABLED = !IS_APP && (import.meta.env.DEV || import.meta.env.VITE_DELIVERY_SIMULATOR === "true");
 export const SIM_STEPS = 40;
 export const SIM_TICK_MS = 1500;
 

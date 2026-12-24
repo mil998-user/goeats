@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { BrandLoader } from "./BrandLoader";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
+import { saveToken } from "../platform/session";
 import { 
   Bell,
   User, 
@@ -146,7 +147,7 @@ export const CustomerProfileView: React.FC = () => {
 
       if (res.success) {
         // Changing the password closes the other sessions; this one keeps going with the new token
-        if (res.token) localStorage.setItem("goeats_token", res.token);
+        if (res.token) saveToken(res.token);
         setSuccessMsg(res.token ? "Contraseña cambiada. Se cerró tu sesión en los demás equipos." : "¡Tu información ha sido guardada exitosamente!");
         updateUser({
           name: res.user.name,

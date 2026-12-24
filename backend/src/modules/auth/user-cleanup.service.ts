@@ -16,14 +16,18 @@ export async function safeDeleteUser(userId: number): Promise<{ success: boolean
     }
 
     // Nothing can be left halfway: an order on its way or money still owed to the person
-    const [openOrders, carrying, wallet] = await Promise.all([
+    const [openOrders, carrying, wallet, waitingPurchases, waitingPayments] = await Promise.all([
       prisma.order.count({ where: { customerId: userId, status: { notIn: ["DELIVERED", "CANCELLED"] } } }),
       prisma.order.count({ where: { deliveryDriverId: userId, status: "DELIVERING" } }),
       prisma.user.findUnique({ where: { id: userId }, select: { walletBalance: true } }),
+      prisma.saaSOrder.count({ where: { userId, status: "PENDING" } }),
+      prisma.paymentIntent.count({ where: { userId, status: { in: ["CONFIRMING", "REVIEW"] } } }),
     ]);
     if (openOrders > 0) return { success: false, blocked: true, error: "Hay un pedido en curso. Espera a que termine o cancélalo antes de borrar la cuenta." };
     if (carrying > 0) return { success: false, blocked: true, error: "Hay pedidos en camino con este motorizado." };
     if ((wallet?.walletBalance ?? 0) > 0.009) return { success: false, blocked: true, error: "Hay saldo a favor sin liquidar. Primero hay que pagarlo." };
+
+    if (waitingPurchases + waitingPayments > 0) return { success: false, blocked: true, error: "Hay un pago en revisión. Espera la respuesta antes de borrar la cuenta." };
 
     await prisma.$transaction(async (tx) => {
       // 1. Desvincular de pedidos como cliente manteniendo el histórico de ventas.
@@ -59,7 +63,19 @@ export async function safeDeleteUser(userId: number): Promise<{ success: boolean
         data: { assignedUserId: null },
       });
 
-      // 5. Eliminar órdenes SaaS y transacciones de billetera del usuario
+      // 5. Los cobros de GoEats se conservan para la contabilidad, sin decir de quién eran.
+      //    La cuenta pierde sus órdenes SaaS y transacciones de billetera
+      const [purchases, movements] = await Promise.all([
+        tx.saaSOrder.findMany({ where: { userId }, select: { type: true, planName: true, amount: true, status: true, payphoneTransactionId: true, createdAt: true } }),
+        tx.walletTransaction.findMany({ where: { userId }, select: { type: true, amount: true, orderId: true, createdAt: true } }),
+      ]);
+      await tx.closedAccountEntry.createMany({
+        data: [
+          ...purchases.map((p) => ({ kind: "PURCHASE", type: p.type, detail: p.planName, amount: p.amount, status: p.status, payphoneId: p.payphoneTransactionId, movedAt: p.createdAt })),
+          // The description is left out: it can carry names
+          ...movements.map((m) => ({ kind: "WALLET", type: m.type, detail: "Movimiento de billetera", amount: m.amount, orderId: m.orderId, movedAt: m.createdAt })),
+        ],
+      });
       await tx.saaSOrder.deleteMany({ where: { userId } });
       await tx.walletTransaction.deleteMany({ where: { userId } });
 

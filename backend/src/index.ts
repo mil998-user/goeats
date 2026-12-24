@@ -140,6 +140,7 @@ import billingRouter from "./modules/billing/billing.routes";
 import reservationsRouter from "./modules/reservations/reservations.routes";
 import devicesRouter from "./modules/devices/devices.routes";
 import pushRouter from "./modules/push/push.routes";
+import appRouter from "./modules/app/app.routes";
 
 // API routes
 app.use("/api/auth", authRouter);
@@ -168,6 +169,7 @@ app.use("/api/billing", billingRouter);
 app.use("/api/printing", printingRouter);
 app.use("/api/devices", devicesRouter);
 app.use("/api/push", pushRouter);
+app.use("/api/app", appRouter);
 
 
 // Global Error Handler

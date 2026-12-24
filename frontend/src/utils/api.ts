@@ -1,5 +1,10 @@
+import { IS_APP } from "../platform/app";
+import { freshToken, getToken, renewSession } from "../platform/session";
+
 export function getBaseApiUrl(): string {
-  const envApiUrl = (import.meta as any).env?.VITE_API_URL;
+  const envApiUrl = import.meta.env.VITE_API_URL as string | undefined;
+  // The app has no server next to it: always the address it was built with
+  if (IS_APP) return (envApiUrl ?? "").replace(/\/$/, "");
   // If explicitly configured with a remote external URL (e.g. production https://...), use it
   if (envApiUrl && !envApiUrl.includes("localhost") && !envApiUrl.includes("127.0.0.1") && envApiUrl.startsWith("http")) {
     return envApiUrl.replace(/\/$/, "");
@@ -14,7 +19,7 @@ export const SESSION_EXPIRED_EVENT = "goeats:session-expired";
 
 // Login answers 401 for a wrong password; that is not an expired session
 const isLoginEndpoint = (endpoint: string) =>
-  endpoint.startsWith("/auth/login") || endpoint.startsWith("/auth/social-login");
+  endpoint.startsWith("/auth/login") || (!IS_APP && endpoint.startsWith("/auth/social-login"));
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>;
@@ -22,8 +27,8 @@ interface RequestOptions extends RequestInit {
 
 export const OFFLINE_MESSAGE = "No hay conexión con GoEats. Revisa tu internet e inténtalo de nuevo.";
 
-export async function apiRequest(endpoint: string, options: RequestOptions = {}) {
-  const token = localStorage.getItem("goeats_token");
+export async function apiRequest(endpoint: string, options: RequestOptions = {}, again = false): Promise<any> {
+  const token = await freshToken();
   const storedUser = localStorage.getItem("goeats_user");
   let restaurantId: string | null = null;
 
@@ -68,6 +73,10 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {})
 
     // The server no longer accepts this session: expired, closed or deleted account
     if (response.status === 401 && token && !isLoginEndpoint(endpoint)) {
+      // In the app it may only need renewing; the request is made once more
+      const session = IS_APP && !again ? await renewSession(token) : "out";
+      if (session === "in") return apiRequest(endpoint, options, true);
+      if (session === "offline") throw new Error(OFFLINE_MESSAGE);
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
 
@@ -95,7 +104,7 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {})
 // Files need the session too, so they can't be a plain link
 export async function downloadFile(endpoint: string, fileName: string) {
   const response = await fetch(`${getBaseApiUrl()}${endpoint}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem("goeats_token") ?? ""}` },
+    headers: { Authorization: `Bearer ${getToken() ?? ""}` },
   }).catch(() => {
     throw new Error(OFFLINE_MESSAGE);
   });

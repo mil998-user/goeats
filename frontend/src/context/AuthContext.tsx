@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useState, useEffect, useRef } from "react";
 import { SESSION_EXPIRED_EVENT, apiRequest, getBaseApiUrl } from "../utils/api";
 import { normalizeFoodPreferences } from "../utils/foodPreferences";
+import { IS_APP } from "../platform/app";
+import { dropToken, getToken, saveToken } from "../platform/session";
 
 // Seguridad: la sesion se cierra sola tras 1 hora sin usar la app, y el servidor la vence a las 8 horas
 const IDLE_LIMIT_MS = 60 * 60 * 1000;
@@ -35,7 +37,8 @@ function readLastActive(): number {
 }
 
 function isSessionStale(token: string | null): boolean {
-  if (!token) return false;
+  // The phone belongs to one person: its session renews itself and the server ends it
+  if (!token || IS_APP) return false;
   const session = readToken(token);
   if (!session || session.expiresAt <= Date.now()) return true;
   if (NO_IDLE_ROLES.includes(session.role)) return false;
@@ -43,7 +46,7 @@ function isSessionStale(token: string | null): boolean {
 }
 
 function clearStoredSession() {
-  localStorage.removeItem("goeats_token");
+  dropToken();
   localStorage.removeItem("goeats_user");
   localStorage.removeItem(LAST_ACTIVE_KEY);
   // Los gustos de la cuenta no deben quedar para la siguiente persona del equipo
@@ -62,7 +65,7 @@ function clearStoredSession() {
 }
 
 // Una sesion vieja guardada en el equipo no debe abrirse sola
-if (isSessionStale(localStorage.getItem("goeats_token"))) clearStoredSession();
+if (isSessionStale(getToken())) clearStoredSession();
 
 export type Role = "SUPER_ADMIN" | "RESTAURANT_OWNER" | "CAJERO" | "PRODUCCION" | "MOZO" | "CUSTOMER" | "MOTORIZADO";
 
@@ -92,7 +95,7 @@ export interface User {
 interface AuthContextType {
   token: string | null;
   user: User | null;
-  login: (token: string, user: User) => void;
+  login: (token: string, user: User, refreshToken?: string) => void; // The last one, only in the apps
   logout: () => void;
   updateUser: (updatedFields: Partial<User>) => void;
   isAuthenticated: boolean;
@@ -101,7 +104,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(localStorage.getItem("goeats_token"));
+  const [token, setToken] = useState<string | null>(getToken);
   // Read the saved session before the first render, so pages never start with an empty user
   const [user, setUser] = useState<User | null>(() => {
     const storedUser = localStorage.getItem("goeats_user");
@@ -143,8 +146,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   // Stable functions, so pages that depend on them don't run their effects again on every render
-  const login = useCallback((newToken: string, newUser: User) => {
-    localStorage.setItem("goeats_token", newToken);
+  const login = useCallback((newToken: string, newUser: User, refreshToken?: string) => {
+    saveToken(newToken, refreshToken);
     localStorage.setItem("goeats_user", JSON.stringify(newUser));
     localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
     setToken(newToken);
@@ -153,7 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(() => {
     // Avisa al servidor para que el token ya no sirva; no se espera la respuesta
-    const current = localStorage.getItem("goeats_token");
+    const current = getToken();
     if (current) {
       fetch(`${getBaseApiUrl()}/auth/logout`, {
         method: "POST",
@@ -178,7 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem(LAST_ACTIVE_KEY, String(now));
     };
     const check = () => {
-      if (!isSessionStale(localStorage.getItem("goeats_token"))) return;
+      if (!isSessionStale(getToken())) return;
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     };
     const onVisible = () => {

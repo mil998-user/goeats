@@ -2260,3 +2260,29 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Límite de la web:** los avisos llegan mientras la sesión siga abierta. Con las apps la sesión no se cerrará cada día.
 - **Migración:** `20261226090000_sesiones_y_avisos` (solo agrega).
 - **Pruebas:** `tests/unit/{devices,pushRules,notices}.test.ts`, `tests/api/{devices,push}.test.mjs` con un Firebase simulado (`TEST_FCM_PORT`). Falta probar con Firebase y teléfonos reales.
+
+## Apps de Android: GoEats y GoEats Socios (24/12/2026)
+
+- **No usan Flutter.** Son las mismas pantallas de React, dentro de una app con Capacitor 9. Un cambio en la web sirve para las dos. `goeats_customer_app` (Flutter) queda sin uso.
+- **GoEats** (`ec.goeats.app`) es para clientes; **GoEats Socios** (`ec.goeats.socios`), para restaurantes y motorizados. Quien entra en la app equivocada ve cuál es la suya. El Administrador sigue en la web. Los identificadores no se pueden cambiar después de publicar.
+- **Entrada única a lo del teléfono:** `frontend/src/platform` (sesión, cámara, ubicación, compartir, vibración, botón Atrás, enlaces). Los proyectos de Android están en `frontend/apps/{goeats,socios}/android`.
+- **Sesión:** la llave va en el almacén cifrado de Android y el token solo en memoria. Se renueva sola. Sin internet no se pierde: la app espera y entra cuando vuelve.
+- **Avisos:** tres canales que la persona puede silenciar por separado: Pedidos, Avisos y Recordatorios. Al tocar uno se abre su pantalla.
+- **Pago de Plus:** PayPhone se abre en la ventana segura del sistema, encima de la app, y se cierra al confirmarse.
+- **Enlaces:** `/r/...` y Mis pedidos se abren en la app cuando la web publique `/.well-known/assetlinks.json` (se crea al compilar la web con `ANDROID_CERT_SHA256`, que da Google Play).
+- **Versión mínima:** `GET /api/app/version`, con `APP_MINIMUM_VERSION` y `APP_LATEST_VERSION` en el servidor. Una app más vieja pide actualizar.
+- **Eliminar la cuenta:** `/eliminar-cuenta`, pública y para todos los roles. Los cobros se conservan sin datos de la persona en `ClosedAccountEntry`. No deja borrar con un pago en revisión. Migración `20261226120000_cuentas_cerradas` (solo agrega).
+
+**Armar una app** (desde `frontend`, con Node 24, Java 21, Android SDK 37 y las direcciones publicadas):
+
+```powershell
+$env:VITE_API_URL="https://SERVIDOR/api"; $env:VITE_WEB_URL="https://DOMINIO"; $env:GOEATS_WEB_HOST="DOMINIO"
+npm run app -- goeats      # o socios
+cd apps/goeats/android; ./gradlew bundleRelease
+```
+
+- `npm run app` se detiene si la dirección no es pública con https, o si quedó un simulador, la entrada con Google o Facebook, o una llave. `--prueba` permite un servidor local y nunca se usa para una tienda.
+- **Versión:** `frontend/apps/version.json`. `build` sube uno en cada envío a la tienda.
+- **Fuera del repositorio, siempre:** `google-services.json` (Firebase, en `apps/APP/android/app/`), y la llave de firma. `GOEATS_SIGNING` es la ruta de un archivo con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
+- **Falta:** armar el instalador, probar en teléfonos reales, iPhone, y la Entrega 4 (ubicación con la pantalla apagada y sonido insistente en Socios). Imprimir y descargar archivos se hace todavía desde la web.
+- **Pruebas:** `frontend/tests/app.test.mjs`, `backend/tests/api/app.test.mjs`, `backend/tests/unit/cors.test.ts`.

@@ -77,6 +77,7 @@ export const Privacy: React.FC = () => {
               <Link to="/support">Ayuda y soporte</Link> con el correo de tu cuenta y la borramos.
             </li>
           </ul>
+          <p>Cualquier cuenta se puede borrar en <Link to="/eliminar-cuenta">Eliminar tu cuenta</Link>. Ahí dice qué se borra y qué se conserva.</p>
           <p>También puedes pedirnos ver, corregir o dejar de usar tus datos por el mismo medio.</p>
         </section>
 

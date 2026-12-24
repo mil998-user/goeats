@@ -817,6 +817,22 @@ model PaymentIntent {
   @@index([status, createdAt])
 }
 
+// Cobros de cuentas ya borradas: quedan para la contabilidad, sin datos de la persona
+model ClosedAccountEntry {
+  id         Int      @id @default(autoincrement())
+  kind       String   @db.VarChar(20) // PURCHASE, WALLET
+  type       String   @db.VarChar(40)
+  detail     String
+  amount     Float
+  status     String?  @db.VarChar(20)
+  payphoneId String?
+  orderId    Int?
+  movedAt    DateTime // Cuándo ocurrió
+  closedAt   DateTime @default(now())
+
+  @@index([movedAt])
+}
+
 // Reglas de GoEats para todos los locales: una sola fila
 model PlatformSetting {
   id             Int      @id @default(1)

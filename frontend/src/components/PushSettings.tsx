@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Bell, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { IS_APP } from "../platform/app";
 import { usePush } from "../push/usePush";
 import "../styles/admin.css";
 import "../styles/printing.css";
@@ -22,6 +23,13 @@ const NOT_POSSIBLE = {
   denied: "Este navegador tiene bloqueados los avisos de GoEats. Toca el candado junto a la dirección, permite las notificaciones y recarga la página.",
 };
 
+const IN_THE_APP: Partial<typeof NOT_POSSIBLE> = {
+  "off-server": "GoEats todavía no tiene activado el envío de avisos. Mientras tanto, los verás aquí con la app abierta.",
+  unsupported: "Este teléfono no tiene los servicios de Google, y sin ellos no llegan los avisos con la app cerrada.",
+  denied: "Los avisos de GoEats están bloqueados en este teléfono. Actívalos en Ajustes, Aplicaciones, GoEats, Notificaciones.",
+};
+const problemText = (state: keyof typeof NOT_POSSIBLE) => (IS_APP && IN_THE_APP[state]) || NOT_POSSIBLE[state];
+
 export const PushSettings: React.FC = () => {
   const { user } = useAuth();
   const { state, busy, message, turnOn, turnOff, test } = usePush();
@@ -32,7 +40,7 @@ export const PushSettings: React.FC = () => {
         <div className="adm-row">
           <div className="adm-row-main">
             <div className="adm-row-name">{state === "on" ? <>Avisos <span className="adm-tag is-good">Activados</span></> : "Avisos"}</div>
-            <p className="adm-meta">{state === "on" || state === "off" ? why(user?.role) : NOT_POSSIBLE[state]}</p>
+            <p className="adm-meta">{state === "on" || state === "off" ? why(user?.role) : problemText(state)}</p>
           </div>
           {state === "off" && (
             <div className="adm-row-end"><button type="button" className="adm-btn is-main" disabled={busy} onClick={turnOn}>{busy ? "Activando..." : "Activar avisos"}</button></div>

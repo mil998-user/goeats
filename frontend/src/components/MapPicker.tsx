@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LocateFixed, Search } from "lucide-react";
+import { readPosition } from "../platform/phone";
 import { rideMinutes, rideMinutesStraight } from "../utils/rideTime";
 import { searchStreets, streetName, type Street } from "../utils/streetSearch";
 import "../styles/map-picker.css";
@@ -46,12 +47,6 @@ const loadRoute = async (from: L.LatLng, to: L.LatLng) => {
   const km = from.distanceTo(to) / 1000;
   return { points: [[from.lat, from.lng], [to.lat, to.lng]] as [number, number][], km, minutes: rideMinutesStraight(km) };
 };
-
-const readPosition = (enableHighAccuracy: boolean) =>
-  new Promise<GeolocationPosition>((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("No geolocation"));
-    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy, timeout: 8000 });
-  });
 
 export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaurant, height = "320px" }) => {
   const boxRef = useRef<HTMLDivElement>(null);

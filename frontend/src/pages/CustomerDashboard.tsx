@@ -108,7 +108,7 @@ interface CustomerDashboardProps {
 }
 
 export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab = "orders" }) => {
-  const { user, token, login, updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -170,10 +170,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       try {
         const profileRes = await apiRequest("/auth/profile");
         if (profileRes.success && profileRes.user && user) {
-          login(token!, {
-            ...user,
-            isPlus: profileRes.user.isPlus
-          } as any);
+          updateUser({ isPlus: profileRes.user.isPlus });
         }
       } catch (profileErr) {
         console.error("Error updating profile from API:", profileErr);

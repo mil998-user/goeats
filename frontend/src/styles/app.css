@@ -1,0 +1,16 @@
+/* Pieces that came with the phone apps */
+.app-gate { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 48px; padding: calc(40px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); background: #fff; }
+.app-gate .au-done { margin: auto 0; width: 100%; max-width: 360px; }
+
+.photo-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.photo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1px solid var(--border-color, #ddd); border-radius: var(--r-ctl); background: #fff; color: var(--brand-black); font: inherit; font-weight: 600; cursor: pointer; }
+.photo-problem { margin: 8px 0 0; color: var(--brand-red); font-size: 14px; }
+
+.del-title { margin: 20px 0 6px; font-size: 16px; font-weight: 700; }
+.del-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.del-note { margin: 16px 0; font-size: 14px; color: var(--text-secondary); }
+.del-label { display: block; margin-bottom: 6px; }
+.au .del-input { padding-left: 14px; }
+.del-form { display: grid; gap: 12px; }
+
+.au .app-note { margin-top: 14px; }

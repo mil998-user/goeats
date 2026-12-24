@@ -33,3 +33,9 @@ test("cada sistema recibe el aviso a su manera, con prioridad y vencimiento", ()
   assert.equal(ios.apns.headers["apns-priority"], "10");
   assert.equal(ios.apns.headers["apns-expiration"], String(message.expiresAt.getTime() / 1000));
 });
+test("en Android cada aviso va a su canal: urgentes, normales y recordatorios", () => {
+  const channel = (kind: string) => (toFcm({ ...message, kind }, { platform: "android", pushToken: "t" }, NOW) as any).android.notification.channel_id;
+  assert.deepEqual(["new-order", "cook", "serve", "offer"].map(channel), ["pedidos", "pedidos", "pedidos", "pedidos"]);
+  assert.deepEqual(["accepted", "on-the-way", "reservation", "test"].map(channel), ["avisos", "avisos", "avisos", "avisos"]);
+  assert.equal(channel("rate"), "recordatorios");
+});

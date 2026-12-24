@@ -3,6 +3,9 @@ import cors from "cors";
 const allowedOrigins = [
   "http://localhost:5173", // Vite default port
   "http://localhost:3000",
+  // The Android and iPhone apps: their files travel inside them
+  "https://localhost",
+  "capacitor://localhost",
   // Direcciones publicadas (frontend): variable CORS_ORIGINS, separadas por coma
   ...(process.env.CORS_ORIGINS || "")
     .split(",")

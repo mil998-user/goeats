@@ -1,5 +1,6 @@
 import React from "react";
 import { Banknote, Check, CreditCard, Landmark } from "lucide-react";
+import { ReceiptInput } from "../ReceiptInput";
 import { PAYMENT_LABEL, type PaymentMethod } from "../../utils/checkoutSteps";
 
 interface BankAccount {
@@ -84,19 +85,7 @@ export const PaymentPicker: React.FC<Props> = (p) => {
           )}
           <div className="input-group">
             <label htmlFor="ck-receipt">Foto del comprobante</label>
-            <input
-              id="ck-receipt"
-              type="file"
-              accept="image/*"
-              className="input-field"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onloadend = () => p.onReceipt(reader.result as string);
-                reader.readAsDataURL(file);
-              }}
-            />
+            <ReceiptInput id="ck-receipt" className="input-field" onPhoto={p.onReceipt} />
           </div>
           {p.receipt && <p className="ck-ok"><Check size={18} aria-hidden="true" /> Comprobante cargado.</p>}
         </div>

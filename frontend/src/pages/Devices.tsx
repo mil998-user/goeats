@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { Monitor, Smartphone } from "lucide-react";
 import { appConfirm } from "../components/AppDialogs";
 import { PushSettings } from "../components/PushSettings";
@@ -87,6 +88,7 @@ export const Devices: React.FC = () => {
           </ul>
         )}
       </section>
+      <p className="adm-meta"><Link to="/eliminar-cuenta">Eliminar mi cuenta</Link></p>
     </div>
   );
 };

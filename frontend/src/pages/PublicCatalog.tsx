@@ -5,9 +5,11 @@ import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
 import { apiRequest } from "../utils/api";
-import { ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
+import { IS_APP } from "../platform/app";
+import { buzz, shareLink } from "../platform/phone";
+import { ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Share2, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { appConfirm } from "../components/AppDialogs";
+import { appAlert, appConfirm } from "../components/AppDialogs";
 import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
 import { useSocket } from "../context/SocketContext";
@@ -35,7 +37,7 @@ import "../styles/catalog.css";
 import "../styles/checkout.css";
 
 // Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
-const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
+const CARD_PAYMENTS_ENABLED = !IS_APP && import.meta.env.VITE_CARD_PAYMENTS === "true";
 
 
 interface Variant {
@@ -886,6 +888,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         throw new Error("El servidor no confirmó el pedido");
       }
       setActiveOrder(data.order);
+      void buzz();
       if (data.order.type === "DINE_IN" && data.statusToken) {
         // Si los platos se sumaron a la cuenta de la mesa, el pedido ya puede estar en la lista
         const next = [...readTrackedOrders(trackedKey).filter((o) => o.id !== data.order.id), { id: data.order.id, token: data.statusToken, tableId: String(activeTableId || selectedTable || data.order.tableId || ""), savedAt: Date.now() }];
@@ -1359,7 +1362,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           </aside>
         </div>
 
-        {showPayphoneSimulator && (
+        {!IS_APP && showPayphoneSimulator && (
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
@@ -1697,6 +1700,17 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   onClick={() => (isAuthenticated && user?.role === "CUSTOMER" ? setReserveOpen(true) : navigate(loginPath))}
                 >
                   Reservar mesa
+                </button>
+              )}
+              {!activeTableId && (
+                <button
+                  type="button"
+                  className="pc-chip pc-chip--action"
+                  onClick={async () => {
+                    if (await shareLink(restaurant.name, `/r/${slug}`)) appAlert("Copiamos el enlace. Pégalo donde quieras compartirlo.");
+                  }}
+                >
+                  <Share2 size={14} aria-hidden="true" /> Compartir
                 </button>
               )}
             </div>

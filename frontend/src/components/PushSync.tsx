@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { adapter, markOpened, startPush } from "../push/push";
@@ -11,6 +11,10 @@ export const PushSync = () => {
   const userId = isAuthenticated ? Number(user?.id) : 0;
   const navigate = useNavigate();
   const location = useLocation();
+  const go = useRef(navigate);
+  useEffect(() => {
+    go.current = navigate;
+  }, [navigate]);
 
   useEffect(() => {
     if (userId) startPush(userId);
@@ -20,9 +24,9 @@ export const PushSync = () => {
     () =>
       adapter.onOpen((url, id) => {
         if (id) markOpened(id);
-        if (isOwnPath(url)) navigate(url);
+        if (isOwnPath(url)) go.current(url);
       }),
-    [navigate]
+    []
   );
 
   // Opened from a notice with GoEats closed: the number comes in the address

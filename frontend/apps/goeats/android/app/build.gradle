@@ -1,0 +1,66 @@
+apply plugin: 'com.android.application'
+
+// One version for both apps: frontend/apps/version.json
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../../version.json'))
+// Signing data, outside the project: storeFile, storePassword, keyAlias and keyPassword
+def signingFile = System.getenv('GOEATS_SIGNING') ? new File(System.getenv('GOEATS_SIGNING')) : null
+def signingData = new Properties()
+if (signingFile?.exists()) signingFile.withInputStream { signingData.load(it) }
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+android {
+    namespace = "ec.goeats.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ec.goeats.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode appVersion.build
+        versionName appVersion.version
+        // Host of the published web, without https://
+        manifestPlaceholders = [webHost: System.getenv('GOEATS_WEB_HOST') ?: 'goeats.invalid']
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (signingData.storeFile) {
+                storeFile new File(signingData.storeFile)
+                storePassword signingData.storePassword
+                keyAlias signingData.keyAlias
+                keyPassword signingData.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingData.storeFile) signingConfig signingConfigs.release
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

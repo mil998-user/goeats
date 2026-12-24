@@ -21,7 +21,7 @@ export const FoodPreferencesModal: React.FC<FoodPreferencesModalProps> = ({
   title = "Tus Preferencias Gastronómicas",
   subtitle = "Selecciona las categorías que más te gustan y descubre restaurantes que coinciden con tus preferencias.",
 }) => {
-  const { user, token, login } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const [selected, setSelected] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -99,10 +99,7 @@ export const FoodPreferencesModal: React.FC<FoodPreferencesModalProps> = ({
           });
 
           // Actualizar contexto de usuario local
-          login(token, {
-            ...user,
-            preferences: normalizedPreferences,
-          });
+          updateUser({ preferences: normalizedPreferences });
         } catch (err) {
           console.warn("No se pudo sincronizar preferencias con el servidor:", err);
         }

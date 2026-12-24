@@ -49,7 +49,11 @@ import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
 import { useThemeSync } from "./utils/theme";
+import { APP, IS_APP } from "./platform/app";
+import { DeleteAccount } from "./pages/DeleteAccount";
 import { metaForPath, setPageMeta } from "./utils/seo";
+
+const AppBridge = IS_APP ? React.lazy(() => import("./platform/AppBridge").then((m) => ({ default: m.AppBridge }))) : null;
 
 // Protected Route Guard
 interface ProtectedRouteProps {
@@ -114,6 +118,12 @@ const GuestOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [alreadyIn] = React.useState(isAuthenticated);
   if (alreadyIn) return <Navigate to={homeForRole(user?.role)} replace />;
   return <>{children}</>;
+};
+
+// The app opens where the work is: the landing page is for whoever does not know GoEats yet
+const AppHome: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
+  return <Navigate to={isAuthenticated ? homeForRole(user?.role) : APP === "socios" ? "/login" : "/restaurants"} replace />;
 };
 
 // Main Layout with Navbar for Auth Users
@@ -541,9 +551,10 @@ function App() {
           <CustomerOrderAlerts />
           <PlusSync />
           <PushSync />
+          {AppBridge && <React.Suspense><AppBridge /></React.Suspense>}
           <Routes>
             {/* Public Routes */}
-            <Route path="/" element={<LandingExperience />} />
+            <Route path="/" element={IS_APP ? <AppHome /> : <LandingExperience />} />
             <Route path="/restaurants" element={<Aggregator />} />
             <Route path="/r/:slug" element={<PublicCatalog />} />
             <Route path="/r/:slug/mesa/:tableId" element={<PublicCatalog />} />
@@ -554,9 +565,10 @@ function App() {
             <Route path="/nueva-contrasena" element={<ResetPassword />} />
             <Route path="/plus" element={<PlusPromo />} />
             <Route path="/pago/payphone" element={<PaymentReturn />} />
-            <Route path="/pago/demostracion" element={<PaymentDemo />} />
+            {!IS_APP && <Route path="/pago/demostracion" element={<PaymentDemo />} />}
             <Route path="/support" element={<SupportPage />} />
             <Route path="/privacidad" element={<Privacy />} />
+            <Route path="/eliminar-cuenta" element={<DeleteAccount />} />
 
             {/* Protected POS / Admin Routes */}
             <Route path="/pos" element={

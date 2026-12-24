@@ -508,6 +508,14 @@ export interface PushAdapter {
 
 ## Entrega 3. App GoEats para clientes
 
+> **Avance del 24 dic 2026, solo en local.** Programadas las tareas 1 a 6 para Android, y la base de GoEats Socios.
+> - **Todavía no se ha armado el instalador:** en esta computadora faltan Java 21 y el Android SDK. Lo probado es la app compilada, en un navegador que imita al teléfono.
+> - **iPhone:** no se creó el proyecto. Necesita un Mac y se hace con `npx cap add ios`.
+> - **Almacén cifrado:** `capacitor-secure-storage-plugin` 0.15.0, elegido por el dueño. La copia de seguridad de Android queda apagada.
+> - **Avisos:** se usa el token de Firebase de siempre (`getToken`), que el servidor ya entiende. El plugin lo marca como antiguo; pasar al identificador nuevo pide enviar `fid` en vez de `token`.
+> - **`firebase` pasó de la versión 12 a la 13**, porque el plugin de avisos la exige.
+> - La aceptación de abajo sigue pendiente: es en teléfonos reales.
+
 **Archivos:** `frontend/capacitor.config.ts` (según `GOEATS_APP=goeats|socios`), `frontend/apps/goeats/{android,ios}`, `frontend/apps/socios/{android,ios}`, `frontend/src/platform/*` (única entrada a las funciones del teléfono), `frontend/src/push/pushNative.ts`.
 
 **Decisiones fijas:**

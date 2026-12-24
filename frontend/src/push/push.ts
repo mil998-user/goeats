@@ -1,18 +1,21 @@
 import { apiRequest } from "../utils/api";
+import { IS_APP } from "../platform/app";
+import { pushNative } from "./pushNative";
 import { pushWeb } from "./pushWeb";
 
 export interface WebPushConfig {
   config: Record<string, string>;
   vapidKey: string;
 }
-// The web today; the Android and iPhone apps will bring their own
+// One for the web and one for the apps
 export interface PushAdapter {
   status(): "granted" | "denied" | "prompt" | "unsupported";
+  prepare?(): Promise<void>; // The phone takes a moment to say its permission
   ask(): Promise<boolean>;
   getAddress(config: WebPushConfig): Promise<string>;
   onOpen(handler: (url: string, id?: string) => void): () => void;
 }
-export const adapter: PushAdapter = pushWeb;
+export const adapter: PushAdapter = IS_APP ? pushNative : pushWeb;
 
 // loading: not known yet. off-server: GoEats has no notices set up. on: this device gets them
 export type PushState = "loading" | "off-server" | "unsupported" | "denied" | "off" | "on";
@@ -42,7 +45,9 @@ async function register(userId: number) {
 export async function startPush(userId: number) {
   set("loading");
   const answer = await apiRequest("/devices/push").catch(() => null);
-  config = answer?.web ?? null;
+  // The app already carries its Firebase data inside
+  config = IS_APP ? (answer?.ready ? { config: {}, vapidKey: "" } : null) : answer?.web ?? null;
+  await adapter.prepare?.().catch(() => {});
   const permission = adapter.status();
   if (!config) return set("off-server");
   if (permission === "unsupported" || permission === "denied") return set(permission);

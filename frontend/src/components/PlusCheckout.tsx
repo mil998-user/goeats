@@ -4,6 +4,9 @@ import { ArrowLeftRight, Check, Clock, CreditCard, ExternalLink, Loader2 } from 
 import { useAuth } from "../context/AuthContext";
 import { useLive } from "../hooks/useLive";
 import { apiRequest } from "../utils/api";
+import { IS_APP } from "../platform/app";
+import { closePage, openPage } from "../platform/phone";
+import { ReceiptInput } from "./ReceiptInput";
 import { PlatformBankInfo } from "./PlatformBankInfo";
 import "../styles/plus.css";
 
@@ -58,6 +61,7 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     if (!payment) return;
     const { payment: now } = (await apiRequest(`/payments/${payment.id}`)) as { payment: Payment };
     setPayment(now);
+    if (now.status !== "OPEN" && now.status !== "CONFIRMING") void closePage();
     if (now.status === "PAID") {
       updateUser({ isPlus: true });
       setStep("paid");
@@ -76,13 +80,14 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     setError("");
     setBusy(true);
     // Opened with the tap itself: later the phone would block it
-    const page = window.open("", "goeats-pago");
+    const page = IS_APP ? null : window.open("", "goeats-pago");
     try {
       const res = await apiRequest("/payments", { method: "POST", body: JSON.stringify({ planName: plan.name, amount: plan.amount }) });
       setPayment(res.payment);
       setPayUrl(res.payUrl);
       setStep("waiting");
-      if (page) page.location.href = res.payUrl;
+      if (IS_APP) await openPage(res.payUrl);
+      else if (page) page.location.href = res.payUrl;
     } catch (err) {
       page?.close();
       setError(errorText(err));
@@ -106,13 +111,6 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
     } finally {
       setBusy(false);
     }
-  };
-
-  const readReceipt = (file?: File) => {
-    if (!file) return setReceipt("");
-    const reader = new FileReader();
-    reader.onloadend = () => setReceipt(reader.result as string);
-    reader.readAsDataURL(file);
   };
 
   if (step === "paid") {
@@ -145,9 +143,15 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
         <p>{payment?.status === "CONFIRMING" ? "PayPhone está tardando. Esta pantalla cambia sola; no pagues otra vez." : "Cuando termines, vuelve aquí. Esta pantalla se actualiza sola."}</p>
         {payment?.status !== "CONFIRMING" && (
           <>
-            <a className="pk-btn" href={payUrl} target="goeats-pago">
-              <ExternalLink size={18} aria-hidden="true" /> Abrir PayPhone de nuevo
-            </a>
+            {IS_APP ? (
+              <button type="button" className="pk-btn" onClick={() => openPage(payUrl).catch(() => setError("No se pudo abrir PayPhone. Intenta de nuevo."))}>
+                <ExternalLink size={18} aria-hidden="true" /> Abrir PayPhone de nuevo
+              </button>
+            ) : (
+              <a className="pk-btn" href={payUrl} target="goeats-pago">
+                <ExternalLink size={18} aria-hidden="true" /> Abrir PayPhone de nuevo
+              </a>
+            )}
             <button type="button" className="pk-link" onClick={() => setStep("choose")}>Pagar de otra forma</button>
           </>
         )}
@@ -185,10 +189,11 @@ export const PlusCheckout: React.FC<Props> = ({ plan, onChanged }) => {
       ) : (
         <>
           <PlatformBankInfo />
-          <label className="pk-file">
-            Foto del comprobante
-            <input type="file" accept="image/*" onChange={(e) => readReceipt(e.target.files?.[0])} />
-          </label>
+          <div className="pk-file">
+            <label htmlFor="pk-receipt">Foto del comprobante</label>
+            <ReceiptInput id="pk-receipt" onPhoto={setReceipt} />
+            {receipt && <span role="status">Comprobante cargado.</span>}
+          </div>
           <button type="button" className="glow-btn pk-main" onClick={sendReceipt} disabled={busy || !receipt}>
             {busy ? "Enviando..." : "Enviar comprobante"}
           </button>

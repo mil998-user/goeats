@@ -97,7 +97,9 @@
   font-weight: 700;
   cursor: pointer;
 }
-.pc-chip--action:hover { background: var(--text-primary); color: var(--surface); }
+@media (hover: hover) {
+  .pc-chip--action:hover { background: var(--text-primary); color: var(--surface); }
+}
 .pc-chip:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; border-radius: var(--r-ctl); }
 
 /* ---------- Menu ---------- */

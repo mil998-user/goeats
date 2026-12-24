@@ -6,7 +6,7 @@ import "../../styles/auth.css";
 
 interface AuthShellProps {
   backLabel: string;
-  onBack: () => void;
+  onBack?: () => void; // Without it there is nowhere to go back to
   intro?: boolean;
   cardRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
@@ -29,10 +29,12 @@ export const AuthShell: React.FC<AuthShellProps> = ({ backLabel, onBack, intro, 
 
     <main className="au-main">
       <div className="au-top">
-        <button type="button" className="au-back" onClick={onBack}>
-          <ArrowLeft size={18} />
-          {backLabel}
-        </button>
+        {onBack && (
+          <button type="button" className="au-back" onClick={onBack}>
+            <ArrowLeft size={18} />
+            {backLabel}
+          </button>
+        )}
         <span className="au-top-logo">
           <BrandLogo size={26} />
         </span>
