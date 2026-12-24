@@ -1,9 +1,10 @@
-import { OrderStatus, OrderType } from "@prisma/client";
+import { OrderItemStatus, OrderStatus, OrderType } from "@prisma/client";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { notifyDeliveryBoard, notifyWallet } from "../../config/realtime";
 import { hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { releaseTable, tableWithGroup } from "../../utils/tables";
+import { announceTickets, syncKitchenTicket, usesTickets } from "../kitchen/kitchenTickets";
 import { refundTakeCommission } from "../delivery/deliveryWallet";
 import { lockDriver, lockRestaurant, recordWaste } from "../sales/closeOrder";
 import { NotificationService } from "../notifications/notification.service";
@@ -54,10 +55,11 @@ function owesRefund(order: CancellableOrder) {
 export async function cancelOrderAndNotify(
   io: Server | undefined,
   order: CancellableOrder,
-  options: { by: keyof typeof CANCELLED_BY; reason?: string | null; rejectedPayment?: boolean }
+  options: { by: keyof typeof CANCELLED_BY; reason?: string | null; rejectedPayment?: boolean; alreadyCooked?: boolean }
 ) {
   const note = [CANCELLED_BY[options.by], options.reason].filter(Boolean).join(": ").slice(0, NOTE_MAX);
 
+  let ticketed = false;
   const updatedOrder = await prisma.$transaction(async (tx) => {
     await lockRestaurant(tx, order.restaurantId);
     if (order.deliveryDriverId) await lockDriver(tx, order.deliveryDriverId);
@@ -80,6 +82,15 @@ export async function cancelOrderAndNotify(
       await refundTakeCommission(tx, order.id, order.deliveryDriverId, `Devolución por cancelación de Pedido #${order.id}`);
     }
 
+    if (order.status === OrderStatus.PREPARING) {
+      // Without a kitchen screen only the person who cancels knows whether the food was already made
+      if (options.alreadyCooked && (await usesTickets(tx, order.id))) {
+        await tx.orderItem.updateMany({
+          where: { orderId: order.id, status: { in: [OrderItemStatus.PENDING, OrderItemStatus.PREPARING] } },
+          data: { status: OrderItemStatus.READY, readyAt: new Date() },
+        });
+      } else ticketed = await syncKitchenTicket(tx, order.id);
+    }
     await recordWaste(tx, order.id);
 
     return tx.order.findUnique({
@@ -98,6 +109,7 @@ export async function cancelOrderAndNotify(
   const safeOrder = hideDeliveryPin(updatedOrder);
   if (io) {
     notifyDeliveryBoard(io);
+    if (ticketed) announceTickets(io, order.restaurantId);
     io.to(`restaurant-${updatedOrder.restaurantId}`).to(`order-${order.id}`).emit("order-cancelled", safeOrder);
     io.to(`restaurant-${updatedOrder.restaurantId}`).to(`order-${order.id}`).emit("order-status-updated", safeOrder);
   }

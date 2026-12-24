@@ -1,4 +1,4 @@
-import { OrderStatus, OrderType } from "@prisma/client";
+import { KitchenMode, OrderStatus, OrderType } from "@prisma/client";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { tableName, tableNumbers } from "../../utils/tables";
@@ -31,6 +31,23 @@ export function openFor(createdAt: Date, now = Date.now()) {
 }
 
 export async function cancelUnfinishedOnline(io: Server | undefined, now = Date.now()) {
+  // With printed tickets nobody marks "ready": a take-away already charged was handed over
+  const handedOver = await prisma.order.findMany({
+    where: {
+      restaurant: { kitchenMode: KitchenMode.TICKETS },
+      type: OrderType.TAKEOUT,
+      status: OrderStatus.PREPARING,
+      sale: { isNot: null },
+      createdAt: { lte: new Date(now - ONLINE_UNFINISHED_LIMIT_H * HOUR) },
+    },
+    select: { id: true, restaurantId: true },
+    take: 50,
+  });
+  for (const { id, restaurantId } of handedOver) {
+    const closed = await prisma.order.updateMany({ where: { id, status: OrderStatus.PREPARING }, data: { status: OrderStatus.DELIVERED } });
+    if (closed.count > 0) io?.to(`restaurant-${restaurantId}`).to(`order-${id}`).emit("order-status-updated", { orderId: id, status: OrderStatus.DELIVERED });
+  }
+
   const old = await prisma.order.findMany({
     where: {
       type: { in: [OrderType.DELIVERY, OrderType.TAKEOUT] },

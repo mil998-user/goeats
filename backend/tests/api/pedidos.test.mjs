@@ -5,6 +5,7 @@ import { api, configError, newCustomer, catalogVariant, SLUG } from "./helpers.m
 
 const ORDER = `/api/restaurants/public/catalog/${SLUG}/order`;
 let customer;
+let other; // another customer, who must not reach the orders of the first one
 let variant;
 let restaurant;
 const restaurantPoint = () => ({ lat: (restaurant?.mapLatitude ?? -3.99) + 0.004, lng: (restaurant?.mapLongitude ?? -79.2) + 0.004 });
@@ -12,6 +13,7 @@ const restaurantPoint = () => ({ lat: (restaurant?.mapLatitude ?? -3.99) + 0.004
 before(async () => {
   if (configError) return;
   customer = await newCustomer("ped");
+  other = await newCustomer("ped2");
   ({ variant, restaurant } = await catalogVariant());
 });
 
@@ -73,7 +75,6 @@ test("calificar exige que el pedido esté entregado", { skip: configError }, asy
 });
 
 test("otro cliente no ve ni califica pedidos ajenos", { skip: configError }, async () => {
-  const other = await newCustomer("ped2");
   const res = await api("POST", ORDER, { token: customer.token, body: takeout() });
   const orderId = res.json.order.id;
   const list = await api("GET", "/api/orders/customer/my-orders", { token: other.token });
@@ -91,7 +92,6 @@ test("domicilio y para llevar piden sesión de cliente y ubicación", { skip: co
 test("en efectivo el pedido espera a la caja y el cliente lo puede cancelar", { skip: configError }, async () => {
   const res = await api("POST", ORDER, { token: customer.token, body: takeout() });
   assert.equal(res.json.order.status, "PENDING");
-  const other = await newCustomer("ped3");
   assert.equal((await api("POST", `/api/orders/customer/${res.json.order.id}/cancel`, { token: other.token })).status, 404);
   const cancel = await api("POST", `/api/orders/customer/${res.json.order.id}/cancel`, { token: customer.token });
   assert.equal(cancel.status, 200, cancel.text.slice(0, 200));

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { CountUp } from "../components/CountUp";
 import { StatTile } from "../components/StatTile";
 import { EmptyState } from "../components/EmptyState";
+import { usePrinting } from "../context/usePrinting";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
 import { RestaurantRatings } from "../components/RestaurantRatings";
@@ -90,6 +91,7 @@ const CHANNELS = [
 export const Reports: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
   const [waiters, setWaiters] = useState<WaiterStat[]>([]);
+  const { usesTickets } = usePrinting();
   const [cooks, setCooks] = useState<CookStat[]>([]);
   const [products, setProducts] = useState<ProductStat[]>([]);
   const [summary, setSummary] = useState<SalesSummary | null>(null);
@@ -385,6 +387,8 @@ export const Reports: React.FC = () => {
             </table>
           </div>
 
+          {/* With printed tickets nobody says who cooked each dish; older data is still shown */}
+          {(!usesTickets || cooks.length > 0) && <>
           <h3 style={{ fontSize: "16px", margin: "25px 0 12px" }}>Platos preparados en cocina</h3>
           <div style={{ overflowX: "auto" }}>
             <table data-testid="cooks-report" className="mobile-cards" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
@@ -412,6 +416,7 @@ export const Reports: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>}
         </div>
 
         {/* Product sales in range */}

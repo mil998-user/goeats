@@ -106,6 +106,15 @@ No se puede activar "Solo con comandas" hasta que el dueño confirme que la coma
 | **2. Impresora directa** (tareas 7 y 8) | Impresión sin tablet ni computadora | Una Epson compatible y GoEats en internet para la prueba real |
 | **3. Cocina y bar** (tarea 9) | Cada área con su impresora | La entrega 2 probada |
 
+**Estado al 23/12/2026: entrega 1 terminada** (falta probarla con impresora, Android y iPad reales). Lo que cambió respecto al plan:
+
+- Lo que cocina ya recibió se guarda en el pedido (`Order.kitchenToldJson`), en lugar de sumar las comandas anteriores.
+- `KitchenTicket` no lleva número ni relación con el local. `PrinterKind`, `isActive` y el estado `FAILED` se agregan en la entrega 2.
+- La copia es del pedido completo como lo tiene cocina, no de una comanda suelta.
+- "Imprimir otra vez" e "Imprimir desde este equipo" quedaron en un solo botón: "Imprimir aquí".
+- Lo que imprime el equipo vive en `context/PrintingContext.tsx`, y la barra y los avisos en `components/PrintBar.tsx`.
+- La comanda se imprime desde la misma página, no desde una ventana ni un marco aparte.
+
 Fuera de este plan: imprimir la cuenta o la factura, apertura del cajón, impresoras Star y la app Android.
 
 ---

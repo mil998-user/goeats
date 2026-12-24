@@ -7,11 +7,12 @@ import { NotificationService } from "../notifications/notification.service";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, isValidPhone, parseAmount, readCustomerName, roundMoney } from "../../utils/validation";
 import { canEditOrder, getCancelError, getStatusChangeError, hideDeliveryPin, isOrderPaid, waitsForAcceptance } from "../../utils/orderRules";
 import { CANCEL_REASON_MESSAGE, cancelOrderAndNotify, readCancelReason } from "./orderCancel";
-import { getGroupNumbers, lockOpenBills, OPEN_TABLE_STATUSES, readForTable, releaseTable, resolveOrderTable, tableWithGroup } from "../../utils/tables";
+import { getGroupNumbers, lockOpenBills, OPEN_TABLE_STATUSES, readForTable, releaseTable, resolveOrderTable, tableName, tableNumbers, tableWithGroup } from "../../utils/tables";
 import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { keepChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
+import { addMoveTicket, announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { checkDailyLimits } from "../../utils/dailyLimit";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
 
@@ -76,6 +77,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
     const canTakeAway = type === OrderType.DINE_IN && req.user?.role !== Role.MOZO;
 
     // Run transaction
+    let ticketed = false;
     const order = await prisma.$transaction(async (tx) => {
       await checkDailyLimits(tx, items);
 
@@ -178,6 +180,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         },
       });
 
+      ticketed = await syncKitchenTicket(tx, newOrder.id, { isNew: true });
       return newOrder;
     });
 
@@ -186,6 +189,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
     if (io) {
       notifyDeliveryBoard(io);
       io.to(`restaurant-${restaurantId}`).emit("new-order", hideDeliveryPin(order));
+      if (ticketed) announceTickets(io, restaurantId);
       console.log(`[Socket] Emitted new-order for restaurant-${restaurantId}`);
     }
 
@@ -370,7 +374,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
 
     const order = await prisma.order.findFirst({
       where: { id, restaurantId },
-      include: { sale: { select: { id: true } }, restaurant: { select: { payBeforeEating: true } } },
+      include: { sale: { select: { id: true } }, restaurant: { select: { payBeforeEating: true, kitchenMode: true } } },
     });
     if (!order) {
       return res.status(404).json({ success: false, message: "Order not found" });
@@ -381,7 +385,8 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
       status,
       req.user?.role as Role | undefined,
       paymentStatus,
-      order.restaurant.payBeforeEating
+      order.restaurant.payBeforeEating,
+      order.restaurant.kitchenMode
     );
     if (statusError) {
       return res.status(statusError.code).json({ success: false, message: statusError.message });
@@ -402,6 +407,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
         by: waitsForAcceptance(order) ? "rejected" : req.user?.role === Role.SUPER_ADMIN ? "admin" : "restaurant",
         reason: reason ?? "El comprobante de la transferencia no es válido",
         rejectedPayment,
+        alreadyCooked: req.body?.alreadyCooked === true,
       });
       if (!cancelledOrder) {
         return res.status(409).json({ success: false, message: "El pedido cambió. Revísalo e intenta de nuevo." });
@@ -422,6 +428,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
       updateData.mozoId = req.user.userId;
     }
 
+    let ticketed = false;
     const updatedOrder = await prisma.$transaction(async (tx) => {
       if (status === OrderStatus.DELIVERED) await lockRestaurant(tx, restaurantId);
       const claimed = await tx.order.updateMany({ where: { id, status: order.status }, data: updateData });
@@ -433,8 +440,8 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
       }
 
       if (status === OrderStatus.READY) {
-        // Whoever closes the whole order in the kitchen prepared the dishes nobody had taken
-        if (req.user?.userId) {
+        // Whoever closes the whole order in the kitchen prepared the dishes nobody had taken. With printed tickets it is the register who says it
+        if (req.user?.userId && order.restaurant.kitchenMode === "SCREEN") {
           await tx.orderItem.updateMany({
             where: { orderId: id, preparedById: null, status: { in: [OrderItemStatus.PENDING, OrderItemStatus.PREPARING] } },
             data: { preparedById: req.user.userId },
@@ -449,6 +456,8 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
       if (status === OrderStatus.DELIVERED && order.type === OrderType.DINE_IN && order.tableId) {
         await releaseTable(tx, order.tableId, order.id);
       }
+
+      if (status === OrderStatus.PREPARING) ticketed = await syncKitchenTicket(tx, id);
 
       return tx.order.findUnique({
         where: { id },
@@ -478,6 +487,7 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     if (io) {
       notifyDeliveryBoard(io);
       io.to(`restaurant-${restaurantId}`).to(`order-${id}`).emit("order-status-updated", safeOrder);
+      if (ticketed) announceTickets(io, restaurantId);
     }
 
     // Disparar correos al cliente según cambio de estado (Sección 2 del Plan)
@@ -508,6 +518,7 @@ export async function changeTable(req: Request, res: Response, next: NextFunctio
 
     const order = await prisma.order.findFirst({
       where: { id, restaurantId, type: OrderType.DINE_IN, status: { in: OPEN_TABLE_STATUSES } },
+      include: { table: tableNumbers },
     });
     if (!order) {
       return res.status(404).json({ success: false, message: "Pedido de mesa abierto no encontrado." });
@@ -529,8 +540,10 @@ export async function changeTable(req: Request, res: Response, next: NextFunctio
       return res.status(400).json({ success: false, message: "Esa mesa está ocupada. Para juntar los pedidos, une las mesas." });
     }
 
+    let ticketed = false;
     await prisma.$transaction(async (tx) => {
       await tx.order.update({ where: { id }, data: { tableId: parsedNewTableId } });
+      ticketed = await addMoveTicket(tx, id, order.table ? tableName(order.table) : "Sin mesa");
       await tx.table.update({ where: { id: parsedNewTableId }, data: { status: "OCCUPIED" } });
       if (order.tableId) {
         await releaseTable(tx, order.tableId);
@@ -545,6 +558,7 @@ export async function changeTable(req: Request, res: Response, next: NextFunctio
     const io = req.app.get("io");
     if (io) {
       io.to(`restaurant-${restaurantId}`).emit("order-table-changed", hideDeliveryPin(updatedOrder!));
+      if (ticketed) announceTickets(io, restaurantId);
     }
 
     return res.status(200).json({ success: true, message: `Pedido cambiado a la mesa ${newTable.number}.`, order: hideDeliveryPin(updatedOrder!) });
@@ -640,6 +654,7 @@ export async function cancelOrder(req: Request, res: Response, next: NextFunctio
     const updatedOrder = await cancelOrderAndNotify(req.app.get("io"), order, {
       by: waitsForAcceptance(order) ? "rejected" : req.user?.role === Role.SUPER_ADMIN ? "admin" : "restaurant",
       reason,
+      alreadyCooked: req.body?.alreadyCooked === true,
     });
     if (!updatedOrder) {
       return res.status(409).json({ success: false, message: "El pedido cambió. Revísalo e intenta de nuevo." });
@@ -701,6 +716,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
     const canTakeAway = existingOrder.type === OrderType.DINE_IN && req.user?.role !== Role.MOZO;
 
+    let ticketed = false;
     const updatedOrder = await prisma.$transaction(async (tx) => {
       await checkDailyLimits(tx, items, existingOrder.items);
 
@@ -793,7 +809,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       );
 
       // 3. Update order
-      return await tx.order.update({
+      const saved = await tx.order.update({
         where: { id },
         data: {
           // New dishes send a finished order back to the kitchen
@@ -820,12 +836,15 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
           },
         },
       });
+      ticketed = await syncKitchenTicket(tx, id);
+      return saved;
     });
 
     // Send real-time Socket notification to kitchen and cashiers
     const io = req.app.get("io");
     if (io) {
       notifyDeliveryBoard(io);
+      if (ticketed) announceTickets(io, restaurantId);
       io.to(`restaurant-${restaurantId}`).to(`order-${id}`).emit("order-status-updated", hideDeliveryPin(updatedOrder));
       // Platos nuevos en una cuenta que cocina ya tiene: suena la alerta como con un pedido nuevo (18 dic)
       const pendingBefore = existingOrder.items.filter((i) => i.status === OrderItemStatus.PENDING).reduce((n, i) => n + i.quantity, 0);

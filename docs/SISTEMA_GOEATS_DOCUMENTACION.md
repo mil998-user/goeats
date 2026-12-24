@@ -2206,3 +2206,17 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **react-router-dom 7** (navegación de la web): sin cambios en las rutas.
 - **Prisma sigue en la 6.** Sus dos piezas con fallos (`effect` y `deepmerge-ts`) se corrigen con `overrides` en `backend/package.json`. Al cambiar de versión de Prisma hay que revisar si todavía hacen falta.
 - Al bajar estos cambios hay que ejecutar `npm ci` en `backend` y en `frontend`.
+
+## Cocina con pantalla o solo con comandas (23/12/2026)
+
+- **Dónde se elige:** Ajustes, Cocina (`/settings?tab=cocina`). "Con pantalla" es lo de siempre. "Solo con comandas" se activa después de confirmar una comanda de prueba impresa (`Restaurant.kitchenMode`: `SCREEN` o `TICKETS`).
+- **Quién imprime:** un equipo del local con la impresora instalada (Windows, Mac, Android o iPad), elegido con "Usar este equipo". Al llegar una comanda suena y sale una barra con "Imprimir". "Imprimir sin tocar" abre la impresión sola; para que no salga la ventana hace falta Chrome en Windows con `--kiosk-printing`.
+- **Qué se imprime:** pedido nuevo, agregados, anulados, cambios (también de la nota), cambio de mesa y copias. El servidor compara lo que cocina ya recibió (`Order.kitchenToldJson`, que nunca sale en las respuestas) con lo que el pedido tiene ahora (`modules/kitchen/kitchenTickets.ts`, `ticketDiff.ts`), en la misma transacción que guarda el pedido.
+- **Fila:** `KitchenTicket` guarda qué dice la comanda y `PrintJob` si ya salió (`modules/printing`). Dos equipos no pueden tomar la misma. Tras 1 minuto sin salir, caja, mesero y dueño ven "Hay N comandas sin imprimir". Tras 30 minutos no sale sola. Si se envió y no hubo respuesta, vuelve como "POSIBLE COPIA".
+- **Lo que GoEats no puede saber:** el navegador no avisa si faltó papel o si alguien cerró la ventana de impresión. En ese caso se usa "Imprimir copia".
+- **Con comandas cambia:** se cobra en cualquier momento; la caja toca "Está listo" para llevar y domicilio (recordatorio a los 20 minutos, se puede cambiar); al cancelar se pregunta si la comida ya se preparó (si se preparó es desperdicio, si no sale ANULADO); no se muestran el menú Cocina ni "Preparó".
+- **Para llevar ya cobrado** que nadie cerró en 3 horas queda como entregado. Con pantalla sigue la regla anterior, que lo cancela.
+- **La comanda se imprime desde la misma página** (`utils/comanda.ts`), sin ventana nueva, en las dos variantes.
+- **Unir cuentas** ya no bloquea un instante todos los pedidos: antes podía rechazar un pedido nuevo que llegara justo entonces.
+- **Al publicar** hay que aplicar la migración `20261224090000_cocina_solo_comandas` (solo agrega columnas y tablas).
+- **Pruebas:** `tests/unit/{kitchenMode,ticketDiff,printQueue}.test.ts` y `tests/api/comandas.test.mjs`. Falta probar con una impresora, una tablet Android y un iPad reales.

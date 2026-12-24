@@ -1,4 +1,5 @@
 import React from "react";
+import { usePrinting } from "../context/usePrinting";
 
 interface StaffOrder {
   id: number;
@@ -9,6 +10,7 @@ interface StaffOrder {
 
 // Who attended the order and who prepared its dishes, for the restaurant's history
 export const OrderStaffLine: React.FC<{ order: StaffOrder; canAttend?: boolean; onAttend?: (orderId: number) => void }> = ({ order, canAttend, onAttend }) => {
+  const { usesTickets } = usePrinting();
   const free = !order.mozo && order.status !== "CANCELLED" && order.status !== "DELIVERED";
   const cooks = Array.from(
     new Map((order.items || []).filter((item) => item.preparedBy).map((item) => [item.preparedBy!.id, item.preparedBy!.name])).values()
@@ -17,8 +19,8 @@ export const OrderStaffLine: React.FC<{ order: StaffOrder; canAttend?: boolean; 
   return (
     <div data-testid="order-staff" style={{ fontSize: "13px", color: "var(--text-secondary)", overflowWrap: "anywhere" }}>
       Atendió: <strong style={{ color: "var(--text-primary)" }}>{order.mozo?.name || "Sin mesero"}</strong>
-      {" · "}
-      Preparó: <strong style={{ color: "var(--text-primary)" }}>{cooks.length > 0 ? cooks.join(", ") : "Aún nadie"}</strong>
+      {/* With printed tickets nobody says who cooks */}
+      {(!usesTickets || cooks.length > 0) && <>{" · "}Preparó: <strong style={{ color: "var(--text-primary)" }}>{cooks.length > 0 ? cooks.join(", ") : "Aún nadie"}</strong></>}
       {canAttend && free && onAttend && (
         <button
           type="button"

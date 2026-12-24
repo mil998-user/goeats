@@ -13,6 +13,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
 import { useAuth } from "../context/AuthContext";
+import { usePrinting } from "../context/usePrinting";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ShoppingBag,
@@ -176,6 +177,7 @@ const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "commen
 
 export const POS: React.FC = () => {
   const { user } = useAuth();
+  const { usesTickets, copyOrder } = usePrinting();
   const { socket } = useSocket();
   const isLoadingOrderRef = useRef(false);
   // Dish whose options are being chosen
@@ -936,8 +938,18 @@ export const POS: React.FC = () => {
   };
 
   // Comanda of the cart on screen: only date and time, service, order number and dishes (bosses, 17 nov)
-  const handlePrintComanda = () => {
+  const handlePrintComanda = async () => {
     if (cart.length === 0) return;
+    // With printed tickets the copy goes to the device that prints
+    if (usesTickets && activeOrderId) {
+      try {
+        await copyOrder(activeOrderId);
+        alert("La copia va a la impresora de cocina.");
+      } catch (error) {
+        alert(error instanceof Error ? error.message : "No se pudo imprimir la copia.");
+      }
+      return;
+    }
     printComanda({
       orderId: activeOrderId,
       createdAt: activeOrderObj?.createdAt ?? new Date(),
@@ -952,7 +964,8 @@ export const POS: React.FC = () => {
   // A transfer the register has not checked yet
   const waitsTransfer = activeOrderObj?.status === "PENDING" && activeOrderObj?.paymentMethodString === "TRANSFER";
   // Same rule as the server: a table is charged once the kitchen finishes (with "pagar antes" it waits as PENDING instead)
-  const stillCooking = !!activeOrderId && cookingTableOrders.includes(activeOrderId);
+  // With printed tickets nobody marks the dishes, so it can be charged at any time
+  const stillCooking = !usesTickets && !!activeOrderId && cookingTableOrders.includes(activeOrderId);
   // Separate bills: whoever leaves first can pay the dishes already served while the kitchen finishes the others
   const canSplit =
     !isWaiter && !!activeOrderId && orderType === "DINE_IN" && cartUnchanged && calculateSubtotal() > 0 &&
@@ -1906,7 +1919,7 @@ export const POS: React.FC = () => {
           {/* One main button: first the kitchen, and once everything was sent, the payment */}
           {!cartUnchanged || isWaiter ? (
             <button type="button" className="rst-main" onClick={handlePlaceOrder} disabled={cart.length === 0 || placingOrder || cartUnchanged}>
-              {placingOrder ? "Enviando..." : cartUnchanged ? "Ya está en cocina" : activeOrderId ? "Enviar cambios a cocina" : "Enviar a cocina"}
+              {placingOrder ? "Enviando..." : cartUnchanged ? (usesTickets ? "Comanda enviada" : "Ya está en cocina") : activeOrderId ? "Enviar cambios a cocina" : "Enviar a cocina"}
             </button>
           ) : waitsTransfer ? (
             <p className="tk-state">Revisa la transferencia</p>
@@ -1929,9 +1942,10 @@ export const POS: React.FC = () => {
             </button>
           )}
 
-          {!isWaiter && (
+          {/* A ticket is only printed for what was really sent */}
+          {!isWaiter && (!usesTickets || (activeOrderId && cartUnchanged)) && (
             <button type="button" className="rst-btn" onClick={handlePrintComanda} disabled={cart.length === 0}>
-              <Printer size={20} aria-hidden="true" /> Imprimir comanda
+              <Printer size={20} aria-hidden="true" /> {usesTickets ? "Imprimir copia" : "Imprimir comanda"}
             </button>
           )}
         </footer>

@@ -1,10 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
-import { OrderItemStatus, OrderStatus, OrderType, Prisma } from "@prisma/client";
+import { KitchenMode, OrderItemStatus, OrderStatus, OrderType, Prisma } from "@prisma/client";
 import { hasRealEmail, isValidEmail, parseAmount, roundMoney } from "../../utils/validation";
 import { getChargeError } from "../../utils/orderRules";
 import { releaseTable } from "../../utils/tables";
 import { findOpenSession } from "../cash/cashSession";
+import { announceTickets, keepKitchenUpToDate, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { processInvoice } from "../billing/invoiceQueue";
 import { getBuyerError, InvoiceError, issueInvoice, NO_ISSUER } from "../billing/issueInvoice";
 import { getInvoicePdf as buildInvoicePdf } from "../billing/invoiceDocument";
@@ -32,7 +33,7 @@ type Bill = Prisma.OrderGetPayload<{ include: { sale: { select: { id: true } }; 
 const DISH_READY: OrderItemStatus[] = [OrderItemStatus.READY, OrderItemStatus.SERVED];
 
 // Separate bills: what this person pays. When nothing would be left it is an ordinary charge of the whole bill (part: null)
-function readPart(bill: Bill, choice: SplitChoice, payBeforeEating: boolean): { part: BillPart | null } | { status: number; message: string } {
+function readPart(bill: Bill, choice: SplitChoice, payBeforeEating: boolean, kitchenMode: KitchenMode): { part: BillPart | null } | { status: number; message: string } {
   if (bill.type !== OrderType.DINE_IN) return { status: 400, message: "Solo se dividen las cuentas de una mesa." };
   // A dish already served can be paid while the kitchen finishes the others
   const status = bill.status === OrderStatus.PREPARING ? OrderStatus.READY : bill.status;
@@ -48,7 +49,7 @@ function readPart(bill: Bill, choice: SplitChoice, payBeforeEating: boolean): { 
     if (part.taken.some((dish) => !Number.isInteger(dish.quantity) || !Number.isInteger(dish.left))) {
       return { status: 409, message: "Este local cobra antes de preparar: aquí cada persona paga platos enteros." };
     }
-  } else if (part.taken.some((dish) => !DISH_READY.includes(bill.items.find((item) => item.id === dish.id)!.status))) {
+  } else if (kitchenMode === KitchenMode.SCREEN && part.taken.some((dish) => !DISH_READY.includes(bill.items.find((item) => item.id === dish.id)!.status))) {
     return { status: 409, message: "Uno de esos platos todavía está en cocina. Se cobra cuando esté listo." };
   }
   return { part };
@@ -102,7 +103,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       include: {
         sale: { select: { id: true } },
         items: { orderBy: { id: "asc" } },
-        restaurant: { select: { payBeforeEating: true, issuerId: true } },
+        restaurant: { select: { payBeforeEating: true, kitchenMode: true, issuerId: true } },
       },
     });
 
@@ -110,14 +111,14 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    const payBeforeEating = order.restaurant.payBeforeEating;
-    const picked = split ? readPart(order, split, payBeforeEating) : { part: null };
+    const { payBeforeEating, kitchenMode } = order.restaurant;
+    const picked = split ? readPart(order, split, payBeforeEating, kitchenMode) : { part: null };
     if ("message" in picked) {
       return res.status(picked.status).json({ success: false, message: picked.message });
     }
     const { part } = picked;
     const owed = part?.total ?? order.total;
-    const chargeError = part ? null : getChargeError(order, !!order.sale, payBeforeEating);
+    const chargeError = part ? null : getChargeError(order, !!order.sale, payBeforeEating, kitchenMode);
     if (chargeError) {
       return res.status(409).json({ success: false, message: chargeError });
     }
@@ -206,6 +207,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     // 5. Execute Transaction: sale + inventory deduction + order update
     let paidStatus: OrderStatus = order.status;
     let paidOrderId = order.id;
+    let ticketed = false;
     const sale = await prisma.$transaction(async (tx) => {
       // Charges of one restaurant go one at a time: same order or same number never repeat
       await lockRestaurant(tx, restaurantId);
@@ -219,10 +221,10 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       if (!currentOrder) return null;
       let currentPart: BillPart | null = null;
       if (part) {
-        const again = readPart(currentOrder, split, payBeforeEating);
+        const again = readPart(currentOrder, split, payBeforeEating, kitchenMode);
         if ("message" in again || again.part?.total !== part.total) return null;
         currentPart = again.part;
-      } else if (getChargeError(currentOrder, !!currentOrder.sale, payBeforeEating) || roundMoney(currentOrder.total - disc) !== saleTotal) {
+      } else if (getChargeError(currentOrder, !!currentOrder.sale, payBeforeEating, kitchenMode) || roundMoney(currentOrder.total - disc) !== saleTotal) {
         return null;
       }
 
@@ -266,6 +268,9 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
         },
       });
       paidStatus = targetStatus;
+      // Charged before cooking: now it goes to the kitchen. What is left of the bill was already there
+      if (targetStatus === OrderStatus.PREPARING) ticketed = await syncKitchenTicket(tx, paidOrderId);
+      if (part) await keepKitchenUpToDate(tx, order.id);
 
       // Free table if dine-in, unless the customers are still about to eat or part of the bill is left
       if (!part && order.type === OrderType.DINE_IN && order.tableId && !paidBeforeCooking) {
@@ -285,6 +290,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
     // Notify real-time clients (POS) that order is finalized and table is free
     const io = req.app.get("io");
     if (io) {
+      if (ticketed) announceTickets(io, restaurantId);
       io.to(`restaurant-${restaurantId}`).emit("sale-emitted", {
         sale,
         orderId: paidOrderId,

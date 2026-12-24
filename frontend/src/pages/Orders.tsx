@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
+import { usePrinting } from "../context/usePrinting";
 import { OrderStaffLine } from "../components/OrderStaffLine";
 import {
   Search,
@@ -31,6 +32,7 @@ export const Orders: React.FC = () => {
   const navigate = useNavigate();
   const { socket } = useSocket();
   const { user } = useAuth();
+  const { usesTickets, copyOrder } = usePrinting();
   const [orders, setOrders] = useState<any[]>([]);
   const [listedAt, setListedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
@@ -189,8 +191,12 @@ export const Orders: React.FC = () => {
   const handleCancel = async (order: any) => {
     const reason = await askReason(`Cancelar el pedido #${order.id}`);
     if (!reason) return;
+    // Nobody marks the dishes in the kitchen, so it has to be asked: food already made is waste, the rest is stopped
+    const alreadyCooked =
+      usesTickets && order.status === "PREPARING" &&
+      (await appConfirm("¿La comida ya se preparó? Si todavía no, se imprime un aviso para que cocina no la haga.", "Sí, ya se preparó", "Todavía no"));
     try {
-      const res = await apiRequest(`/orders/${order.id}/cancel`, { method: "POST", body: JSON.stringify({ cancelReason: reason }) });
+      const res = await apiRequest(`/orders/${order.id}/cancel`, { method: "POST", body: JSON.stringify({ cancelReason: reason, alreadyCooked }) });
       if (res.order?.paymentStatus === "REFUND_PENDING") appAlert("Pedido cancelado. El cliente ya pagó: devuélvele el dinero y márcalo como devuelto.");
       fetchOrders();
     } catch (err) {
@@ -202,6 +208,15 @@ export const Orders: React.FC = () => {
     if (!(await appConfirm(`¿Ya le devolviste $${getRefundAmount(order).toFixed(2)} a ${order.customerName}?`, "Sí, ya devolví"))) return;
     try {
       await apiRequest(`/orders/${order.id}/refund-done`, { method: "POST" });
+      fetchOrders();
+    } catch (err) {
+      appAlert(err instanceof Error ? err.message : "No se pudo guardar.");
+    }
+  };
+
+  const handleReady = async (order: { id: number }) => {
+    try {
+      await apiRequest(`/orders/${order.id}/status`, { method: "PUT", body: JSON.stringify({ status: "READY" }) });
       fetchOrders();
     } catch (err) {
       appAlert(err instanceof Error ? err.message : "No se pudo guardar.");
@@ -221,7 +236,17 @@ export const Orders: React.FC = () => {
   };
 
   // Comanda: only date and time, service, order number and dishes (bosses, 17 nov)
-  const handlePrintComanda = (order: any) => {
+  const handlePrintComanda = async (order: any) => {
+    // With printed tickets the copy goes to the device that prints
+    if (usesTickets) {
+      try {
+        await copyOrder(order.id);
+        appAlert("La copia va a la impresora de cocina.");
+      } catch (err) {
+        appAlert(err instanceof Error ? err.message : "No se pudo imprimir la copia.");
+      }
+      return;
+    }
     printComanda(comandaFromOrder(order));
   };
 
@@ -497,8 +522,15 @@ export const Orders: React.FC = () => {
                       </button>
                     )}
 
+                    {/* Printed tickets: the register says when the food is ready, and the driver finds out */}
+                    {usesTickets && canManage && order.status === "PREPARING" && (order.type === "DELIVERY" || (order.type === "TAKEOUT" && isUnpaid)) && (
+                      <button type="button" className="secondary-btn" style={{ padding: "6px 14px", fontSize: "13px" }} onClick={() => handleReady(order)}>
+                        Está listo
+                      </button>
+                    )}
+
                     {/* Close a paid order the customer already received */}
-                    {!isUnpaid && order.status === "READY" && order.type !== "DELIVERY" && (
+                    {!isUnpaid && (order.status === "READY" || (usesTickets && order.status === "PREPARING")) && order.type !== "DELIVERY" && (
                       <button
                         onClick={() => handleMarkDelivered(order.id)}
                         style={{
@@ -515,7 +547,7 @@ export const Orders: React.FC = () => {
                           cursor: "pointer"
                         }}
                       >
-                        Marcar entregado
+                        {usesTickets && order.type === "DINE_IN" ? "Liberar mesa" : "Marcar entregado"}
                       </button>
                     )}
 

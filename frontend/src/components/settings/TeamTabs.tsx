@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, Plus } from "lucide-react";
+import { usePrinting } from "../../context/usePrinting";
 import { apiRequest } from "../../utils/api";
 import { errorText, useLoad } from "../../utils/useLoad";
 import { AdminModal } from "../admin/AdminModal";
@@ -35,6 +36,7 @@ const loadRegisters = async () => {
 };
 
 export const StaffTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
+  const { usesTickets } = usePrinting();
   const { data, error, reload } = useLoad(loadStaff);
   const [member, setMember] = useState<{ id?: number; name: string; username: string; email: string; role: string; isActive: boolean; password: string } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -108,7 +110,7 @@ export const StaffTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone 
               </Field>
               <Field label="Qué hace en el local" hint={roleOf(member.role)?.text}>
                 <select className="input-field" value={member.role} onChange={(e) => setMember({ ...member, role: e.target.value })}>
-                  {ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
+                  {ROLES.filter((role) => role.value !== "PRODUCCION" || !usesTickets || member.role === "PRODUCCION").map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
                 </select>
               </Field>
               {!member.id && (

@@ -2,6 +2,7 @@ import { showQuantity } from "../utils/quantity";
 import { describeChoices } from "../utils/dishOptions";
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
+import { usePrinting } from "../context/usePrinting";
 import { useSocket } from "../context/SocketContext";
 import { apiRequest } from "../utils/api";
 import { ArrowLeft, BellRing, Check, History } from "lucide-react";
@@ -10,6 +11,7 @@ import { tableName, type GroupedTable } from "../utils/tableName";
 import { KitchenHistory } from "../components/KitchenHistory";
 import { estimateMinutes } from "../utils/kitchenTime";
 import "../styles/restaurant.css";
+import "../styles/admin.css";
 
 interface OrderItem {
   id: number;
@@ -44,7 +46,24 @@ const SERVICE_LABEL: Record<OrderItem["order"]["type"], string> = {
   DELIVERY: "Domicilio",
 };
 
+// A kitchen that works with printed tickets has nothing to do on this screen
 export const Kitchen: React.FC = () => {
+  const { info, usesTickets } = usePrinting();
+  if (!info) return <BrandLoader />;
+  if (!usesTickets) return <KitchenScreen />;
+  return (
+    <div className="adm">
+      <header className="adm-head">
+        <div>
+          <h1>Cocina con comandas</h1>
+          <p>Este local trabaja con comandas impresas. Los pedidos salen en la impresora, no en esta pantalla. El dueño puede cambiarlo en Ajustes, Cocina.</p>
+        </div>
+      </header>
+    </div>
+  );
+};
+
+const KitchenScreen: React.FC = () => {
   const { socket, isConnected } = useSocket();
   const [items, setItems] = useState<OrderItem[]>([]);
   const [staleOrders, setStaleOrders] = useState(0);

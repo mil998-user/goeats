@@ -24,6 +24,7 @@ import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../ut
 import { resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
 import { disconnectRestaurant, notifyDeliveryBoard } from "../../config/realtime";
+import { announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { isTableOrderToken, tableOrderToken } from "../../utils/tableOrderToken";
 import { isTableQrKey } from "../../utils/tableQrKey";
 
@@ -746,6 +747,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       }
       orderKey = appendKey;
 
+      let ticketed = false;
       const updated = await prisma.$transaction(async (tx) => {
         await checkDailyLimits(tx, items);
 
@@ -781,7 +783,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           throw new PriceChangedError(Math.round(added * 100) / 100);
         }
 
-        return tx.order.update({
+        const saved = await tx.order.update({
           where: { id: target.id },
           data: {
             // Platos nuevos regresan a cocina un pedido que ya estaba listo
@@ -795,10 +797,13 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
             customer: { select: { id: true, name: true, role: true, isPlus: true } },
           },
         });
+        ticketed = await syncKitchenTicket(tx, target.id);
+        return saved;
       });
 
       const io = req.app.get("io");
       if (io) {
+        if (ticketed) announceTickets(io, restaurant.id);
         const { paymentReceipt: _receipt, ...lightOrder } = updated;
         io.to(`restaurant-${restaurant.id}`).to(`order-${updated.id}`).emit("order-status-updated", hideDeliveryPin(lightOrder));
         if (updated.status !== OrderStatus.PENDING) io.to(`restaurant-${restaurant.id}`).emit("kitchen-items-added", { orderId: updated.id });
@@ -842,6 +847,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     }
 
     // Run transaction
+    let ticketed = false;
     const order = await prisma.$transaction(async (tx) => {
       await checkDailyLimits(tx, items);
 
@@ -939,6 +945,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
                 customer: { select: { id: true, name: true, role: true, isPlus: true } },
               },
             });
+            ticketed = await syncKitchenTicket(tx, openOrder.id);
             return { ...merged, appended: true as const };
           }
         }
@@ -1001,11 +1008,13 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         },
       });
 
+      ticketed = await syncKitchenTicket(tx, newOrder.id, { isNew: true });
       return newOrder;
     });
 
     // Send real-time Socket notification to kitchen and cashiers
     const io = req.app.get("io");
+    if (ticketed) announceTickets(io, restaurant.id);
     if ("appended" in order) {
       // Platos sumados a la cuenta abierta de la mesa: cocina, caja y mesas refrescan ese pedido
       if (io) {

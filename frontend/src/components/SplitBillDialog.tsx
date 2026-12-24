@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
+import { usePrinting } from "../context/usePrinting";
 import { apiRequest } from "../utils/api";
 import { describeChoices } from "../utils/dishOptions";
 import "../styles/table-qr.css";
@@ -54,6 +55,7 @@ const isWhole = (dish: Dish) => Number.isInteger(dish.quantity);
 
 // Separate bills: first what this person pays, then it is charged like any other bill
 export const SplitBillDialog: React.FC<SplitBillDialogProps> = ({ orderId, title, notice, people, equal, onEqualChange, onPeopleChange, onClose, onPick }) => {
+  const { usesTickets } = usePrinting();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [bill, setBill] = useState<Bill | null>(null);
   const [picks, setPicks] = useState<Record<number, Pick>>({});
@@ -75,7 +77,7 @@ export const SplitBillDialog: React.FC<SplitBillDialogProps> = ({ orderId, title
   const total = dishes.reduce((sum, dish) => sum + lineCents(dish), 0);
   // Restaurants that charge before cooking: only whole dishes, so the kitchen gets whole dishes
   const payFirst = bill?.status === "PENDING";
-  const canPay = (dish: Dish) => payFirst || dish.status === "READY" || dish.status === "SERVED";
+  const canPay = (dish: Dish) => payFirst || usesTickets || dish.status === "READY" || dish.status === "SERVED";
   const cooking = dishes.filter((dish) => !canPay(dish)).length;
   const isEqual = equal && !payFirst;
 

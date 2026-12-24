@@ -1,4 +1,4 @@
-import { OrderStatus, OrderType, Role } from "@prisma/client";
+import { KitchenMode, OrderStatus, OrderType, Role } from "@prisma/client";
 
 type OrderState = {
   type: OrderType;
@@ -53,7 +53,8 @@ export function mustPayBeforeCooking(order: Pick<OrderState, "type" | "paymentSt
 }
 
 // Returns why the order can't be charged at the register, or null when it can
-export function getChargeError(order: OrderState, hasSale: boolean, payBeforeEating = false) {
+// With printed tickets nobody marks the dishes as ready, so a table can be charged at any time
+export function getChargeError(order: OrderState, hasSale: boolean, payBeforeEating = false, kitchenMode: KitchenMode = "SCREEN") {
   if (hasSale) return "Este pedido ya fue cobrado";
   if (order.status === OrderStatus.CANCELLED) return "Este pedido está cancelado";
   if (order.status === OrderStatus.DELIVERED) return "Este pedido ya está cerrado";
@@ -63,6 +64,7 @@ export function getChargeError(order: OrderState, hasSale: boolean, payBeforeEat
   if (order.type === OrderType.DINE_IN && order.status !== OrderStatus.READY) {
     // Pay first: the order waits unpaid, before the kitchen starts it
     if (payBeforeEating && order.status === OrderStatus.PENDING) return null;
+    if (kitchenMode === "TICKETS" && order.status === OrderStatus.PREPARING) return null;
     return "La cocina todavía no termina este pedido";
   }
   return null;
@@ -74,7 +76,8 @@ export function getStatusChangeError(
   nextStatus: OrderStatus,
   role: Role | undefined,
   paymentStatus?: unknown,
-  payBeforeEating = false
+  payBeforeEating = false,
+  kitchenMode: KitchenMode = "SCREEN"
 ): { code: number; message: string } | null {
   const conflict = (message: string) => ({ code: 409, message });
 
@@ -113,13 +116,18 @@ export function getStatusChangeError(
   }
 
   if (nextStatus === OrderStatus.READY) {
+    if (kitchenMode === "TICKETS" && (!role || !PAYMENT_ROLES.includes(role))) {
+      return { code: 403, message: "Solo la caja o el dueño marcan un pedido como listo" };
+    }
     return order.status === OrderStatus.PREPARING ? null : conflict("Solo un pedido en preparación puede quedar listo");
   }
 
   if (order.type === OrderType.DELIVERY) {
     return conflict("El motorizado cierra la entrega con el PIN del cliente");
   }
-  if (order.status !== OrderStatus.READY) return conflict("Solo un pedido listo puede entregarse");
+  // With printed tickets an order already paid is closed without passing through "ready"
+  const canClose = order.status === OrderStatus.READY || (kitchenMode === "TICKETS" && order.status === OrderStatus.PREPARING);
+  if (!canClose) return conflict("Solo un pedido listo puede entregarse");
   if (!isOrderPaid(order)) return conflict("Primero hay que cobrar este pedido");
   return null;
 }

@@ -3,6 +3,9 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } f
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { SocketProvider, useSocket } from "./context/SocketContext";
 import { apiRequest } from "./utils/api";
+import { PrintingProvider } from "./context/PrintingContext";
+import { usePrinting } from "./context/usePrinting";
+import { PrintBar } from "./components/PrintBar";
 import { AppDialogHost, installAppAlert } from "./components/AppDialogs";
 
 installAppAlert();
@@ -112,11 +115,13 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const location = useLocation();
   const { socket } = useSocket();
+  const { info: printing, usesTickets } = usePrinting();
   const [pendingCounts, setPendingCounts] = React.useState<{ orders: number; kitchen: number }>({ orders: 0, kitchen: 0 });
 
   const role = user?.role;
   const seesOrders = role === "RESTAURANT_OWNER" || role === "CAJERO" || role === "MOZO";
-  const seesKitchen = role === "RESTAURANT_OWNER" || role === "PRODUCCION";
+  // Until it is known how the kitchen works, its count is not asked for
+  const seesKitchen = !!printing && !usesTickets && (role === "RESTAURANT_OWNER" || role === "PRODUCCION");
 
   // Contador de pedidos por atender junto a "Pedidos" y "Cocina KDS"
   // Ajustes has ten entries: the open one must be visible in the menu
@@ -205,7 +210,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       to: "/kitchen",
       label: "Cocina",
       icon: ChefHat,
-      visible: user.role === "RESTAURANT_OWNER" || user.role === "PRODUCCION",
+      visible: user.role === "PRODUCCION" || (user.role === "RESTAURANT_OWNER" && !usesTickets),
     },
     {
       to: "/cash",
@@ -234,6 +239,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/settings?tab=general", label: "Mi local" },
         { to: "/settings?tab=ubicacion", label: "Ubicación y horario" },
         { to: "/settings?tab=atencion", label: "Atención" },
+        { to: "/settings?tab=cocina", label: "Cocina" },
         { to: "/settings?tab=payments", label: "Cobros" },
         { to: "/settings?tab=tables", label: "Mesas y QR" },
         { to: "/settings?tab=personal", label: "Personal" },
@@ -491,6 +497,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         {/* Notices above the page (push permission): they push the page down, never cover it */}
         <MobileTableLabels />
+        <PrintBar />
 
         {/* Page Content Viewport */}
         {/* La clave por ruta hace que cada pantalla entre suave (styles/anim.css) */}
@@ -524,6 +531,7 @@ function App() {
     <Router>
       <AuthProvider>
         <SocketProvider>
+        <PrintingProvider>
           <ThemeSync />
           <RouteMeta />
           <AppDialogHost />
@@ -653,6 +661,7 @@ function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+        </PrintingProvider>
         </SocketProvider>
       </AuthProvider>
     </Router>

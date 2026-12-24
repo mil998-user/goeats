@@ -28,9 +28,10 @@ export const configError = !API_URL
     ? "API_URL no es local. Estas pruebas crean datos: úsalas solo con una base de prueba."
     : false; // node:test treats skip: null as skipped, so it must be false
 
-export async function api(method, path, { token, body } = {}) {
+export async function api(method, path, { token, body, restaurantId } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (restaurantId) headers["x-restaurant-id"] = String(restaurantId); // only the administrator can choose one
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(API_URL + path, {
     method,
@@ -56,9 +57,11 @@ export async function login(username, password) {
 // A valid Ecuadorian ID number, different on each call (test data only)
 // Random start: the test files run at the same time and must not share IDs
 let counter = Math.floor(Math.random() * 1000000);
+// A random province (01 to 24) too: the test database keeps the people of earlier runs
+const province = String(1 + Math.floor(Math.random() * 24)).padStart(2, "0") + Math.floor(Math.random() * 6);
 export function testCedula() {
   counter = (counter + 1) % 1000000;
-  const nine = "171" + String(counter).padStart(6, "0");
+  const nine = province + String(counter).padStart(6, "0");
   let sum = 0;
   [...nine].forEach((digit, i) => {
     let value = Number(digit) * (i % 2 ? 1 : 2);

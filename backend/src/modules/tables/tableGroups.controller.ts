@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { OrderItemStatus, OrderStatus, OrderType, Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { lockOpenBills, OPEN_TABLE_STATUSES, releaseTable, tableName, tableNumbers } from "../../utils/tables";
+import { addMoveTicket, announceTickets, joinKitchenBills } from "../kitchen/kitchenTickets";
 import { ORDER_NOTE_MAX } from "../../utils/takeAway";
 import { roundMoney } from "../../utils/validation";
 
@@ -26,7 +27,9 @@ async function mergeBills(tx: Tx, target: Bill, others: Bill[]) {
   await tx.orderItem.updateMany({ where: { orderId: { in: ids } }, data: { orderId: target.id } });
   await tx.order.updateMany({ where: { id: { in: ids } }, data: { status: OrderStatus.CANCELLED, mergedIntoId: target.id, total: 0 } });
   // Phones of a bill that had already received others
-  await tx.order.updateMany({ where: { mergedIntoId: { in: ids } }, data: { mergedIntoId: target.id } });
+  // (read first: updating by a column without index locks every order, and a new one could be refused)
+  const earlier = await tx.order.findMany({ where: { mergedIntoId: { in: ids } }, select: { id: true } });
+  if (earlier.length > 0) await tx.order.updateMany({ where: { id: { in: earlier.map((o) => o.id) } }, data: { mergedIntoId: target.id } });
 
   const all = [target, ...others];
   const cooking = await tx.orderItem.count({
@@ -45,6 +48,7 @@ async function mergeBills(tx: Tx, target: Bill, others: Bill[]) {
       mozoId: people.find((p) => p.mozoId)?.mozoId,
     },
   });
+  return joinKitchenBills(tx, target.id, ids);
 }
 
 // Several tables for one group: one is the main one and the orders of all go there.
@@ -58,6 +62,7 @@ export async function joinTables(req: Request, res: Response, next: NextFunction
       return res.status(400).json({ success: false, message: "Elige al menos dos mesas." });
     }
 
+    let ticketed = false;
     const { mainId, touched } = await prisma.$transaction(async (tx) => {
       // Two waiters joining at once, or an order coming in, take turns
       await tx.$queryRaw`SELECT id FROM \`Table\` WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
@@ -104,9 +109,14 @@ export async function joinTables(req: Request, res: Response, next: NextFunction
         data: { tableId: main },
       });
 
+      // The kitchen reads the new tables of the bills it already has
+      for (const bill of bills.filter((b) => joining.includes(b.tableId))) {
+        if (await addMoveTicket(tx, bill.id, tableName({ number: numbers.get(bill.tableId) ?? "" }))) ticketed = true;
+      }
+
       if (choice === "merge" && bills.length > 1) {
         const target = bills.find((bill) => bill.tableId === main) ?? bills[0];
-        await mergeBills(tx, target, bills.filter((bill) => bill !== target));
+        if (await mergeBills(tx, target, bills.filter((bill) => bill !== target))) ticketed = true;
       }
       return { mainId: main, touched: bills.map((bill) => bill.id) };
     });
@@ -114,6 +124,7 @@ export async function joinTables(req: Request, res: Response, next: NextFunction
     const group = await prisma.table.findUniqueOrThrow({ where: { id: mainId }, ...tableNumbers });
     const io = req.app.get("io");
     if (io) {
+      if (ticketed) announceTickets(io, restaurantId);
       io.to(`restaurant-${restaurantId}`).emit("tables-updated", { mainTableId: mainId });
       for (const id of touched) io.to(`order-${id}`).emit("order-status-updated", { orderId: id });
     }

@@ -13,6 +13,7 @@ import { setupSocket } from "./config/socket";
 import { startDispatchWatcher } from "./modules/delivery/dispatch";
 import { startAcceptanceWatcher } from "./modules/orders/acceptanceWatcher";
 import { startStaleOrdersWatcher } from "./modules/orders/staleOrders";
+import { startPrintWatcher } from "./modules/printing/printWatcher";
 import { startPlusWatcher } from "./utils/plus";
 import { startInvoiceQueue } from "./modules/billing/invoiceQueue";
 import { startRatingReminder } from "./modules/ratings/ratingReminder";
@@ -71,6 +72,8 @@ startDispatchWatcher(io);
 startAcceptanceWatcher(io);
 // Cancels accepted online orders never finished and reminds tables left open
 startStaleOrdersWatcher(io);
+// Restaurants with printed tickets: asks whether the orders are ready
+startPrintWatcher(io);
 // Switches off the Plus plans whose time is over
 startPlusWatcher();
 // Asks the customer to rate some minutes after the delivery
@@ -121,6 +124,7 @@ import saasCategoriesRouter from "./modules/saas-categories/saas-categories.rout
 import notificationsRouter from "./modules/notifications/notification.routes";
 import supportRouter from "./modules/support/support.routes";
 import ratingsRouter from "./modules/ratings/ratings.routes";
+import printingRouter from "./modules/printing/printing.routes";
 import billingRouter from "./modules/billing/billing.routes";
 import reservationsRouter from "./modules/reservations/reservations.routes";
 
@@ -146,6 +150,7 @@ app.use("/api/support", supportRouter);
 app.use("/api/ratings", ratingsRouter);
 app.use("/api/reservations", reservationsRouter);
 app.use("/api/billing", billingRouter);
+app.use("/api/printing", printingRouter);
 
 
 // Global Error Handler

@@ -9,6 +9,7 @@ interface PromptOptions {
   maxLength?: number;
   numeric?: boolean;
   confirmLabel?: string;
+  cancelLabel?: string;
 }
 
 interface DialogRequest {
@@ -32,8 +33,8 @@ function open<T>(kind: DialogKind, message: unknown, options?: PromptOptions): P
 }
 
 export const appAlert = (message: unknown) => open<void>("alert", message);
-export const appConfirm = (message: unknown, confirmLabel?: string) =>
-  open<boolean>("confirm", message, { confirmLabel });
+export const appConfirm = (message: unknown, confirmLabel?: string, cancelLabel?: string) =>
+  open<boolean>("confirm", message, { confirmLabel, cancelLabel });
 export const appPrompt = (message: unknown, options?: PromptOptions) =>
   open<string | null>("prompt", message, options);
 
@@ -126,7 +127,7 @@ export const AppDialogHost: React.FC = () => {
         <div className="app-dialog-actions">
           {current.kind !== "alert" && (
             <button type="button" className="app-dialog-btn secondary" onClick={cancel}>
-              Cancelar
+              {options.cancelLabel || "Cancelar"}
             </button>
           )}
           <button ref={okRef} type="button" className="app-dialog-btn primary" onClick={accept}>

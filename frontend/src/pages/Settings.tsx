@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { InvoicingSettings } from "../components/InvoicingSettings";
 import { CustomersTab } from "../components/settings/CustomersTab";
 import { InventoryTab } from "../components/settings/InventoryTab";
+import { KitchenTab } from "../components/settings/KitchenTab";
 import { LocalTab } from "../components/settings/LocalTab";
 import { LocationTab } from "../components/settings/LocationTab";
 import { PaymentsTab } from "../components/settings/PaymentsTab";
@@ -21,6 +22,7 @@ const SECTIONS = {
   general: ["Mi local", "Cómo te ve el cliente en GoEats."],
   ubicacion: ["Ubicación y horario", "Dónde estás y cuándo atiendes."],
   atencion: ["Atención", "Cómo se piden y se cobran los pedidos en tu local."],
+  cocina: ["Cocina", "Con pantalla, o solo con comandas impresas."],
   payments: ["Cobros", "Tus cuentas para transferencias y el IVA."],
   tables: ["Mesas y QR", "Tus salones, sus mesas y el código de cada una."],
   personal: ["Personal", "Las cuentas de meseros, cajeros y cocina."],
@@ -81,6 +83,7 @@ export const Settings: React.FC = () => {
     if (tab === "facturacion") return <InvoicingSettings />;
     if (tab === "clientes") return <CustomersTab />;
     if (tab === "inventario") return <InventoryTab onDone={onDone} />;
+    if (tab === "cocina") return <KitchenTab onDone={onDone} />;
     // The rest needs the data of the local. Without it nothing can be edited, so nothing is overwritten
     if (!user?.restaurantId) return <p className="adm-empty">Tu cuenta no tiene un restaurante asignado.</p>;
     if (local.error) return <LoadError text={local.error} onRetry={local.reload} />;

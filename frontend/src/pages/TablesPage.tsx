@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
+import { usePrinting } from "../context/usePrinting";
 import { TableQRModal } from "../components/TableQRModal";
 import {
   Utensils,
@@ -33,6 +34,7 @@ export const TablesPage: React.FC = () => {
   const navigate = useNavigate();
   const { socket } = useSocket();
   const { user } = useAuth();
+  const { usesTickets, copyOrder } = usePrinting();
   const now = useNow();
 
   const [diningAreas, setDiningAreas] = useState<any[]>([]);
@@ -181,8 +183,18 @@ export const TablesPage: React.FC = () => {
   };
 
   // Comanda: only date and time, table, order number and dishes (bosses, 17 nov)
-  const handlePrintComanda = (order: any) => {
+  const handlePrintComanda = async (order: any) => {
     if (!order) return;
+    // With printed tickets the copy goes to the device that prints
+    if (usesTickets) {
+      try {
+        await copyOrder(order.id);
+        alert("La copia va a la impresora de cocina.");
+      } catch (error) {
+        alert(error instanceof Error ? error.message : "No se pudo imprimir la copia.");
+      }
+      return;
+    }
     const data = comandaFromOrder(order);
     printComanda({ ...data, type: "DINE_IN", tableName: data.tableName ?? (selectedTable ? tableName(selectedTable) : null) });
   };
@@ -666,7 +678,7 @@ export const TablesPage: React.FC = () => {
                   style={{ width: "100%", padding: "12px", fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
                 >
                   <Printer size={16} />
-                  Imprimir comanda
+                  {usesTickets ? "Imprimir copia" : "Imprimir comanda"}
                 </button>
 
                 <button

@@ -93,6 +93,8 @@ model Restaurant {
   payBeforeEating              Boolean          @default(false) // true: el pedido de mesa se paga en caja antes de cocinarse
   reservationsEnabled          Boolean          @default(true)
   autoAcceptCash               Boolean          @default(false) // Pedidos en linea en efectivo pasan solos a cocina (17 dic)
+  kitchenMode                  KitchenMode      @default(SCREEN) // TICKETS: la cocina trabaja solo con comandas impresas
+  readyReminderMin             Int              @default(20) // Solo comandas: minutos para recordar "Está listo"
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
 
@@ -323,6 +325,59 @@ model Printer {
   restaurantId    Int
   restaurant      Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   productionAreas ProductionArea[]
+  paperWidth      Int              @default(80) // 80 o 58 mm
+  stationId       String?          @db.VarChar(64) // Equipo del local que imprime
+  lastSeenAt      DateTime?
+  jobs            PrintJob[]
+}
+
+enum KitchenMode {
+  SCREEN
+  TICKETS
+}
+
+enum KitchenTicketKind {
+  NEW
+  ADDED
+  VOID
+  CHANGE
+  MOVE
+  TEST
+}
+
+enum PrintJobStatus {
+  WAITING
+  SENT
+  PRINTED
+  DISCARDED
+}
+
+// Comanda de cocina: lo que se avisó de un pedido. Nunca cambia después de creada
+model KitchenTicket {
+  id           Int               @id @default(autoincrement())
+  kind         KitchenTicketKind
+  dataJson     String            @db.LongText // Encabezado, platos nuevos y anulados
+  orderId      Int? // Vacio solo en la comanda de prueba
+  order        Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt    DateTime          @default(now())
+  jobs         PrintJob[]
+}
+
+// Cada vez que una comanda tiene que salir en papel
+model PrintJob {
+  id        Int            @id @default(autoincrement())
+  ticketId  Int
+  ticket    KitchenTicket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  printerId Int
+  printer   Printer        @relation(fields: [printerId], references: [id], onDelete: Cascade)
+  status    PrintJobStatus @default(WAITING)
+  isCopy    Boolean        @default(false)
+  maybeCopy Boolean        @default(false) // Se mandó antes y nadie confirmó si salió
+  sentAt    DateTime?
+  doneAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([printerId, status, createdAt])
 }
 
 model Order {
@@ -361,6 +416,7 @@ model Order {
   isPlusOrder           Boolean? // Si el cliente era Plus al pedir; vacio en pedidos anteriores al 22 dic
   mergedIntoId          Int? // Cuenta a la que se juntaron sus platos al unir mesas; este pedido quedo vacio
   splitFromId           Int? // Cuentas separadas: cuenta de la mesa de la que salio esta parte ya pagada
+  kitchenToldJson       String?            @db.LongText // Solo comandas: lo que cocina ya recibió de este pedido
   readyAt               DateTime? // Cuando cocina lo dejó listo; arranca el temporizador del motorizado
   dispatchAlertAt       DateTime? // Cuando se avisó al administrador que nadie lo tomó
   rating                OrderRating?
@@ -376,6 +432,7 @@ model Order {
   sale               Sale?
   income             Income? // Efectivo que dejó el motorizado al retirar
   inventoryMovements InventoryMovement[]
+  kitchenTickets     KitchenTicket[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 

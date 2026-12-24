@@ -24,10 +24,18 @@ export interface ComandaData {
   customerName?: string | null;
   note?: string | null;
   items: ComandaItem[];
+  // Only for kitchens that work with printed tickets
+  kind?: "NEW" | "ADDED" | "VOID" | "CHANGE" | "MOVE" | "TEST";
+  voided?: ComandaItem[]; // dishes the kitchen must stop preparing
+  movedFrom?: string;
+  isCopy?: boolean;
+  maybeCopy?: boolean; // it was sent before and nobody confirmed that it came out
+  paperWidth?: 58 | 80;
 }
 
 function serviceLine(data: ComandaData) {
   const name = data.customerName && data.customerName !== "Varios" ? ` · ${escapeHtml(data.customerName)}` : "";
+  if (data.kind === "MOVE") return `${escapeHtml((data.movedFrom ?? "").toUpperCase())} → ${escapeHtml((data.tableName ?? "").toUpperCase())}`;
   if (data.type === "DINE_IN") return data.tableName ? escapeHtml(data.tableName.toUpperCase()) : "EN MESA";
   if (data.type === "TAKEOUT") return `PARA LLEVAR${name}`;
   return `DOMICILIO${name}`;
@@ -39,42 +47,48 @@ function formatDate(value: ComandaData["createdAt"]) {
   return safe.toLocaleString("es-EC", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
-export function buildComandaHtml(data: ComandaData) {
-  const items = data.items
-    .map((item) => {
-      // A note saved with the take-away tag is shown as its own line
-      const { takeAway, note } = splitTakeAway(item.comments);
-      const isTakeAway = (item.takeAway ?? takeAway) && data.type === "DINE_IN";
-      return `<li>
-        <div class="dish"><span class="qty">${showQuantity(item.quantity)}×</span><span class="name">${escapeHtml(item.name)}${item.variant ? ` <small>(${escapeHtml(item.variant)})</small>` : ""}</span></div>
-        ${describeChoices(item.choices) ? `<div class="note">${escapeHtml(describeChoices(item.choices))}</div>` : ""}
-        ${item.forTable ? `<div class="tag">MESA ${escapeHtml(item.forTable)}</div>` : ""}
-        ${isTakeAway ? `<div class="tag">PARA LLEVAR</div>` : ""}
-        ${note ? `<div class="note">→ ${escapeHtml(note)}</div>` : ""}
-      </li>`;
-    })
-    .join("");
+const KIND_LABEL: Record<NonNullable<ComandaData["kind"]>, string> = {
+  NEW: "",
+  ADDED: "AGREGADO",
+  VOID: "ANULADO",
+  CHANGE: "CAMBIO",
+  MOVE: "CAMBIO DE MESA",
+  TEST: "", // its own title already says it
+};
 
-  return `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Comanda${data.orderId ? ` #${data.orderId}` : ""}</title>
-    <style>
-      @page { margin: 4mm; }
+const dishList = (items: ComandaItem[], data: ComandaData, tag = "") => {
+  const rows = items.map((item) => {
+    // A note saved with the take-away tag is shown as its own line
+    const { takeAway, note } = splitTakeAway(item.comments);
+    const isTakeAway = (item.takeAway ?? takeAway) && data.type === "DINE_IN";
+    const variant = item.variant && item.variant !== "Unidad" ? ` <small>(${escapeHtml(item.variant)})</small>` : "";
+    return `<li>
+      <div class="dish"><span class="qty">${showQuantity(item.quantity)}×</span><span class="name">${escapeHtml(item.name)}${variant}</span></div>
+      ${tag ? `<div class="tag">${tag}</div>` : ""}
+      ${describeChoices(item.choices) ? `<div class="note">${escapeHtml(describeChoices(item.choices))}</div>` : ""}
+      ${item.forTable ? `<div class="tag">MESA ${escapeHtml(item.forTable)}</div>` : ""}
+      ${isTakeAway ? `<div class="tag">PARA LLEVAR</div>` : ""}
+      ${note ? `<div class="note">→ ${escapeHtml(note)}</div>` : ""}
+    </li>`;
+  });
+  return rows.length ? `<ul>${rows.join("")}</ul>` : "";
+};
+
+export function buildComandaHtml(data: ComandaData) {
+  const voided = data.voided ?? [];
+  const banners = [data.isCopy ? "COPIA" : data.maybeCopy ? "POSIBLE COPIA" : "", KIND_LABEL[data.kind ?? "NEW"]].filter(Boolean);
+  return `<style>
+      :host { all: initial; }
       * { box-sizing: border-box; }
-      :root { color-scheme: light; }
-      html { background: #fff; }
-      body { background: #fff; }
-      body { margin: 0 auto; padding: 8px; width: 100%; max-width: 80mm; font-family: Arial, Helvetica, sans-serif; color: #000; }
+      .paper { margin: 0 auto; padding: 8px; width: 100%; max-width: ${data.paperWidth ?? 80}mm; background: #fff; font-family: Arial, Helvetica, sans-serif; color: #000; }
+      .banner { margin-bottom: 6px; padding: 4px; border: 3px solid #000; font-size: 22px; font-weight: 900; line-height: 1.1; text-align: center; }
       .service { font-size: 26px; font-weight: 900; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
       .order { margin-top: 4px; font-size: 18px; font-weight: 700; text-align: center; }
       .date { margin-top: 2px; font-size: 14px; text-align: center; }
       hr { border: 0; border-top: 2px dashed #000; margin: 10px 0; }
       ul { list-style: none; margin: 0; padding: 0; }
-      li { padding: 8px 0; border-bottom: 1px dashed #000; }
-      li:last-child { border-bottom: 0; }
+      li { padding: 8px 0; border-bottom: 1px dashed #000; break-inside: avoid; }
+      ul:last-of-type li:last-child { border-bottom: 0; }
       .dish { display: flex; gap: 8px; align-items: baseline; }
       .qty { font-size: 24px; font-weight: 900; min-width: 2.2ch; }
       .name { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
@@ -83,22 +97,16 @@ export function buildComandaHtml(data: ComandaData) {
       .note { margin: 4px 0 0 2.6ch; font-size: 17px; font-style: italic; overflow-wrap: anywhere; }
       .obs { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
     </style>
-  </head>
-  <body>
-    <div class="service">${serviceLine(data)}</div>
-    <div class="order">${data.orderId ? `Pedido #${data.orderId}` : "Pedido sin enviar"}</div>
-    <div class="date">${formatDate(data.createdAt)}</div>
-    <hr />
-    <ul>${items}</ul>
-    ${data.note ? `<hr /><div class="obs">Obs: ${escapeHtml(data.note)}</div>` : ""}
-    <script>
-      window.onload = function () {
-        window.print();
-        setTimeout(function () { window.close(); }, 500);
-      };
-    </script>
-  </body>
-</html>`;
+    <div class="paper">
+      ${banners.map((text) => `<div class="banner">${text}</div>`).join("")}
+      <div class="service">${serviceLine(data)}</div>
+      ${data.kind === "TEST" ? "" : `<div class="order">${data.orderId ? `Pedido #${data.orderId}` : "Pedido sin enviar"}</div>`}
+      <div class="date">${formatDate(data.createdAt)}</div>
+      <hr />
+      ${dishList(voided, data, "ANULADO: NO PREPARAR")}
+      ${dishList(data.items, data, data.kind === "CHANGE" && voided.length ? "NUEVO" : "")}
+      ${data.note ? `<hr /><div class="obs">Obs: ${escapeHtml(data.note)}</div>` : ""}
+    </div>`;
 }
 
 // Saved order as the API returns it (Pedidos, Mesas)
@@ -121,12 +129,39 @@ export function comandaFromOrder(order: any): ComandaData {
   };
 }
 
-export function printComanda(data: ComandaData) {
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
-    alert("Por favor permite las ventanas emergentes para poder imprimir.");
-    return;
-  }
-  printWindow.document.write(buildComandaHtml(data));
-  printWindow.document.close();
+const HOST_ID = "comanda-print";
+const NO_ANSWER_MS = 20 * 1000;
+
+// Prints from this same page: a pop-up window is blocked on many tablets, and an iPad would print the whole screen.
+// The ticket lives apart (shadow DOM), so the styles of the app never change what the kitchen reads
+export function printComanda(data: ComandaData): Promise<void> {
+  document.getElementById(HOST_ID)?.remove();
+  const box = document.createElement("div");
+  box.id = HOST_ID;
+  const page = document.createElement("style");
+  page.textContent = `
+    #${HOST_ID} { display: none; }
+    @page { margin: 4mm; }
+    @media print {
+      html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+      body > *:not(#${HOST_ID}) { display: none !important; }
+      #${HOST_ID} { display: block !important; }
+    }`;
+  const ticket = document.createElement("div");
+  ticket.attachShadow({ mode: "open" }).innerHTML = buildComandaHtml(data);
+  box.append(page, ticket);
+  document.body.append(box);
+  // It ends when the print window closes, so the next ticket never takes the place of this one.
+  // Some tablets answer before the paper is ready: the ticket stays a little longer. Others may not answer at all
+  return new Promise((resolve) => {
+    const finish = () => {
+      window.removeEventListener("afterprint", finish);
+      window.clearTimeout(limit);
+      window.setTimeout(() => box.remove(), 5000);
+      resolve();
+    };
+    const limit = window.setTimeout(finish, NO_ANSWER_MS);
+    window.addEventListener("afterprint", finish);
+    window.print();
+  });
 }
