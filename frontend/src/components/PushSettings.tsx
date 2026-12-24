@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Bell, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { IS_APP } from "../platform/app";
+import { APP, IS_APP } from "../platform/app";
 import { usePush } from "../push/usePush";
 import "../styles/admin.css";
 import "../styles/printing.css";
@@ -10,11 +10,11 @@ const WHY: Record<string, string> = {
   CUSTOMER: "Te contamos cuando acepten tu pedido, cuando salga y cuando llegue, aunque cierres GoEats.",
   MOTORIZADO: "Te avisamos de pedidos cerca, aunque tengas otra aplicación abierta.",
   MOZO: "Te avisamos cuando un plato esté listo o una mesa pida desde el QR, aunque tengas otra ventana abierta.",
-  PRODUCCION: "Te avisamos de cada pedido nuevo, aunque la pantalla esté en otra ventana.",
+  PRODUCCION: "Te avisamos de cada pedido nuevo, aunque tengas otra ventana abierta.",
   SUPER_ADMIN: "Puedes probar aquí que los avisos de GoEats llegan.",
 };
 const STAFF = "Te avisamos de pedidos y reservas nuevas, aunque tengas otra ventana abierta.";
-const why = (role?: string) => WHY[role ?? ""] ?? STAFF;
+const why = (role?: string) => (WHY[role ?? ""] ?? STAFF).replace("otra ventana", IS_APP ? "otra aplicación" : "otra ventana");
 
 const NOT_POSSIBLE = {
   loading: "Un momento...",
@@ -26,7 +26,7 @@ const NOT_POSSIBLE = {
 const IN_THE_APP: Partial<typeof NOT_POSSIBLE> = {
   "off-server": "GoEats todavía no tiene activado el envío de avisos. Mientras tanto, los verás aquí con la app abierta.",
   unsupported: "Este teléfono no tiene los servicios de Google, y sin ellos no llegan los avisos con la app cerrada.",
-  denied: "Los avisos de GoEats están bloqueados en este teléfono. Actívalos en Ajustes, Aplicaciones, GoEats, Notificaciones.",
+  denied: "Los avisos de GoEats están bloqueados en este teléfono. Actívalos en Ajustes, Aplicaciones, Notificaciones.",
 };
 const problemText = (state: keyof typeof NOT_POSSIBLE) => (IS_APP && IN_THE_APP[state]) || NOT_POSSIBLE[state];
 
@@ -35,7 +35,7 @@ export const PushSettings: React.FC = () => {
   const { state, busy, message, turnOn, turnOff, test } = usePush();
   return (
     <section className="adm-block">
-      <div className="adm-block-head"><h2>Avisos en este aparato</h2></div>
+      <div className="adm-block-head"><h2>{IS_APP && APP === "socios" && user?.role !== "MOTORIZADO" ? "Recibir pedidos en este aparato" : "Avisos en este aparato"}</h2></div>
       <div className="adm-list">
         <div className="adm-row">
           <div className="adm-row-main">

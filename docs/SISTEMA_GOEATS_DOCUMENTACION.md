@@ -2284,5 +2284,10 @@ cd apps/goeats/android; ./gradlew bundleRelease
 - `npm run app` se detiene si la dirección no es pública con https, o si quedó un simulador, la entrada con Google o Facebook, o una llave. `--prueba` permite un servidor local y nunca se usa para una tienda.
 - **Versión:** `frontend/apps/version.json`. `build` sube uno en cada envío a la tienda.
 - **Fuera del repositorio, siempre:** `google-services.json` (Firebase, en `apps/APP/android/app/`), y la llave de firma. `GOEATS_SIGNING` es la ruta de un archivo con `storeFile`, `storePassword`, `keyAlias` y `keyPassword`.
-- **Falta:** armar el instalador, probar en teléfonos reales, iPhone, y la Entrega 4 (ubicación con la pantalla apagada y sonido insistente en Socios). Imprimir y descargar archivos se hace todavía desde la web.
-- **Pruebas:** `frontend/tests/app.test.mjs`, `backend/tests/api/app.test.mjs`, `backend/tests/unit/cors.test.ts`.
+- **GoEats Socios** agrega código propio de Android, sin librerías nuevas (`PhonePlugin.java` y `TrackingService.java`):
+  - **Ubicación del motorizado** con la pantalla apagada, solo con un pedido en curso. El teléfono la manda cada 10 segundos a `POST /api/delivery/track` con una llave que no abre nada más, y se apaga sola al entregar. El cliente ve "Última ubicación hace X min" si se pierde la señal.
+  - **Pedido nuevo:** suena al llegar y en los minutos 1, 3 y 5. Al responderlo en cualquier equipo, un aviso silencioso reemplaza al que suena.
+  - **Pantalla encendida** en Caja, Pedidos, Mesas y Cocina; se apaga desde "Avisos y aparatos".
+  - **Imprimir y guardar archivos.** Una comanda cancelada en la ventana de impresión sigue pendiente.
+- **Falta:** armar el instalador, probar en teléfonos reales, publicar y hacer la versión de iPhone. La lista completa está en `docs/GUIA_APPS_PARA_EL_EQUIPO.md`.
+- **Pruebas:** `frontend/tests/app.test.mjs`, `backend/tests/api/app.test.mjs`, `backend/tests/api/rastreo.test.mjs`, `backend/tests/unit/cors.test.ts`.

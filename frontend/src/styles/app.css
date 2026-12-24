@@ -14,3 +14,7 @@
 .del-form { display: grid; gap: 12px; }
 
 .au .app-note { margin-top: 14px; }
+
+.care-steps { margin: 0 0 14px; padding-left: 22px; line-height: 1.6; }
+.care-steps li { margin-bottom: 6px; }
+.care-screen { margin-top: 24px; }

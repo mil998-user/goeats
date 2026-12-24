@@ -53,6 +53,7 @@ import { APP, IS_APP } from "./platform/app";
 import { DeleteAccount } from "./pages/DeleteAccount";
 import { metaForPath, setPageMeta } from "./utils/seo";
 
+const SociosBridge = IS_APP && APP === "socios" ? React.lazy(() => import("./platform/SociosBridge").then((m) => ({ default: m.SociosBridge }))) : null;
 const AppBridge = IS_APP ? React.lazy(() => import("./platform/AppBridge").then((m) => ({ default: m.AppBridge }))) : null;
 
 // Protected Route Guard
@@ -552,6 +553,7 @@ function App() {
           <PlusSync />
           <PushSync />
           {AppBridge && <React.Suspense><AppBridge /></React.Suspense>}
+          {SociosBridge && <React.Suspense><SociosBridge /></React.Suspense>}
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={IS_APP ? <AppHome /> : <LandingExperience />} />

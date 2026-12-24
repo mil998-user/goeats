@@ -62,6 +62,18 @@ const orderFields = {
 } satisfies Prisma.OrderSelect;
 type OrderRow = Prisma.OrderGetPayload<{ select: typeof orderFields }>;
 
+// The long sound of a new order stops when a silent notice takes its place, so it goes only to the tablets that rang
+async function quietNewOrder(db: Db, orderId: number) {
+  const rang = await db.pushMessage.findMany({
+    where: { kind: "new-order", status: "SENT", dedupeKey: { startsWith: `order:${orderId}:new-order:` }, device: { app: "socios", platform: "android" } },
+    select: { device: { select: { id: true, userId: true } } },
+    distinct: ["deviceId"],
+  });
+  for (const { device } of rang) {
+    await enqueuePush([device.userId], { kind: "answered", key: `order:${orderId}:new-order:done`, title: `Pedido #${orderId}`, body: "Ya no espera respuesta.", url: "/orders", ttlMs: 5 * MINUTE }, db, device.id);
+  }
+}
+
 async function tellOrder(row: OrderRow, now: number) {
   const state = stateOf(row);
   const order: OrderNow = {
@@ -83,6 +95,7 @@ async function tellOrder(row: OrderRow, now: number) {
     for (const { audience, ...notice } of noticesFor(saved ? readState(saved.state) : null, order)) {
       await enqueuePush(await whoIs(tx, audience, row.restaurantId), notice, tx);
     }
+    if (saved && readState(saved.state).status === "PENDING" && row.status !== "PENDING") await quietNewOrder(tx, row.id);
   });
   seen.set(row.id, state);
 }
@@ -110,7 +123,7 @@ export async function readOrderChanges(now = Date.now()) {
 // Looked at again right before sending: an order already accepted stops insisting
 export async function isStillNeeded(message: PushMessage) {
   const orderId = Number(/^order:(\d+):/.exec(message.dedupeKey)?.[1]);
-  if (!orderId || message.kind === "cancelled") return true;
+  if (!orderId || message.kind === "cancelled" || message.kind === "answered") return true;
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, deliveryDriverId: true, rating: { select: { restaurantStars: true } } } });
   if (!order) return false;
   if (message.kind === "new-order") return order.status === "PENDING";

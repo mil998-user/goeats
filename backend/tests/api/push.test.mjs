@@ -130,6 +130,21 @@ test("un domicilio completo avisa a cada uno en su momento y no revela datos", o
   for (const m of mine) assert.doesNotMatch(m.data.title + m.data.body, new RegExp(`Secreta|0991112233|${order.deliveryPin}`));
 });
 
+test("la tablet que sonaba calla cuando otro equipo responde el pedido", opts, async () => {
+  const res = ok(await api("POST", "/api/auth/login", { body: { username: process.env.TEST_OWNER_USER, password: process.env.TEST_OWNER_PASSWORD, device: { app: "socios", platform: "android", label: "Tablet de prueba" } } }));
+  const tablet = await turnOn({ token: res.token }, "tablet");
+  const about = (who, kind, id) => until(() => sentTo(who, kind).find((m) => m.data.tag.includes(`:${id}:`)));
+  const order = await place("TAKEOUT");
+  const ringing = await about(tablet, "new-order", order.id);
+  assert.equal(ringing.android.notification.channel_id, "nuevos");
+  await setStatus(order.id, "PREPARING");
+  const quiet = await about(tablet, "answered", order.id);
+  assert.equal(quiet.data.tag, ringing.data.tag);
+  assert.equal(quiet.android.notification.channel_id, "silencio");
+  assert.equal(sentTo(owner, "answered").length, 0, "en la web no hace falta");
+  await api("POST", "/api/auth/logout", { token: tablet.token });
+});
+
 test("cancelar avisa al cliente", opts, async () => {
   const order = await place("TAKEOUT");
   ok(await api("PUT", `/api/orders/${order.id}/status`, { token: owner.token, body: { status: "CANCELLED", cancelReason: "Sin ingredientes hoy" } }));

@@ -2,6 +2,7 @@ import { IS_APP } from "../platform/app";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { EmptyState } from "../components/EmptyState";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useDriverLocation } from "../platform/useDriverLocation";
 import { useLive } from "../hooks/useLive";
 import { PlatformBankInfo } from "../components/PlatformBankInfo";
 import { apiRequest } from "../utils/api";
@@ -75,9 +76,13 @@ export const DeliveryDashboard: React.FC = () => {
   const [myRating, setMyRating] = useState<{ average: number | null; count: number } | null>(null);
   const [rateCustomerOrderId, setRateCustomerOrderId] = useState<number | null>(null);
 
+  const [loadedOrders, setLoadedOrders] = useState(false);
+  const gps = useDriverLocation(loadedOrders ? activeOrders.length : null);
+  const canLocate = gps.permission === "granted";
+
   // Share the position every minute so nearby ready orders show up first, even without an active delivery
   useEffect(() => {
-    if (!("geolocation" in navigator)) return;
+    if (!canLocate || !("geolocation" in navigator)) return;
     let stopped = false;
     const send = () =>
       navigator.geolocation.getCurrentPosition(
@@ -105,7 +110,7 @@ export const DeliveryDashboard: React.FC = () => {
       stopped = true;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [canLocate]);
 
   useEffect(() => {
     apiRequest("/ratings/driver/me")
@@ -173,6 +178,7 @@ export const DeliveryDashboard: React.FC = () => {
       const activeRes = await apiRequest("/delivery/active");
       if (activeRes.success) {
         setActiveOrders(activeRes.orders || []);
+        setLoadedOrders(true);
         // With a delivery in progress, the screen opens on it
         if (!openedRef.current && activeRes.orders?.length) setActiveTab("active");
         openedRef.current = true;
@@ -316,9 +322,16 @@ export const DeliveryDashboard: React.FC = () => {
   // Ultimo envio de ubicacion por pedido: el GPS avisa cada pocos segundos y no hace falta mandar todo
   const lastSentRef = useRef<Record<number, { at: number; lat: number; lng: number }>>({});
 
+  const sharingRef = useRef(false);
+  useEffect(() => {
+    sharingRef.current = gps.sharing;
+  }, [gps.sharing]);
+
   const handleDriverLocationUpdate = async (orderId: number, lat: number, lng: number) => {
     // Optimistically update active orders in local state for instantaneous UI feedback
     setActiveOrders(prev => prev.map(o => o.id === orderId ? { ...o, driverLat: lat, driverLng: lng } : o));
+    // The app already sends it on its own
+    if (sharingRef.current) return;
     const last = lastSentRef.current[orderId];
     const now = Date.now();
     if (last) {
@@ -355,14 +368,14 @@ export const DeliveryDashboard: React.FC = () => {
   // The map shares the position; without map points the screen does it
   const watchWithoutMap = activeTab === "active" && !!current && !hasRoutePoints(current);
   useEffect(() => {
-    if (!watchWithoutMap || !("geolocation" in navigator)) return;
+    if (!watchWithoutMap || !canLocate || !("geolocation" in navigator)) return;
     const id = navigator.geolocation.watchPosition(
       (pos) => shareLocation(pos.coords.latitude, pos.coords.longitude),
       () => {},
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [watchWithoutMap, shareLocation]);
+  }, [watchWithoutMap, canLocate, shareLocation]);
 
   const day = (value: string) => new Date(value).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" });
   const payName = (method?: string) => (method === "CASH" ? "Efectivo" : method === "TRANSFER" ? "Transferencia" : method === "CARD" ? "Tarjeta" : "Sin dato");
@@ -395,6 +408,22 @@ export const DeliveryDashboard: React.FC = () => {
         </div>
       </header>
 
+      {(gps.permission === "prompt" || gps.permission === "denied") && (
+        <section className="drv-ask" aria-labelledby="gps-title">
+          <h2 id="gps-title">Comparte tu ubicación</h2>
+          <p>
+            GoEats Socios usa tu ubicación para ofrecerte los pedidos cercanos. Con un pedido en curso, el cliente la ve en el mapa,
+            también con la pantalla apagada o con otra aplicación abierta. Al entregar se deja de compartir.
+          </p>
+          {gps.permission === "prompt" ? (
+            <button type="button" className="drv-btn is-dark" onClick={gps.ask}>Continuar</button>
+          ) : (
+            <p><strong>Está bloqueada.</strong> Actívala en Ajustes, Ubicación, y permítela para GoEats Socios. Puedes trabajar sin ella, pero el cliente no te verá en el mapa.</p>
+          )}
+        </section>
+      )}
+      {gps.sharing && activeOrders.length > 0 && <p role="status" className="drv-notice">Estás compartiendo tu ubicación. Se apaga al entregar.</p>}
+
       <div className="scrollable-tabs delivery-tabs seg" style={{ marginBottom: "20px" }}>
         {([
           ["available", `Pedidos (${availableOrders.length})`],
@@ -414,7 +443,7 @@ export const DeliveryDashboard: React.FC = () => {
         <>
           {activeTab === "available" && (
             <div className="drv-list">
-              {!hasRecentLocation && (
+              {canLocate && !hasRecentLocation && (
                 <p role="status" className="drv-notice">
                   Activa la ubicación del teléfono. Los pedidos se ofrecen primero a quien está cerca.
                 </p>
@@ -533,6 +562,7 @@ export const DeliveryDashboard: React.FC = () => {
                   order={current}
                   driverName={user?.name}
                   busy={actionLoading === current.id}
+                  watchGps={canLocate}
                   onLocation={shareLocation}
                   onComplete={() => handleCompleteOrder(current.id, current.requiresPin, current.financialBreakdown?.collectFromCustomer)}
                   onChanged={(message) => {

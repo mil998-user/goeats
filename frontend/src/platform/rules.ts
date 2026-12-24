@@ -23,3 +23,15 @@ export function pathFromLink(link: string, webUrl: string): string | null {
     return null;
   }
 }
+
+// A new order rings for 20 seconds when it arrives and at minutes 1, 3 and 5, like the notices of the server
+export const ringsNow = (waitedMs: number) => [0, 1, 3, 5].some((minute) => waitedMs >= minute * 60000 && waitedMs < minute * 60000 + 20000);
+
+// The names each brand gives to its battery saver
+export function careSteps(brand: string): string[] {
+  const free = "Toca Batería y elige Sin restricciones.";
+  if (/xiaomi|redmi|poco/i.test(brand)) return [free, "Activa Inicio automático.", "En la lista de aplicaciones recientes, mantén presionada GoEats Socios y toca el candado."];
+  if (/samsung/i.test(brand)) return [free, "En Ajustes, Batería, Límites de uso en segundo plano, saca GoEats Socios de las aplicaciones en suspensión."];
+  if (/huawei|honor/i.test(brand)) return ["En Ajustes, Batería, Inicio de aplicaciones, apaga lo automático de GoEats Socios.", "Deja activadas las tres opciones que aparecen."];
+  return [free, "Si tu teléfono tiene inicio automático, actívalo para GoEats Socios."];
+}

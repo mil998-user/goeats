@@ -55,6 +55,14 @@ export async function shareLink(title: string, path: string): Promise<boolean> {
   return false;
 }
 
+// window.print() does nothing inside an app. false: the person closed the window without printing
+export const printPage = async (name: string) => (await (await import("./socios")).Phone.printPage({ name })).printed;
+
+export async function saveFile(name: string, file: Blob) {
+  const data = (await readImage(file)).split(",")[1];
+  await (await import("./socios")).Phone.saveFile({ name, type: file.type || "application/octet-stream", data });
+}
+
 export async function buzz() {
   if (!IS_APP) return;
   const { Haptics, NotificationType } = await import("@capacitor/haptics");

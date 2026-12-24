@@ -31,7 +31,7 @@ export const Privacy: React.FC = () => {
             <li><strong>Tu cuenta:</strong> nombre, usuario, correo, teléfono y contraseña (guardada cifrada, nadie puede leerla).</li>
             <li><strong>Tus entregas:</strong> dirección, referencias y la ubicación en el mapa que eliges para recibir el pedido.</li>
             <li><strong>Tus pedidos:</strong> lo que pides, el total, la forma de pago y, si pagas por transferencia, la foto del comprobante.</li>
-            <li><strong>Repartidores:</strong> cédula, vehículo, placa y la ubicación mientras están en línea o llevando un pedido.</li>
+            <li><strong>Repartidores:</strong> cédula, vehículo, placa y la ubicación mientras tienen GoEats abierto. Con un pedido en curso, también con la pantalla apagada; se deja de compartir al entregar.</li>
             <li><strong>Tus aparatos:</strong> en qué navegadores y teléfonos está abierta tu cuenta y, si activas los avisos, la dirección que usa tu aparato para recibirlos. Los ves y los cierras en Avisos y aparatos.</li>
             <li><strong>Google o Facebook:</strong> si entras con ellos, solo recibimos tu nombre, correo y foto de perfil. No vemos tu contraseña ni publicamos nada en tu nombre.</li>
           </ul>

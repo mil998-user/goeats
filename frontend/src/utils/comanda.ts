@@ -1,5 +1,6 @@
 // One comanda for Pedidos, Caja and Mesas (bosses, 17 nov): only date and time, type of service,
 // order number and the dishes in big letters. No logo, RUC, prices or "no válido como factura".
+import { IS_APP } from "../platform/app";
 import { escapeHtml } from "./html";
 import { showQuantity } from "./quantity";
 import { describeChoices, type DishChoice } from "./dishOptions";
@@ -134,7 +135,8 @@ const NO_ANSWER_MS = 20 * 1000;
 
 // Prints from this same page: a pop-up window is blocked on many tablets, and an iPad would print the whole screen.
 // The ticket lives apart (shadow DOM), so the styles of the app never change what the kitchen reads
-export function printComanda(data: ComandaData): Promise<void> {
+// false: the window was closed without printing. Only an app knows it; a browser never says
+export async function printComanda(data: ComandaData): Promise<boolean> {
   document.getElementById(HOST_ID)?.remove();
   const box = document.createElement("div");
   box.id = HOST_ID;
@@ -151,6 +153,16 @@ export function printComanda(data: ComandaData): Promise<void> {
   ticket.attachShadow({ mode: "open" }).innerHTML = buildComandaHtml(data);
   box.append(page, ticket);
   document.body.append(box);
+  if (IS_APP) {
+    try {
+      return await (await import("../platform/phone")).printPage(data.orderId ? `Comanda ${data.orderId}` : "Comanda");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo imprimir.");
+      return false;
+    } finally {
+      box.remove();
+    }
+  }
   // It ends when the print window closes, so the next ticket never takes the place of this one.
   // Some tablets answer before the paper is ready: the ticket stays a little longer. Others may not answer at all
   return new Promise((resolve) => {
@@ -158,7 +170,7 @@ export function printComanda(data: ComandaData): Promise<void> {
       window.removeEventListener("afterprint", finish);
       window.clearTimeout(limit);
       window.setTimeout(() => box.remove(), 5000);
-      resolve();
+      resolve(true);
     };
     const limit = window.setTimeout(finish, NO_ANSWER_MS);
     window.addEventListener("afterprint", finish);

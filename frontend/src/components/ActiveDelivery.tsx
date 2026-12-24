@@ -9,6 +9,7 @@ interface Props {
   order: DriverOrder;
   driverName?: string;
   busy: boolean;
+  watchGps: boolean; // The location is allowed
   onLocation: (lat: number, lng: number) => void;
   onComplete: () => void;
   onChanged: (message: string) => void;
@@ -17,7 +18,7 @@ interface Props {
 }
 
 // One delivery, one step at a time: first the restaurant, then the customer
-export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, onLocation, onComplete, onChanged, onSaveNote, onHelp }) => {
+export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, watchGps, onLocation, onComplete, onChanged, onSaveNote, onHelp }) => {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
 
@@ -98,6 +99,7 @@ export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, onLoc
               driverName={driverName}
               status={order.status}
               isDriverView={true}
+              watchGps={watchGps}
               onDriverLocationUpdate={onLocation}
               height="300px"
             />

@@ -23,6 +23,7 @@ interface RouteMapProps {
   driverName?: string | null;
   status?: string;
   isDriverView?: boolean;
+  watchGps?: boolean;
   onDriverLocationUpdate?: (lat: number, lng: number) => void;
   height?: string;
 }
@@ -47,6 +48,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   driverName,
   status: _status = "DELIVERING",
   isDriverView = false,
+  watchGps = true,
   onDriverLocationUpdate,
   height = "380px",
 }) => {
@@ -284,7 +286,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 
   // Setup live GPS watcher if in Driver view
   useEffect(() => {
-    if (isDriverView && navigator.geolocation) {
+    if (isDriverView && watchGps && navigator.geolocation) {
       let isMounted = true;
       setGpsStatus("UPDATING");
 
@@ -330,7 +332,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         navigator.geolocation.clearWatch(watchId);
       };
     }
-  }, [isDriverView, onDriverLocationUpdate, driverName, delivL, delivG]);
+  }, [isDriverView, watchGps, onDriverLocationUpdate, driverName, delivL, delivG]);
 
   // Center on Full Route
   const handleRecenter = () => {

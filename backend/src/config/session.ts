@@ -23,6 +23,23 @@ export function signSessionToken(payload: SessionPayload, passwordHash: string):
   return jwt.sign({ ...payload, pv: passwordStamp(passwordHash) }, env.JWT_SECRET, { expiresIn: SESSION_TTL_SECONDS });
 }
 
+// For the phone of a driver to send its position with the screen off. It opens nothing else: it has its own signature
+const TRACKING_SECRET = `${env.JWT_SECRET}:ubicacion`;
+export interface TrackingPayload {
+  userId: number;
+  deviceId?: number;
+  pv?: string;
+}
+export const signTrackingKey = (userId: number, deviceId: number | undefined, passwordHash: string) =>
+  jwt.sign({ userId, deviceId, pv: passwordStamp(passwordHash) }, TRACKING_SECRET, { expiresIn: SESSION_TTL_SECONDS });
+export function readTrackingKey(key: string): TrackingPayload | null {
+  try {
+    return jwt.verify(key, TRACKING_SECRET) as TrackingPayload;
+  } catch {
+    return null;
+  }
+}
+
 // Tokens cerrados con "Cerrar sesion". Se guarda solo el hash y se borra al vencer.
 // Vive en memoria: si el servidor se reinicia, el token igual vence a las 8 horas.
 const revoked = new Map<string, number>();

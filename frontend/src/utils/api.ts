@@ -112,6 +112,7 @@ export async function downloadFile(endpoint: string, fileName: string) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message || "No se pudo descargar el archivo.");
   }
+  if (IS_APP) return (await import("../platform/phone")).saveFile(fileName, await response.blob());
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;

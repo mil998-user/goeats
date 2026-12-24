@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../utils/api";
 import { printComanda } from "../utils/comanda";
+import { IS_APP } from "../platform/app";
 import { isKitchenSoundOn } from "../utils/kitchenSound";
 import { getStationId, isAutoPrintOn, setAutoPrint, type PrintingInfo, type PrintJob } from "../utils/printStation";
 import { useAuth } from "./AuthContext";
@@ -9,6 +10,7 @@ import { PrintingContext } from "./usePrinting";
 
 const STAFF = ["RESTAURANT_OWNER", "CAJERO", "MOZO", "PRODUCCION"];
 const REFRESH_MS = 20 * 1000;
+const NOT_PRINTED = "La comanda no se imprimió. Vuelve a intentarlo desde \"Comandas sin imprimir\".";
 const post = (path: string, body: object = {}) => apiRequest(`/printing${path}`, { method: "POST", body: JSON.stringify(body) });
 
 function ring() {
@@ -34,7 +36,7 @@ export const PrintingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const { user } = useAuth();
   const { socket } = useSocket();
   const [loaded, setLoaded] = useState<{ person: number; info: PrintingInfo } | null>(null);
-  const [auto, setAutoState] = useState(isAutoPrintOn);
+  const [auto, setAutoState] = useState(() => !IS_APP && isAutoPrintOn());
   const busy = useRef(false);
   const lastRequest = useRef(0);
   const rung = useRef<number | null>(null);
@@ -94,7 +96,7 @@ export const PrintingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       const { job } = await post("/jobs/next", { stationId: getStationId() });
       if (job) {
-        await print(job);
+        if (!(await print(job))) throw new Error(NOT_PRINTED);
         await post(`/jobs/${job.id}/done`);
       }
     } finally {
@@ -108,8 +110,7 @@ export const PrintingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (busy.current) return false;
     busy.current = true;
     try {
-      await print((await post(`/jobs/${id}/claim`)).job);
-      return true;
+      return await print((await post(`/jobs/${id}/claim`)).job);
     } finally {
       busy.current = false;
     }

@@ -19,8 +19,9 @@ interface Message {
 }
 
 // Android channels, created by the app (frontend/src/push/pushNative.ts). The person can silence each one on its own
-const URGENT = ["new-order", "new-order-accepted", "table-order", "cook", "serve", "offer", "no-driver"];
-const channelOf = (kind: string) => (URGENT.includes(kind) ? "pedidos" : kind === "rate" ? "recordatorios" : "avisos");
+const URGENT = ["new-order-accepted", "table-order", "cook", "serve", "offer", "no-driver"];
+const OWN_CHANNEL: Record<string, string> = { "new-order": "nuevos", answered: "silencio", rate: "recordatorios" };
+const channelOf = (kind: string) => OWN_CHANNEL[kind] ?? (URGENT.includes(kind) ? "pedidos" : "avisos");
 
 // Message of the HTTP v1 API of Firebase
 export function toFcm(message: Message, device: { platform: string; pushToken: string }, now = new Date()) {
@@ -30,7 +31,7 @@ export function toFcm(message: Message, device: { platform: string; pushToken: s
   const data = { id: String(message.id), kind: message.kind, url: message.url, tag };
   const { title, body } = message;
   if (device.platform === "android") {
-    return { token: device.pushToken, notification: { title, body }, data, android: { priority: "HIGH", ttl: `${seconds}s`, notification: { channel_id: channelOf(message.kind), tag, sound: "default" } } };
+    return { token: device.pushToken, notification: { title, body }, data, android: { priority: "HIGH", ttl: `${seconds}s`, notification: { channel_id: channelOf(message.kind), tag, sound: message.kind === "answered" ? undefined : "default" } } };
   }
   if (device.platform === "ios") {
     const headers = { "apns-priority": "10", "apns-expiration": String(Math.round(message.expiresAt.getTime() / 1000)), "apns-collapse-id": tag };

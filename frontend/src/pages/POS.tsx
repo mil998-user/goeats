@@ -1,3 +1,4 @@
+import { IS_APP } from "../platform/app";
 import { ORDER_TYPE_LABEL, orderStatusLabel } from "../utils/orderLabels";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
 import { describeChoices, lineKey, parseChoices, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
@@ -295,7 +296,8 @@ export const POS: React.FC = () => {
 
   // New takeout or delivery order. The bell of the top bar plays (and mutes) the kitchen ones
   const playNewOrderSound = () => {
-    if (!isKitchenSoundOn()) return;
+    // In the app SociosBridge rings, on any screen
+    if (IS_APP || !isKitchenSoundOn()) return;
     try {
       const audioCtx = new AudioContext();
       [[1046.5, 0, 0.25], [783.99, 0.18, 0.25], [1318.51, 0.36, 0.6]].forEach(([freq, start, dur]) => {

@@ -35,7 +35,14 @@ test("cada sistema recibe el aviso a su manera, con prioridad y vencimiento", ()
 });
 test("en Android cada aviso va a su canal: urgentes, normales y recordatorios", () => {
   const channel = (kind: string) => (toFcm({ ...message, kind }, { platform: "android", pushToken: "t" }, NOW) as any).android.notification.channel_id;
-  assert.deepEqual(["new-order", "cook", "serve", "offer"].map(channel), ["pedidos", "pedidos", "pedidos", "pedidos"]);
+  assert.deepEqual(["new-order", "cook", "serve", "offer"].map(channel), ["nuevos", "pedidos", "pedidos", "pedidos"]);
   assert.deepEqual(["accepted", "on-the-way", "reservation", "test"].map(channel), ["avisos", "avisos", "avisos", "avisos"]);
   assert.equal(channel("rate"), "recordatorios");
+});
+test("el pedido ya respondido reemplaza al aviso que sonaba, sin ruido", () => {
+  const android = (kind: string, dedupeKey: string) => (toFcm({ ...message, kind, dedupeKey }, { platform: "android", pushToken: "t" }, NOW) as any).android.notification;
+  const [ringing, answered] = [android("new-order", "order:9:new-order:1:4"), android("answered", "order:9:new-order:done:4")];
+  assert.equal(answered.tag, ringing.tag);
+  assert.equal(answered.channel_id, "silencio");
+  assert.equal(answered.sound, undefined);
 });

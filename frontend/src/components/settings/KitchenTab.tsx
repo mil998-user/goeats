@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Monitor, Printer } from "lucide-react";
+import { IS_APP } from "../../platform/app";
 import { appConfirm } from "../AppDialogs";
 import { usePrinting } from "../../context/usePrinting";
 import { apiRequest } from "../../utils/api";
@@ -110,7 +111,8 @@ export const KitchenTab: React.FC<{ onDone: (text: string) => void }> = ({ onDon
                 <option value={58}>58 mm (angosto)</option>
               </select>
             </Field>
-            {isStation && (
+            {isStation && IS_APP && <p className="set-note">Con cada comanda suena un aviso y alguien toca Imprimir. Android siempre pide confirmar la impresora.</p>}
+            {isStation && !IS_APP && (
               <>
                 <SwitchRow
                   title="Imprimir sin tocar"

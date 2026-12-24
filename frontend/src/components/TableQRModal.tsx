@@ -1,3 +1,4 @@
+import { IS_APP } from "../platform/app";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Download, ExternalLink, Printer, RefreshCw, X } from "lucide-react";
@@ -85,9 +86,24 @@ const QRDialog: React.FC<TableQRModalProps> = ({
     const clear = () => setPrinting([]);
     window.addEventListener("afterprint", clear);
     const pictures = [...document.querySelectorAll<HTMLImageElement>("#qr-print img")];
-    Promise.all(pictures.map((img) => img.decode().catch(() => undefined))).then(() => window.print());
+    Promise.all(pictures.map((img) => img.decode().catch(() => undefined))).then(async () => {
+      if (!IS_APP) return window.print();
+      await (await import("../platform/phone")).printPage("Códigos QR").catch((error) => setError(error.message));
+      clear();
+    });
     return () => window.removeEventListener("afterprint", clear);
   }, [printing]);
+
+  // A download link does nothing inside an app
+  const saveInApp = async (event: React.MouseEvent) => {
+    if (!IS_APP || !picture || !table) return;
+    event.preventDefault();
+    try {
+      await (await import("../platform/phone")).saveFile(`QR-Mesa-${table.number}.png`, await (await fetch(picture)).blob());
+    } catch {
+      setError("No se pudo guardar el código. Inténtalo otra vez.");
+    }
+  };
 
   const printAll = async () => {
     setBusy(true);
@@ -164,7 +180,7 @@ const QRDialog: React.FC<TableQRModalProps> = ({
             {tableKey && <section className="tq-card">
               {picture && <img src={picture} alt={`Tarjeta con el código QR de la Mesa ${table.number}`} />}
               <div className="tq-actions">
-                <a className="glow-btn" href={picture || undefined} download={`QR-Mesa-${table.number}.png`}><Download size={18} aria-hidden="true" /> Descargar</a>
+                <a className="glow-btn" href={picture || undefined} download={`QR-Mesa-${table.number}.png`} onClick={saveInApp}><Download size={18} aria-hidden="true" /> Descargar</a>
                 <button type="button" onClick={() => picture && setPrinting([picture])}><Printer size={18} aria-hidden="true" /> Imprimir Mesa {table.number}</button>
                 {tables.length > 1 && (
                   <button type="button" onClick={printAll} disabled={busy}><Printer size={18} aria-hidden="true" /> {busy ? "Preparando..." : `Imprimir las ${tables.length} mesas`}</button>

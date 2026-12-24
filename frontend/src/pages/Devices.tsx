@@ -1,12 +1,15 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { Monitor, Smartphone } from "lucide-react";
 import { appConfirm } from "../components/AppDialogs";
+import { APP, IS_APP } from "../platform/app";
 import { PushSettings } from "../components/PushSettings";
 import { useNow } from "../hooks/useNow";
 import { apiRequest } from "../utils/api";
 import { errorText, useLoad } from "../utils/useLoad";
 import "../styles/admin.css";
+
+const PhoneCare = IS_APP && APP === "socios" ? lazy(() => import("../platform/PhoneCare").then((m) => ({ default: m.PhoneCare }))) : null;
 
 interface Device {
   id: number;
@@ -55,6 +58,7 @@ export const Devices: React.FC = () => {
         </div>
       </div>
       <PushSettings />
+      {PhoneCare && <Suspense><PhoneCare /></Suspense>}
       <section className="adm-block">
         <div className="adm-block-head">
           <div>

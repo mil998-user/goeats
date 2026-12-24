@@ -20,6 +20,7 @@ export interface TrackableOrder {
   deliveryLng?: number | null;
   driverLat?: number | null;
   driverLng?: number | null;
+  driverSeenAt?: string | null; // Last signal of the driver
   restaurant: { mapLatitude?: number | null; mapLongitude?: number | null };
 }
 
@@ -99,13 +100,14 @@ function getTrackerView(order: TrackableOrder, now: number): TrackerView {
       }
       const hasDriver = order.driverLat != null && order.driverLng != null && order.deliveryLat != null && order.deliveryLng != null;
       const leftKm = hasDriver ? km(order.driverLat!, order.driverLng!, order.deliveryLat!, order.deliveryLng!) : routeKm;
+      const silentMin = hasDriver && order.driverSeenAt ? Math.floor((now - new Date(order.driverSeenAt).getTime()) / 60000) : 0;
       const done = routeKm && leftKm != null ? 1 - leftKm / routeKm : 0.1;
       return {
         step: 2,
         progress: at(2, clamp(done, 0.05, 0.95)),
         title: "Tu pedido va en camino",
         eta: leftKm != null && leftKm < 0.08 ? "Está llegando" : `Llega en ~${leftKm != null ? rideMinutesStraight(leftKm) : ride} min`,
-        detail: order.deliveryDriver?.name ? `${order.deliveryDriver.name.split(" ")[0]} lo lleva` : null,
+        detail: silentMin >= 2 ? `Última ubicación hace ${silentMin} min` : order.deliveryDriver?.name ? `${order.deliveryDriver.name.split(" ")[0]} lo lleva` : null,
       };
     }
     case "DELIVERED":

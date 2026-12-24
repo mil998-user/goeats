@@ -58,6 +58,7 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
             id: true,
             name: true,
             role: true,
+            lastLocationAt: true,
           },
         },
         // What the customer already rated; the driver rating of the customer stays internal
@@ -65,7 +66,12 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
       },
     });
 
-    return res.status(200).json({ success: true, orders });
+    // When the driver was last seen, only while they carry this order
+    const list = orders.map(({ deliveryDriver, ...order }) => {
+      const { lastLocationAt, ...driver } = deliveryDriver ?? { lastLocationAt: null };
+      return { ...order, deliveryDriver: deliveryDriver && driver, driverSeenAt: order.status === "DELIVERING" ? lastLocationAt : null };
+    });
+    return res.status(200).json({ success: true, orders: list });
   } catch (error) {
     next(error);
   }

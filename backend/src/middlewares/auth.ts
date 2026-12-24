@@ -37,7 +37,11 @@ export async function getSessionUser(token: string): Promise<TokenPayload | null
   } catch (error) {
     return null;
   }
+  return readAccount(decoded);
+}
 
+type Signed = Pick<TokenPayload, "userId" | "deviceId"> & { pv?: string; keyTime?: number };
+export async function readAccount(decoded: Signed): Promise<TokenPayload | null> {
   const user = await prisma.user.findUnique({
     where: { id: decoded.userId },
     select: {

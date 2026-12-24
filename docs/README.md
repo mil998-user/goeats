@@ -10,6 +10,7 @@
 docs/
 ├── README.md                          <- Este archivo (Índice Maestro y Guía de Navegación)
 ├── SISTEMA_GOEATS_DOCUMENTACION.md    <- Documentación general del sistema
+├── GUIA_APPS_PARA_EL_EQUIPO.md        <- Qué falta para terminar las apps GoEats y GoEats Socios, paso a paso
 ├── historial_de_cambios.md            <- Registro de cambios y mejoras
 ├── PLAN_EQUIPO_MVP.md                 <- Plan del equipo por fases, reglas de trabajo y dudas abiertas
 │
@@ -21,7 +22,7 @@ docs/
 └── arquitectura/                      <- Mapas exactos de código fuente (rutas, modelos y componentes)
     ├── mapa_backend.md                <- Rutas Express, Prisma schema, Socket.io y controladores
     ├── mapa_frontend.md               <- Páginas React, componentes, estados y pantallas POS/Repartidor
-    └── mapa_mobile.md                 <- Aplicación Flutter (goeats_customer_app), providers y servicios
+    └── mapa_mobile.md                 <- App anterior en Flutter (goeats_customer_app). Sin uso
 ```
 
 ---
@@ -35,7 +36,7 @@ docs/
 | **Cortes de 5 horas y liquidaciones a motorizados** | [03_liquidacion_cortes.md](../docs/repartidores/03_liquidacion_cortes.md) | [SuperAdmin.tsx](../frontend/src/pages/SuperAdmin.tsx) y backend `/delivery/recharge` |
 | **Modelos de Base de Datos y Entidades** | [mapa_backend.md](../docs/arquitectura/mapa_backend.md) | [schema.prisma](../backend/prisma/schema.prisma) |
 | **Punto de Venta (POS) y Facturación SRI** | [mapa_frontend.md](../docs/arquitectura/mapa_frontend.md) | [POS.tsx](../frontend/src/pages/POS.tsx) |
-| **App Móvil de Clientes / Pedidos** | [mapa_mobile.md](../docs/arquitectura/mapa_mobile.md) | [goeats_customer_app/lib/](../goeats_customer_app/lib) |
+| **Apps GoEats (clientes) y GoEats Socios** | [GUIA_APPS_PARA_EL_EQUIPO.md](GUIA_APPS_PARA_EL_EQUIPO.md) | [platform/](../frontend/src/platform) y [apps/](../frontend/apps) |
 
 ---
 

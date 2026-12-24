@@ -99,6 +99,9 @@
 .drv-money .drv-money-none { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
 
 .drv-notice { margin: 0; padding: 14px 16px; border-radius: var(--r-ctl); background: var(--po-soft); font-size: 16px; line-height: 1.45; color: var(--text-primary); }
+.drv-ask { display: grid; gap: 12px; margin-bottom: 20px; padding: 18px; border: 1px solid var(--po-line); border-radius: var(--r-sheet); font-size: 16px; line-height: 1.5; }
+.drv-ask h2, .drv-ask p { margin: 0; }
+.drv-ask h2 { font-size: 20px; font-weight: 800; }
 .drv-page > .drv-notice, .drv-list > .drv-notice { margin-bottom: 16px; }
 .app-shell .app-content .drv-page :is(.drv-facts, .drv-panel) h3 { margin: 0 0 10px; font-size: 20px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
 .drv-facts ul { margin: 0; padding: 0; list-style: none; font-size: 17px; line-height: 1.6; }

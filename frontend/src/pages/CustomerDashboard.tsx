@@ -72,6 +72,7 @@ interface Order {
   deliveryLng?: number | null;
   driverLat?: number | null;
   driverLng?: number | null;
+  driverSeenAt?: string | null;
   deliveryDriver: {
     id: number;
     name: string;
@@ -268,17 +269,17 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
     // Join the order room
     socket.emit("join-order", trackingOrder.id);
 
-    const handleLocationUpdate = (data: { orderId: number; driverLat: number; driverLng: number }) => {
+    const handleLocationUpdate = (data: { orderId: number; driverLat: number; driverLng: number; timestamp: string }) => {
       if (data.orderId === trackingOrder.id) {
         setTrackingOrder((prev) =>
           prev && prev.id === data.orderId
-            ? { ...prev, driverLat: data.driverLat, driverLng: data.driverLng }
+            ? { ...prev, driverLat: data.driverLat, driverLng: data.driverLng, driverSeenAt: data.timestamp }
             : prev
         );
         setOrders((prev) =>
           prev.map((o) =>
             o.id === data.orderId
-              ? { ...o, driverLat: data.driverLat, driverLng: data.driverLng }
+              ? { ...o, driverLat: data.driverLat, driverLng: data.driverLng, driverSeenAt: data.timestamp }
               : o
           )
         );

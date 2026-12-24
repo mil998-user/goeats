@@ -4,6 +4,7 @@ import { authMiddleware } from "../../middlewares/auth";
 import { announceAdmin } from "../../config/live";
 import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
+import { startTracking, track } from "./tracking.controller";
 import {
   getAvailableOrders,
   takeOrder,
@@ -36,6 +37,9 @@ import {
 
 const router = Router();
 
+// The phone sends this one with its own key, not with the session
+router.post("/track", track);
+
 // Apply auth middleware to all delivery routes
 router.use(authMiddleware);
 
@@ -49,6 +53,7 @@ router.post("/pass/:id", authorize([Role.MOTORIZADO]), passOrder);
 router.post("/cancel/:id", authorize([Role.MOTORIZADO]), cancelByDriver);
 router.post("/no-show/:id", authorize([Role.MOTORIZADO]), reportNoShow);
 router.post("/location", authorize([Role.MOTORIZADO]), updateDriverLocation);
+router.post("/tracking", authorize([Role.MOTORIZADO]), startTracking);
 router.get("/active", authorize([Role.MOTORIZADO]), getDriverActiveOrders);
 router.get("/wallet", authorize([Role.MOTORIZADO]), getDriverWalletHistory);
 router.get("/history", authorize([Role.MOTORIZADO]), getDriverDeliveryHistory);

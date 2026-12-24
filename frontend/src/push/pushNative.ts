@@ -1,3 +1,4 @@
+import { APP } from "../platform/app";
 import type { PushAdapter } from "./push";
 
 type State = ReturnType<PushAdapter["status"]>;
@@ -8,7 +9,13 @@ const read = (receive: string): State => (receive === "granted" || receive === "
 // The server chooses the channel of each notice (backend/src/modules/push/pushRules.ts)
 async function makeChannels() {
   const { FirebaseMessaging, Importance } = await plugin();
+  // Android keeps the sound a channel was born with: another sound needs another id
+  const forStaff = [
+    { id: "nuevos", name: "Pedidos nuevos", description: "Suena hasta 24 segundos, o hasta que alguien responda", importance: Importance.High, vibration: true, sound: "pedido_nuevo.ogg" },
+    { id: "silencio", name: "Pedidos ya respondidos", description: "No suena: apaga el aviso anterior", importance: Importance.Low },
+  ];
   await Promise.all([
+    ...(APP === "socios" ? forStaff.map((channel) => FirebaseMessaging.createChannel(channel)) : []),
     FirebaseMessaging.createChannel({ id: "pedidos", name: "Pedidos", description: "Lo que hay que atender ya", importance: Importance.High, vibration: true }),
     FirebaseMessaging.createChannel({ id: "avisos", name: "Avisos", description: "Cómo va tu pedido, reservas y pagos", importance: Importance.High }),
     FirebaseMessaging.createChannel({ id: "recordatorios", name: "Recordatorios", description: "Calificar y otros recordatorios", importance: Importance.Default }),

@@ -151,7 +151,7 @@ Aprobar una entrega aprueba las suyas, no las de las siguientes.
 | 1 | Ninguna |
 | 2 | `firebase-admin` (servidor), `firebase` (web, se descarga solo al activar avisos) |
 | 3 | `@capacitor/core`, `cli`, `android`, `ios`, `app`, `browser`, `camera`, `geolocation`, `haptics`, `keyboard`, `network`, `share`, `splash-screen`; `@capacitor-firebase/messaging` 9; un almacén cifrado compatible con Capacitor 9, por elegir y mostrar antes de instalar |
-| 4 | `@capacitor-community/background-geolocation` 2 |
+| 4 | Ninguna: se hizo con código propio en lugar de `@capacitor-community/background-geolocation` |
 
 ## 12. Fuera de este plan
 
@@ -544,6 +544,11 @@ export interface PushAdapter {
 - [ ] Buscar en el paquete final confirma que no hay simuladores, llaves ni direcciones locales.
 
 ## Entrega 4. App GoEats Socios
+
+> **Avance del 24 dic 2026, solo en local.** Programadas las tareas 1 a 5 para Android. El código Java no se ha compilado todavía, y la aceptación sigue pendiente.
+> - **No se usó `@capacitor-community/background-geolocation`.** El dueño pidió no descargar nada, y un servicio propio manda la ubicación al servidor sin depender de la página.
+> - **La app sí imprime**, con la ventana de impresión de Android.
+> - Lo que falta está en `docs/GUIA_APPS_PARA_EL_EQUIPO.md`.
 
 1. Inicio según el rol, con las pantallas actuales.
 2. Motorizado: ubicación con la pantalla apagada solo durante un pedido. Los puntos sin señal se descartan si tienen más de 30 s; el cliente ve "Última ubicación hace X min".

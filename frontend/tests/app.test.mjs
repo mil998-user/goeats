@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createKeeper } from "../src/platform/keeper.ts";
-import { isOlder, pathFromLink, roleProblem } from "../src/platform/rules.ts";
+import { careSteps, isOlder, pathFromLink, ringsNow, roleProblem } from "../src/platform/rules.ts";
 
 const HOUR = 3600_000;
 const pass = (hours, n = 0) => `h.${Buffer.from(JSON.stringify({ exp: Math.floor((Date.now() + hours * HOUR) / 1000), n })).toString("base64url")}.s`;
@@ -80,4 +80,14 @@ test("un enlace solo abre páginas propias de GoEats", () => {
   assert.equal(pathFromLink("https://goeats.example.otra.com/r/x", web), null);
   assert.equal(pathFromLink(`${web}/admin/restaurants`, web), null);
   assert.equal(pathFromLink("javascript:alert(1)", web), null);
+});
+test("el pedido nuevo suena 20 segundos al llegar y en los minutos 1, 3 y 5", () => {
+  const seconds = [0, 19, 20, 59, 60, 79, 80, 120, 180, 199, 200, 300, 319, 320, 900];
+  assert.deepEqual(seconds.filter((s) => ringsNow(s * 1000)), [0, 19, 60, 79, 180, 199, 300, 319]);
+});
+test("cada marca tiene sus pasos para que la batería no calle los avisos", () => {
+  assert.match(careSteps("Xiaomi").join(" "), /Inicio automático/);
+  assert.match(careSteps("samsung").join(" "), /suspensión/);
+  assert.match(careSteps("HUAWEI").join(" "), /Inicio de aplicaciones/);
+  assert.ok(careSteps("").length > 0);
 });

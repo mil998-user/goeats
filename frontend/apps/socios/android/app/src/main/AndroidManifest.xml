@@ -29,6 +29,9 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/brand_red" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />
 
+        <!-- Shares the position of the driver only while they carry an order -->
+        <service android:name=".TrackingService" android:exported="false" android:foregroundServiceType="location" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -44,9 +47,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Only while the app is open: to place the address on the map -->
+    <!-- "Always" (ACCESS_BACKGROUND_LOCATION) is not asked: sharing starts with the app open and a fixed notice -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
