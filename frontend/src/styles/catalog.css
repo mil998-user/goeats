@@ -150,6 +150,9 @@
 .pc-dish-img { order: -1; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .pc-promo { padding: 2px 6px; border-radius: var(--r-tag); background: var(--brand-red); color: var(--brand-white); font-weight: 700; }
 
+.pc-plus { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--r-tag); background: var(--brand-yellow); color: var(--brand-black); font-size: 14px; font-weight: 700; }
+.pc-price strong small { color: var(--text-primary); text-align: right; }
+
 /* Agregar: toda la fila es el boton; nombre a la izquierda y precio a la derecha */
 .pc-page .price-pill {
   width: 100%;
@@ -161,7 +164,8 @@
   font-size: 15px;
 }
 .pc-page .price-pill > svg { flex: none; color: var(--brand-red); }
-.price-pill-name { flex: 1; min-width: 0; font-weight: 500; }
+.price-pill-name { flex: 1 1 72px; min-width: min-content; font-weight: 500; }
+.pc-page .price-pill { flex-wrap: wrap; }
 .pc-page .price-pill strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pc-page .price-pill:hover { background: var(--brand-yellow); color: var(--brand-black); }
 .pc-page .price-pill:focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }

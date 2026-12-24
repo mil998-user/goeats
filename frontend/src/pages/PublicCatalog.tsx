@@ -44,6 +44,8 @@ interface Variant {
   price: number;
   regularPrice?: number | null; // normal price while the dish is on promotion
   promoEndsAt?: string | null;
+  plusPrice?: number | null; // what it would cost with Plus
+  forPlus?: boolean; // the price is already the Plus one
   stockLimit: number | null;
   leftToday?: number | null; // what is left of the daily limit
   options: string | null;
@@ -493,6 +495,14 @@ export const PublicCatalog: React.FC = () => {
     loadCatalog();
   }, [slug, activeTableId]);
   useLive({ topics: ["menu", "restaurant", "rates"], watch: { name: "watch-restaurant", data: { slug } }, waitMs: 1000 }, () => loadCatalog(true));
+  // Plus on or off, or someone signed in: their prices change
+  const priceKey = `${user?.id ?? ""}-${user?.isPlus === true}`;
+  const loadedFor = useRef(priceKey);
+  useEffect(() => {
+    if (loadedFor.current === priceKey) return;
+    loadedFor.current = priceKey;
+    loadCatalog(true);
+  }, [priceKey]);
   useNow(); // "Abierto" and "Cerrado" change at their hour
 
   // Prefill customer name if logged in
@@ -925,9 +935,17 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
   // Categoria que se esta viendo: se marca en la fila de atajos y la fila se desliza hasta ella
   const [activeCatId, setActiveCatId] = useState<number | null>(null);
   const catChipsRef = useRef<HTMLElement>(null);
+  // The dishes on promotion go first, and stay in their own category too
+  const promoDishes = categories.flatMap((cat) => cat.items).flatMap((item) => {
+    const variants = item.variants.filter((v) => v.regularPrice);
+    return variants.length > 0 ? [{ ...item, variants }] : [];
+  });
+  const sections = promoDishes.length > 0
+    ? [{ id: 0, name: "Promociones", description: promoDishes.some((d) => d.variants.some((v) => v.plusPrice)) ? "Para todos. Con GoEats Plus pagas aún menos." : null, items: promoDishes }, ...categories]
+    : categories;
   useEffect(() => {
     if (loading || inCheckout || categories.length < 2 || typeof IntersectionObserver === "undefined") return;
-    const sections = categories
+    const bands = [{ id: 0 }, ...categories]
       .map((cat) => document.getElementById(`cat-${cat.id}`))
       .filter((el): el is HTMLElement => !!el);
     const observer = new IntersectionObserver(
@@ -937,7 +955,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       },
       { rootMargin: "-140px 0px -55% 0px" }
     );
-    sections.forEach((el) => observer.observe(el));
+    bands.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [loading, categories, inCheckout]);
   useEffect(() => {
@@ -1803,9 +1821,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           ) : (
             <div className="pc-menu">
               {/* Atajos a cada categoria de la carta */}
-              {categories.length > 1 && (
+              {sections.length > 1 && (
                 <nav className="cat-chips" aria-label="Categorías de la carta" ref={catChipsRef}>
-                  {categories.map((cat) => (
+                  {sections.map((cat) => (
                     <button
                       key={cat.id}
                       type="button"
@@ -1819,7 +1837,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   ))}
                 </nav>
               )}
-              {categories.map((cat) => (
+              {sections.map((cat) => (
                 <section key={cat.id} id={`cat-${cat.id}`} className="cat-section pc-band" data-reveal>
                   <h2 className="pc-band-title">{cat.name}</h2>
                   {cat.description && <p className="pc-band-desc">{cat.description}</p>}
@@ -1836,7 +1854,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                             {menuOnly ? item.variants.map((v) => (
                               <p key={v.id} className="pc-price">
                                 <span>{v.name === "Unidad" ? "Precio" : v.name}{readGroups(v.options, v.id).map((group) => <small key={group.name}>{group.name}: {group.choices.map((choice) => choice.name).join(", ")}</small>)}</span>
-                                <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}</strong>
+                                <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}{v.plusPrice && <small>Con Plus ${v.plusPrice.toFixed(2)}</small>}</strong>
                               </p>
                             )) : item.variants.map((v) => (
                               <button key={v.id} className="price-pill" disabled={v.leftToday === 0} onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={v.leftToday === 0 ? `${item.name} ${v.name}: agotado por hoy` : `Agregar ${item.name} ${v.name} al pedido`}>
@@ -1846,11 +1864,16 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                                 {v.regularPrice && (
                                   <span data-testid="catalog-promo" style={{ fontSize: "0.85rem" }}>
                                     <s style={{ opacity: 0.7 }}>${v.regularPrice.toFixed(2)}</s>{" "}
-                                    <span className="pc-promo">Promo</span>
+                                    <span className="pc-promo">{v.forPlus ? "Tu precio Plus" : "Promo"}</span>
                                   </span>
                                 )}
                               </button>
                             ))}
+                            {!menuOnly && item.variants.some((v) => v.plusPrice) && (
+                              <p className="pc-plus" data-testid="plus-price">
+                                Con Plus: {item.variants.filter((v) => v.plusPrice).map((v) => (item.variants.length > 1 ? `${v.name} ` : "") + `$${v.plusPrice!.toFixed(2)}`).join(", ")}
+                              </p>
+                            )}
                           </div>
                         </div>
 

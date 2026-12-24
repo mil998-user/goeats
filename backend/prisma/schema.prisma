@@ -95,6 +95,7 @@ model Restaurant {
   autoAcceptCash               Boolean          @default(false) // Pedidos en linea en efectivo pasan solos a cocina (17 dic)
   kitchenMode                  KitchenMode      @default(SCREEN) // TICKETS: la cocina trabaja solo con comandas impresas
   readyReminderMin             Int              @default(20) // Solo comandas: minutos para recordar "Está listo"
+  needsFirstPromo              Boolean          @default(false) // Local nuevo: no sale en la lista hasta tener su promoción mínima
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
 
@@ -123,8 +124,8 @@ model Restaurant {
 }
 
 model Issuer {
-  id                   Int      @id @default(autoincrement())
-  ruc                  String   @unique
+  id                   Int       @id @default(autoincrement())
+  ruc                  String    @unique
   nombres              String
   apellidos            String
   nombreEmpresa        String
@@ -132,18 +133,18 @@ model Issuer {
   direccion            String
   email                String
   celular              String
-  establecimiento      String   @default("001")
-  puntoEmision         String   @default("001")
-  obligadoContabilidad Boolean  @default(false)
-  regimen              String   @default("REGIMEN GENERAL")
-  ambiente             Int      @default(1) // 1 = Pruebas, 2 = Producción
-  firmaElectronica     String?  @db.LongText // Base64 de firma p12
+  establecimiento      String    @default("001")
+  puntoEmision         String    @default("001")
+  obligadoContabilidad Boolean   @default(false)
+  regimen              String    @default("REGIMEN GENERAL")
+  ambiente             Int       @default(1) // 1 = Pruebas, 2 = Producción
+  firmaElectronica     String?   @db.LongText // Base64 de firma p12
   codigoSri            String? // Clave de firma .p12
   firmaVence           DateTime? // Vencimiento de la firma
-  startSecuencial      String   @default("000000001")
-  logo                 String?  @db.LongText
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  startSecuencial      String    @default("000000001")
+  logo                 String?   @db.LongText
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   invoices   Invoice[]
   restaurant Restaurant?
@@ -187,6 +188,7 @@ model User {
   preparedItems           OrderItem[]         @relation("PreparedItems")
   customerOrders          Order[]             @relation("CustomerOrders")
   saasOrders              SaaSOrder[]         @relation("SaaSUserOrders")
+  paymentIntents          PaymentIntent[]
 
   restaurantId Int?
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
@@ -252,16 +254,17 @@ model MenuItem {
 }
 
 model MenuItemVariant {
-  id          Int       @id @default(autoincrement())
-  name        String // e.g. "Personal", "Familiar", "Unidad"
-  code        String? // SKU
-  price       Float
-  stockLimit  Int? // Límite diario, null = sin límite
-  options     String?   @db.Text // JSON de opciones / modificadores
-  promoPrice  Float? // Precio de promoción, menor que price
-  promoEndsAt DateTime? // Hasta cuándo vale la promoción
-  menuItemId  Int
-  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  id             Int       @id @default(autoincrement())
+  name           String // e.g. "Personal", "Familiar", "Unidad"
+  code           String? // SKU
+  price          Float
+  stockLimit     Int? // Límite diario, null = sin límite
+  options        String?   @db.Text // JSON de opciones / modificadores
+  promoPrice     Float? // Precio de promoción, menor que price
+  plusPromoPrice Float? // El mismo plato para clientes Plus, menor que promoPrice
+  promoEndsAt    DateTime? // Hasta cuándo vale la promoción
+  menuItemId     Int
+  menuItem       MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 
   recipeIngredients RecipeIngredient[]
   orderItems        OrderItem[]
@@ -354,13 +357,13 @@ enum PrintJobStatus {
 
 // Comanda de cocina: lo que se avisó de un pedido. Nunca cambia después de creada
 model KitchenTicket {
-  id           Int               @id @default(autoincrement())
-  kind         KitchenTicketKind
-  dataJson     String            @db.LongText // Encabezado, platos nuevos y anulados
-  orderId      Int? // Vacio solo en la comanda de prueba
-  order        Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  createdAt    DateTime          @default(now())
-  jobs         PrintJob[]
+  id        Int               @id @default(autoincrement())
+  kind      KitchenTicketKind
+  dataJson  String            @db.LongText // Encabezado, platos nuevos y anulados
+  orderId   Int? // Vacio solo en la comanda de prueba
+  order     Order?            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime          @default(now())
+  jobs      PrintJob[]
 }
 
 // Cada vez que una comanda tiene que salir en papel
@@ -788,6 +791,35 @@ model SaaSOrder {
   status                String // "PENDING", "APPROVED", "REJECTED"
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+}
+
+// Un cobro con PayPhone, desde que se abre hasta que se confirma. Nunca guarda datos de la tarjeta
+model PaymentIntent {
+  id                  Int       @id @default(autoincrement())
+  clientTransactionId String    @unique @db.VarChar(50) // Nuestro número, el que viaja a PayPhone
+  userId              Int
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                String    @db.VarChar(30) // PLUS_SUBSCRIPTION
+  planName            String
+  amountCents         Int // Lo que se debe cobrar, exacto
+  status              String    @default("OPEN") @db.VarChar(20) // OPEN, CONFIRMING, PAID, CANCELED, EXPIRED, REVIEW
+  payphoneId          String?   @unique @db.VarChar(40) // El número de PayPhone
+  payUrl              String?   @db.Text
+  attempts            Int       @default(0) // Veces que se pidió la confirmación
+  checkedAt           DateTime? // Última vez que se pidió la confirmación
+  saasOrderId         Int? // La compra que creó
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+// Reglas de GoEats para todos los locales: una sola fila
+model PlatformSetting {
+  id             Int      @id @default(1)
+  minPromoDishes Int      @default(1) // Platos en promoción que debe tener cada local
+  updatedAt      DateTime @updatedAt
 }
 
 model SaaSCategory {

@@ -162,7 +162,8 @@ Promociones por push, widgets, entrada con Google, Apple o Facebook en la app, a
 - El cliente toca "Pagar" y PayPhone se abre en una **ventana segura encima de la app**. Al terminar se cierra sola y vuelve a su compra. PayPhone prohíbe mostrar su página incrustada (`webview` o `iframe`), por eso se usa la ventana del sistema y no una pantalla nuestra.
 - GoEats nunca ve ni guarda los datos de la tarjeta.
 - El servidor crea el cobro con el precio del plan y lo confirma con PayPhone. Plus se activa **solo** si PayPhone responde aprobado, con el mismo valor y la misma compra. Lo que diga el teléfono no cuenta.
-- PayPhone devuelve el dinero si no se confirma en 5 minutos. El servidor revisa los cobros abiertos cada 30 segundos, aunque el cliente cierre la app.
+- PayPhone devuelve el dinero si no se confirma en 5 minutos. Si PayPhone no contesta al confirmar, el servidor vuelve a preguntar cada 30 segundos, aunque el cliente cierre la app. Solo puede preguntar si el cliente alcanzó a volver, porque ahí llega el número del pago; si cierra antes, no hay Plus y PayPhone devuelve el dinero solo.
+- Un pago con respuesta dudosa (otro valor, o PayPhone no lo reconoce tras un corte) no activa nada: queda en Pagos para que lo revise el Administrador.
 - Confirmar dos veces el mismo pago no suma dos meses.
 - Primera versión: se paga por período, sin renovación automática, con recordatorio 3 días antes. Guardar la tarjeta para renovar sola pide una autorización de PayPhone de 3 a 5 días hábiles; va después.
 - PayPhone publica un costo de 5 % + IVA por cobro con tarjeta. Hay que contarlo en el precio de Plus.
@@ -338,9 +339,17 @@ El envío de ubicación del motorizado y el respaldo de 20 s de impresión se ma
 
 **Decisiones fijas:** `MenuItemVariant.plusPromoPrice Float?`; `getEffectivePrice(variant, { isPlus, now })` en `utils/promotions.ts`, usado por web, mesa, caja y reportes; el mínimo de promociones en la configuración general. Pagos en `modules/payments/`: modelo `PaymentIntent` (compra, valor en centavos, `clientTransactionId` único, estado, vencimiento), `Prepare` y `V2/Confirm` de PayPhone detrás de una interfaz que las pruebas reemplazan. Credenciales solo en el servidor.
 
-**Pruebas que mandan:** el precio Plus no se cobra a quien no es Plus ni a un Plus vencido; Plus no puede costar igual o más que la promoción; un pago aprobado con otro valor no activa nada; confirmar dos veces activa una vez; cerrar la app tras pagar igual activa Plus; un pago cancelado no activa; al vencer Plus a mitad de compra, el cliente ve el precio nuevo antes de confirmar.
+**Pruebas que mandan:** el precio Plus no se cobra a quien no es Plus ni a un Plus vencido; Plus no puede costar igual o más que la promoción; un pago aprobado con otro valor no activa nada; confirmar dos veces activa una vez; si PayPhone no contesta al confirmar, el servidor insiste y activa Plus; un pago cancelado no activa; al vencer Plus a mitad de compra, el cliente ve el precio nuevo antes de confirmar.
 
-El paso a paso se escribe al empezarla.
+**Estado: programada y probada en local (24 dic).**
+
+- [x] Precio Plus por plato, igual en web, mesa, caja y agregados a un pedido
+- [x] Mínimo de platos por local, aviso al dueño, correos y lista del Administrador
+- [x] Local nuevo oculto hasta tener su primera promoción
+- [x] Compra de Plus con PayPhone, y página de demostración mientras no haya cuenta
+- [x] "Cliente Plus" en caja, por cédula
+- [ ] Cobro real con la cuenta PayPhone Business del dueño, con dominio y HTTPS
+- [ ] La ventana de pago dentro de la app (Entrega 3)
 
 ---
 

@@ -247,6 +247,7 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
           address: address || null,
           phone: phone || null,
           status: "PENDING", // Queda pendiente de aprobación por el SuperAdmin
+          needsFirstPromo: true,
         },
       });
 

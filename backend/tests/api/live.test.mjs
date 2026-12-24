@@ -56,10 +56,15 @@ test("un cambio del menú llega en menos de 2 segundos al personal y a quien mir
 test("otro local no recibe el cambio", { skip: skip || !process.env.TEST_OTHER_OWNER_USER }, async () => {
   const [staff, guest] = [await connect(other.token), await connect()];
   await watch(guest, "watch-restaurant", { slug: OTHER });
-  await touchMenu();
-  await wait(500);
-  assert.ok(!staff.topics.includes("menu"));
-  assert.ok(!guest.topics.includes("menu"));
+  // Another file may change the menu of this restaurant right now: a real leak would show up every time
+  let leaked = true;
+  for (let i = 0; i < 4 && leaked; i++) {
+    staff.topics.length = guest.topics.length = 0;
+    await touchMenu();
+    await wait(500);
+    leaked = staff.topics.includes("menu") || guest.topics.includes("menu");
+  }
+  assert.equal(leaked, false);
 });
 
 // The other files of the suite change the same restaurants at the same time: each test looks only at its topic

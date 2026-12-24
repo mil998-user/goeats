@@ -1,3 +1,4 @@
+import { PromoNotice } from "../components/PromoNotice";
 import { showQuantity } from "../utils/quantity";
 import React, { useEffect, useState } from "react";
 import { CountUp } from "../components/CountUp";
@@ -149,6 +150,7 @@ export const Reports: React.FC = () => {
 
   return (
     <div style={{ padding: "30px", minHeight: "100vh", backgroundColor: "var(--bg-primary)" }}>
+      <PromoNotice />
       {/* Header and Filter */}
       <div style={{
         display: "flex",

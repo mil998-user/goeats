@@ -5,7 +5,7 @@ import { createRefreshQueue } from "../utils/refreshQueue";
 // What the server announces (backend/src/config/live.ts)
 export type LiveTopic =
   | "menu" | "restaurant" | "orders" | "tables" | "staff" | "registers" | "inventory" | "customers" | "billing"
-  | "restaurants-list" | "categories" | "plans" | "rates" | "accounts";
+  | "restaurants-list" | "categories" | "plans" | "rates" | "promotions" | "accounts";
 
 // Public pages say what they are looking at; no account needed
 export type LiveWatch = "watch-list" | "watch-restaurant" | "watch-table-order";

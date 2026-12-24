@@ -262,3 +262,44 @@
     justify-content: center;
   }
 }
+
+/* ---------- Comprar Plus: elegir cómo pagar, esperar a PayPhone y resultado ---------- */
+.pk { display: grid; gap: 14px; }
+.pk-plan { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--po-line); font-size: 16px; font-weight: 600; }
+.pk-plan strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pk-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pk-methods button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.pk-methods button[aria-pressed="true"]:not(:disabled) { border-color: var(--text-primary); background: var(--text-primary); color: var(--surface); }
+.pk-methods button:disabled { color: var(--text-secondary); cursor: not-allowed; }
+.pk-methods svg { flex: none; }
+.pk-help { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.pk-error { margin: 0; padding: 10px 14px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--brand-red) 8%, var(--surface)); color: #a81c12; font-size: 14px; font-weight: 600; }
+.pk-main { width: 100%; min-height: 48px; justify-content: center; }
+.pk-file { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.pk-file input { max-width: 100%; font-size: 14px; }
+.pk-done { display: grid; justify-items: center; gap: 12px; padding: 12px 0; text-align: center; }
+.pk-done h3 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; }
+.pk-done p { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.pk-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--po-soft); color: var(--text-primary); }
+.pk-icon.is-good { background: color-mix(in srgb, var(--success) 14%, var(--surface)); color: #17713d; }
+.pk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1px solid var(--text-primary); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font-size: 15px; font-weight: 700; text-decoration: none; }
+.pk-link { min-height: 44px; padding: 0 12px; border: none; background: none; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.pk-spin { animation: spin 1s linear infinite; }
+
+/* Tarjeta de Plus en Mis pedidos */
+.pk-card { margin-bottom: 30px; padding: 20px; border: 1px solid var(--po-line); border-radius: var(--r-card); background: var(--surface); }
+.pk-card h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.pk-card > p { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.pk-tag { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border-radius: var(--r-tag); background: var(--brand-yellow); color: var(--brand-black); font-size: 13px; font-weight: 700; }
+.pk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pk-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin-bottom: 16px; }
+.pk-plans button { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.pk-plans button[aria-pressed="true"] { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
+.pk-plans b { font-size: 15px; }
+.pk-plans strong { font-size: 22px; font-weight: 800; }
+.pk-plans small { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.pk-buy { max-width: 440px; }
+@media (prefers-reduced-motion: reduce) { .pk-spin { animation: none; } }
+.pk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.pk-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.pk-head button { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: none; background: none; color: var(--text-primary); cursor: pointer; }

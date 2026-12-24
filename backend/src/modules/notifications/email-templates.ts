@@ -428,6 +428,36 @@ export function renderEmailTemplate(
       return { subject, templatePath: "customer/order-delivered", html };
     }
 
+    case NotificationEvent.CUSTOMER_PLUS_ENDING: {
+      const subject = `Tu GoEats Plus termina el ${data.date}`;
+      const html = renderBaseLayout({
+        title: "Tu Plus está por terminar",
+        recipientName,
+        badge: "GOEATS PLUS",
+        contentHtml: `
+          <p>Tu Plus termina el <strong>${data.date}</strong>. No se renueva solo ni se te cobra nada.</p>
+          <p>Si lo renuevas antes, los días que te quedan se suman al nuevo período.</p>
+        `,
+        actionButton: { text: "Renovar Plus", url: data.appUrl },
+      });
+      return { subject, templatePath: "customer/plus-ending", html };
+    }
+
+    case NotificationEvent.RESTAURANT_PROMO_ENDING: {
+      const subject = data.ended ? "Tu local se quedó sin su promoción" : `Tu promoción termina el ${data.date}`;
+      const html = renderBaseLayout({
+        title: data.ended ? "Falta tu plato en promoción" : "Tu promoción está por terminar",
+        recipientName,
+        badge: "PROMOCIONES",
+        contentHtml: `
+          <p>${data.ended ? `La promoción terminó el <strong>${data.date}</strong>.` : `La promoción termina el <strong>${data.date}</strong>.`}</p>
+          <p>Cada local mantiene al menos <strong>${data.min}</strong> ${data.min === 1 ? "plato" : "platos"} en promoción para todos, con un precio aún mejor para clientes Plus. Tú eliges el plato, los precios y la fecha.</p>
+        `,
+        actionButton: { text: "Elegir el plato", url: data.appUrl },
+      });
+      return { subject, templatePath: "restaurant/promo-ending", html };
+    }
+
     case NotificationEvent.ORDER_CANCELLED: {
       const subject = `Pedido #${data.orderNumber || data.orderId} cancelado — Go Eats`;
       const html = renderBaseLayout({

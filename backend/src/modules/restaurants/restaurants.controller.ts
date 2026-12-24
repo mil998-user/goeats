@@ -15,7 +15,7 @@ import { isPrepaidOrder } from "../delivery/deliveryMoney";
 import { calculateShippingCost, getShippingDistanceKm } from "../../utils/shipping";
 import { getRestaurantAverages } from "../ratings/ratings.controller";
 import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, getPictureError, roundMoney, getReceiptError, isValidPhone, readCustomerName, simulatedPaymentsAllowed } from "../../utils/validation";
-import { expirePlusIfDue } from "../../utils/plus";
+import { hasPlus } from "../../utils/plus";
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
 import { canEditOrder, hideDeliveryPin, isOrderPaid } from "../../utils/orderRules";
 import { getGroupNumbers, lockOpenBills, resolveOrderTable, tableWithGroup } from "../../utils/tables";
@@ -381,7 +381,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
           where: { isActive: true },
           include: {
             variants: {
-              select: { id: true, name: true, price: true, promoPrice: true, promoEndsAt: true, stockLimit: true, options: true },
+              select: { id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true, options: true },
             },
           },
         },
@@ -395,6 +395,9 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     const tableId = Number(req.query.tableId);
     const isAtTable = diningAreas.some((area) => area.tables.some((table) => table.id === tableId)) && (await isTableQrKey(tableId, req.query.k));
     const { basePrice, pricePerKm } = deliveryRate;
+    // A Plus member sees their own prices; everyone else, how much they would pay with it
+    const viewer = req.headers.authorization?.startsWith("Bearer ") ? await getSessionUser(req.headers.authorization.split(" ")[1]) : null;
+    const isPlus = viewer?.role === "CUSTOMER" && (await hasPlus(viewer.userId));
     const now = new Date();
     const rating = ratings.get(restaurant.id);
     const leftToday = await getLeftToday(prisma, menuCategories.flatMap((c) => c.items).flatMap((i) => i.variants));
@@ -417,7 +420,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
           .filter((item) => item.variants.length > 0)
           .map((item) => ({
             ...item,
-            variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, now), leftToday: leftToday.get(variant.id) ?? null })),
+            variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, { isPlus, now }), leftToday: leftToday.get(variant.id) ?? null })),
           })),
       })),
       deliveryRate: { basePrice, pricePerKm },
@@ -438,7 +441,8 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
     startOfWeek.setHours(0, 0, 0, 0);
 
     const restaurants = await prisma.restaurant.findMany({
-      where: PUBLIC_RESTAURANT,
+      // A new restaurant shows up here once it has its first promotion
+      where: { ...PUBLIC_RESTAURANT, needsFirstPromo: false },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -703,9 +707,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
     const session = authHeader && authHeader.startsWith("Bearer ") ? await getSessionUser(authHeader.split(" ")[1]) : null;
     if (session && session.role === "CUSTOMER") {
       customerId = session.userId;
-      await expirePlusIfDue(customerId);
-      const orderingUser = await prisma.user.findUnique({ where: { id: customerId }, select: { isPlus: true } });
-      isPlusClient = !!orderingUser?.isPlus;
+      isPlusClient = await hasPlus(customerId);
     }
     if (typeEnum !== OrderType.DINE_IN && !customerId) {
       return res.status(401).json({ success: false, message: "Inicia sesión con tu cuenta de cliente para pedir." });
@@ -768,7 +770,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           });
           if (!variant) throw new Error("Uno de los platos ya no está disponible. Actualiza el menú e inténtalo de nuevo.");
           const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
-          const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
+          const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
           added += price * quantity;
           newItems.push({ variantId, quantity, price, comments: readItemComments(item, false), choices: stringifyChoices(chosen.choices), status: OrderItemStatus.PENDING });
         }
@@ -869,7 +871,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
         // The server charges the promotion while it lasts
         const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
-        const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
+        const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
 

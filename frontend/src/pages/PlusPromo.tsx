@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { PlatformBankInfo } from "../components/PlatformBankInfo";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { PlusCheckout, type PlusPlan } from "../components/PlusCheckout";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLive } from "../hooks/useLive";
 import { apiRequest } from "../utils/api";
@@ -11,23 +11,15 @@ import {
   Sparkles,
   Zap,
   Loader2,
-  CheckCircle,
-  Clock
+  X
 } from "lucide-react";
-import { systemIconForEmoji } from "../utils/systemIcons";
 import "../styles/plus.css";
 
-// Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
-const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
-
-
-
 export const PlusPromo: React.FC = () => {
-  const { user, token, login, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
   const location = useLocation();
 
-  const [plans, setPlans] = useState<any[]>([]);
+  const [plans, setPlans] = useState<PlusPlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
 
   React.useEffect(() => {
@@ -65,157 +57,8 @@ export const PlusPromo: React.FC = () => {
     document.getElementById("pricing-plans")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Modal states
-  const [showModal, setShowModal] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<any | null>(null);
-  const [modalStep, setModalStep] = useState<"auth" | "checkout" | "success">("auth");
-  const [authTab, setAuthTab] = useState<"login" | "register">("login");
-
-  // Login form state
-  const [loginUsername, setLoginUsername] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-
-  // Register form state
-  const [regName, setRegName] = useState("");
-  const [regUsername, setRegUsername] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regPassword, setRegPassword] = useState("");
-  const [regCedula, setRegCedula] = useState("");
-
-  // Checkout states
-  const [paymentMethod, setPaymentMethod] = useState<"CARD" | "TRANSFER">(CARD_PAYMENTS_ENABLED ? "CARD" : "TRANSFER");
-  const [paymentReceipt, setPaymentReceipt] = useState<string>("");
-  const [payphoneTransactionId, setPayphoneTransactionId] = useState<string>("");
-  const [showPayphoneSimulator, setShowPayphoneSimulator] = useState(false);
-  const [submittingSub, setSubmittingSub] = useState(false);
-
-  // Handle plan card click
-  const handleSelectPlan = (plan: { name: string; amount: number; desc: string }) => {
-    setSelectedPlan(plan);
-    setPaymentReceipt("");
-    setPayphoneTransactionId("");
-    setAuthError(null);
-
-    if (isAuthenticated) {
-      setModalStep("checkout");
-    } else {
-      setModalStep("auth");
-      setAuthTab("login");
-    }
-    setShowModal(true);
-  };
-
-  // Handle Login submission
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const res = await apiRequest("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({
-          username: loginUsername,
-          password: loginPassword,
-        }),
-      });
-
-      if (res.success && res.token && res.user) {
-        login(res.token, res.user);
-        setModalStep("checkout");
-      }
-    } catch (err: any) {
-      setAuthError(err.message || "Credenciales incorrectas");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  // Handle Register submission
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      // 1. Register customer
-      const regRes = await apiRequest("/auth/register-customer", {
-        method: "POST",
-        body: JSON.stringify({
-          name: regName,
-          username: regUsername,
-          email: regEmail,
-          password: regPassword,
-          cedula: regCedula,
-        }),
-      });
-
-      if (regRes.success) {
-        // 2. Automatically log in after registration
-        const logRes = await apiRequest("/auth/login", {
-          method: "POST",
-          body: JSON.stringify({
-            username: regUsername,
-            password: regPassword,
-          }),
-        });
-
-        if (logRes.success && logRes.token && logRes.user) {
-          login(logRes.token, logRes.user);
-          setModalStep("checkout");
-        }
-      }
-    } catch (err: any) {
-      setAuthError(err.message || "Error al registrarse");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  // Handle Checkout submission
-  const handleCheckoutSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPlan) return;
-
-    if (paymentMethod === "CARD" && !payphoneTransactionId) {
-      alert("Por favor realiza el pago con tarjeta a través del simulador.");
-      return;
-    }
-
-    if (paymentMethod === "TRANSFER" && !paymentReceipt) {
-      alert("Por favor sube la foto del comprobante de transferencia.");
-      return;
-    }
-
-    try {
-      setSubmittingSub(true);
-      const res = await apiRequest("/saas/purchase", {
-        method: "POST",
-        body: JSON.stringify({
-          type: "PLUS_SUBSCRIPTION",
-          planName: selectedPlan.name,
-          amount: selectedPlan.amount,
-          paymentMethod,
-          paymentReceipt: paymentMethod === "TRANSFER" ? paymentReceipt : null,
-          payphoneTransactionId: paymentMethod === "CARD" ? payphoneTransactionId : null,
-        }),
-      });
-
-      if (res.success) {
-        if (paymentMethod === "CARD" && user) {
-          login(token!, {
-            ...user,
-            isPlus: true,
-          } as any);
-        }
-        setModalStep("success");
-      }
-    } catch (err: any) {
-      alert(err.message || "Error al adquirir membresía");
-    } finally {
-      setSubmittingSub(false);
-    }
-  };
+  const [selectedPlan, setSelectedPlan] = useState<PlusPlan | null>(null);
+  const isCustomer = user?.role === "CUSTOMER";
 
   return (
     <div className="px-page" style={{ 
@@ -309,7 +152,8 @@ export const PlusPromo: React.FC = () => {
           </span>
           <h3>Envíos gratis ilimitados</h3>
           <p>
-            Pide a cualquier local de GoEats las veces que quieras. El envío a domicilio siempre cuesta $0.00.
+            Pide a cualquier local de GoEats las veces que quieras. El envío a domicilio siempre cuesta $0.00, y los
+            platos en promoción te salen más baratos.
           </p>
         </article>
         <article className="px-benefit">
@@ -410,12 +254,14 @@ export const PlusPromo: React.FC = () => {
                     <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: 0 }}>{plan.description}</p>
                     <ul style={{ paddingLeft: "20px", color: "var(--text-primary)", fontSize: "13px", margin: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
                       <li>Envíos gratis ilimitados ($0.00)</li>
+                      <li>Mejor precio en los platos en promoción</li>
                       <li>Bono de $0.50 para el repartidor</li>
                       <li>Despacho prioritario en cocina</li>
                       <li>Soporte al cliente preferencial</li>
                     </ul>
                     <button 
-                      onClick={() => handleSelectPlan(plan)}
+                      onClick={() => setSelectedPlan(plan)}
+                      disabled={!isCustomer}
                       style={{ 
                         marginTop: "auto", 
                         backgroundColor: isRecommended ? "var(--brand-yellow)" : "var(--surface)", 
@@ -428,7 +274,7 @@ export const PlusPromo: React.FC = () => {
                         boxShadow: isRecommended ? "0 4px 12px color-mix(in srgb, var(--brand-yellow) 20%, transparent)" : "0 2px 4px rgba(0,0,0,0.05)"
                       }}
                     >
-                      {isRecommended ? "Adquirir Plan" : "Elegir Plan"}
+                      {!isCustomer ? "Solo para clientes" : user?.isPlus ? "Renovar" : "Elegir este plan"}
                     </button>
                   </div>
                 );
@@ -450,444 +296,14 @@ export const PlusPromo: React.FC = () => {
         &copy; {new Date().getFullYear()} GoEats · Hecho en Loja.
       </footer>
 
-      {/* Dynamic Auth + Checkout Modal */}
-      {showModal && selectedPlan && (
-        <div className="global-modal-overlay">
-          <div className="global-modal-card" style={{ maxWidth: "480px" }}>
-            {/* Close Button */}
-            <button
-              onClick={() => setShowModal(false)}
-              style={{
-                position: "absolute",
-                top: "16px",
-                right: "16px",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                color: "var(--text-secondary)",
-                fontSize: "1.5rem"
-              }}
-            >
-              &times;
-            </button>
-
-            {/* STEP 1: AUTHENTICATION */}
-            {modalStep === "auth" && (
-              <div>
-                <h3 style={{ fontSize: "20px", fontWeight: "800", marginBottom: "8px" }}>
-                  Únete a Club GoEats Plus
-                </h3>
-                <p style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "20px" }}>
-                  Para adquirir el <strong>{selectedPlan.name}</strong> (${selectedPlan.amount.toFixed(2)}), necesitas iniciar sesión o registrarte.
-                </p>
-
-                {/* Tabs */}
-                <div style={{ display: "flex", borderBottom: "2px solid var(--border-light)", marginBottom: "20px" }}>
-                  <button
-                    onClick={() => { setAuthTab("login"); setAuthError(null); }}
-                    style={{
-                      flex: 1,
-                      padding: "10px",
-                      background: "none",
-                      border: "none",
-                      borderBottom: authTab === "login" ? "2px solid var(--brand-red)" : "none",
-                      fontWeight: authTab === "login" ? "bold" : "normal",
-                      color: authTab === "login" ? "var(--brand-red)" : "var(--text-secondary)",
-                      cursor: "pointer"
-                    }}
-                  >
-                    Iniciar Sesión
-                  </button>
-                  <button
-                    onClick={() => { setAuthTab("register"); setAuthError(null); }}
-                    style={{
-                      flex: 1,
-                      padding: "10px",
-                      background: "none",
-                      border: "none",
-                      borderBottom: authTab === "register" ? "2px solid var(--brand-red)" : "none",
-                      fontWeight: authTab === "register" ? "bold" : "normal",
-                      color: authTab === "register" ? "var(--brand-red)" : "var(--text-secondary)",
-                      cursor: "pointer"
-                    }}
-                  >
-                    Crear Cuenta
-                  </button>
-                </div>
-
-                {authError && (
-                  <div style={{
-                    padding: "10px 14px",
-                    backgroundColor: "var(--tint-red)",
-                    border: "1px solid #f8dedc",
-                    color: "var(--brand-red)",
-                    fontSize: "13px",
-                    borderRadius: "6px",
-                    marginBottom: "15px"
-                  }}>
-                    {authError}
-                  </div>
-                )}
-
-                {authTab === "login" ? (
-                  <form onSubmit={handleLoginSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Nombre de Usuario</label>
-                      <input
-                        type="text"
-                        required
-                        className="input-field"
-                        placeholder="Ingresa tu usuario"
-                        value={loginUsername}
-                        onChange={(e) => setLoginUsername(e.target.value)}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Contraseña</label>
-                      <input
-                        type="password"
-                        required
-                        className="input-field"
-                        placeholder="••••••••"
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={authLoading}
-                      className="glow-btn"
-                      style={{ padding: "12px", marginTop: "10px", width: "100%" }}
-                    >
-                      {authLoading ? <Loader2 size={16} className="spinner" style={{ animation: "spin 1s linear infinite", margin: "0 auto" }} /> : "Ingresar y Continuar"}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleRegisterSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Nombre Completo</label>
-                      <input
-                        type="text"
-                        required
-                        className="input-field"
-                        placeholder="Juan Pérez"
-                        value={regName}
-                        onChange={(e) => setRegName(e.target.value)}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Nombre de Usuario</label>
-                      <input
-                        type="text"
-                        required
-                        className="input-field"
-                        placeholder="juanperez123"
-                        value={regUsername}
-                        onChange={(e) => setRegUsername(e.target.value)}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Cédula Ecuatoriana (10 dígitos)</label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={10}
-                        className="input-field"
-                        placeholder="1726354728"
-                        value={regCedula}
-                        onChange={(e) => setRegCedula(e.target.value.replace(/\D/g, ""))}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Correo Electrónico</label>
-                      <input
-                        type="email"
-                        required
-                        className="input-field"
-                        placeholder="juan@ejemplo.com"
-                        value={regEmail}
-                        onChange={(e) => setRegEmail(e.target.value)}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <label style={{ fontSize: "13px", fontWeight: "600" }}>Contraseña</label>
-                      <input
-                        type="password"
-                        required
-                        minLength={8}
-                        className="input-field"
-                        placeholder="Mínimo 8, con letras y números"
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={authLoading}
-                      className="glow-btn"
-                      style={{ padding: "12px", marginTop: "10px", width: "100%" }}
-                    >
-                      {authLoading ? <Loader2 size={16} className="spinner" style={{ animation: "spin 1s linear infinite", margin: "0 auto" }} /> : "Registrarse y Continuar"}
-                    </button>
-                  </form>
-                )}
-              </div>
-            )}
-
-            {/* STEP 2: CHECKOUT & PAYMENT */}
-            {modalStep === "checkout" && (
-              <div>
-                <h3 style={{ fontSize: "20px", fontWeight: "800", marginBottom: "5px" }}>
-                  Confirmar Suscripción
-                </h3>
-                <p style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "20px" }}>
-                  Completa tu orden para activar tu membresía Plus.
-                </p>
-
-                <form onSubmit={handleCheckoutSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-                  {/* Summary Box */}
-                  <div style={{
-                    padding: "12px 16px",
-                    backgroundColor: "var(--bg-primary)",
-                    border: "1px solid var(--border-light)",
-                    borderRadius: "6px"
-                  }}>
-                    <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: "bold", textTransform: "uppercase" }}>Plan Seleccionado:</div>
-                    <div style={{ fontWeight: "bold", fontSize: "15px", margin: "2px 0" }}>{selectedPlan.name}</div>
-                    <div style={{ fontSize: "18px", fontWeight: "800", color: "#f86015" }}>${selectedPlan.amount.toFixed(2)}</div>
-                  </div>
-
-                  {/* Payment Method Selector */}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "13px", fontWeight: "600" }}>Forma de Pago</label>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                      <button
-                        disabled={!CARD_PAYMENTS_ENABLED}
-                        title={CARD_PAYMENTS_ENABLED ? undefined : "El pago con tarjeta estará disponible pronto"}
-                        type="button"
-                        onClick={() => {
-                          setPaymentMethod("CARD");
-                          setPaymentReceipt("");
-                          setPayphoneTransactionId("");
-                        }}
-                        style={{
-                          padding: "10px",
-                          borderRadius: "6px",
-                          cursor: "pointer",
-                          fontWeight: "bold",
-                          fontSize: "13px",
-                          border: paymentMethod === "CARD" ? "2px solid var(--brand-yellow)" : "1px solid var(--border-light)",
-                          backgroundColor: paymentMethod === "CARD" ? "color-mix(in srgb, var(--brand-yellow) 8%, transparent)" : "var(--bg-secondary)",
-                          color: "var(--text-primary)"
-                        }}
-                      >
-                        {systemIconForEmoji("💳")} {CARD_PAYMENTS_ENABLED ? "Tarjeta" : "Tarjeta (pronto)"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPaymentMethod("TRANSFER");
-                          setPayphoneTransactionId("");
-                        }}
-                        style={{
-                          padding: "10px",
-                          borderRadius: "6px",
-                          cursor: "pointer",
-                          fontWeight: "bold",
-                          fontSize: "13px",
-                          border: paymentMethod === "TRANSFER" ? "2px solid var(--brand-yellow)" : "1px solid var(--border-light)",
-                          backgroundColor: paymentMethod === "TRANSFER" ? "color-mix(in srgb, var(--brand-yellow) 8%, transparent)" : "var(--bg-secondary)",
-                          color: "var(--text-primary)"
-                        }}
-                      >
-                        {systemIconForEmoji("🏦")} Transferencia
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Payment CARD flow */}
-                  {paymentMethod === "CARD" && (
-                    <div style={{ margin: "5px 0" }}>
-                      {payphoneTransactionId ? (
-                        <div style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          backgroundColor: "rgba(30, 143, 78, 0.05)",
-                          border: "1px solid var(--success)",
-                          padding: "12px",
-                          borderRadius: "6px",
-                          color: "var(--success)",
-                          fontSize: "13px"
-                        }}>
-                          <CheckCircle size={18} />
-                          <div>
-                            <div style={{ fontWeight: "bold" }}>Pago Procesado Exitosamente</div>
-                            <div style={{ fontSize: "13px" }}>Transacción: {payphoneTransactionId}</div>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setShowPayphoneSimulator(true)}
-                          style={{
-                            width: "100%",
-                            padding: "12px",
-                            backgroundColor: "var(--brand-orange)",
-                            color: "#ffffff",
-                            border: "none",
-                            borderRadius: "6px",
-                            fontWeight: "bold",
-                            fontSize: "13px",
-                            cursor: "pointer"
-                          }}
-                        >
-                          Pagar con Tarjeta (Payphone)
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Payment TRANSFER flow */}
-                  {paymentMethod === "TRANSFER" && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                      <PlatformBankInfo />
-
-                      <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                        <label style={{ fontSize: "13px", fontWeight: "600" }}>Subir Foto del Comprobante</label>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          required
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              const reader = new FileReader();
-                              reader.onloadend = () => {
-                                setPaymentReceipt(reader.result as string);
-                              };
-                              reader.readAsDataURL(file);
-                            }
-                          }}
-                          style={{ fontSize: "13px" }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="glow-btn"
-                    disabled={submittingSub || (paymentMethod === "CARD" && !payphoneTransactionId) || (paymentMethod === "TRANSFER" && !paymentReceipt)}
-                    style={{ padding: "14px", width: "100%", marginTop: "10px" }}
-                  >
-                    {submittingSub ? "Procesando..." : paymentMethod === "CARD" ? "Confirmar Suscripción" : "Enviar Comprobante"}
-                  </button>
-                </form>
-              </div>
-            )}
-
-            {/* STEP 3: SUCCESS */}
-            {modalStep === "success" && (
-              <div style={{ textAlign: "center", padding: "20px 0" }}>
-                {paymentMethod === "CARD" ? (
-                  <>
-                    <CheckCircle size={56} color="var(--success)" style={{ margin: "0 auto 15px auto" }} />
-                    <h3 style={{ fontSize: "22px", fontWeight: "800", marginBottom: "8px" }}>¡Bienvenido al Club!</h3>
-                    <p style={{ fontSize: "14px", color: "var(--text-secondary)", lineHeight: "1.5", marginBottom: "25px" }}>
-                      Tu suscripción <strong>{selectedPlan.name}</strong> ha sido activada de inmediato. Ya puedes disfrutar de envíos 100% gratis en todos tus pedidos delivery.
-                    </p>
-                    <button
-                      onClick={() => { setShowModal(false); navigate("/customer/dashboard"); }}
-                      className="glow-btn"
-                      style={{ padding: "12px 24px" }}
-                    >
-                      Ir a mi Panel de Cliente
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Clock size={56} color="#f86015" style={{ margin: "0 auto 15px auto" }} />
-                    <h3 style={{ fontSize: "20px", fontWeight: "800", marginBottom: "8px" }}>Comprobante Recibido</h3>
-                    <p style={{ fontSize: "14px", color: "var(--text-secondary)", lineHeight: "1.5", marginBottom: "25px" }}>
-                      Hemos enviado tu comprobante al SuperAdministrador. Tan pronto sea verificado y aprobado, se activará tu membresía Club GoEats Plus.
-                    </p>
-                    <button
-                      onClick={() => { setShowModal(false); navigate("/restaurants"); }}
-                      className="glow-btn"
-                      style={{ padding: "12px 24px" }}
-                    >
-                      Inicio
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Payphone Simulator Modal */}
-      {showPayphoneSimulator && selectedPlan && (
-        <div className="global-modal-overlay">
-          <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: "bold" }}>P</div>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: "bold", margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPayphoneSimulator(false)}
-                style={{ background: "none", border: "none", color: "var(--text-secondary)", fontSize: "1.2rem", cursor: "pointer" }}
-              >
-                &times;
-              </button>
+      {selectedPlan && (
+        <div className="global-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedPlan(null); }}>
+          <div className="global-modal-card" role="dialog" aria-modal="true" aria-labelledby="plus-buy" style={{ maxWidth: "440px", padding: "20px" }}>
+            <div className="pk-head">
+              <h2 id="plus-buy">{user?.isPlus ? "Renovar GoEats Plus" : "Comprar GoEats Plus"}</h2>
+              <button type="button" onClick={() => setSelectedPlan(null)} aria-label="Cerrar"><X size={22} aria-hidden="true" /></button>
             </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "8px" }}>
-                Estás realizando un pago de suscripción por <strong>${selectedPlan.amount.toFixed(2)}</strong> a favor de GoEats SaaS.
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <label style={{ fontSize: "13px", fontWeight: 600 }}>Número de Tarjeta</label>
-                <input type="text" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="4111 1111 1111 1111" defaultValue="4111 1111 1111 1111" />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 600 }}>Vencimiento</label>
-                  <input type="text" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="12/28" defaultValue="12/28" />
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 600 }}>CVV</label>
-                  <input type="password" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="123" defaultValue="123" />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const simulatedId = `PAY-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
-                  setPayphoneTransactionId(simulatedId);
-                  setShowPayphoneSimulator(false);
-                }}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  backgroundColor: "var(--brand-orange)",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "4px",
-                  fontWeight: "bold",
-                  cursor: "pointer",
-                  marginTop: "10px"
-                }}
-              >
-                Confirmar Pago de Suscripción
-              </button>
-            </div>
+            <PlusCheckout plan={selectedPlan} />
           </div>
         </div>
       )}

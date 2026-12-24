@@ -2234,3 +2234,17 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Sin conexión:** sale "Sin conexión. Reconectando…" y se conserva lo que estaba en pantalla. Al volver, todo se pone al día.
 - **Única recarga que queda:** al entrar con otra cuenta en otra pestaña, para que no quede a la vista ningún dato de la anterior.
 - **Pruebas:** `backend/tests/api/live.test.mjs`, `backend/tests/api/mesa.test.mjs` y, en `frontend`, `npm run test:unit`.
+
+## Promociones y GoEats Plus con PayPhone (24/12/2026)
+
+- **Promoción de cada local:** un plato tiene precio normal, de promoción para todos y uno menor para Plus (`MenuItemVariant.plusPromoPrice`), con fecha de fin. El servidor exige que el de Plus sea menor. La promoción la asume el restaurante.
+- **Mínimo:** 1 plato por local. El Administrador lo cambia en Promociones (`/admin/restaurants?tab=promotions`), de 1 a 20. Cuenta solo el plato con los dos precios y fecha vigente.
+- **Si falta:** el dueño lo ve en Reportes y en Menú, y recibe un correo 3 días antes y otro al terminar. No se apaga el local ni se inventa un descuento. Un local **nuevo** no sale en la lista pública hasta tener su primera promoción (`Restaurant.needsFirstPromo`); los que ya estaban siguen visibles.
+- **Quién paga qué:** lo decide el servidor según la cuenta (`utils/promotions.ts`, `getEffectivePrice`). Quien no es Plus ve "Con Plus: $X". En caja, "Cliente Plus" pide la cédula y aplica el precio a **todos** los platos en promoción de esa cuenta (`POST /api/orders/:id/plus`).
+- **Compra de Plus:** en Mis pedidos o en `/plus`. PayPhone se abre en otra ventana y la pantalla de GoEats se actualiza sola. Se paga una vez por período, sin renovación automática; renovar antes suma los días.
+- **Seguridad del pago** (`backend/src/modules/payments`): Plus se activa solo si PayPhone confirma al servidor el mismo pago y el mismo valor, y una sola vez. GoEats no ve la tarjeta. Si PayPhone no contesta, el servidor insiste cada 30 segundos. Lo dudoso queda en Pagos para el Administrador, que debe compararlo con PayPhone Business.
+- **Demostración:** con `ALLOW_SIMULATED_PAYMENTS=true` y sin credenciales sale una página que simula aprobar o cancelar. No cobra nada y no funciona en producción.
+- **Para cobrar de verdad:** cuenta PayPhone Business; `PAYPHONE_TOKEN` y `PAYPHONE_STORE_ID` solo en el servidor; registrar en PayPhone el dominio y `https://DOMINIO/pago/payphone`; confirmar `PAYPHONE_TAX_RATE` con el contador. PayPhone publica un costo de 5 % + IVA por cobro.
+- **Al publicar** hay que aplicar la migración `20261225090000_promo_plus_payphone` (solo agrega columnas y tablas).
+- **Corregido de paso:** dos pedidos de enlace de contraseña en el mismo instante podían enviar un solo correo.
+- **Pruebas:** `tests/unit/promotions.test.ts`, `tests/api/{promo,pago}.test.mjs` (PayPhone simulado en `TEST_PAYPHONE_PORT`). La API de prueba se inicia con `TRUST_PROXY=1` y se reinicia antes de cada corrida completa, por los límites por hora. Falta probar con PayPhone real y en teléfonos reales.

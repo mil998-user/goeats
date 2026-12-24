@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { safeDeleteUser } from "../auth/user-cleanup.service";
 import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../utils/validation";
+import { getPlusEnd } from "../../utils/plus";
 import { disconnectUser, notifySaasOrder, notifyWallet } from "../../config/realtime";
 
 const PURCHASE_ROLE_BY_TYPE: Record<string, string> = {
@@ -36,6 +37,10 @@ export async function submitSaaSOrder(req: Request, res: Response, next: NextFun
 
     // If Card (Payphone) -> Approve immediately
     if (paymentMethod === "CARD") {
+      // Plus is paid with PayPhone and only the answer of PayPhone to the server activates it (modules/payments)
+      if (type === "PLUS_SUBSCRIPTION") {
+        return res.status(400).json({ success: false, message: "Abre el pago con tarjeta desde tu plan." });
+      }
       if (!simulatedPaymentsAllowed()) {
         return res.status(400).json({ success: false, message: "El pago con tarjeta aún no está disponible." });
       }
@@ -75,12 +80,6 @@ export async function submitSaaSOrder(req: Request, res: Response, next: NextFun
               type: "RECHARGE",
               description: `Recarga aprobada al instante - ${planName} (Tarjeta)`
             }
-          });
-        } else if (type === "PLUS_SUBSCRIPTION") {
-          // Set customer as GoEats Plus
-          await tx.user.update({
-            where: { id: userId },
-            data: { isPlus: true }
           });
         }
 
@@ -133,7 +132,8 @@ export async function cancelMySaaSOrder(req: Request, res: Response, next: NextF
       return res.status(400).json({ success: false, message: "Solicitud no válida" });
     }
     const updated = await prisma.saaSOrder.updateMany({
-      where: { id, userId, status: "PENDING" },
+      // A card payment under review may have been charged: only the administrator closes it
+      where: { id, userId, status: "PENDING", paymentMethod: { not: "CARD" } },
       data: { status: "CANCELLED" },
     });
     if (updated.count === 0) {
@@ -194,7 +194,10 @@ export async function getSaaSOrders(req: Request, res: Response, next: NextFunct
 // Before giving money for a transfer: was it already given another way, or is the request very old?
 // (26 nov: a $10 request left pending after a manual $10 recharge was approved two weeks later)
 export const OLD_REQUEST_DAYS = 3;
-export async function getApprovalWarning(order: { userId: number; type: string; amount: number; createdAt: Date }, now = new Date()) {
+export async function getApprovalWarning(order: { userId: number; type: string; amount: number; createdAt: Date; paymentMethod?: string; payphoneTransactionId?: string | null }, now = new Date()) {
+  if (order.paymentMethod === "CARD") {
+    return `PayPhone no confirmó este pago con tarjeta. Busca la transacción ${order.payphoneTransactionId ?? ""} en PayPhone Business: apruébala solo si aparece cobrada por $${order.amount.toFixed(2)}.`;
+  }
   if (order.type !== "RECHARGE") return null;
   const sameMoney = await prisma.walletTransaction.findFirst({
     where: { userId: order.userId, type: "RECHARGE", amount: order.amount, createdAt: { gte: order.createdAt } },
@@ -396,7 +399,7 @@ export async function getMySaaSOrders(req: Request, res: Response, next: NextFun
       // The receipt image stays on the server: the list only needs the state
       omit: { paymentReceipt: true },
     });
-    return res.status(200).json({ success: true, orders });
+    return res.status(200).json({ success: true, orders, plusEndsAt: await getPlusEnd(userId) });
   } catch (error) {
     next(error);
   }

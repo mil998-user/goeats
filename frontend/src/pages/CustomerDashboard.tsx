@@ -2,7 +2,7 @@ import { describeChoices, parseChoices } from "../utils/dishOptions";
 import { appAlert, appConfirm } from "../components/AppDialogs";
 import React, { useEffect, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
-import { PlatformBankInfo } from "../components/PlatformBankInfo";
+import { PlusCheckout, type PlusPlan } from "../components/PlusCheckout";
 import { createPortal } from "react-dom";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
@@ -11,12 +11,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { 
   ShoppingBag, 
   RefreshCw, 
-  Clock, 
-  Award, 
   Loader2, 
   MapPin, 
   X,
-  CheckCircle,
   Sparkles,
   User as UserIcon,
   HelpCircle
@@ -29,16 +26,10 @@ import { CustomerProfileView } from "../components/CustomerProfileView";
 import { SupportModal } from "../components/SupportModal";
 import { useSocket } from "../context/SocketContext";
 import { useLive } from "../hooks/useLive";
-import { systemIconForEmoji } from "../utils/systemIcons";
 import { ORDER_RATED_EVENT, OrderRatingBox, type OrderRating } from "../components/OrderRatingBox";
 import { MyReservations } from "../components/MyReservations";
 import { CalendarDays, Utensils } from "lucide-react";
 import "../styles/customer.css";
-
-// Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
-const CARD_PAYMENTS_ENABLED = import.meta.env.VITE_CARD_PAYMENTS === "true";
-
-
 
 interface OrderItem {
   id: number;
@@ -109,6 +100,8 @@ interface CustomerStats {
   favoriteRestaurant: string;
 }
 
+const longDay = (iso: string) => new Date(iso).toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" });
+
 interface CustomerDashboardProps {
   defaultTab?: "orders" | "profile";
 }
@@ -161,14 +154,11 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
   const [supportOrder, setSupportOrder] = useState<Order | null>(null);
 
   // SaaS Subscription States
-  const [plans, setPlans] = useState<any[]>([]);
+  const [plans, setPlans] = useState<PlusPlan[]>([]);
   const [saasOrders, setSaasOrders] = useState<any[]>([]);
-  const [selectedPlan, setSelectedPlan] = useState<any | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"CARD" | "TRANSFER">(CARD_PAYMENTS_ENABLED ? "CARD" : "TRANSFER");
-  const [paymentReceipt, setPaymentReceipt] = useState<string>("");
-  const [payphoneTransactionId, setPayphoneTransactionId] = useState<string>("");
-  const [showPayphoneSimulator, setShowPayphoneSimulator] = useState(false);
-  const [submittingSub, setSubmittingSub] = useState(false);
+  const [plusEndsAt, setPlusEndsAt] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<PlusPlan | null>(null);
+  const [renewing, setRenewing] = useState(false);
 
   const loadCustomerData = async () => {
     try {
@@ -215,6 +205,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         const saasRes = await apiRequest("/saas/my");
         if (saasRes.success) {
           setSaasOrders(saasRes.orders || []);
+          setPlusEndsAt(saasRes.plusEndsAt ?? null);
         }
       } catch (saasErr) {
         console.error("Error fetching SaaS orders:", saasErr);
@@ -246,7 +237,10 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         setTrackingOrder((open) => (open ? fresh.find((o) => o.id === open.id) ?? open : open));
       }
       if (statsRes.success) setStats(statsRes.stats);
-      if (saasRes.success) setSaasOrders(saasRes.orders || []);
+      if (saasRes.success) {
+        setSaasOrders(saasRes.orders || []);
+        setPlusEndsAt(saasRes.plusEndsAt ?? null);
+      }
       if (profileRes.user) updateUser({ isPlus: profileRes.user.isPlus });
     } catch {
       // Se intenta otra vez con el siguiente aviso
@@ -318,7 +312,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
   }, [socket, isConnected, isModalOpen, trackingOrder?.id]);
 
   useEffect(() => {
-    if (isModalOpen || showPayphoneSimulator) {
+    if (isModalOpen) {
       document.body.style.overflow = "hidden";
       // Lock viewport scrolling
       const viewports = document.querySelectorAll("div");
@@ -346,86 +340,40 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         }
       });
     };
-  }, [isModalOpen, showPayphoneSimulator]);
+  }, [isModalOpen]);
 
-  const handleTogglePlus = async () => {
+  const cancelPlus = async () => {
+    const until = plusEndsAt ? ` Ya lo pagaste hasta el ${longDay(plusEndsAt)} y ese tiempo se pierde.` : "";
+    if (!(await appConfirm(`¿Cancelar tu Plus ahora?${until} No se devuelve el dinero.`, "Cancelar mi Plus"))) return;
     try {
       setPlusLoading(true);
-      const res = await apiRequest("/orders/customer/toggle-plus", {
-        method: "POST",
-      });
-
-      if (res.success && user) {
-        // Update global auth context
-        login(token!, {
-          ...user,
-          isPlus: res.isPlus,
-        } as any);
-        
-        // Reload dashboard stats/details
-        loadCustomerData();
-      }
+      const res = await apiRequest("/orders/customer/toggle-plus", { method: "POST" });
+      updateUser({ isPlus: res.isPlus });
     } catch (err: any) {
-      alert(err.message || "Error al modificar suscripción");
+      alert(err.message || "No se pudo cancelar tu Plus");
     } finally {
       setPlusLoading(false);
     }
   };
 
-  const handleBuySubscription = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPlan) return;
-
-    if (paymentMethod === "CARD" && !payphoneTransactionId) {
-      alert("Por favor realiza el pago con tarjeta a través del simulador.");
-      return;
-    }
-
-    if (paymentMethod === "TRANSFER" && !paymentReceipt) {
-      alert("Por favor sube la foto del comprobante de transferencia.");
-      return;
-    }
-
-    try {
-      setSubmittingSub(true);
-      const res = await apiRequest("/saas/purchase", {
-        method: "POST",
-        body: JSON.stringify({
-          type: "PLUS_SUBSCRIPTION",
-          planName: selectedPlan.name,
-          amount: selectedPlan.amount,
-          paymentMethod,
-          paymentReceipt: paymentMethod === "TRANSFER" ? paymentReceipt : null,
-          payphoneTransactionId: paymentMethod === "CARD" ? payphoneTransactionId : null,
-        }),
-      });
-
-      if (res.success) {
-        if (paymentMethod === "CARD") {
-          alert("¡Suscripción Plus activada con éxito! Ahora disfrutas de envíos gratis ilimitados.");
-          if (user) {
-            login(token!, {
-              ...user,
-              isPlus: true,
-            } as any);
-          }
-        } else {
-          alert("¡Tu comprobante ha sido enviado! Tu membresía Plus se activará tan pronto como el administrador apruebe tu transferencia.");
-        }
-        
-        // Reset states
-        setSelectedPlan(null);
-        setPaymentReceipt("");
-        setPayphoneTransactionId("");
-        
-        loadCustomerData();
-      }
-    } catch (err: any) {
-      alert(err.message || "Error al adquirir membresía");
-    } finally {
-      setSubmittingSub(false);
-    }
-  };
+  const plusPlans = plans.filter((plan) => plan.type === "PLUS_SUBSCRIPTION");
+  const pendingPlus = saasOrders.find((o) => o.type === "PLUS_SUBSCRIPTION" && o.status === "PENDING");
+  const buyPlus = plusPlans.length === 0 ? (
+    <p>Por ahora no hay planes a la venta.</p>
+  ) : (
+    <>
+      <div className="pk-plans" role="group" aria-label="Planes de Plus">
+        {plusPlans.map((plan) => (
+          <button key={plan.id} type="button" aria-pressed={selectedPlan?.id === plan.id} onClick={() => setSelectedPlan(plan)}>
+            <b>{plan.name}</b>
+            <strong>${plan.amount.toFixed(2)}</strong>
+            {plan.description && <small>{plan.description}</small>}
+          </button>
+        ))}
+      </div>
+      {selectedPlan && <div className="pk-buy"><PlusCheckout key={selectedPlan.id} plan={selectedPlan} onChanged={refreshQuietly} /></div>}
+    </>
+  );
 
   const handleOrderAgain = (order: Order) => {
     try {
@@ -724,340 +672,34 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
 
           {/* Plus va al final: primero lo que el cliente viene a ver, sus pedidos */}
           <div className="cd-plus-slot">
-          {/* Subscription Card GoEats Plus - Active */}
-      {user?.isPlus ? (
-        <div style={{
-          background: "linear-gradient(135deg, #fffaea 0%, #fff4d4 100%)",
-          border: "2px solid var(--brand-yellow)",
-          borderRadius: "var(--radius-md)",
-          padding: "24px",
-          marginBottom: "30px",
-          position: "relative",
-          overflow: "hidden"
-        }}>
-          <div style={{
-            position: "absolute",
-            top: "12px",
-            right: "12px",
-            backgroundColor: "var(--brand-yellow)",
-            color: "#000000",
-            fontWeight: 700,
-            fontSize: "13px",
-            padding: "4px 10px",
-            borderRadius: "var(--r-tag)",
-            letterSpacing: "0.5px"
-          }}>
-            MIEMBRO PLUS
-          </div>
-          <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
-            <div style={{
-              backgroundColor: "var(--tint-yellow)",
-              color: "var(--brand-yellow)",
-              padding: "12px",
-              borderRadius: "var(--r-ctl)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center"
-            }}>
-              <Award size={32} style={{ color: "#ffca26" }} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
-                Club GoEats Plus
-              </h3>
-              <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "0 0 16px 0", maxWidth: "600px" }}>
-                ¡Felicidades! Tu membresía está activa. Tienes envíos gratuitos ilimitados en todos tus pedidos delivery. Tus pedidos son priorizados y no cobran comisión al repartidor, lo que incentiva un servicio impecable.
+          {pendingPlus ? (
+            <div className="pk-card" role="status">
+              <h3>{pendingPlus.paymentMethod === "CARD" ? "Estamos revisando tu pago" : "Recibimos tu comprobante"}</h3>
+              <p>
+                {pendingPlus.planName}, ${pendingPlus.amount.toFixed(2)}.{" "}
+                {pendingPlus.paymentMethod === "CARD"
+                  ? "PayPhone no nos confirmó el pago. Lo revisamos nosotros; no pagues otra vez."
+                  : "Lo revisamos y tu Plus se activa solo."}
               </p>
-              <button
-                onClick={handleTogglePlus}
-                disabled={plusLoading}
-                style={{
-                  backgroundColor: "var(--brand-red)",
-                  color: "#ffffff",
-                  border: "none",
-                  padding: "10px 20px",
-                  borderRadius: "var(--r-ctl)",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
-                  transition: "all 0.2s ease"
-                }}
-              >
-                {plusLoading ? (
-                  <Loader2 size={14} style={{ animation: "spin 1s linear infinite" }} />
-                ) : (
-                  "Cancelar Membresía Plus"
-                )}
-              </button>
             </div>
-          </div>
-        </div>
-      ) : (
-        /* If not plus, check for pending subscription */
-        (() => {
-          const pendingOrder = saasOrders.find(o => o.type === "PLUS_SUBSCRIPTION" && o.status === "PENDING");
-          if (pendingOrder) {
-            return (
-              <div style={{
-                background: "linear-gradient(135deg, #fdf8ee 0%, #f7f0de 100%)",
-                border: "1px dashed #737373",
-                borderRadius: "var(--radius-md)",
-                padding: "24px",
-                marginBottom: "30px",
-                display: "flex",
-                gap: "16px",
-                alignItems: "center"
-              }}>
-                <div style={{
-                  backgroundColor: "var(--brand-cream)",
-                  padding: "12px",
-                  borderRadius: "var(--r-ctl)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}>
-                  <Clock size={32} style={{ color: "var(--text-secondary)" }} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <h3 style={{ fontSize: "17px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
-                    Solicitud de Suscripción Pendiente
-                  </h3>
-                  <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: "0", maxWidth: "700px" }}>
-                    Has solicitado el <strong>{pendingOrder.planName}</strong> (${pendingOrder.amount.toFixed(2)}) utilizando pago por <strong>{pendingOrder.paymentMethod === "TRANSFER" ? "Transferencia Bancaria" : "Tarjeta"}</strong>.
-                    El SuperAdministrador revisará tu comprobante a la brevedad para activar tus beneficios.
-                  </p>
-                </div>
-              </div>
-            );
-          }
-
-          // If no active or pending plus subscription, show plan checkout flow
-          return (
-            <div className="cd-plus" style={{
-              backgroundColor: "var(--brand-yellow-soft)",
-              color: "var(--brand-black)",
-              border: "1px solid color-mix(in srgb, var(--brand-yellow) 45%, transparent)",
-              borderRadius: "var(--radius-lg)",
-              padding: "24px",
-              marginBottom: "30px"
-            }}>
-              <div style={{ display: "flex", gap: "16px", alignItems: "flex-start", marginBottom: "20px" }}>
-                <div style={{
-                  backgroundColor: "var(--ink-block)",
-                  color: "var(--brand-yellow)",
-                  padding: "12px",
-                  borderRadius: "var(--r-ctl)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center"
-                }}>
-                  <Award size={32} style={{ color: "#f86015" }} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text-primary)", margin: "0 0 4px 0" }}>
-                    Únete a Club GoEats Plus
-                  </h3>
-                  <p style={{ fontSize: "14px", color: "var(--brand-black-80)", margin: 0 }}>
-                    Disfruta de envíos completamente gratis ($0.00 de envío) en todos los locales de la plataforma. Tus pedidos serán priorizados y los repartidores recibirán un bono adicional pagado por GoEats.
-                  </p>
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 350px", gap: "25px", alignItems: "start" }} className="mobile-column-stack">
-                {/* Plans pricing grid */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: 600, margin: "0" }}>Elige tu Plan:</h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
-                    {plans.filter(p => p.type === "PLUS_SUBSCRIPTION").map((plan, idx) => (
-                      <div
-                        key={idx}
-                        onClick={() => setSelectedPlan(plan)}
-                        className={`cd-plan${selectedPlan?.name === plan.name ? " is-on" : ""}`}
-                        style={{
-                          borderRadius: "var(--radius-sm)",
-                          padding: "16px",
-                          cursor: "pointer",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "8px",
-                          transition: "all 0.2s ease"
-                        }}
-                      >
-                        <div style={{ fontWeight: 600, fontSize: "13px" }}>{plan.name}</div>
-                        <div style={{ fontSize: "22px", fontWeight: 700, color: "var(--text-primary)" }}>
-                          ${plan.amount.toFixed(2)}
-                        </div>
-                        <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>{plan.description}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Subscription Checkout Box */}
-                <div style={{
-                  backgroundColor: "var(--surface)",
-                  border: "none",
-                  borderRadius: "var(--radius-md)",
-                  padding: "20px"
-                }}>
-                  <h4 style={{ fontSize: "14px", fontWeight: 600, margin: "0 0 12px 0" }}>Confirmar Suscripción</h4>
-                  {selectedPlan ? (
-                    <form onSubmit={handleBuySubscription}>
-                      <div style={{ marginBottom: "12px", padding: "8px 12px", backgroundColor: "var(--bg-secondary)", borderRadius: "4px", border: "1px solid var(--border-light)" }}>
-                        <div style={{ fontSize: "13px", color: "var(--text-muted)", fontWeight: 600 }}>PLAN:</div>
-                        <div style={{ fontWeight: 600, fontSize: "13px" }}>{selectedPlan.name}</div>
-                        <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--text-primary)" }}>${selectedPlan.amount.toFixed(2)}</div>
-                      </div>
-
-                      {/* Payment Method Selector */}
-                      <div style={{ marginBottom: "12px" }}>
-                        <label style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "6px" }}>Forma de Pago</label>
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                          <button
-                            disabled={!CARD_PAYMENTS_ENABLED}
-                            title={CARD_PAYMENTS_ENABLED ? undefined : "El pago con tarjeta estará disponible pronto"}
-                            type="button"
-                            onClick={() => {
-                              setPaymentMethod("CARD");
-                              setPaymentReceipt("");
-                              setPayphoneTransactionId("");
-                            }}
-                            style={{
-                              padding: "6px",
-                              fontSize: "13px",
-                              cursor: "pointer",
-                              borderRadius: "4px",
-                              border: paymentMethod === "CARD" ? "1px solid var(--brand-yellow)" : "1px solid var(--border-light)",
-                              backgroundColor: paymentMethod === "CARD" ? "color-mix(in srgb, var(--brand-yellow) 8%, transparent)" : "var(--bg-primary)",
-                              fontWeight: paymentMethod === "CARD" ? "bold" : "normal"
-                            }}
-                          >
-                            {systemIconForEmoji("💳")} {CARD_PAYMENTS_ENABLED ? "Tarjeta" : "Tarjeta (pronto)"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaymentMethod("TRANSFER");
-                              setPayphoneTransactionId("");
-                            }}
-                            style={{
-                              padding: "6px",
-                              fontSize: "13px",
-                              cursor: "pointer",
-                              borderRadius: "4px",
-                              border: paymentMethod === "TRANSFER" ? "1px solid var(--brand-yellow)" : "1px solid var(--border-light)",
-                              backgroundColor: paymentMethod === "TRANSFER" ? "color-mix(in srgb, var(--brand-yellow) 8%, transparent)" : "var(--bg-primary)",
-                              fontWeight: paymentMethod === "TRANSFER" ? "bold" : "normal"
-                            }}
-                          >
-                            {systemIconForEmoji("🏦")} Transferencia
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Card flow */}
-                      {paymentMethod === "CARD" && (
-                        <div style={{ marginBottom: "16px" }}>
-                          {payphoneTransactionId ? (
-                            <div style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "6px",
-                              backgroundColor: "rgba(30, 143, 78, 0.05)",
-                              border: "1px solid var(--success)",
-                              padding: "8px",
-                              borderRadius: "4px",
-                              color: "var(--success)",
-                              fontSize: "13px"
-                            }}>
-                              <CheckCircle size={14} />
-                              <div>
-                                <div style={{ fontWeight: 600 }}>Pago Aprobado</div>
-                                <div style={{ fontSize: "13px" }}>ID: {payphoneTransactionId}</div>
-                              </div>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setShowPayphoneSimulator(true)}
-                              style={{
-                                width: "100%",
-                                padding: "8px",
-                                backgroundColor: "var(--brand-orange)",
-                                color: "#ffffff",
-                                border: "none",
-                                borderRadius: "4px",
-                                fontSize: "13px",
-                                fontWeight: 600,
-                                cursor: "pointer"
-                              }}
-                            >
-                              Pagar con Tarjeta (Payphone)
-                            </button>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Transfer flow */}
-                      {paymentMethod === "TRANSFER" && (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "16px" }}>
-                          <PlatformBankInfo />
-
-                          <div>
-                            <label style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "4px" }}>Foto Comprobante</label>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              required
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  const reader = new FileReader();
-                                  reader.onloadend = () => {
-                                    setPaymentReceipt(reader.result as string);
-                                  };
-                                  reader.readAsDataURL(file);
-                                }
-                              }}
-                              style={{ width: "100%", fontSize: "13px" }}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={submittingSub || (paymentMethod === "CARD" && !payphoneTransactionId) || (paymentMethod === "TRANSFER" && !paymentReceipt)}
-                        style={{
-                          width: "100%",
-                          padding: "10px",
-                          backgroundColor: "var(--ink-block)",
-                          color: "#ffffff",
-                          border: "none",
-                          borderRadius: "4px",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                          cursor: "pointer"
-                        }}
-                      >
-                        {submittingSub ? "Procesando..." : "Confirmar Suscripción"}
-                      </button>
-                    </form>
-                  ) : (
-                    <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: 0, textAlign: "center", padding: "15px 0" }}>
-                      Selecciona un plan para iniciar tu checkout.
-                    </p>
-                  )}
-                </div>
+          ) : user?.isPlus ? (
+            <div className="pk-card">
+              <span className="pk-tag">Tienes GoEats Plus</span>
+              <h3>{plusEndsAt ? `Vale hasta el ${longDay(plusEndsAt)}` : "Tu Plus está activo"}</h3>
+              <p>El envío te sale en $0.00 y pagas menos en los platos en promoción.{plusEndsAt ? " Si renuevas antes, los días que te quedan se suman." : ""}</p>
+              {renewing && buyPlus}
+              <div className="pk-actions">
+                {plusEndsAt && !renewing && <button type="button" className="pk-btn" onClick={() => setRenewing(true)}>Renovar</button>}
+                <button type="button" className="pk-link" onClick={cancelPlus} disabled={plusLoading}>{plusLoading ? "Cancelando..." : "Cancelar mi Plus"}</button>
               </div>
             </div>
-          );
-        })()
-      )}
+          ) : (
+            <div className="pk-card">
+              <h3>GoEats Plus</h3>
+              <p>Envíos en $0.00 en todos los locales y mejor precio en los platos en promoción. Elige tu plan:</p>
+              {buyPlus}
+            </div>
+          )}
           </div>
 
       {orders.length === 0 ? (
@@ -1219,73 +861,6 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         document.body
       )}
 
-      {/* Payphone Simulator Modal */}
-      {showPayphoneSimulator && selectedPlan && createPortal(
-        <div className="global-modal-overlay" onClick={(e) => {
-          if (e.target === e.currentTarget) setShowPayphoneSimulator(false);
-        }}>
-          <div className="global-modal-card" style={{ maxWidth: "380px", padding: "25px" }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px", borderBottom: "1px solid var(--border-light)", paddingBottom: "10px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "var(--brand-orange)", color: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", fontWeight: 600 }}>P</div>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--brand-orange)" }}>Payphone: demostración, sin cobro real</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPayphoneSimulator(false)}
-                style={{ background: "none", border: "none", color: "var(--text-secondary)", fontSize: "1.2rem", cursor: "pointer" }}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "8px" }}>
-                Estás realizando un pago de suscripción por <strong>${selectedPlan.amount.toFixed(2)}</strong> a favor de GoEats SaaS.
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <label style={{ fontSize: "13px", fontWeight: 500 }}>Número de Tarjeta</label>
-                <input type="text" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="4111 1111 1111 1111" defaultValue="4111 1111 1111 1111" />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 500 }}>Vencimiento</label>
-                  <input type="text" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="12/28" defaultValue="12/28" />
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 500 }}>CVV</label>
-                  <input type="password" style={{ padding: "8px", borderRadius: "4px", border: "1px solid var(--border-light)", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} placeholder="123" defaultValue="123" />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const simulatedId = `PAY-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
-                  setPayphoneTransactionId(simulatedId);
-                  setShowPayphoneSimulator(false);
-                }}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  backgroundColor: "var(--brand-orange)",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "4px",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  marginTop: "10px"
-                }}
-              >
-                Confirmar Pago de Suscripción
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
         </div>
       )}
 

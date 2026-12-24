@@ -26,6 +26,8 @@ import { DeliveryDashboard } from "./pages/DeliveryDashboard";
 import { Settings as SettingsPage } from "./pages/Settings";
 import { CustomerDashboard } from "./pages/CustomerDashboard";
 import { PlusPromo } from "./pages/PlusPromo";
+import { PaymentDemo, PaymentReturn } from "./pages/PaymentReturn";
+import { PlusSync } from "./components/PlusSync";
 import { Orders } from "./pages/Orders";
 import { TablesPage } from "./pages/TablesPage";
 import { Sales } from "./pages/Sales";
@@ -248,6 +250,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/admin/restaurants?tab=saas_customers", label: "Clientes" },
         { to: "/admin/restaurants?tab=delivery", label: "Tarifas de envío" },
         { to: "/admin/restaurants?tab=saas_plans", label: "Planes y recargas" },
+        { to: "/admin/restaurants?tab=promotions", label: "Promociones" },
         { to: "/admin/restaurants?tab=saas_categories", label: "Categorías" },
         { to: "/admin/restaurants?tab=emails", label: "Correos" },
       ]
@@ -524,6 +527,7 @@ function App() {
           <CustomerTabBar />
           <RateReminder />
           <CustomerOrderAlerts />
+          <PlusSync />
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingExperience />} />
@@ -536,6 +540,8 @@ function App() {
             <Route path="/recuperar" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
             <Route path="/nueva-contrasena" element={<ResetPassword />} />
             <Route path="/plus" element={<PlusPromo />} />
+            <Route path="/pago/payphone" element={<PaymentReturn />} />
+            <Route path="/pago/demostracion" element={<PaymentDemo />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/privacidad" element={<Privacy />} />
 

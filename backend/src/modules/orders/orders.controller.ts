@@ -1,17 +1,18 @@
-import { getEffectivePrice } from "../../utils/promotions";
+import { getEffectivePrice, isPromoComplete } from "../../utils/promotions";
+import { hasPlus } from "../../utils/plus";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { OrderType, OrderStatus, OrderItemStatus, Prisma, Role } from "@prisma/client";
 import { NotificationService } from "../notifications/notification.service";
-import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, isValidPhone, parseAmount, readCustomerName, roundMoney } from "../../utils/validation";
+import { ADDRESS_TOO_LONG_MESSAGE, buildDeliveryText, isValidCedula, isValidPhone, parseAmount, readCustomerName, roundMoney } from "../../utils/validation";
 import { canEditOrder, getCancelError, getStatusChangeError, hideDeliveryPin, isOrderPaid, waitsForAcceptance } from "../../utils/orderRules";
 import { CANCEL_REASON_MESSAGE, cancelOrderAndNotify, readCancelReason } from "./orderCancel";
 import { getGroupNumbers, lockOpenBills, OPEN_TABLE_STATUSES, readForTable, releaseTable, resolveOrderTable, tableName, tableNumbers, tableWithGroup } from "../../utils/tables";
 import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
-import { keepChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
+import { keepChoices, parseChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { addMoveTicket, announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { checkDailyLimits } from "../../utils/dailyLimit";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
@@ -585,6 +586,62 @@ export async function markRefunded(req: Request, res: Response, next: NextFuncti
   }
 }
 
+// At the register: the customer says they are Plus and the dishes on promotion take the Plus price
+export async function applyPlusPrices(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const restaurantId = req.restaurantId;
+    const cedula = typeof req.body?.cedula === "string" ? req.body.cedula.trim() : "";
+    if (isNaN(id) || !restaurantId) return res.status(400).json({ success: false, message: "Pedido no válido." });
+    if (!isValidCedula(cedula)) return res.status(400).json({ success: false, message: "Escribe una cédula válida, de 10 números." });
+
+    const member = await prisma.user.findFirst({ where: { cedula, role: Role.CUSTOMER, isActive: true }, select: { id: true, name: true } });
+    if (!member || !(await hasPlus(member.id))) {
+      return res.status(404).json({ success: false, message: "Esa cédula no tiene GoEats Plus activo." });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id, restaurantId },
+        include: { items: { include: { variant: true } }, sale: { select: { id: true } } },
+      });
+      if (!order) return { status: 404, message: "No encontramos ese pedido." };
+      const readyDelivery = order.type === OrderType.DELIVERY && order.status === OrderStatus.READY;
+      if (order.mergedIntoId || order.sale || !canEditOrder(order) || isOrderPaid(order) || order.deliveryDriverId || readyDelivery) {
+        return { status: 409, message: "Este pedido ya no se puede cambiar." };
+      }
+      if (order.customerId && order.customerId !== member.id) {
+        return { status: 409, message: "Este pedido ya es de otro cliente de GoEats." };
+      }
+
+      // Only what is on promotion now and was charged at the promotion price
+      const changed = order.items.flatMap((item) => {
+        if (!isPromoComplete(item.variant)) return [];
+        const extra = parseChoices(item.choices).reduce((sum, choice) => sum + choice.price, 0);
+        if (item.price !== roundMoney(getEffectivePrice(item.variant) + extra)) return [];
+        return [{ id: item.id, price: roundMoney(getEffectivePrice(item.variant, { isPlus: true }) + extra) }];
+      });
+      const prices = new Map(changed.map((item) => [item.id, item.price]));
+      const dishes = order.items.reduce((sum, item) => sum + (prices.get(item.id) ?? item.price) * item.quantity, 0);
+      const total = roundMoney(dishes + (order.shippingCost || 0));
+
+      const claimed = await tx.order.updateMany({
+        where: { id, status: order.status, updatedAt: order.updatedAt, sale: null, deliveryDriverId: null },
+        data: { customerId: member.id, total },
+      });
+      if (claimed.count === 0) return { status: 409, message: "El pedido cambió mientras lo revisabas. Intenta de nuevo." };
+      for (const item of changed) await tx.orderItem.update({ where: { id: item.id }, data: { price: item.price } });
+      return { status: 200, total, saved: roundMoney(order.total - total) };
+    });
+    if (result.status !== 200) return res.status(result.status).json({ success: false, message: result.message });
+
+    req.app.get("io")?.to(`restaurant-${restaurantId}`).to(`order-${id}`).emit("order-status-updated", { orderId: id });
+    return res.status(200).json({ success: true, name: member.name, total: result.total, saved: result.saved });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // A waiter takes a QR order that nobody is attending yet
 export async function attendOrder(req: Request, res: Response, next: NextFunction) {
   try {
@@ -715,6 +772,8 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
     }
 
     const canTakeAway = existingOrder.type === OrderType.DINE_IN && req.user?.role !== Role.MOZO;
+    // The bill of a Plus member keeps their prices when the staff adds dishes
+    const isPlus = !!existingOrder.customerId && (await hasPlus(existingOrder.customerId));
 
     let ticketed = false;
     const updatedOrder = await prisma.$transaction(async (tx) => {
@@ -787,7 +846,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const sameIndex = exactIndex >= 0 ? exactIndex : previousItems.findIndex(isSame);
         const [sameItem] = sameIndex >= 0 ? previousItems.splice(sameIndex, 1) : [];
 
-        const price = sameItem ? sameItem.price : roundMoney(getEffectivePrice(variant) + chosen.extra);
+        const price = sameItem ? sameItem.price : roundMoney(getEffectivePrice(variant, { isPlus }) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
 

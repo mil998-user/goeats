@@ -4,6 +4,7 @@ import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanRemovable, mergeDishOptions, re
 import { prisma } from "../../config/database";
 import { getPictureError, parseAmount } from "../../utils/validation";
 import { readPromo, toSaleVariant } from "../../utils/promotions";
+import { openWithFirstPromo } from "../promotions/promotions.service";
 
 // CATEGORIES
 
@@ -46,7 +47,7 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
       ...category,
       items: category.items.map((item) => ({
         ...item,
-        variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, now), leftToday: leftToday.get(variant.id) ?? null })),
+        variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, { now }), leftToday: leftToday.get(variant.id) ?? null })),
       })),
     }));
     return res.status(200).json({ success: true, categories: forSale });
@@ -277,6 +278,7 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       );
     }
 
+    await openWithFirstPromo(restaurantId);
     return res.status(200).json({ success: true, message: "Menu item updated successfully", menuItem: updatedItem });
   } catch (error) {
     next(error);
@@ -368,6 +370,7 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
         code,
         price: parsedPrice,
         promoPrice: promo ? promo.promoPrice : null,
+        plusPromoPrice: promo ? promo.plusPromoPrice : null,
         promoEndsAt: promo ? promo.promoEndsAt : null,
         stockLimit: readStockLimit(stockLimit),
         options: options ? (typeof options === "string" ? options : JSON.stringify(options)) : sibling?.options ?? null,
@@ -375,6 +378,7 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
       },
     });
 
+    await openWithFirstPromo(restaurantId);
     return res.status(201).json({ success: true, message: "Variant created successfully", variant });
   } catch (error) {
     next(error);
@@ -423,12 +427,14 @@ export async function updateVariant(req: Request, res: Response, next: NextFunct
         code,
         price: price ? parseFloat(price) : undefined,
         promoPrice: promo ? promo.promoPrice : undefined,
+        plusPromoPrice: promo ? promo.plusPromoPrice : undefined,
         promoEndsAt: promo ? promo.promoEndsAt : undefined,
         stockLimit: stockLimit !== undefined ? readStockLimit(stockLimit) : undefined,
         options: options !== undefined ? (options ? (typeof options === "string" ? options : JSON.stringify(options)) : null) : undefined,
       },
     });
 
+    await openWithFirstPromo(restaurantId);
     return res.status(200).json({ success: true, message: "Variant updated successfully", variant: updatedVariant });
   } catch (error) {
     next(error);

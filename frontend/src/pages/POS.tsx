@@ -1,7 +1,7 @@
 import { ORDER_TYPE_LABEL, orderStatusLabel } from "../utils/orderLabels";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
 import { describeChoices, lineKey, parseChoices, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
-import { appConfirm } from "../components/AppDialogs";
+import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { CheckoutDialog } from "../components/CheckoutDialog";
 import { SplitBillDialog, type BillPart } from "../components/SplitBillDialog";
 import { showQuantity } from "../utils/quantity";
@@ -43,6 +43,7 @@ import {
   Printer,
   Link2,
   Split,
+  Award,
 } from "lucide-react";
 import { splitTakeAway } from "../utils/takeAway";
 import { groupNumbers, mainTableOf, tableName, type GroupedTable } from "../utils/tableName";
@@ -70,6 +71,7 @@ interface MenuItemVariant {
   name: string;
   price: number;
   regularPrice?: number | null; // normal price while the dish is on promotion
+  plusPrice?: number | null; // the promotion for Plus members
   stockLimit: number | null;
   leftToday?: number | null; // what is left of the daily limit
   options: string | null;
@@ -778,6 +780,22 @@ export const POS: React.FC = () => {
     }
   };
 
+  // Dishes of this bill with a better price for Plus members
+  const [plusMember, setPlusMember] = useState<{ orderId: number; name: string } | null>(null);
+  const applyPlus = async () => {
+    if (!activeOrderId) return;
+    const cedula = await appPrompt("Cédula del cliente Plus", { placeholder: "10 números", confirmLabel: "Aplicar precios Plus" });
+    if (!cedula) return;
+    try {
+      const res = await apiRequest(`/orders/${activeOrderId}/plus`, { method: "POST", body: JSON.stringify({ cedula: cedula.trim() }) });
+      await reloadBill(activeOrderId);
+      setPlusMember({ orderId: activeOrderId, name: res.name });
+      alert(res.saved > 0 ? `${res.name} ahorra $${res.saved.toFixed(2)}. Confirma que sea la persona de la cédula.` : `${res.name} tiene Plus, pero no hay más platos en promoción para rebajar.`);
+    } catch (error) {
+      alert((error as Error).message || "No se pudieron aplicar los precios Plus");
+    }
+  };
+
   const handleUpdateQty = (uid: string, diff: number) => {
     if (orderType === "DINE_IN" && !selectedTable) {
       alert("Por favor, selecciona una mesa antes de modificar cantidades.");
@@ -967,6 +985,12 @@ export const POS: React.FC = () => {
   // With printed tickets nobody marks the dishes, so it can be charged at any time
   const stillCooking = !usesTickets && !!activeOrderId && cookingTableOrders.includes(activeOrderId);
   // Separate bills: whoever leaves first can pay the dishes already served while the kitchen finishes the others
+  // The Plus price is only offered while some dish of the bill still has the promotion for everyone
+  const plusPrices = new Map(menuCategories.flatMap((c) => c.items).flatMap((i) => i.variants).filter((v) => v.plusPrice).map((v) => [v.id, v.price]));
+  const billClosed = !!activeOrderObj && (["CANCELLED", "DELIVERING", "DELIVERED"].includes(activeOrderObj.status) || activeOrderObj.paymentStatus === "APPROVED" || !!activeOrderObj.payphoneTransactionId);
+  const canUsePlus =
+    !isWaiter && !!activeOrderId && cartUnchanged && !billClosed &&
+    cart.some((i) => Math.abs(i.price - sumChoices(i.choices || []) - (plusPrices.get(i.variantId) ?? -1)) < 0.005);
   const canSplit =
     !isWaiter && !!activeOrderId && orderType === "DINE_IN" && cartUnchanged && calculateSubtotal() > 0 &&
     !(activeOrderObj && (activeOrderObj.status === "CANCELLED" || activeOrderObj.paymentStatus === "APPROVED" || activeOrderObj.payphoneTransactionId)) &&
@@ -1936,6 +1960,12 @@ export const POS: React.FC = () => {
               Cobrar ${calculateSubtotal().toFixed(2)}
             </button>
           )}
+          {canUsePlus && (
+            <button type="button" className="rst-btn" onClick={applyPlus}>
+              <Award size={20} aria-hidden="true" /> Cliente Plus
+            </button>
+          )}
+          {plusMember && plusMember.orderId === activeOrderId && <p className="tk-state is-good">Precios Plus de {plusMember.name}</p>}
           {canSplit && (
             <button type="button" className="rst-btn" onClick={() => { setSplitNotice(null); setSplitEqual(false); setSplitPeople(2); setShowSplit(true); }} disabled={!hasCashSession}>
               <Split size={20} aria-hidden="true" /> Cuentas separadas

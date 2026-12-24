@@ -32,6 +32,8 @@ export async function api(method, path, { token, body, restaurantId } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (restaurantId) headers["x-restaurant-id"] = String(restaurantId); // only the administrator can choose one
+  // 20 sign-ups per hour from one address: with TRUST_PROXY=1 in the test API, each one comes from another
+  if (path.includes("/auth/register-")) headers["X-Forwarded-For"] = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250) + 1).join(".")}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(API_URL + path, {
     method,

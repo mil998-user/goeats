@@ -1,3 +1,4 @@
+import { PromotionsPanel } from "../components/admin/PromotionsPanel";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { DeliveryIncidentsPanel } from "../components/DeliveryIncidentsPanel";
@@ -38,7 +39,7 @@ interface Restaurant {
 
 type AdminTab =
   | "home" | "deliveries" | "restaurants" | "approvals" | "wallet" | "saas_orders" | "saas_customers"
-  | "delivery" | "saas_plans" | "saas_categories" | "emails";
+  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "emails";
 
 // Title and one line of help for each section
 const SECTIONS: Record<AdminTab, [string, string]> = {
@@ -51,6 +52,7 @@ const SECTIONS: Record<AdminTab, [string, string]> = {
   saas_customers: ["Clientes", "Busca una cuenta o cambia su membresía Plus."],
   delivery: ["Tarifas de envío", "Cuánto paga el cliente por el envío y qué se descuenta al motorizado."],
   saas_plans: ["Planes y recargas", "Lo que pueden comprar los clientes y los motorizados."],
+  promotions: ["Promociones", "Cada local ofrece platos en promoción para todos, con mejor precio para clientes Plus."],
   saas_categories: ["Categorías", "Los tipos de comida con los que se buscan los restaurantes."],
   emails: ["Correos", "Los correos que envía GoEats y cómo está la conexión."],
 };
@@ -1185,7 +1187,7 @@ export const SuperAdmin: React.FC = () => {
                     </div>
                   </div>
                   <div className="adm-money">{money(order.amount)}</div>
-                  {order.status === "PENDING" && order.paymentMethod === "TRANSFER" && (
+                  {order.status === "PENDING" && (
                     <div className="adm-row-end">
                       <button type="button" className="adm-btn is-dark" onClick={() => setSelectedReceiptOrder(order)}>Revisar pago</button>
                     </div>
@@ -1293,6 +1295,8 @@ export const SuperAdmin: React.FC = () => {
           {planList("RECHARGE", "Recargas, para motorizados", "Todavía no hay tarjetas de recarga.")}
         </>
       )}
+
+      {activeTab === "promotions" && <PromotionsPanel />}
 
       {/* ---------- Categorias ---------- */}
       {activeTab === "saas_categories" && (
@@ -1416,7 +1420,7 @@ export const SuperAdmin: React.FC = () => {
       {selectedReceiptOrder && (
         <AdminModal
           title={`${selectedReceiptOrder.type === "RECHARGE" ? "Recarga" : "Plus"} de ${money(selectedReceiptOrder.amount)}`}
-          subtitle="Compara el comprobante con tu cuenta del banco antes de aprobar."
+          subtitle={selectedReceiptOrder.paymentMethod === "CARD" ? "Compara el cobro con tu cuenta de PayPhone Business antes de aprobar." : "Compara el comprobante con tu cuenta del banco antes de aprobar."}
           onClose={() => setSelectedReceiptOrder(null)}
         >
           {selectedReceiptOrder.warning && <p className="adm-note is-bad" role="alert">{selectedReceiptOrder.warning}</p>}
@@ -1428,7 +1432,7 @@ export const SuperAdmin: React.FC = () => {
             <dt>Pedido el</dt>
             <dd>{shortDate(selectedReceiptOrder.createdAt)}</dd>
           </dl>
-          {selectedReceiptOrder.paymentReceipt ? (
+          {selectedReceiptOrder.paymentMethod === "CARD" ? null : selectedReceiptOrder.paymentReceipt ? (
             <img className="adm-receipt" src={selectedReceiptOrder.paymentReceipt} alt="Comprobante de la transferencia" />
           ) : (
             <p className="adm-note is-bad">No subió la foto del comprobante.</p>

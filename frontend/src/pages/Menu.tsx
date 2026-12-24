@@ -1,3 +1,4 @@
+import { PromoNotice } from "../components/PromoNotice";
 import { appConfirm } from "../components/AppDialogs";
 import { DishGroupsEditor } from "../components/DishGroupsEditor";
 import { draftToGroups, groupsToDraft, readDishOptions, splitIngredients, type GroupDraft } from "../utils/dishOptions";
@@ -36,6 +37,7 @@ interface MenuItemVariant {
   price: number;
   options?: string | null;
   promoPrice?: number | null;
+  plusPromoPrice?: number | null;
   promoEndsAt?: string | null;
   stockLimit: number | null;
   recipeIngredients?: RecipeIngredient[];
@@ -182,6 +184,7 @@ export const Menu: React.FC = () => {
               stockLimit: null,
               menuItemId: itemId,
               promoPrice: null,
+              plusPromoPrice: null,
               promoEndsAt: null,
               options: dishOptions,
             }),
@@ -238,7 +241,7 @@ export const Menu: React.FC = () => {
   const openVariantEditor = (variant: MenuItemVariant, menuItemId: number) => {
     // An expired promotion opens empty so it can be set again
     const active = promoIsActive(variant);
-    setEditingVariant({ ...variant, menuItemId, promoPrice: active ? variant.promoPrice : null, promoEndsAt: active ? toDateInput(variant.promoEndsAt) : null });
+    setEditingVariant({ ...variant, menuItemId, promoPrice: active ? variant.promoPrice : null, plusPromoPrice: active ? variant.plusPromoPrice : null, promoEndsAt: active ? toDateInput(variant.promoEndsAt) : null });
   };
 
   // VARIANT OPERATIONS
@@ -254,6 +257,7 @@ export const Menu: React.FC = () => {
         menuItemId: editingVariant.menuItemId,
         // The promotion lasts until the end of the chosen day
         promoPrice: editingVariant.promoPrice || null,
+        plusPromoPrice: editingVariant.plusPromoPrice || null,
         promoEndsAt: editingVariant.promoEndsAt ? new Date(`${editingVariant.promoEndsAt}T23:59:59`).toISOString() : null,
       };
 
@@ -371,6 +375,8 @@ export const Menu: React.FC = () => {
           Nueva Categoría
         </button>
       </div>
+
+      <PromoNotice inMenu />
 
       <div className="menu-layout" style={{
         display: "grid",
@@ -524,7 +530,7 @@ export const Menu: React.FC = () => {
                               <span>{variant.name}: <strong style={{ color: "var(--text-primary)" }}>${variant.price.toFixed(2)}</strong></span>
                               {promoIsActive(variant) && (
                                 <span data-testid="menu-promo" style={{ background: "#d42518", color: "var(--surface)", borderRadius: "6px", padding: "2px 8px", fontWeight: 600 }}>
-                                  Promo ${variant.promoPrice!.toFixed(2)} hasta {new Date(variant.promoEndsAt!).toLocaleDateString("es-EC")}
+                                  Promo ${variant.promoPrice!.toFixed(2)}{variant.plusPromoPrice ? ` · Plus $${variant.plusPromoPrice.toFixed(2)}` : " · falta el precio Plus"} hasta {new Date(variant.promoEndsAt!).toLocaleDateString("es-EC")}
                                 </span>
                               )}
                               <div style={{ display: "flex", gap: "6px", marginLeft: "10px" }}>
@@ -537,6 +543,7 @@ export const Menu: React.FC = () => {
                                 </button>
                                 <button
                                   onClick={() => openVariantEditor(variant, item.id)}
+                                  aria-label={`Editar precio y promoción de ${item.name}`}
                                   style={{ color: "var(--text-muted)", cursor: "pointer" }}
                                 >
                                   <Edit size={12} />
@@ -761,7 +768,7 @@ export const Menu: React.FC = () => {
               <fieldset style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", padding: "12px 14px", marginBottom: "16px" }}>
                 <legend style={{ fontSize: "14px", fontWeight: 600, padding: "0 6px" }}>Promoción (opcional)</legend>
                 <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: "0 0 10px" }}>
-                  Precio más bajo hasta la fecha que elijas. Deja ambos vacíos para quitarla.
+                  Un precio más bajo para todos y otro aún mejor para clientes Plus, hasta la fecha que elijas. Déjalos vacíos para quitarla.
                 </p>
                 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                   <div className="input-group" style={{ flex: "1 1 140px", margin: 0 }}>
@@ -774,6 +781,19 @@ export const Menu: React.FC = () => {
                       className="input-field"
                       value={editingVariant.promoPrice || ""}
                       onChange={(e) => setEditingVariant({ ...editingVariant, promoPrice: e.target.value ? parseFloat(e.target.value) : null })}
+                    />
+                  </div>
+                  <div className="input-group" style={{ flex: "1 1 140px", margin: 0 }}>
+                    <label htmlFor="variant-plus-price">Precio para Plus ($)</label>
+                    <input
+                      id="variant-plus-price"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      className="input-field"
+                      required={!!editingVariant.promoPrice}
+                      value={editingVariant.plusPromoPrice || ""}
+                      onChange={(e) => setEditingVariant({ ...editingVariant, plusPromoPrice: e.target.value ? parseFloat(e.target.value) : null })}
                     />
                   </div>
                   <div className="input-group" style={{ flex: "1 1 140px", margin: 0 }}>

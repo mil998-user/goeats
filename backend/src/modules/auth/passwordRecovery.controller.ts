@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
+import { randomUUID } from "crypto";
 import { prisma } from "../../config/database";
 import { env } from "../../config/env";
 import { disconnectUser } from "../../config/realtime";
@@ -35,7 +36,7 @@ async function sendResetLinks(account: string, webBase: string) {
     await NotificationService.dispatch({
       recipient: { email: user.email, name: user.name, userId: user.id },
       event: NotificationEvent.CUSTOMER_PASSWORD_RESET,
-      eventId: `password_reset_${user.id}_${Date.now()}`,
+      eventId: `password_reset_${user.id}_${randomUUID()}`,
       data: { name: user.name, username: user.username, minutes: RESET_MINUTES },
       secretData: { resetUrl },
     });

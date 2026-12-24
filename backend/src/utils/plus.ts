@@ -16,16 +16,29 @@ export function addMonths(date: Date, months: number) {
   return end;
 }
 
+// Purchases from oldest to newest. Renewing before the end adds the new time after what is left
+export function plusEndOf(purchases: { at: Date; months: number }[]): Date | null {
+  return purchases.reduce<Date | null>((end, { at, months }) => addMonths(end && end > at ? end : at, months), null);
+}
+
 // When the Plus of this customer ends, or null when it has no end (or the customer has no Plus)
 export async function getPlusEnd(userId: number) {
-  const last = await prisma.saaSOrder.findFirst({
+  const purchases = await prisma.saaSOrder.findMany({
     where: { userId, type: "PLUS_SUBSCRIPTION", status: "APPROVED" },
-    orderBy: { updatedAt: "desc" },
+    orderBy: { updatedAt: "asc" },
     select: { planName: true, updatedAt: true },
   });
-  if (!last) return null;
-  const plan = await prisma.saaSPlan.findFirst({ where: { name: last.planName }, select: { period: true } });
-  return addMonths(last.updatedAt, planMonths({ planName: last.planName, period: plan?.period }));
+  if (purchases.length === 0) return null;
+  const plans = await prisma.saaSPlan.findMany({ where: { name: { in: purchases.map((p) => p.planName) } }, select: { name: true, period: true } });
+  const periods = new Map(plans.map((plan) => [plan.name, plan.period]));
+  return plusEndOf(purchases.map((p) => ({ at: p.updatedAt, months: planMonths({ planName: p.planName, period: periods.get(p.planName) }) })));
+}
+
+// Plus right now, after switching it off if its time is over
+export async function hasPlus(userId: number) {
+  await expirePlusIfDue(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isPlus: true } });
+  return !!user?.isPlus;
 }
 
 // Switches Plus off when its time is over. Returns true when it was switched off

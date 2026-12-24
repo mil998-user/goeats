@@ -15,6 +15,8 @@ import { startAcceptanceWatcher } from "./modules/orders/acceptanceWatcher";
 import { startStaleOrdersWatcher } from "./modules/orders/staleOrders";
 import { startPrintWatcher } from "./modules/printing/printWatcher";
 import { startPlusWatcher } from "./utils/plus";
+import { startPaymentWatcher } from "./modules/payments/payments.service";
+import { startEndingNotices } from "./modules/promotions/promotions.service";
 import { startInvoiceQueue } from "./modules/billing/invoiceQueue";
 import { startRatingReminder } from "./modules/ratings/ratingReminder";
 
@@ -76,6 +78,10 @@ startStaleOrdersWatcher(io);
 startPrintWatcher(io);
 // Switches off the Plus plans whose time is over
 startPlusWatcher();
+// Asks PayPhone again for the payments left without an answer
+startPaymentWatcher(io);
+// Tells owners and Plus members, by e-mail, what ends in 3 days
+startEndingNotices();
 // Asks the customer to rate some minutes after the delivery
 startRatingReminder(io);
 
@@ -119,6 +125,8 @@ import inventoryRouter from "./modules/inventory/inventory.routes";
 import purchasesRouter from "./modules/purchases/purchases.routes";
 import reportsRouter from "./modules/reports/reports.routes";
 import deliveryRouter from "./modules/delivery/delivery.routes";
+import paymentsRouter from "./modules/payments/payments.routes";
+import promotionsRouter from "./modules/promotions/promotions.routes";
 import saasRouter from "./modules/saas/saas.routes";
 import saasCategoriesRouter from "./modules/saas-categories/saas-categories.routes";
 import notificationsRouter from "./modules/notifications/notification.routes";
@@ -138,6 +146,8 @@ app.use("/api/orders", ordersRouter);
 app.use("/api/kitchen", kitchenRouter);
 app.use("/api/cash", cashRouter);
 app.use("/api/sales", salesRouter);
+app.use("/api/payments", paymentsRouter);
+app.use("/api/promotions", promotionsRouter);
 app.use("/api/clients", clientsRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/purchases", purchasesRouter);

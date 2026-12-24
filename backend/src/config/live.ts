@@ -9,10 +9,10 @@ import { ADMIN_ROOM } from "../modules/delivery/dispatch";
 export type LiveTopic =
   | "menu" | "restaurant" | "orders" | "tables" | "staff" | "registers" | "inventory" | "customers" | "billing" // of a restaurant
   | "restaurants-list" // public list of restaurants
-  | "categories" | "plans" | "rates" // the same for everyone
+  | "categories" | "plans" | "rates" | "promotions" // the same for everyone
   | "accounts"; // administrator
 
-const EVERYONE: LiveTopic[] = ["categories", "plans", "rates"];
+const EVERYONE: LiveTopic[] = ["categories", "plans", "rates", "promotions"];
 const PUBLIC: LiveTopic[] = ["menu", "restaurant"];
 
 export const staffRoom = (restaurantId: number) => `restaurant-${restaurantId}`;
@@ -42,7 +42,7 @@ export function publishAdmin(io: Server | null | undefined, ...topics: LiveTopic
 }
 
 export function publishEveryone(io: Server | null | undefined, ...topics: LiveTopic[]) {
-  if (topics.includes("categories")) dropPublicList();
+  if (topics.includes("categories") || topics.includes("promotions")) dropPublicList();
   if (io && topics.length > 0) io.emit("live", { topics });
 }
 
