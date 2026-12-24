@@ -189,6 +189,7 @@ model User {
   customerOrders          Order[]             @relation("CustomerOrders")
   saasOrders              SaaSOrder[]         @relation("SaaSUserOrders")
   paymentIntents          PaymentIntent[]
+  devices                 Device[]
 
   restaurantId Int?
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
@@ -440,6 +441,7 @@ model Order {
   updatedAt          DateTime            @updatedAt
 
   @@index([splitFromId])
+  @@index([updatedAt])
 }
 
 model OrderItem {
@@ -921,4 +923,59 @@ model Reservation {
 
   @@index([restaurantId, reservedAt])
   @@index([customerId])
+}
+
+// Una sesión abierta en un aparato: navegador, app GoEats o app Socios
+model Device {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app           String        @db.VarChar(20) // web, goeats, socios
+  platform      String        @db.VarChar(20) // web, android, ios
+  label         String        @db.VarChar(80)
+  refreshHash   String?       @db.VarChar(64) // Solo las apps: huella de la llave que renueva la sesión
+  previousHash  String?       @db.VarChar(64)
+  rotatedAt     DateTime?
+  keyUsed       Boolean       @default(true) // La llave nueva ya llegó al aparato
+  passwordStamp String        @db.VarChar(16)
+  pushToken     String?       @unique @db.VarChar(512) // Dirección de Firebase para los avisos
+  pushTokenAt   DateTime?
+  lastSeenAt    DateTime      @default(now())
+  revokedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  messages      PushMessage[]
+
+  @@index([userId, revokedAt])
+}
+
+// Fila de avisos al teléfono
+model PushMessage {
+  id        Int       @id @default(autoincrement())
+  deviceId  Int
+  device    Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  kind      String    @db.VarChar(40)
+  title     String    @db.VarChar(80)
+  body      String    @db.VarChar(200)
+  url       String    @db.VarChar(200)
+  dedupeKey String    @unique @db.VarChar(120)
+  status    String    @default("PENDING") @db.VarChar(12) // PENDING, SENT, FAILED, EXPIRED, CANCELLED
+  attempts  Int       @default(0)
+  sendAt    DateTime  @default(now())
+  expiresAt DateTime
+  sentAt    DateTime?
+  openedAt  DateTime?
+  lastError String?   @db.VarChar(200)
+  createdAt DateTime  @default(now())
+
+  @@index([status, sendAt])
+  @@index([createdAt])
+}
+
+// Hasta dónde se avisó de cada pedido. Aparte de Order para no mover su updatedAt, que es la hora de entrega
+model OrderPushState {
+  orderId   Int      @id
+  state     String   @db.VarChar(60)
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
 }

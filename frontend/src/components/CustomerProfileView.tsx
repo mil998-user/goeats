@@ -3,6 +3,7 @@ import { BrandLoader } from "./BrandLoader";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../utils/api";
 import { 
+  Bell,
   User, 
   Mail, 
   Phone, 
@@ -753,6 +754,10 @@ export const CustomerProfileView: React.FC = () => {
             </div>
           )}
         </div>
+
+        <Link to="/aparatos" className="secondary-btn" style={{ minHeight: 48, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" }}>
+          <Bell size={18} aria-hidden="true" /> Avisos y aparatos
+        </Link>
 
         {/* Card: Seguridad y Privacidad */}
         <div

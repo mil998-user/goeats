@@ -39,7 +39,8 @@ async function isIdentificationTaken(identification: string, exceptUserId?: numb
   return !!taken;
 }
 import { hideRestaurantSecrets } from "../../utils/safeRestaurant";
-import { signSessionToken, revokeToken } from "../../config/session";
+import { revokeToken } from "../../config/session";
+import { closeDevices, keepOnlyThisDevice, openSession, refreshSession } from "../devices/devices.service";
 import { disconnectUser } from "../../config/realtime";
 
 
@@ -156,15 +157,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     }
 
     // Generate JWT token
-    const token = signSessionToken(
-      {
-        userId: user.id,
-        username: user.username,
-        role: user.role,
-        restaurantId: user.restaurantId,
-      },
-      user.password
-    );
+    const { token, refreshToken } = await openSession(req, user);
 
     const rawPreferences = (user as any).preferencesJson;
     let preferences: string[] = [];
@@ -179,6 +172,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     return res.status(200).json({
       success: true,
       token,
+      refreshToken,
       user: {
         id: user.id,
         username: user.username,
@@ -573,12 +567,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     }
 
     // The other sessions close; this one gets a new token
-    const newToken = dataToUpdate.password
-      ? signSessionToken(
-          { userId: updatedUser.id, username: updatedUser.username, role: updatedUser.role, restaurantId: updatedUser.restaurantId },
-          updatedUser.password
-        )
-      : undefined;
+    const newToken = dataToUpdate.password ? await keepOnlyThisDevice(req, updatedUser) : undefined;
 
     return res.status(200).json({
       success: true,
@@ -664,15 +653,7 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
       },
     });
 
-    const token = signSessionToken(
-      {
-        userId: user.id,
-        username: user.username,
-        role: user.role,
-        restaurantId: user.restaurantId,
-      },
-      user.password
-    );
+    const { token, refreshToken } = await openSession(req, user);
 
     if (user.email) {
       NotificationService.notifyCustomerWelcome({ id: user.id, name: user.name, email: user.email })
@@ -683,6 +664,7 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
       success: true,
       message: "Cliente registrado exitosamente",
       token,
+      refreshToken,
       user: {
         id: user.id,
         username: user.username,
@@ -1077,15 +1059,7 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
       NotificationService.notifyCustomerWelcome({ id: user.id, name: user.name, email: user.email }).catch(() => {});
     }
 
-    const token = signSessionToken(
-      {
-        userId: user.id,
-        username: user.username,
-        role: user.role,
-        restaurantId: user.restaurantId,
-      },
-      user.password
-    );
+    const { token, refreshToken } = await openSession(req, user);
 
     const rawPreferences = (user as any).preferencesJson;
     let preferences: string[] = [];
@@ -1101,6 +1075,7 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
       success: true,
       isNewUser,
       token,
+      refreshToken,
       user: {
         id: user.id,
         username: user.username,
@@ -1223,8 +1198,25 @@ export async function deleteMyAccount(req: Request, res: Response, next: NextFun
 }
 
 // Cerrar sesion: el token deja de servir aunque alguien lo haya copiado
-export async function logout(req: Request, res: Response) {
+export async function logout(req: Request, res: Response, next: NextFunction) {
   const token = req.headers.authorization?.split(" ")[1];
   if (token) revokeToken(token);
-  res.json({ success: true });
+  try {
+    const { userId, deviceId } = req.user!;
+    if (deviceId) await closeDevices(req.app.get("io"), { userId, id: deviceId });
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// The app stays signed in: it changes its key for a new one, without asking for the password
+export async function refresh(req: Request, res: Response, next: NextFunction) {
+  try {
+    const session = await refreshSession(req.app.get("io"), req.body?.refreshToken);
+    if (!session) return res.status(401).json({ success: false, message: "Tu sesión terminó. Vuelve a entrar." });
+    return res.status(200).json({ success: true, ...session });
+  } catch (error) {
+    next(error);
+  }
 }

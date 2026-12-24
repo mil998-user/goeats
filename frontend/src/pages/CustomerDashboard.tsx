@@ -22,6 +22,7 @@ import { RouteMap } from "../components/RouteMap";
 import { DeliveryPinBox } from "../components/DeliveryPinBox";
 import { OrderTracker } from "../components/OrderTracker";
 import { FoodPreferencesModal } from "../components/FoodPreferencesModal";
+import { PushPrompt } from "../components/PushSettings";
 import { CustomerProfileView } from "../components/CustomerProfileView";
 import { SupportModal } from "../components/SupportModal";
 import { useSocket } from "../context/SocketContext";
@@ -710,6 +711,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         />
       ) : (
         <>
+          <PushPrompt />
           {activeOrders.length > 0 && (
             <section className="cd-section">
               <h2>En curso</h2>

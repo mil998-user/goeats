@@ -18,6 +18,7 @@ import { startPlusWatcher } from "./utils/plus";
 import { startPaymentWatcher } from "./modules/payments/payments.service";
 import { startEndingNotices } from "./modules/promotions/promotions.service";
 import { startInvoiceQueue } from "./modules/billing/invoiceQueue";
+import { startPushNotices } from "./modules/push/notices.service";
 import { startRatingReminder } from "./modules/ratings/ratingReminder";
 
 const app = express();
@@ -84,6 +85,8 @@ startPaymentWatcher(io);
 startEndingNotices();
 // Asks the customer to rate some minutes after the delivery
 startRatingReminder(io);
+// Notices to the phones, also with GoEats closed
+startPushNotices();
 
 // Sends to the SRI the invoices that are waiting
 startInvoiceQueue(io);
@@ -135,6 +138,8 @@ import ratingsRouter from "./modules/ratings/ratings.routes";
 import printingRouter from "./modules/printing/printing.routes";
 import billingRouter from "./modules/billing/billing.routes";
 import reservationsRouter from "./modules/reservations/reservations.routes";
+import devicesRouter from "./modules/devices/devices.routes";
+import pushRouter from "./modules/push/push.routes";
 
 // API routes
 app.use("/api/auth", authRouter);
@@ -161,6 +166,8 @@ app.use("/api/ratings", ratingsRouter);
 app.use("/api/reservations", reservationsRouter);
 app.use("/api/billing", billingRouter);
 app.use("/api/printing", printingRouter);
+app.use("/api/devices", devicesRouter);
+app.use("/api/push", pushRouter);
 
 
 // Global Error Handler

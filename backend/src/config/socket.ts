@@ -3,7 +3,7 @@ import { Server, Socket } from "socket.io";
 import { prisma } from "./database";
 import { getSessionUser, TokenPayload } from "../middlewares/auth";
 import { ADMIN_ROOM } from "../modules/delivery/dispatch";
-import { DRIVERS_ROOM, userRoom } from "./realtime";
+import { deviceRoom, DRIVERS_ROOM, userRoom } from "./realtime";
 import { env } from "./env";
 import { PUBLIC_LIST_ROOM, publicRoom, tableGuestsRoom } from "./live";
 import { AttemptLimiter } from "../utils/rateLimit";
@@ -111,6 +111,7 @@ export function setupSocket(io: Server) {
     }
     // Avisos personales (saldo, recargas) y lista de pedidos para repartir
     socket.join(userRoom(user.userId));
+    if (user.deviceId) socket.join(deviceRoom(user.deviceId));
     if (user.role === Role.MOTORIZADO) {
       socket.join(DRIVERS_ROOM);
     }

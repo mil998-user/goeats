@@ -355,6 +355,12 @@ El envío de ubicación del motorizado y el respaldo de 20 s de impresión se ma
 
 ## Entrega 2. Avisos y sesiones por aparato
 
+> **Hecha el 24 dic 2026, solo en local.** Cambios frente a lo escrito abajo:
+> - **Sin `firebase-admin`:** el servidor usa la API de Firebase directamente con las librerías que ya tenía. En la web sí se agregó `firebase`, que se descarga solo al activar los avisos.
+> - **Un solo punto mira los pedidos** cada 2 segundos (`notices.service.ts`), en vez de tocar los 20 lugares que los cambian. Guarda hasta dónde avisó en `OrderPushState`.
+> - **`cancelPush` no hizo falta:** antes de cada envío se vuelve a mirar el pedido.
+> - **Falta:** crear el proyecto de Firebase y probar en teléfonos reales.
+
 ### Tarea 2.1: Sesión por aparato
 
 **Files:**
@@ -385,7 +391,7 @@ model Device {
 ```
 `POST /api/auth/refresh` `{ refreshToken }` → `{ token, refreshToken }`; `GET /api/devices`; `DELETE /api/devices/:id`. El login entrega `refreshToken` solo a las apps. El JWT lleva `deviceId`, y un aparato cerrado deja de servir de inmediato.
 
-- [ ] **Step 1: Pruebas que fallan:**
+- [x] **Step 1: Pruebas que fallan:**
   - `refresh gives a new key and the old one stops working after 60 s`
   - `two refreshes at once both keep the session` (la llave anterior vale 60 s)
   - `reusing an old key after 60 s closes that device`
@@ -393,10 +399,10 @@ model Device {
   - `90 days without use expires`
   - `the web login has no refreshToken`
   - `nobody closes another user's device`
-- [ ] **Step 2:** Expected: FAIL.
-- [ ] **Step 3: Implementar** con llave aleatoria de 32 bytes; se guarda solo su SHA-256. Si dentro de los 60 s llega la llave anterior, se entrega otra válida.
-- [ ] **Step 4:** Expected: PASS, y las pruebas de sesión actuales siguen en verde.
-- [ ] **Step 5: Commit** `feat: sesiones por aparato`
+- [x] **Step 2:** Expected: FAIL.
+- [x] **Step 3: Implementar** con llave aleatoria de 32 bytes; se guarda solo su SHA-256. Si dentro de los 60 s llega la llave anterior, se entrega otra válida.
+- [x] **Step 4:** Expected: PASS, y las pruebas de sesión actuales siguen en verde.
+- [x] **Step 5: Commit** `feat: sesiones por aparato`
 
 ### Tarea 2.2: Fila de avisos
 
@@ -436,17 +442,17 @@ export async function cancelPush(keyPrefix: string): Promise<void>;
 export function startPushQueue(sender: PushSender): NodeJS.Timeout;
 ```
 
-- [ ] **Step 1: Pruebas que fallan**, con un `PushSender` falso:
+- [x] **Step 1: Pruebas que fallan**, con un `PushSender` falso:
   - `the same notice twice is stored once per device`
   - `an expired notice is not sent`
   - `retry waits 5, 15, 45 and 120 s and then fails`
   - `a dead token is removed from the device and not tried again`
   - `a restart sends what was pending`
   - `one slow device doesn't hold the rest`
-- [ ] **Step 2:** Expected: FAIL.
-- [ ] **Step 3: Implementar.** La fila se revisa cada 2 s y apenas entra un aviso. Cada fila se aparta con `updateMany` por estado, para no enviarla dos veces. `pushSender` usa `firebase-admin` con prioridad alta, canal de Android y vencimiento. `UNREGISTERED` borra el token; `INVALID_ARGUMENT` no, porque también puede ser un mensaje mal formado. Sin las variables de Firebase, la fila no arranca y lo dice al iniciar. Los avisos de más de 30 días se borran.
-- [ ] **Step 4:** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: fila de avisos push con reintentos`
+- [x] **Step 2:** Expected: FAIL.
+- [x] **Step 3: Implementar.** La fila se revisa cada 2 s y apenas entra un aviso. Cada fila se aparta con `updateMany` por estado, para no enviarla dos veces. `pushSender` usa `firebase-admin` con prioridad alta, canal de Android y vencimiento. `UNREGISTERED` borra el token; `INVALID_ARGUMENT` no, porque también puede ser un mensaje mal formado. Sin las variables de Firebase, la fila no arranca y lo dice al iniciar. Los avisos de más de 30 días se borran.
+- [x] **Step 4:** Expected: PASS.
+- [x] **Step 5: Commit** `feat: fila de avisos push con reintentos`
 
 ### Tarea 2.3: Registrar el aparato y probar
 
@@ -465,14 +471,14 @@ export interface PushAdapter {
 }
 ```
 
-- [ ] **Step 1: Pruebas que fallan:**
+- [x] **Step 1: Pruebas que fallan:**
   - `the same push token moves to the new user and leaves the old one`
   - `logout removes the push token`
   - `opened only accepts notices of the caller`
-- [ ] **Step 2:** Expected: FAIL.
-- [ ] **Step 3: Implementar.** El permiso se pide después de una acción con sentido, nunca al abrir: al cliente, al enviar su primer pedido; al personal y al motorizado, con el botón "Activar avisos". Si está negado, se explica cómo activarlo en ese aparato. `sw.js` abre solo rutas propias que empiecen con `/`, y ya no manda al cliente a `/pos`.
-- [ ] **Step 4:** Expected: PASS. Con Firebase, en Chrome con la página cerrada llega "Probar avisos".
-- [ ] **Step 5: Commit** `feat: activar y probar avisos en cada aparato`
+- [x] **Step 2:** Expected: FAIL.
+- [x] **Step 3: Implementar.** El permiso se pide después de una acción con sentido, nunca al abrir: al cliente, al enviar su primer pedido; al personal y al motorizado, con el botón "Activar avisos". Si está negado, se explica cómo activarlo en ese aparato. `sw.js` abre solo rutas propias que empiecen con `/`, y ya no manda al cliente a `/pos`.
+- [x] **Step 4:** Expected: PASS. **Falta con Firebase real:** en Chrome, con la página cerrada, llega "Enviar prueba".
+- [x] **Step 5: Commit** `feat: activar y probar avisos en cada aparato`
 
 ### Tarea 2.4: Conectar cada momento del pedido
 
@@ -482,21 +488,21 @@ export interface PushAdapter {
 
 **Interfaces (Produces):** `noticesFor(event): { audience, notice, repeatAt?: number[] }[]`, sin base de datos ni envío.
 
-- [ ] **Step 1: Pruebas que fallan:** una por cada fila de la tabla de la sección 5, y además:
+- [x] **Step 1: Pruebas que fallan:** una por cada fila de la tabla de la sección 5, y además:
   - `a new order repeats at 0, 1, 3 and 5 min`
   - `accepting cancels the remaining repeats`
   - `with printed tickets the kitchen gets no push`
   - `only drivers online, near and allowed to take orders are told`
   - `no text includes address, phone or delivery code`
-- [ ] **Step 2:** Expected: FAIL.
-- [ ] **Step 3: Implementar.** El aviso se guarda después de confirmar el cambio. Un fallo al guardarlo se registra y no tumba el pedido. Justo antes de cada insistencia se vuelve a mirar el estado del pedido.
-- [ ] **Step 4:** Expected: PASS; un pedido completo de prueba deja en la fila los avisos esperados y ninguno repetido.
-- [ ] **Step 5: Commit** `feat: avisos push de pedidos, reservas y reparto`
+- [x] **Step 2:** Expected: FAIL.
+- [x] **Step 3: Implementar.** El aviso se guarda después de confirmar el cambio. Un fallo al guardarlo se registra y no tumba el pedido. Justo antes de cada insistencia se vuelve a mirar el estado del pedido.
+- [x] **Step 4:** Expected: PASS; un pedido completo de prueba deja en la fila los avisos esperados y ninguno repetido.
+- [x] **Step 5: Commit** `feat: avisos push de pedidos, reservas y reparto`
 
 ### Tarea 2.5: Ver si los avisos funcionan
 
-- [ ] En el Administrador, "Avisos": enviados, fallidos, vencidos y aparatos activos de los últimos 7 días, con datos reales. "Enviado" significa que Firebase lo aceptó, y así se dice.
-- [ ] Pruebas, `build`, ESLint y documentación. Commit `feat: estado de los avisos en el Administrador`
+- [x] En el Administrador, "Avisos": enviados, fallidos, vencidos y aparatos activos de los últimos 7 días, con datos reales. "Enviado" significa que Firebase lo aceptó, y así se dice.
+- [x] Pruebas, `build`, ESLint y documentación. Commit `feat: estado de los avisos en el Administrador`
 
 ---
 

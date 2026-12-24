@@ -1,4 +1,5 @@
 import { PromotionsPanel } from "../components/admin/PromotionsPanel";
+import { PushPanel } from "../components/admin/PushPanel";
 import { appAlert, appConfirm, appPrompt } from "../components/AppDialogs";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { DeliveryIncidentsPanel } from "../components/DeliveryIncidentsPanel";
@@ -39,7 +40,7 @@ interface Restaurant {
 
 type AdminTab =
   | "home" | "deliveries" | "restaurants" | "approvals" | "wallet" | "saas_orders" | "saas_customers"
-  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "emails";
+  | "delivery" | "saas_plans" | "saas_categories" | "promotions" | "emails" | "push";
 
 // Title and one line of help for each section
 const SECTIONS: Record<AdminTab, [string, string]> = {
@@ -55,6 +56,7 @@ const SECTIONS: Record<AdminTab, [string, string]> = {
   promotions: ["Promociones", "Cada local ofrece platos en promoción para todos, con mejor precio para clientes Plus."],
   saas_categories: ["Categorías", "Los tipos de comida con los que se buscan los restaurantes."],
   emails: ["Correos", "Los correos que envía GoEats y cómo está la conexión."],
+  push: ["Avisos", "Si los avisos al teléfono están saliendo y cuántos aparatos los reciben."],
 };
 
 const PAYMENT_TAG: Record<string, [string, string]> = {
@@ -1342,6 +1344,7 @@ export const SuperAdmin: React.FC = () => {
       )}
 
       {activeTab === "emails" && <EmailNotificationsTab />}
+      {activeTab === "push" && <PushPanel />}
 
       {/* ---------- Ventanas ---------- */}
       {showModal && (

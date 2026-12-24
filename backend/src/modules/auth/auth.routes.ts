@@ -15,6 +15,7 @@ import {
   savePreferences,
   deleteMyAccount,
   logout,
+  refresh,
 } from "./auth.controller";
 import { checkResetLink, forgotPassword, resetPassword } from "./passwordRecovery.controller";
 import { authMiddleware } from "../../middlewares/auth";
@@ -38,6 +39,7 @@ router.post("/forgot-password", limitForgotPassword, forgotPassword);
 router.post("/reset-password", limitResetPassword, resetPassword);
 router.post("/reset-password/check", limitResetPassword, checkResetLink);
 router.post("/logout", authMiddleware, logout);
+router.post("/refresh", limitRequests(300, HOUR_MS, "Demasiados intentos. Espera un momento."), refresh);
 router.post("/social-login", limitSocialLogin, socialLogin);
 router.post("/preferences", authMiddleware, savePreferences);
 router.post("/register-owner", announceAdmin("accounts"), limitRegistrations, registerOwner);

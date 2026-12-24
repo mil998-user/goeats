@@ -4,6 +4,20 @@ import { safeDeleteUser } from "../auth/user-cleanup.service";
 import { getReceiptError, parseAmount, simulatedPaymentsAllowed } from "../../utils/validation";
 import { getPlusEnd } from "../../utils/plus";
 import { disconnectUser, notifySaasOrder, notifyWallet } from "../../config/realtime";
+import { pushToUser } from "../push/notices.service";
+
+// The driver waits for the answer to his recharge to keep working
+function tellRecharge(order: { id: number; userId: number; type: string; amount: number }, approved: boolean) {
+  if (order.type !== "RECHARGE") return;
+  pushToUser(order.userId, {
+    kind: approved ? "recharge-approved" : "recharge-rejected",
+    key: `recharge:${order.id}:answer`,
+    title: approved ? "Recarga aprobada" : "Recarga rechazada",
+    body: approved ? `Ya tienes $${order.amount.toFixed(2)} más en tu billetera.` : "Revisa tu comprobante y envía la recarga otra vez.",
+    url: "/delivery",
+    ttlMs: 24 * 60 * 60 * 1000,
+  });
+}
 
 const PURCHASE_ROLE_BY_TYPE: Record<string, string> = {
   RECHARGE: "MOTORIZADO",
@@ -284,6 +298,7 @@ export async function approveSaaSOrder(req: Request, res: Response, next: NextFu
 
     notifySaasOrder(req.app.get("io"), order.userId);
     notifyWallet(req.app.get("io"), order.userId);
+    tellRecharge(order, true);
     return res.status(200).json({ success: true, message: "Pedido aprobado con éxito y beneficio otorgado." });
   } catch (error) {
     next(error);
@@ -317,6 +332,7 @@ export async function rejectSaaSOrder(req: Request, res: Response, next: NextFun
     }
 
     notifySaasOrder(req.app.get("io"), order.userId);
+    tellRecharge(order, false);
     return res.status(200).json({ success: true, message: "Pedido rechazado con éxito." });
   } catch (error) {
     next(error);

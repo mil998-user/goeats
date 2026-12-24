@@ -18,7 +18,7 @@ export const Privacy: React.FC = () => {
       </header>
 
       <main className="lg-doc">
-        <p className="lg-kicker">Última actualización: 14 de diciembre de 2026</p>
+        <p className="lg-kicker">Última actualización: 24 de diciembre de 2026</p>
         <h1>Política de privacidad</h1>
         <p className="lg-lead">
           GoEats es una app de pedidos de comida de Loja, Ecuador. Aquí explicamos qué datos guardamos, para qué los usamos
@@ -32,6 +32,7 @@ export const Privacy: React.FC = () => {
             <li><strong>Tus entregas:</strong> dirección, referencias y la ubicación en el mapa que eliges para recibir el pedido.</li>
             <li><strong>Tus pedidos:</strong> lo que pides, el total, la forma de pago y, si pagas por transferencia, la foto del comprobante.</li>
             <li><strong>Repartidores:</strong> cédula, vehículo, placa y la ubicación mientras están en línea o llevando un pedido.</li>
+            <li><strong>Tus aparatos:</strong> en qué navegadores y teléfonos está abierta tu cuenta y, si activas los avisos, la dirección que usa tu aparato para recibirlos. Los ves y los cierras en Avisos y aparatos.</li>
             <li><strong>Google o Facebook:</strong> si entras con ellos, solo recibimos tu nombre, correo y foto de perfil. No vemos tu contraseña ni publicamos nada en tu nombre.</li>
           </ul>
         </section>
@@ -52,7 +53,7 @@ export const Privacy: React.FC = () => {
           <ul>
             <li><strong>El restaurante</strong> ve tu nombre, tu pedido y, si es a domicilio, tu dirección y teléfono.</li>
             <li><strong>El repartidor</strong> ve tu nombre, dirección, referencias y teléfono solo mientras lleva tu pedido.</li>
-            <li><strong>Servicios que usamos para funcionar:</strong> el servidor y la base de datos donde se guarda la información, y Google o Facebook si entras con ellos.</li>
+            <li><strong>Servicios que usamos para funcionar:</strong> el servidor y la base de datos donde se guarda la información, Google o Facebook si entras con ellos, y Firebase, de Google, para entregar los avisos si los activas. Los avisos no llevan tu dirección, tu teléfono ni tu código de entrega.</li>
           </ul>
         </section>
 

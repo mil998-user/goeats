@@ -28,6 +28,9 @@ import { CustomerDashboard } from "./pages/CustomerDashboard";
 import { PlusPromo } from "./pages/PlusPromo";
 import { PaymentDemo, PaymentReturn } from "./pages/PaymentReturn";
 import { PlusSync } from "./components/PlusSync";
+import { PushSync } from "./components/PushSync";
+import { PushPrompt } from "./components/PushSettings";
+import { Devices } from "./pages/Devices";
 import { Orders } from "./pages/Orders";
 import { TablesPage } from "./pages/TablesPage";
 import { Sales } from "./pages/Sales";
@@ -41,7 +44,7 @@ import { MobileTableLabels } from "./components/MobileTableLabels";
 import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
 import { CustomerOrderAlerts } from "./components/CustomerOrderAlerts";
-import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, Receipt, User, HelpCircle, CalendarDays } from "lucide-react";
+import { ShoppingBag, ChefHat, Wallet, Settings, TrendingUp, LogOut, Shield, Truck, BookOpen, Menu as MenuIcon, Utensils, ClipboardList, Receipt, User, HelpCircle, CalendarDays, Bell } from "lucide-react";
 import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada pagina
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
@@ -253,6 +256,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/admin/restaurants?tab=promotions", label: "Promociones" },
         { to: "/admin/restaurants?tab=saas_categories", label: "Categorías" },
         { to: "/admin/restaurants?tab=emails", label: "Correos" },
+        { to: "/admin/restaurants?tab=push", label: "Avisos" },
       ]
     },
     {
@@ -278,6 +282,12 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       label: "Mi Perfil",
       icon: User,
       visible: user.role === "CUSTOMER",
+    },
+    {
+      to: "/aparatos",
+      label: "Avisos y aparatos",
+      icon: Bell,
+      visible: true,
     },
     {
       to: "/support",
@@ -486,6 +496,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {/* Notices above the page (push permission): they push the page down, never cover it */}
         <MobileTableLabels />
         <PrintBar />
+        {/* A customer is asked in "Mis pedidos", after the first order */}
+        {user.role !== "CUSTOMER" && user.role !== "SUPER_ADMIN" && location.pathname !== "/aparatos" && <PushPrompt />}
 
         {/* Page Content Viewport */}
         {/* La clave por ruta hace que cada pantalla entre suave (styles/anim.css) */}
@@ -528,6 +540,7 @@ function App() {
           <RateReminder />
           <CustomerOrderAlerts />
           <PlusSync />
+          <PushSync />
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingExperience />} />
@@ -646,6 +659,14 @@ function App() {
               <ProtectedRoute allowedRoles={["CUSTOMER"]}>
                 <AppLayout>
                   <CustomerDashboard defaultTab="profile" />
+                </AppLayout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/aparatos" element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <Devices />
                 </AppLayout>
               </ProtectedRoute>
             } />

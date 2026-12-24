@@ -6,6 +6,7 @@ import { env } from "../../config/env";
 import { disconnectUser } from "../../config/realtime";
 import { AttemptLimiter } from "../../utils/rateLimit";
 import { getPasswordError, hasRealEmail } from "../../utils/validation";
+import { closeDevices } from "../devices/devices.service";
 import { NotificationService } from "../notifications/notification.service";
 import { NotificationEvent } from "../notifications/notification.types";
 import { clearLoginAttempts, SALT_ROUNDS } from "./auth.controller";
@@ -107,6 +108,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 
     // Sessions opened with the old password stop working by themselves; the live connection is cut here
     disconnectUser(req.app.get("io"), user.id);
+    await closeDevices(req.app.get("io"), { userId: user.id });
     clearLoginAttempts(req.ip || "unknown", user.username);
     return res.status(200).json({ success: true, username: user.username });
   } catch (error) {

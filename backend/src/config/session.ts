@@ -10,6 +10,8 @@ interface SessionPayload {
   username: string;
   role: string;
   restaurantId: number | null;
+  deviceId?: number;
+  keyTime?: number; // When the key that gave this session was made
 }
 
 // Short fingerprint of the password hash: changing the password closes every other session

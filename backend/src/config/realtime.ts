@@ -6,6 +6,8 @@ export const DRIVERS_ROOM = "drivers";
 
 // Sala personal de cada usuario, para avisos que solo le tocan a el
 export const userRoom = (userId: number) => `user-${userId}`;
+// The connections of one device, to cut them when it is closed
+export const deviceRoom = (deviceId: number) => `device-${deviceId}`;
 
 // Cambio la lista de pedidos para repartir (nuevo, listo, tomado, cancelado...)
 export function notifyDeliveryBoard(io?: Server | null) {

@@ -2248,3 +2248,15 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Al publicar** hay que aplicar la migración `20261225090000_promo_plus_payphone` (solo agrega columnas y tablas).
 - **Corregido de paso:** dos pedidos de enlace de contraseña en el mismo instante podían enviar un solo correo.
 - **Pruebas:** `tests/unit/promotions.test.ts`, `tests/api/{promo,pago}.test.mjs` (PayPhone simulado en `TEST_PAYPHONE_PORT`). La API de prueba se inicia con `TRUST_PROXY=1` y se reinicia antes de cada corrida completa, por los límites por hora. Falta probar con PayPhone real y en teléfonos reales.
+
+## Sesiones por aparato y avisos al teléfono (24/12/2026)
+
+- **Avisos y aparatos** (`/aparatos`, para todos): activar, probar y apagar los avisos de ese aparato, ver dónde está abierta la cuenta y cerrarla en cualquiera. El aparato cerrado sale al momento.
+- **Sesión:** cada ingreso es un aparato (`Device`). La web vale 8 horas y se cierra tras 1 hora sin uso, como antes. Las apps recibirán una llave que se renueva sola (`POST /api/auth/refresh`) y vence tras 90 días sin uso. Si una llave vieja vuelve a aparecer, ese aparato se cierra. Cambiar la contraseña cierra los demás.
+- **Quién recibe qué** (`backend/src/modules/push/notices.ts`): el cliente, cada paso de su pedido, su reserva y la calificación; la caja y el dueño, pedidos nuevos (a los 0, 1, 3 y 5 minutos si nadie responde), reservas, cancelaciones del cliente y pedidos sin motorizado; el mesero, platos listos y pedidos desde el QR; la cocina con pantalla, pedidos nuevos; el motorizado, pedidos cerca, cancelaciones y recargas. Ningún aviso lleva dirección, teléfono, motivo ni código de entrega.
+- **Envío:** primero se guarda (`PushMessage`) y luego se envía, así un reinicio no pierde avisos. Reintenta a los 5, 15, 45 y 120 segundos. Antes de enviar se vuelve a mirar el pedido. Se borran a los 30 días.
+- **Administrador, Avisos:** enviados, abiertos, en espera, vencidos, no enviados y aparatos activos.
+- **Para que funcione de verdad:** crear el proyecto en Firebase y poner en el servidor `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_WEB_CONFIG` y `FIREBASE_VAPID_KEY` (ver `.env.example`). El archivo de la clave se guarda fuera del proyecto. La web publicada necesita HTTPS. Sin esos datos los avisos quedan apagados y lo demás funciona igual.
+- **Límite de la web:** los avisos llegan mientras la sesión siga abierta. Con las apps la sesión no se cerrará cada día.
+- **Migración:** `20261226090000_sesiones_y_avisos` (solo agrega).
+- **Pruebas:** `tests/unit/{devices,pushRules,notices}.test.ts`, `tests/api/{devices,push}.test.mjs` con un Firebase simulado (`TEST_FCM_PORT`). Falta probar con Firebase y teléfonos reales.

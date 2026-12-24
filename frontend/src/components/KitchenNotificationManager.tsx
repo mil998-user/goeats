@@ -4,6 +4,7 @@ import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { isKitchenSoundOn, setKitchenSound } from "../utils/kitchenSound";
+import { usePush } from "../push/usePush";
 import "../styles/restaurant.css";
 import { Bell, BellRing, X, Clock, Volume2, VolumeX, CheckCircle2, Utensils, MousePointerClick, Receipt } from "lucide-react";
 
@@ -36,6 +37,7 @@ export const KitchenNotificationManager: React.FC = () => {
   const { user } = useAuth();
   const { socket } = useSocket();
   const navigate = useNavigate();
+  const push = usePush();
 
   const [notifications, setNotifications] = useState<KitchenNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -192,8 +194,8 @@ export const KitchenNotificationManager: React.FC = () => {
       if (perm === "granted") {
         playSoundAlert("ALL_READY");
         await fireNativePush(
-          "¡Notificaciones push activadas con éxito!",
-          "A partir de ahora recibirás avisos del cocinero aquí directamente en tu pantalla.",
+          "Avisos activados",
+          "Los verás aquí mientras GoEats siga abierto.",
           null,
           0
         );
@@ -203,21 +205,6 @@ export const KitchenNotificationManager: React.FC = () => {
     } catch (err) {
       console.error("Error requesting push permission:", err);
     }
-  };
-
-  // 5. Test Push Notification button
-  const handleTestPush = async () => {
-    if (pushPermission !== "granted") {
-      handleRequestPushPermission();
-      return;
-    }
-    playSoundAlert("CALL_WAITER");
-    await fireNativePush(
-      "Prueba de notificación push - GoEats",
-      "¡Excelente! Las notificaciones push funcionan correctamente en tu dispositivo.",
-      null,
-      9999
-    );
   };
 
   // 6. Socket Listener
@@ -240,8 +227,6 @@ export const KitchenNotificationManager: React.FC = () => {
       type?: KitchenNotification["type"];
       orderType?: KitchenNotification["orderType"];
     }) => {
-      console.log("[KitchenNotificationManager] Received event:", payload);
-
       // Verify tenant restaurant context if available
       if (payload.restaurantId && user?.restaurantId && Number(payload.restaurantId) !== Number(user.restaurantId)) {
         return;
@@ -285,7 +270,9 @@ export const KitchenNotificationManager: React.FC = () => {
       playSoundAlert(notif.type);
 
       // 3. Dispatch native system push notification
-      fireNativePush(notif.title, notif.message, notif.tableId, notif.orderId);
+      // With GoEats on screen the card below is enough, and a table that is ready also comes from the server
+      const fromServer = push.state === "on" && notif.type === "ALL_READY" && !isExternal(notif);
+      if (document.hidden && !fromServer) fireNativePush(notif.title, notif.message, notif.tableId, notif.orderId);
 
       // 4. Show top floating toast card
       setActiveToast(notif);
@@ -300,7 +287,7 @@ export const KitchenNotificationManager: React.FC = () => {
     return () => {
       socket.off("waiter-order-notification", handleWaiterNotification);
     };
-  }, [socket, user?.restaurantId, soundEnabled, pushPermission]);
+  }, [socket, user?.restaurantId, soundEnabled, pushPermission, push.state]);
 
   const handleOpenTable = (notif: KitchenNotification) => {
     setActiveToast(null);
@@ -450,7 +437,7 @@ export const KitchenNotificationManager: React.FC = () => {
           >
             {/* Con cada aviso nuevo la campana se mueve y el numero salta */}
             <span key={unreadCount} className={unreadCount > 0 ? "anim-ring" : undefined}><Bell size={22} /></span>
-            {unreadCount === 0 && pushPermission === "default" && <span className="bell-dot" aria-hidden="true" />}
+            {unreadCount === 0 && push.state !== "on" && pushPermission === "default" && <span className="bell-dot" aria-hidden="true" />}
             {unreadCount > 0 && (
               <span key={`n-${unreadCount}`} className="anim-pop" style={{
                 position: "absolute",
@@ -511,14 +498,6 @@ export const KitchenNotificationManager: React.FC = () => {
                   >
                     {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleTestPush}
-                    title="Enviar notificación de prueba a tu sistema"
-                    style={{ background: "none", border: "none", cursor: "pointer", fontSize: "13px", color: "var(--accent-primary)", fontWeight: 500 }}
-                  >
-                    Probar
-                  </button>
                   {notifications.length > 0 && (
                     <button
                       type="button"
@@ -541,14 +520,14 @@ export const KitchenNotificationManager: React.FC = () => {
                 </div>
               </div>
 
-              {pushPermission !== "granted" && (
+              {(push.state === "off" || pushPermission !== "granted") && (
                 <div className="bell-ask">
                   <p>
                     {pushPermission === "denied"
                       ? "Este navegador tiene bloqueados los avisos. Tócalo en el candado de la dirección para permitirlos."
                       : "Entérate cuando un plato esté listo o cocina te llame, aunque estés en otra ventana."}
                   </p>
-                  {pushPermission !== "denied" && <button type="button" onClick={handleRequestPushPermission}>Activar avisos</button>}
+                  {pushPermission !== "denied" && <button type="button" disabled={push.busy} onClick={push.state === "off" ? push.turnOn : handleRequestPushPermission}>Activar avisos</button>}
                 </div>
               )}
 

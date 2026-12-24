@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
-import { Prisma, RestaurantStatus } from "@prisma/client";
+import { Prisma, RestaurantStatus, Role } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { pushToStaff, pushToUser } from "../push/notices.service";
 import { canEncryptSecrets, decryptSecret, encryptSecret } from "../../utils/secrets";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -134,6 +135,14 @@ export async function createCustomerReservation(req: Request, res: Response, nex
       select: { id: true, people: true, reservedAt: true, status: true },
     });
     notifyRestaurant(req, restaurant.id, reservation.id);
+    pushToStaff(restaurant.id, [Role.CAJERO, Role.RESTAURANT_OWNER], {
+      kind: "reservation",
+      key: `reservation:${reservation.id}:new`,
+      title: "Reserva nueva",
+      body: `${reservation.people} ${reservation.people === 1 ? "persona" : "personas"}, ${whenText(reservation.reservedAt)}. Confírmala o recházala.`,
+      url: "/reservations",
+      ttlMs: 2 * HOUR_MS,
+    });
 
     return res.status(201).json({
       success: true,
@@ -209,6 +218,9 @@ export async function getRestaurantReservations(req: Request, res: Response, nex
   }
 }
 
+const whenText = (date: Date) =>
+  date.toLocaleString("es-EC", { timeZone: "America/Guayaquil", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 class TableTakenError extends Error {}
 
 // Locks the table row so two requests at the same time cannot both find it free.
@@ -231,14 +243,7 @@ async function assertTableFree(tx: Prisma.TransactionClient, tableId: number, re
     select: { name: true, reservedAt: true, table: { select: { number: true } } },
   });
   if (!taken) return;
-  const when = taken.reservedAt.toLocaleString("es-EC", {
-    timeZone: "America/Guayaquil",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
+  const when = whenText(taken.reservedAt);
   throw new TableTakenError(
     `La mesa ${taken.table?.number ?? ""} ya está reservada para ${taken.name} (${when}). Deja al menos 2 horas o elige otra mesa.`
   );
@@ -317,10 +322,21 @@ export async function updateReservation(req: Request, res: Response, next: NextF
       return tx.reservation.update({
         where: { id },
         data,
-        include: { table: { select: { id: true, number: true } } },
+        include: { table: { select: { id: true, number: true } }, restaurant: { select: { name: true } } },
       });
     }, TABLE_TX);
     notifyRestaurant(req, restaurantId as number, id);
+    if (updated.status !== reservation.status && (updated.status === "CONFIRMED" || updated.status === "CANCELLED")) {
+      const confirmed = updated.status === "CONFIRMED";
+      pushToUser(reservation.customerId, {
+        kind: confirmed ? "reservation-confirmed" : "reservation-rejected",
+        key: `reservation:${id}:${updated.status}:${updated.updatedAt.getTime()}`,
+        title: confirmed ? "Reserva confirmada" : "Reserva no aceptada",
+        body: `${updated.restaurant.name.slice(0, 80)}, ${whenText(updated.reservedAt)}.`,
+        url: "/customer/dashboard?tab=reservations",
+        ttlMs: 12 * HOUR_MS,
+      });
+    }
     return res.status(200).json({ success: true, message: "Reserva actualizada.", reservation: staffView(updated) });
   } catch (error) {
     if (error instanceof TableTakenError) return res.status(409).json({ success: false, message: error.message });
