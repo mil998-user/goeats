@@ -1202,7 +1202,7 @@ Solo pantallas. Sin migraciones ni dependencias nuevas. Nueva hoja `frontend/src
 Sin migraciones. Salió de probar el flujo a domicilio en la página publicada.
 - **Quitar ingredientes:** en Menú, cada plato tiene "Lo que el cliente puede quitar" (con "Sacar de la descripción") y "El cliente puede escribir una nota". Se guarda en las opciones de todas sus porciones (`utils/dishOptions.ts`; hasta 12 ingredientes). En el carrito el cliente ve botones "Sin cebolla"; la bebida sin nota no muestra el campo. A cocina llega "Sin cebolla, bien cocido".
 - **Pedidos olvidados** (`orders/staleOrders.ts`, revisión cada 5 min y una a los 20 s de arrancar):
-  - Domicilio o para llevar aceptado que no está listo en **3 h** se cancela solo: "El local no terminó el pedido a tiempo" (devolución pendiente si estaba pagado).
+  - Domicilio o para llevar aceptado que no está listo en **3 h** se cancela solo: "El local no terminó el pedido a tiempo" (devolución pendiente si estaba pagado). Un pedido para llevar ya cobrado en caja no se cancela: queda como entregado.
   - Mesa abierta más de **4 h**: no se cancela sola (puede ser comida sin cobrar); el local recibe cada hora "Mesa 3 abierta hace 13 días: cóbralo o cancélalo en Pedidos".
   - Cocina solo muestra los pedidos de las últimas **12 h** y avisa cuántos viejos quedan para la caja. Los atrasos largos se leen en horas.
   - En Pedidos, un pedido abierto hace más de 4 h lleva la etiqueta roja "Abierto hace 13 días".
@@ -2215,7 +2215,7 @@ Pedido de los jefes del 17 de noviembre (plan 9.11.1).
 - **Fila:** `KitchenTicket` guarda qué dice la comanda y `PrintJob` si ya salió (`modules/printing`). Dos equipos no pueden tomar la misma. Tras 1 minuto sin salir, caja, mesero y dueño ven "Hay N comandas sin imprimir". Tras 30 minutos no sale sola. Si se envió y no hubo respuesta, vuelve como "POSIBLE COPIA".
 - **Lo que GoEats no puede saber:** el navegador no avisa si faltó papel o si alguien cerró la ventana de impresión. En ese caso se usa "Imprimir copia".
 - **Con comandas cambia:** se cobra en cualquier momento; la caja toca "Está listo" para llevar y domicilio (recordatorio a los 20 minutos, se puede cambiar); al cancelar se pregunta si la comida ya se preparó (si se preparó es desperdicio, si no sale ANULADO); no se muestran el menú Cocina ni "Preparó".
-- **Para llevar ya cobrado** que nadie cerró en 3 horas queda como entregado. Con pantalla sigue la regla anterior, que lo cancela.
+- **Para llevar ya cobrado** que nadie cerró en 3 horas queda como entregado, en las dos variantes. Antes se cancelaba solo.
 - **La comanda se imprime desde la misma página** (`utils/comanda.ts`), sin ventana nueva, en las dos variantes.
 - **Unir cuentas** ya no bloquea un instante todos los pedidos: antes podía rechazar un pedido nuevo que llegara justo entonces.
 - **Al publicar** hay que aplicar la migración `20261224090000_cocina_solo_comandas` (solo agrega columnas y tablas).

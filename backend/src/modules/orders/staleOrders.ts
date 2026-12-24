@@ -1,6 +1,7 @@
-import { KitchenMode, OrderStatus, OrderType } from "@prisma/client";
+import { OrderStatus, OrderType } from "@prisma/client";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
+import { closesAsDelivered } from "../../utils/orderRules";
 import { tableName, tableNumbers } from "../../utils/tables";
 import { cancelOrderAndNotify } from "./orderCancel";
 
@@ -31,32 +32,22 @@ export function openFor(createdAt: Date, now = Date.now()) {
 }
 
 export async function cancelUnfinishedOnline(io: Server | undefined, now = Date.now()) {
-  // With printed tickets nobody marks "ready": a take-away already charged was handed over
-  const handedOver = await prisma.order.findMany({
-    where: {
-      restaurant: { kitchenMode: KitchenMode.TICKETS },
-      type: OrderType.TAKEOUT,
-      status: OrderStatus.PREPARING,
-      sale: { isNot: null },
-      createdAt: { lte: new Date(now - ONLINE_UNFINISHED_LIMIT_H * HOUR) },
-    },
-    select: { id: true, restaurantId: true },
-    take: 50,
-  });
-  for (const { id, restaurantId } of handedOver) {
-    const closed = await prisma.order.updateMany({ where: { id, status: OrderStatus.PREPARING }, data: { status: OrderStatus.DELIVERED } });
-    if (closed.count > 0) io?.to(`restaurant-${restaurantId}`).to(`order-${id}`).emit("order-status-updated", { orderId: id, status: OrderStatus.DELIVERED });
-  }
-
   const old = await prisma.order.findMany({
     where: {
       type: { in: [OrderType.DELIVERY, OrderType.TAKEOUT] },
       status: OrderStatus.PREPARING,
       createdAt: { lte: new Date(now - ONLINE_UNFINISHED_LIMIT_H * HOUR) },
     },
+    include: { sale: { select: { id: true } } },
     take: 50,
   });
   for (const order of old) {
+    // Charged at the register: it was handed over and nobody closed it. Cancelling it would undo a real sale
+    if (closesAsDelivered(order)) {
+      const closed = await prisma.order.updateMany({ where: { id: order.id, status: OrderStatus.PREPARING }, data: { status: OrderStatus.DELIVERED } });
+      if (closed.count > 0) io?.to(`restaurant-${order.restaurantId}`).to(`order-${order.id}`).emit("order-status-updated", { orderId: order.id, status: OrderStatus.DELIVERED });
+      continue;
+    }
     await cancelOrderAndNotify(io, order, { by: "unfinished", reason: `no estuvo listo en ${ONLINE_UNFINISHED_LIMIT_H} h` });
   }
   return old.length;

@@ -140,3 +140,8 @@ export function hideDeliveryPin<T extends { deliveryPin?: string | null }>(order
   const { deliveryPin, ...safeOrder } = order;
   return { ...safeOrder, requiresPin: !!deliveryPin };
 }
+
+// Forgotten in the kitchen for hours: a take-away already charged at the register was handed over
+export function closesAsDelivered(order: { type: OrderType; sale: { id: number } | null }) {
+  return order.type === OrderType.TAKEOUT && !!order.sale;
+}
