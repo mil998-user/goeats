@@ -2291,3 +2291,24 @@ cd apps/goeats/android; ./gradlew bundleRelease
   - **Imprimir y guardar archivos.** Una comanda cancelada en la ventana de impresión sigue pendiente.
 - **Falta:** armar el instalador, probar en teléfonos reales, publicar y hacer la versión de iPhone. La lista completa está en `docs/GUIA_APPS_PARA_EL_EQUIPO.md`.
 - **Pruebas:** `frontend/tests/app.test.mjs`, `backend/tests/api/app.test.mjs`, `backend/tests/api/rastreo.test.mjs`, `backend/tests/unit/cors.test.ts`.
+
+## La web en cuatro páginas: pedir, restaurantes, motorizados y Plus (24/12/2026)
+
+La portada dejó de ser una página de presentación: ahora se pide desde ahí. Lo informativo tiene su propia página.
+
+| Dirección | Archivo | Para qué |
+|---|---|---|
+| `/` | `pages/Home.tsx` | Buscar, elegir por antojo, ver platos en promoción y entrar a un local |
+| `/para-restaurantes` | `pages/ForRestaurants.tsx` | El sistema completo, el dinero, la cocina, los pasos para entrar y preguntas |
+| `/para-motorizados` | `pages/ForDrivers.tsx` | Calculadora de ganancia, cómo es una entrega, requisitos y preguntas |
+| `/plus` | `pages/PlusPromo.tsx` | Comparación, calculadora de ahorro, planes, compra y preguntas |
+
+- `/restaurants` sigue como la lista completa con categorías. En las apps no cambia el inicio.
+- **Piezas comunes:** `components/site/` (encabezado, pie, buscador, preguntas, pasos), estilos en `styles/site.css` (clases `.st-*`) y reglas sin React en `components/site/storeRules.ts`.
+- **Servidor:** `GET /api/site/promos` (hasta 12 platos en promoción, máximo 3 por local, sin agotados) y `GET /api/site/terms` (planes, tarifa del motorizado y mínimo de platos en promoción). Son públicas y no muestran datos de personas.
+- **Ningún precio está escrito en las páginas:** planes, tarifas y bono salen del servidor. Si no se pueden leer, esa parte no aparece.
+- La portada muestra primero los locales abiertos, y no ofrece platos de locales cerrados ni promociones vencidas.
+- **Plus:** los planes se ven sin tener cuenta. Se quitaron promesas que el sistema no cumple: prioridad en cocina, motorizado más cercano y atención primero.
+- Quien ingresa para comprar un plan vuelve a los planes; antes se le mandaba a agregar su ubicación.
+- Las imágenes de `public/pantallas/` son pantallas reales con nombres y montos de ejemplo.
+- **Pruebas:** `frontend/tests/site.test.mjs` y `backend/tests/api/sitio.test.mjs`.

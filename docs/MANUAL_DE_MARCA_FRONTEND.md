@@ -194,18 +194,16 @@ Hoja `frontend/src/styles/anim.css`, cargada después de `panel.css`. Efectos co
 - GoEats Plus usa fondo blanco y crema suave, tarjetas claras con sombras discretas, titulos con la fuente de marca y acciones principales rojas en pastilla. Los planes y modales se adaptan a movil, con controles tactiles y foco visible; los flujos de autenticacion y pago se mantienen sin cambios.
 - Restaurantes y GoEats Plus reutilizan el estilo `.gl-footer-bottom` solo para el copyright. Sus pies no agregan la firma G(boca)EATS ni el boton "Volver arriba"; el pie de inicio conserva su diseno original.
 
-## Página de inicio nueva (22/12)
+## Páginas públicas de la web (24/12)
 
-Reemplaza las secciones anteriores sobre la landing. Código: `components/LandingExperience.tsx` y `styles/home.css` (clases `.hm-*`). Se borraron `landing.css`, `landing-sections.css`, `landing-template.css` y `landing-photos.css`.
+Reemplaza las secciones anteriores sobre la landing. Código: `pages/Home.tsx`, `ForRestaurants.tsx`, `ForDrivers.tsx`, `PlusPromo.tsx`, `components/site/` y `styles/site.css` (clases `.st-*`).
 
-- Se mantiene: campo coral en el inicio y el pie, titular "La comida de Loja, a tu puerta." con la boca como "o", fotos reales, fondos suaves y ningún bloque grande de negro, rojo o amarillo puro.
-- Letra: Manrope 800 en los títulos, sin mayúsculas sostenidas. Las letras anteriores solo existían en Windows y en otros equipos se veían distintas.
-- Botones: negros, esquina de 8 px. Rojo solo en "Buscar".
-- Portada comercial: oferta real de un local sobre la foto, con botón; si nadie tiene, sale GoEats Plus. Nunca se inventan ofertas ni se muestra la de un local cerrado.
-- Orden: buscador, antojos, ofertas, restaurantes (abiertos primero), tres pasos, seguimiento, Plus, para tu local, repartir y pie.
-- El buscador y los antojos abren `/restaurants?q=...`. Los antojos salen de las categorías reales de los locales.
-- Las imágenes de `public/pantallas/` son capturas reales de cocina y caja con datos de prueba. Si esas pantallas cambian, hay que tomarlas de nuevo.
-- La página siempre se ve clara, también con el equipo en modo oscuro.
+- Todo va sobre blanco, sin secciones de color. El color lo ponen las fotos, el rojo de la acción principal y el amarillo del dinero y los destacados.
+- Titular de la portada: "La comida de Loja, a tu puerta" con la boca como "o".
+- Letra: Manrope 800 en los títulos, sin mayúsculas sostenidas.
+- Botón rojo: la acción principal de cada página. Los demás son negros o blancos con línea.
+- Nunca se inventan ofertas, reseñas ni cifras. Los precios salen del servidor.
+- Las imágenes de `public/pantallas/` son pantallas reales de mesas, cocina, cobro y caja con nombres y montos de ejemplo. Si esas pantallas cambian, hay que tomarlas de nuevo.
 
 ## Fondo blanco en todas las pantallas (22/12, pedido del usuario)
 

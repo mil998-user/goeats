@@ -1,0 +1,107 @@
+import { NextFunction, Request, Response } from "express";
+import { RestaurantStatus } from "@prisma/client";
+import { prisma } from "../../config/database";
+import { publicListVersion } from "../../config/publicList";
+import { getLeftToday } from "../../utils/dailyLimit";
+import { isPromoActive, toSaleVariant } from "../../utils/promotions";
+import { DRIVER_FREE_LIMIT, DRIVER_MAX_ORDERS, getActiveDeliveryRate } from "../delivery/delivery.controller";
+import { getMinPromoDishes } from "../promotions/promotions.service";
+
+// What the public pages show to people without an account. Nothing here belongs to anybody
+const MAX_DISHES = 12;
+const MAX_PER_RESTAURANT = 3;
+const CACHE_MS = 30_000;
+
+let kept: { expiresAt: number; version: number; dishes: unknown[] } | null = null;
+
+async function findPromoDishes(now: Date) {
+  const variants = await prisma.menuItemVariant.findMany({
+    where: {
+      promoPrice: { not: null },
+      promoEndsAt: { gt: now },
+      menuItem: {
+        isActive: true,
+        category: { restaurant: { isActive: true, needsFirstPromo: false, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } } },
+      },
+    },
+    select: {
+      id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true,
+      menuItem: { select: { id: true } },
+    },
+  });
+  const active = variants.filter((variant) => isPromoActive(variant, now));
+  const left = await getLeftToday(prisma, active);
+
+  // One card per dish, with its best discount; the biggest discounts go first
+  const saving = (v: (typeof active)[number]) => 1 - (v.promoPrice as number) / v.price;
+  const best = new Map<number, (typeof active)[number]>();
+  for (const variant of active) {
+    if (left.get(variant.id) === 0) continue;
+    const other = best.get(variant.menuItem.id);
+    if (!other || saving(variant) > saving(other)) best.set(variant.menuItem.id, variant);
+  }
+
+  // The pictures are heavy: they are only read for the dishes that may be shown
+  const ranked = [...best.values()].sort((a, b) => saving(b) - saving(a)).slice(0, MAX_DISHES * 5);
+  const owners = await prisma.menuItem.findMany({
+    where: { id: { in: ranked.map((v) => v.menuItem.id) } },
+    select: { id: true, name: true, category: { select: { restaurant: { select: { id: true, name: true, slug: true, openingHours: true } } } } },
+  });
+  const byId = new Map(owners.map((dish) => [dish.id, dish]));
+  const perRestaurant = new Map<number, number>();
+  const chosen = ranked.filter((variant) => {
+    const restaurantId = byId.get(variant.menuItem.id)?.category.restaurant.id;
+    if (!restaurantId) return false;
+    const count = perRestaurant.get(restaurantId) ?? 0;
+    perRestaurant.set(restaurantId, count + 1);
+    return count < MAX_PER_RESTAURANT;
+  }).slice(0, MAX_DISHES);
+  const images = await prisma.menuItem.findMany({ where: { id: { in: chosen.map((v) => v.menuItem.id) } }, select: { id: true, image: true } });
+  const imageById = new Map(images.map((dish) => [dish.id, dish.image]));
+
+  return chosen.map((variant) => {
+    const dish = byId.get(variant.menuItem.id)!;
+    const { price, regularPrice, plusPrice, promoEndsAt } = toSaleVariant(variant, { now });
+    return { id: dish.id, name: dish.name, variantName: variant.name, image: imageById.get(dish.id) ?? null, price, regularPrice, plusPrice, promoEndsAt, restaurant: dish.category.restaurant };
+  });
+}
+
+export async function getPromoDishes(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const now = new Date();
+    // A change in any menu moves the version, so nobody sees an old price for long
+    if (kept && kept.version === publicListVersion() && kept.expiresAt > now.getTime()) {
+      return res.json({ success: true, dishes: kept.dishes });
+    }
+    const version = publicListVersion();
+    const dishes = await findPromoDishes(now);
+    if (version === publicListVersion()) kept = { expiresAt: now.getTime() + CACHE_MS, version, dishes };
+    return res.json({ success: true, dishes });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Prices and rules that the information pages explain, as the administrator has them today
+export async function getTerms(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const [plans, rate, minPromoDishes] = await Promise.all([
+      prisma.saaSPlan.findMany({
+        where: { type: "PLUS_SUBSCRIPTION" },
+        orderBy: { id: "asc" },
+        select: { id: true, name: true, type: true, amount: true, period: true, discount: true, description: true },
+      }),
+      getActiveDeliveryRate(),
+      getMinPromoDishes(),
+    ]);
+    const { basePrice, pricePerKm, costPerOrder, plusDriverBonus } = rate;
+    return res.json({
+      success: true,
+      plans,
+      courier: { basePrice, pricePerKm, costPerOrder, plusDriverBonus, freeOrders: DRIVER_FREE_LIMIT, maxOrders: DRIVER_MAX_ORDERS },
+      minPromoDishes,
+    });
+  } catch (error) {
+    next(error);
+  }
+}

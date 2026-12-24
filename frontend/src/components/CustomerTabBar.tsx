@@ -2,9 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Home, Receipt, Sparkles, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { IS_APP } from "../platform/app";
 
 // Rutas del cliente donde va la barra; el catalogo no, porque alli abajo va el carrito
-const ROUTES = ["/restaurants", "/customer/dashboard", "/customer/profile", "/plus"];
+// En la web se pide desde la portada; la app abre en la lista de restaurantes
+const HOME = IS_APP ? "/restaurants" : "/";
+const ROUTES = ["/", "/restaurants", "/customer/dashboard", "/customer/profile", "/plus"];
 const MOBILE_QUERY = "(max-width: 768px)";
 
 // Barra inferior tipo app para el cliente en el celular
@@ -34,7 +37,7 @@ export const CustomerTabBar: React.FC = () => {
   const loginPath = "/login?role=customer";
   const profileTab = location.pathname === "/customer/dashboard" && location.search.includes("tab=profile");
   const tabs = [
-    { to: "/restaurants", label: "Inicio", icon: Home, active: location.pathname === "/restaurants" },
+    { to: HOME, label: "Inicio", icon: Home, active: ["/", "/restaurants"].includes(location.pathname) },
     {
       to: isAuthenticated ? "/customer/dashboard" : loginPath,
       label: "Pedidos",

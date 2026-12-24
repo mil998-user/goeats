@@ -64,6 +64,13 @@ function getLocationSetupPath() {
   return restaurantPath ? `/customer/location-setup?returnTo=${encodeURIComponent(restaurantPath)}` : "/customer/location-setup";
 }
 
+// Where a customer lands: back to the Plus plans when they came to buy one, else to order
+function getCustomerHome(deliveryAddress?: string | null) {
+  const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+  if (returnTo === "/plus#pricing-plans") return returnTo;
+  return deliveryAddress ? getRestaurantReturnTo() || "/restaurants" : getLocationSetupPath();
+}
+
 // Each role lands on its own panel after logging in
 function getHomeForRole(user: { role: string; deliveryAddress?: string | null }) {
   switch (user.role) {
@@ -74,7 +81,7 @@ function getHomeForRole(user: { role: string; deliveryAddress?: string | null })
     case "MOTORIZADO":
       return "/delivery";
     case "CUSTOMER":
-      return user.deliveryAddress ? getRestaurantReturnTo() || "/restaurants" : getLocationSetupPath();
+      return getCustomerHome(user.deliveryAddress);
     case "RESTAURANT_OWNER":
       return "/reports";
     default:
@@ -213,10 +220,7 @@ export const Auth: React.FC = () => {
         throw new Error(res?.message || "La autenticación social no fue autorizada por el servidor.");
       }
       login(res.token, res.user);
-      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      if (res.user.role === "CUSTOMER" && returnTo === "/plus#pricing-plans") navigate(returnTo);
-      else if (res.user.role !== "CUSTOMER") navigate("/restaurants");
-      else navigate(res.user.deliveryAddress ? getRestaurantReturnTo() || "/restaurants" : getLocationSetupPath());
+      navigate(res.user.role === "CUSTOMER" ? getCustomerHome(res.user.deliveryAddress) : "/restaurants");
     } catch (err: any) {
       setError(err.message || "Error al autenticar credenciales con el servidor.");
     } finally {
@@ -526,8 +530,7 @@ export const Auth: React.FC = () => {
       if (regRole === "customer") {
         if (!res?.token || !res?.user) throw new Error("No se pudo crear la cuenta. Intenta de nuevo.");
         login(res.token, res.user, res.refreshToken);
-        const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-        navigate(returnTo === "/plus#pricing-plans" ? returnTo : getLocationSetupPath());
+        navigate(getCustomerHome());
         return;
       }
       // Drivers and restaurants wait for the team to approve them

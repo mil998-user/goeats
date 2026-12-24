@@ -3,7 +3,7 @@
 export const SITE_URL = "https://goeats.onrender.com";
 export const DEFAULT_TITLE = "GoEats Loja | Pide comida local";
 export const DEFAULT_DESCRIPTION =
-  "Descubre restaurantes de Loja, pide a domicilio y aprovecha promociones con GoEats. Registra tu restaurante o únete como repartidor.";
+  "Pide comida de los restaurantes de Loja: a domicilio, para llevar o en la mesa. Mira los platos en promoción de hoy y sigue tu pedido en el mapa.";
 export const DEFAULT_IMAGE = `${SITE_URL}/og/goeats-og.jpg`;
 
 export interface PageMeta {
@@ -72,6 +72,14 @@ const PUBLIC_PAGES: Record<string, PageMeta> = {
   "/plus": {
     title: "GoEats Plus: envío $0 en tus pedidos | GoEats",
     description: "Con GoEats Plus pagas $0 de envío en tus pedidos a domicilio en Loja. Conoce los planes y sus beneficios.",
+  },
+  "/para-restaurantes": {
+    title: "Sistema para restaurantes en Loja, sin comisión | GoEats",
+    description: "Pedidos a domicilio, mesas con QR, cocina, caja, inventario y facturas en un solo sistema. El restaurante recibe el 100 % de la comida. Registra tu local.",
+  },
+  "/para-motorizados": {
+    title: "Trabaja como repartidor en Loja | GoEats",
+    description: "Reparte en moto, auto o bicicleta y cobra el envío en la puerta. Calcula cuánto ganas por entrega y mira los requisitos para unirte.",
   },
   "/support": {
     title: "Ayuda y soporte | GoEats",

@@ -1,309 +1,161 @@
-import React, { useState } from "react";
-import { PlusCheckout, type PlusPlan } from "../components/PlusCheckout";
+// GoEats Plus: what it gives, how much is saved and the purchase itself
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Check, Minus, X } from "lucide-react";
+import { Photo } from "../components/Photo";
+import { PlusCheckout, type PlusPlan } from "../components/PlusCheckout";
+import { Faq, SiteFooter, SiteHeader, Slider } from "../components/site/SiteChrome";
+import { money, planMonths, plusSaving, type CourierTerms } from "../components/site/storeRules";
+import { useStore, useTerms } from "../components/site/useStore";
 import { useAuth } from "../context/AuthContext";
-import { useLive } from "../hooks/useLive";
-import { apiRequest } from "../utils/api";
-import {
-  ArrowRight,
-  ShieldCheck, 
-  Heart,
-  Sparkles,
-  Zap,
-  Loader2,
-  X
-} from "lucide-react";
 import "../styles/plus.css";
+
+const PLANS_LINK = "/login?role=customer&mode=register&returnTo=%2Fplus%23pricing-plans";
+
+const Savings: React.FC<{ courier: CourierTerms; monthly: number }> = ({ courier, monthly }) => {
+  const [orders, setOrders] = useState(6);
+  const [km, setKm] = useState(2.5);
+  const { shipping, saving } = plusSaving(courier, orders, km, monthly);
+  return (
+    <section className="st-section" id="ahorro">
+      <div className="st-wrap st-two">
+        <div>
+          <h2>Calcula tu ahorro en envíos</h2>
+          <Slider id="st-orders" label="Pedidos a domicilio al mes" value={orders} min={1} max={20} step={1} show={`${orders}`} onChange={setOrders} />
+          <Slider id="st-far" label="Distancia hasta tus locales" value={km} min={0.5} max={8} step={0.5} show={`${km} km`} onChange={setKm} />
+        </div>
+        <dl className="st-bill" aria-live="polite">
+          <div><dt>Envíos sin Plus</dt><dd>{money(shipping)}</dd></div>
+          <div><dt>Envíos con Plus</dt><dd>$0.00</dd></div>
+          <div><dt>Plan de un mes</dt><dd>{money(monthly)}</dd></div>
+          <div className="is-total">
+            <dt>{saving > 0 ? "Ahorras al mes" : "Este mes te conviene sin Plus"}</dt>
+            <dd>{saving > 0 ? money(saving) : "Pide más seguido"}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  );
+};
 
 export const PlusPromo: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
-  const location = useLocation();
+  const { hash } = useLocation();
+  const terms = useTerms();
+  const { dishes } = useStore();
+  const [selected, setSelected] = useState<PlusPlan | null>(null);
 
-  const [plans, setPlans] = useState<PlusPlan[]>([]);
-  const [loadingPlans, setLoadingPlans] = useState(true);
-
-  React.useEffect(() => {
-    // Sin sesión la sección de planes no se muestra; no se piden al servidor.
-    if (!isAuthenticated) {
-      setLoadingPlans(false);
-      return;
-    }
-    fetchPlans();
-  }, [isAuthenticated]);
-  const fetchPlans = async () => {
-      try {
-        const res = await apiRequest("/saas/plans");
-        if (res.success) {
-          setPlans(res.plans || []);
-        }
-      } catch (err) {
-        console.error("Error loading plans in promo page:", err);
-      } finally {
-        setLoadingPlans(false);
-      }
-    };
-  useLive({ topics: ["plans"], enabled: isAuthenticated }, fetchPlans);
-
-  React.useEffect(() => {
-    if (location.hash !== "#pricing-plans") return;
-    const timer = window.setTimeout(() => {
-      document.getElementById("pricing-plans")?.scrollIntoView({ behavior: "smooth" });
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [location.hash]);
-
-  // Scroll to plans
-  const scrollToPlans = () => {
-    document.getElementById("pricing-plans")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const [selectedPlan, setSelectedPlan] = useState<PlusPlan | null>(null);
+  const plans = terms?.plans ?? [];
   const isCustomer = user?.role === "CUSTOMER";
+  const perMonth = (p: PlusPlan) => p.amount / planMonths(p.period);
+  const cheapest = plans.length ? plans.reduce((a, b) => (perMonth(b) < perMonth(a) ? b : a)) : null;
+  const monthly = plans.find((p) => planMonths(p.period) === 1);
+  const example = dishes.find((d) => d.plusPrice && d.regularPrice);
+
+  // Coming back from the sign up, straight to the plans
+  const ready = plans.length > 0;
+  useEffect(() => {
+    if (ready && hash === "#pricing-plans") document.getElementById("pricing-plans")?.scrollIntoView();
+  }, [hash, ready]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
 
   return (
-    <div className="px-page" style={{ 
-      minHeight: "100vh", 
-      backgroundColor: "var(--bg-primary)", 
-      color: "var(--text-primary)", 
-      fontFamily: "var(--font-body)", 
-      overflowX: "hidden" 
-    }}>
-      {/* Navbar overlay */}
-      <nav style={{ 
-        display: "flex", 
-        justifyContent: "space-between", 
-        alignItems: "center", 
-        padding: "20px 40px", 
-        maxWidth: "1200px", 
-        margin: "0 auto",
-        borderBottom: "1px solid var(--border-light)"
-      }}>
-        <Link to="/restaurants" style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--text-primary)", textDecoration: "none", fontWeight: 800, fontSize: "20px" }}>
-          <span style={{ color: "var(--brand-red)" }}>GoEats</span> <span style={{ color: "var(--brand-yellow)" }}>Plus</span>
-        </Link>
-        <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-          <Link to="/restaurants" style={{ color: "var(--text-secondary)", textDecoration: "none", fontSize: "14px", fontWeight: 500 }}>
-            Inicio
-          </Link>
-          {isAuthenticated && user ? (
-            <Link to="/customer/dashboard" style={{ 
-              backgroundColor: "var(--text-primary)", 
-              color: "var(--bg-primary)", 
-              border: "none", 
-              padding: "8px 18px", 
-              borderRadius: "var(--r-ctl)", 
-              fontWeight: "bold", 
-              fontSize: "14px", 
-              textDecoration: "none"
-            }}>
-              Mi Panel
-            </Link>
-          ) : (
-            <Link to="/login?role=customer&mode=register" style={{ 
-              backgroundColor: "var(--text-primary)", 
-              color: "var(--bg-primary)", 
-              border: "none", 
-              padding: "8px 18px", 
-              borderRadius: "var(--r-ctl)", 
-              fontWeight: "bold", 
-              fontSize: "14px", 
-              textDecoration: "none"
-            }}>
-              Crear cuenta
-            </Link>
-          )}
-        </div>
-      </nav>
+    <div className="st">
+      <SiteHeader />
+      <main id="contenido">
+        <section className="st-wrap st-hero">
+          <div className="st-hero-text">
+            <h1>Envío $0 en todos tus pedidos a domicilio</h1>
+            <p className="st-lead">Con GoEats Plus pides las veces que quieras, a cualquier local, y pagas menos en los platos en promoción.{cheapest && ` Desde ${money(perMonth(cheapest))} al mes.`}</p>
+            <div className="st-actions"><a href="#pricing-plans" className="st-btn is-main">{user?.isPlus ? "Renovar mi plan" : "Ver los planes"}</a></div>
+          </div>
+          <div className="st-hero-photo">
+            <Photo name="mesa-compartida" alt="Dos personas comparten una pizza y hamburguesas" priority />
+            <div className="st-offer is-plain"><span><strong>Envío a domicilio</strong><span>Con GoEats Plus</span></span><b>$0.00</b></div>
+          </div>
+        </section>
 
-      {/* Inicio (22 nov, estilo de la plantilla): durazno suave, titulo grande con trazo amarillo
-          y un ticket del envio en $0 con el sello de la boca */}
-      <section className="px-hero">
-        <div className="px-hero-copy">
-          <span className="px-chip">
-            <Sparkles size={14} /> Club GoEats Plus
-          </span>
-          <h1>
-            Tus comidas favoritas, con <span className="ge-mark">envíos gratis</span> e ilimitados.
-          </h1>
-          <p>
-            Únete a <strong>GoEats Plus</strong> y despídete del costo de envío. Tus pedidos van primero y el
-            motorizado recibe un bono por cada uno.
-          </p>
-          <button type="button" className="px-cta" onClick={scrollToPlans}>
-            Ver los planes <ArrowRight size={18} />
-          </button>
-        </div>
-        <div className="px-ticket" aria-hidden="true">
-          <span className="px-ticket-seal">
-            <img src="/brand/boca-negra.png" alt="" />
-          </span>
-          <small>Con GoEats Plus</small>
-          <strong>Envío a domicilio</strong>
-          <span className="px-ticket-price">$0.00</span>
-          <span className="px-ticket-note">En todos tus pedidos a domicilio</span>
-        </div>
-      </section>
-
-      {/* Beneficios: tarjetas blancas con el icono en un circulo de color */}
-      <section className="px-benefits">
-        <article className="px-benefit">
-          <span className="px-benefit-ico tone-yellow">
-            <Zap size={26} />
-          </span>
-          <h3>Envíos gratis ilimitados</h3>
-          <p>
-            Pide a cualquier local de GoEats las veces que quieras. El envío a domicilio siempre cuesta $0.00, y los
-            platos en promoción te salen más baratos.
-          </p>
-        </article>
-        <article className="px-benefit">
-          <span className="px-benefit-ico tone-red">
-            <Heart size={26} />
-          </span>
-          <h3>Apoyo al repartidor</h3>
-          <p>
-            Tu envío gratis no le cuesta al motorizado: no paga comisión por tu pedido y recibe un{" "}
-            <strong>bono de $0.50</strong> que paga GoEats.
-          </p>
-        </article>
-        <article className="px-benefit">
-          <span className="px-benefit-ico tone-black">
-            <ShieldCheck size={26} />
-          </span>
-          <h3>Prioridad y soporte</h3>
-          <p>
-            Tus pedidos llegan a cocina con prioridad y se asignan al motorizado más cercano. Si pasa algo, te
-            atendemos primero.
-          </p>
-        </article>
-      </section>
-
-      {/* Pricing packages */}
-      <section id="pricing-plans" style={{ 
-        backgroundColor: "var(--bg-secondary)", 
-        padding: "80px 20px", 
-        borderTop: "1px solid var(--border-light)"
-      }}>
-        <div style={{ maxWidth: "1100px", margin: "0 auto", textAlign: "center" }}>
-          <h2 style={{ fontSize: "clamp(24px, 5vw, 36px)", fontWeight: 800, margin: "0 0 10px 0", color: "var(--text-primary)" }}>Elige tu plan</h2>
-          <p style={{ color: "var(--text-secondary)", margin: "0 0 40px 0", fontSize: "14px" }}>Mira los planes y elige el que más te sirva.</p>
-
-          {!isAuthenticated ? (
-            <div style={{ maxWidth: "560px", margin: "0 auto", padding: "30px 24px", border: "1px solid var(--border-light)", borderRadius: "16px", backgroundColor: "var(--bg-primary)" }}>
-              <h3 style={{ margin: "0 0 10px", color: "var(--text-primary)" }}>Regístrate para ver los planes</h3>
-              <p style={{ color: "var(--text-secondary)", margin: "0 0 20px", fontSize: "14px", lineHeight: 1.5 }}>
-                Para consultar los planes de suscripción de GoEats Plus, primero necesitas crear una cuenta.
-              </p>
-              <Link
-                to="/login?role=customer&mode=register&returnTo=%2Fplus%23pricing-plans"
-                className="glow-btn"
-                style={{ display: "inline-flex", padding: "12px 22px", borderRadius: "24px", textDecoration: "none", fontWeight: 700 }}
-              >
-                Crear cuenta
-              </Link>
+        <section className="st-section" id="beneficios">
+          <div className="st-wrap st-two">
+            <div>
+              <h2>Qué cambia con Plus</h2>
+              <p className="st-lead">Los mismos locales y los mismos platos. Cambia lo que pagas.</p>
             </div>
-          ) : <div style={{ 
-            display: "grid", 
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", 
-            gap: "24px",
-            alignItems: "stretch"
-          }}>
-            {loadingPlans ? (
-              <div style={{ display: "flex", justifyContent: "center", padding: "30px", width: "100%" }}>
-                <Loader2 className="spinner" size={32} style={{ animation: "spin 1s linear infinite" }} />
-              </div>
-            ) : plans.filter(p => p.type === "PLUS_SUBSCRIPTION").length === 0 ? (
-              <p style={{ color: "var(--text-secondary)" }}>No hay planes de suscripción disponibles.</p>
+            <table className="st-table">
+              <thead><tr><td /><th scope="col">Sin Plus</th><th scope="col">Con Plus</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Envío a domicilio</th><td>{terms ? `Desde ${money(terms.courier.basePrice)}` : "Según la distancia"}</td><td><strong>$0.00</strong></td></tr>
+                <tr><th scope="row">{example ? `${example.name}, en promoción` : "Platos en promoción"}</th><td>{example ? money(example.price) : "Precio de promoción"}</td><td><strong>{example?.plusPrice ? money(example.plusPrice) : "Un precio menor"}</strong></td></tr>
+                <tr><th scope="row">Bono de GoEats al motorizado</th><td><Minus size={20} aria-label="No" /></td><td><strong>{terms ? money(terms.courier.plusDriverBonus) : <Check size={20} aria-label="Sí" />}</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {terms && monthly && <Savings courier={terms.courier} monthly={monthly.amount} />}
+
+        <section className="st-section" id="pricing-plans">
+          <div className="st-wrap">
+            <h2>Elige tu plan</h2>
+            <p className="st-lead">Todos los planes dan lo mismo. Solo cambia cuánto dura. No se renuevan solos.</p>
+            {!terms ? (
+              <p className="st-lead" role="status">Cargando los planes…</p>
+            ) : plans.length === 0 ? (
+              <p className="st-lead">No hay planes disponibles por ahora.</p>
             ) : (
-              plans.filter(p => p.type === "PLUS_SUBSCRIPTION").map((plan) => {
-                const isRecommended = plan.discount && plan.discount.toLowerCase().includes("ahorra 33%") || plan.name.includes("Anual");
-                return (
-                  <div key={plan.id} style={{ 
-                    backgroundColor: "var(--bg-primary)", 
-                    border: isRecommended ? "2px solid var(--brand-yellow)" : "1px solid var(--border-light)", 
-                    borderRadius: "16px", 
-                    padding: "40px 30px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "20px",
-                    textAlign: "left",
-                    position: "relative"
-                  }}>
-                    {plan.discount && (
-                      <div style={{
-                        position: "absolute",
-                        top: "-12px",
-                        left: "50%",
-                        transform: "translateX(-50%)",
-                        backgroundColor: "var(--brand-yellow)",
-                        color: "#000000",
-                        fontSize: "13px",
-                        fontWeight: 900,
-                        padding: "4px 12px",
-                        borderRadius: "var(--r-tag)",
-                        letterSpacing: "0.5px"
-                      }}>
-                        {plan.discount.toUpperCase()}
-                      </div>
-                    )}
-                    <h3 style={{ fontSize: "18px", color: isRecommended ? "#f86015" : "var(--text-secondary)", margin: 0 }}>{plan.name}</h3>
-                    <div style={{ display: "flex", alignItems: "baseline" }}>
-                      <span style={{ fontSize: "42px", fontWeight: 900 }}>${plan.amount.toFixed(2)}</span>
-                      <span style={{ color: "var(--text-secondary)", fontSize: "14px", marginLeft: "4px" }}>/ {plan.period || "mes"}</span>
-                    </div>
-                    <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: 0 }}>{plan.description}</p>
-                    <ul style={{ paddingLeft: "20px", color: "var(--text-primary)", fontSize: "13px", margin: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
-                      <li>Envíos gratis ilimitados ($0.00)</li>
-                      <li>Mejor precio en los platos en promoción</li>
-                      <li>Bono de $0.50 para el repartidor</li>
-                      <li>Despacho prioritario en cocina</li>
-                      <li>Soporte al cliente preferencial</li>
-                    </ul>
-                    <button 
-                      onClick={() => setSelectedPlan(plan)}
-                      disabled={!isCustomer}
-                      style={{ 
-                        marginTop: "auto", 
-                        backgroundColor: isRecommended ? "var(--brand-yellow)" : "var(--surface)", 
-                        color: isRecommended ? "var(--brand-black)" : "var(--text-primary)", 
-                        border: isRecommended ? "none" : "1px solid var(--border-light)", 
-                        padding: "12px", 
-                        borderRadius: "8px", 
-                        fontWeight: "bold", 
-                        cursor: "pointer",
-                        boxShadow: isRecommended ? "0 4px 12px color-mix(in srgb, var(--brand-yellow) 20%, transparent)" : "0 2px 4px rgba(0,0,0,0.05)"
-                      }}
-                    >
-                      {!isCustomer ? "Solo para clientes" : user?.isPlus ? "Renovar" : "Elegir este plan"}
-                    </button>
-                  </div>
-                );
-              })
+              <ul className="st-plans">
+                {plans.map((plan) => {
+                  const best = plan.id === cheapest?.id && plans.length > 1;
+                  return (
+                    <li key={plan.id} className={best ? "is-best" : ""}>
+                      <h3>{plan.name.replace(/^Plan Plus /i, "")}</h3>
+                      {best && <span className="st-tag">El menor precio al mes</span>}
+                      <p className="st-plan-price"><b>{money(plan.amount)}</b> / {plan.period || "mes"}</p>
+                      <p className="st-soft">{planMonths(plan.period) > 1 ? `Equivale a ${money(perMonth(plan))} al mes` : "Para probarlo un mes"}</p>
+                      {!isAuthenticated ? (
+                        <Link to={PLANS_LINK} className={`st-btn${best ? " is-main" : " is-line"}`}>Crear cuenta y elegir</Link>
+                      ) : (
+                        <button type="button" className={`st-btn${best ? " is-main" : " is-line"}`} disabled={!isCustomer} onClick={() => setSelected(plan)}>
+                          {!isCustomer ? "Solo para clientes" : user?.isPlus ? "Renovar" : "Elegir este plan"}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </div>}
-        </div>
-      </section>
+            {!isAuthenticated && <p className="st-soft">¿Ya tienes cuenta? <Link to="/login?role=customer&returnTo=%2Fplus%23pricing-plans">Inicia sesión</Link></p>}
+          </div>
+        </section>
 
-      {/* Footer */}
-      <footer style={{ 
-        textAlign: "center", 
-        padding: "40px 20px", 
-        color: "var(--text-secondary)", 
-        fontSize: "13px",
-        borderTop: "1px solid var(--border-light)",
-        backgroundColor: "var(--bg-secondary)"
-      }}>
-        &copy; {new Date().getFullYear()} GoEats · Hecho en Loja.
-      </footer>
+        <Faq
+          items={[
+            { q: "¿Cómo se paga?", a: "Con tarjeta por PayPhone o por transferencia. La tarjeta activa tu plan al confirmarse el pago; la transferencia, cuando GoEats revisa tu comprobante." },
+            { q: "¿Se renueva solo?", a: "No. Al terminar el tiempo que pagaste, tu cuenta vuelve a ser normal. Si renuevas antes, el tiempo nuevo se suma al que te queda." },
+            { q: "¿Hay un pedido mínimo o un límite de envíos?", a: "No. El envío cuesta $0 en cada pedido a domicilio mientras tu plan esté activo." },
+            { q: "¿El motorizado pierde por mi envío gratis?", a: "No. GoEats le paga el envío completo y además un bono." },
+            { q: "¿Sirve en todos los locales?", a: "Sí, en todos los restaurantes de GoEats." },
+          ]}
+        />
+      </main>
+      <SiteFooter />
 
-      {selectedPlan && (
-        <div className="global-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedPlan(null); }}>
+      {selected && (
+        <div className="global-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
           <div className="global-modal-card" role="dialog" aria-modal="true" aria-labelledby="plus-buy" style={{ maxWidth: "440px", padding: "20px" }}>
             <div className="pk-head">
               <h2 id="plus-buy">{user?.isPlus ? "Renovar GoEats Plus" : "Comprar GoEats Plus"}</h2>
-              <button type="button" onClick={() => setSelectedPlan(null)} aria-label="Cerrar"><X size={22} aria-hidden="true" /></button>
+              <button type="button" onClick={() => setSelected(null)} aria-label="Cerrar"><X size={22} aria-hidden="true" /></button>
             </div>
-            <PlusCheckout plan={selectedPlan} />
+            <PlusCheckout plan={selected} />
           </div>
         </div>
       )}

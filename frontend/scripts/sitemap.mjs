@@ -9,6 +9,8 @@ const today = new Date().toISOString().slice(0, 10);
 const pages = [
   { path: "/", priority: "1.0", changefreq: "daily" },
   { path: "/restaurants", priority: "0.9", changefreq: "daily" },
+  { path: "/para-restaurantes", priority: "0.8", changefreq: "monthly" },
+  { path: "/para-motorizados", priority: "0.7", changefreq: "monthly" },
   { path: "/plus", priority: "0.6", changefreq: "monthly" },
   { path: "/support", priority: "0.4", changefreq: "monthly" },
   { path: "/privacidad", priority: "0.3", changefreq: "yearly" },

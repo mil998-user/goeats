@@ -39,7 +39,9 @@ import { KitchenNotificationManager } from "./components/KitchenNotificationMana
 import { SupportPage } from "./pages/SupportPage";
 import { Privacy } from "./pages/Privacy";
 import { CustomerLocationSetup } from "./pages/CustomerLocationSetup";
-import { LandingExperience } from "./components/LandingExperience";
+import { Home } from "./pages/Home";
+import { ForRestaurants } from "./pages/ForRestaurants";
+import { ForDrivers } from "./pages/ForDrivers";
 import { MobileTableLabels } from "./components/MobileTableLabels";
 import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
@@ -556,7 +558,9 @@ function App() {
           {SociosBridge && <React.Suspense><SociosBridge /></React.Suspense>}
           <Routes>
             {/* Public Routes */}
-            <Route path="/" element={IS_APP ? <AppHome /> : <LandingExperience />} />
+            <Route path="/" element={IS_APP ? <AppHome /> : <Home />} />
+            <Route path="/para-restaurantes" element={<ForRestaurants />} />
+            <Route path="/para-motorizados" element={<ForDrivers />} />
             <Route path="/restaurants" element={<Aggregator />} />
             <Route path="/r/:slug" element={<PublicCatalog />} />
             <Route path="/r/:slug/mesa/:tableId" element={<PublicCatalog />} />

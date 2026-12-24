@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { OpenBadge } from "../components/OpenBadge";
 import { StarAverage } from "../components/Stars";
 import { BrandLogo } from "../components/BrandLogo";
+import { IS_APP } from "../platform/app";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
@@ -578,7 +579,7 @@ export const Aggregator: React.FC = () => {
         alignItems: "center"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "28px", flex: 1, minWidth: 0 }} className="aggregator-left-wrapper">
-          <BrandLogo size={30} onClick={() => navigate("/restaurants")} />
+          <BrandLogo size={30} onClick={() => navigate(IS_APP ? "/restaurants" : "/")} />
 
           {/* Search bar inside header */}
           <div className="aggregator-search-bar" style={{

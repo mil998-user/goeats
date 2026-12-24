@@ -53,7 +53,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   };
 
   return onClick ? (
-    <button type="button" onClick={onClick} aria-label="GoEats, ir a restaurantes" style={style}>
+    <button type="button" onClick={onClick} aria-label="GoEats, ir al inicio" style={style}>
       {content}
     </button>
   ) : (
