@@ -366,6 +366,21 @@ model ListChoice {
   price       Float           @default(0) // Se suma una vez al plato, sin importar cuántos bocados lleve
   updatedAt   DateTime        @updatedAt
   soldOut     ChoiceSoldOut[]
+  ingredients ChoiceIngredient[]
+}
+
+// Lo que gasta una opción de una lista. El insumo es de un local, así que cada local tiene su receta
+model ChoiceIngredient {
+  id       Int        @id @default(autoincrement())
+  choiceId Int
+  choice   ListChoice @relation(fields: [choiceId], references: [id], onDelete: Cascade)
+  supplyId Int
+  supply   Supply     @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  quantity Float
+  units    Int        @default(1) // Para cuántos bocados está escrita la receta
+
+  @@unique([choiceId, supplyId])
+  @@index([supplyId])
 }
 
 // Agotado en un local. Los demás lo siguen vendiendo
@@ -408,6 +423,7 @@ model Supply {
   restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   recipeIngredients  RecipeIngredient[]
+  choiceIngredients  ChoiceIngredient[]
   inventoryMovements InventoryMovement[]
   purchaseItems      PurchaseItem[]
 }

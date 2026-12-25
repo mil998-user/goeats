@@ -43,7 +43,7 @@ async function readLists(db: Db, restaurantId: number, raws: (string | null)[]) 
   return new Map(
     lists.map((list) => [
       list.id,
-      list.choices.map(({ id, updatedAt, soldOut, ...choice }) => ({ ...choice, soldOut: soldOut.length > 0, picture: pictures.has(id) ? picturePath({ id, updatedAt }) : null })),
+      list.choices.map(({ id, updatedAt, soldOut, ...choice }) => ({ id, ...choice, soldOut: soldOut.length > 0, picture: pictures.has(id) ? picturePath({ id, updatedAt }) : null })),
     ])
   );
 }

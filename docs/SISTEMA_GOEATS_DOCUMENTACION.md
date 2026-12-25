@@ -2527,3 +2527,20 @@ Pruebas: `backend/tests/unit/combos.test.ts`, `backend/tests/api/combos.test.mjs
 - **No incluye:** pedir el regalo en caja sin la cuenta del cliente, ni sumarlo a un pedido para llevar o a domicilio que ya se envió.
 - **Servidor:** `GET /api/restaurants/public/catalog/:slug/birthday-gift` (con sesión) y `birthdayGift` al crear el pedido. Reglas en `backend/src/utils/birthdayGift.ts`.
 - **Migración:** `20270104090000_regalo_de_cumpleanos`, solo agrega columnas.
+
+## Inventario por variedad y por combo (25/12/2026)
+
+Última de cuatro entregas para restaurantes de sushi.
+
+- **Qué descuenta una venta:** la receta del plato, más la de cada variedad o bebida elegida, más la de cada parte que un combo incluye. Reglas en `backend/src/utils/recipes.ts`; se aplican en `closeOrder.ts`, en el mismo momento de siempre: al crear la venta. Un pedido cancelado con platos ya hechos queda como desperdicio, con las mismas recetas.
+- **Receta por bocados:** la de una variedad se escribe para una cantidad ("para 10 bocados") y se descuenta en proporción. Si el plato no reparte bocados, la opción gasta su receta completa.
+- **Cada local tiene su inventario y sus recetas**, también las de las listas de la central: la receta es la escrita con los insumos de ese local (`ChoiceIngredient`).
+- **Copiar las del local principal** (solo en una sucursal): crea en 0 los insumos que falten y copia las recetas que falten. Con el interruptor también cambia las que ya existen. Nunca cambia las cantidades en existencia. Un insumo es el mismo si coinciden su nombre y su unidad.
+- **Pantallas:** Ajustes, Inventario, "Recetas" muestra todo lo que se vende y lo que no tiene receta. También se abre desde Menú, en cada plato y en cada variedad. El dueño escribe; la caja solo mira.
+- **Movimientos:** llegan por partes (`take`, `before`) y se filtran por insumo (`supplyId`). Las cantidades muestran hasta 4 decimales.
+- **La venta nunca se detiene** por falta de insumos: la existencia puede quedar en negativo.
+- **No descuenta:** las opciones escritas dentro de un plato, que no salen de una lista, ni los pedidos hechos antes de esta versión en lo que toca a variedades y combos. Quitar un ingrediente ("sin cebolla") no lo resta de la receta.
+- **Servidor:** `GET /api/menu/recipes`, `GET|PUT /api/menu/choices/:id/recipe`, `GET|POST /api/menu/variants/:id/recipe`, `POST /api/menu/recipes/copy`.
+- **Migración:** `20270105090000_recetas_de_variedades`, solo agrega una tabla.
+
+Pruebas: `backend/tests/unit/recipes.test.ts`, `backend/tests/api/recetas.test.mjs` y `frontend/tests/recipes.test.mjs`.

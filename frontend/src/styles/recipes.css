@@ -1,0 +1,27 @@
+/* Recetas: lo que cada plato y cada variedad descuenta del inventario */
+.rcp { margin: 0; padding: 0; border: none; min-width: 0; }
+.rcp-intro { max-width: 68ch; margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.rcp-note { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.rcp-units { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 15px; font-weight: 700; }
+.rcp-units .input-field { width: 72px; min-height: 44px; margin: 0; padding: 0 10px; text-align: center; font-weight: 700; }
+.rcp-empty { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--text-secondary); }
+.rcp-list { margin: 0 0 14px; padding: 0; list-style: none; border-top: 1px solid var(--po-line); }
+.rcp-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--po-line); }
+.rcp-list li > span { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.rcp-list .input-field { flex: none; width: 88px; min-height: 44px; margin: 0; padding: 0 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.rcp-list small { flex: none; width: 62px; font-size: 13px; color: var(--text-secondary); }
+.rcp-cost { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 0; font-size: 15px; }
+.rcp-cost b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rcp-group { margin-top: 28px; }
+.rcp-group h2 { margin: 0 0 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 560px) {
+  .rcp-row { flex-wrap: nowrap; }
+  .rcp-row .adm-row-main { flex: 1 1 0; }
+  .rcp-row .adm-row-end { flex: none; }
+  .rcp-units { flex-wrap: nowrap; gap: 8px; font-size: 14px; }
+  .rcp-units .input-field { width: 60px; }
+  .rcp-list li { flex-wrap: wrap; gap: 6px 8px; }
+  .rcp-list li > span { flex: 1 1 100%; }
+  .rcp-list .input-field { flex: 1; text-align: left; }
+}
+.rcp-filter { width: auto; max-width: 100%; margin: 0; }

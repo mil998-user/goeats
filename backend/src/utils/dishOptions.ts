@@ -16,6 +16,9 @@ export interface DishChoice {
   units?: number; // how many bites of it, in the groups that are shared out
   fixed?: boolean; // the combo always brings it: nobody chose it
   adults?: boolean; // has alcohol
+  // What takes supplies from the inventory: a choice of a list, or a portion that a combo brings
+  choice?: number;
+  portion?: number;
 }
 
 // As saved in a combo: a portion of the menu or a choice of a list, and how many
@@ -30,11 +33,14 @@ export interface IncludedPart {
   quantity: number;
   soldOut: boolean;
   adultsOnly: boolean;
+  choice?: number;
+  portion?: number; // the one of this restaurant
 }
 export const INCLUDED = "Incluye";
 
 // A choice. The ones of a list of the restaurant (varieties, drinks) carry more than name and price
 export interface GroupChoice {
+  id?: number;
   name: string;
   price: number;
   description?: string | null;
@@ -256,13 +262,13 @@ export function resolveChoices(raw: string | null | undefined, variantId: number
     if (picked.length > group.max) throw new Error(`En "${group.name}" de ${dish} puedes elegir hasta ${group.max}.`);
     if (group.required && picked.length === 0) missing ||= group.name;
     if (group.units && picked.length > 0) checkUnits(group, picked, dish);
-    choices.push(...picked.map(({ name, price, units, adultsOnly }) => ({ group: group.name, name, price, ...(group.units ? { units } : {}), ...(adultsOnly && { adults: true }) })));
+    choices.push(...picked.map(({ id, name, price, units, adultsOnly }) => ({ group: group.name, name, price, ...(group.units ? { units } : {}), ...(adultsOnly && { adults: true }), ...(id && { choice: id }) })));
   }
   if (pending.size > 0) throw new Error(`Una opción de ${dish} ya no está disponible. Vuelve a elegirla.`);
   if (missing) throw new Error(`Elige "${missing}" en ${dish}.`);
-  for (const { name, quantity, soldOut, adultsOnly } of readIncludes(raw) as unknown as IncludedPart[]) {
+  for (const { name, quantity, soldOut, adultsOnly, choice, portion } of readIncludes(raw) as unknown as IncludedPart[]) {
     if (soldOut) throw new Error(`${dish} no se puede pedir ahora: se agotó ${name}.`);
-    choices.push({ group: INCLUDED, name, price: 0, units: quantity, fixed: true, ...(adultsOnly && { adults: true }) });
+    choices.push({ group: INCLUDED, name, price: 0, units: quantity, fixed: true, ...(adultsOnly && { adults: true }), ...(choice && { choice }), ...(portion && { portion }) });
   }
   return { choices, extra: sumChoices(choices) };
 }

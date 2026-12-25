@@ -9,7 +9,7 @@ import { usableLists } from "./choiceLists";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
-const partName = (dish: string, portion: string) => (["unidad", "normal"].includes(portion.trim().toLowerCase()) ? dish : `${dish} (${portion})`);
+export const partName = (dish: string, portion: string) => (["unidad", "normal"].includes(portion.trim().toLowerCase()) ? dish : `${dish} (${portion})`);
 const portionFields = { id: true, sourceId: true, name: true, stockLimit: true, options: true, menuItem: { select: { id: true, name: true, isActive: true, adultsOnly: true, category: { select: { restaurantId: true } } } } } as const;
 
 const findPortions = (db: Db, restaurantId: number, ids: number[]) =>
@@ -35,7 +35,7 @@ export async function includeReader(db: Db, restaurantId: number, raws: (string 
     readIncludes(raw).map(({ portion, choice, quantity }) => {
       if (choice) {
         const found = choices.find(({ id }) => id === choice);
-        return { name: found?.name ?? "Una opción", quantity, soldOut: !found || found.soldOut.length > 0, adultsOnly: !!found?.adultsOnly };
+        return { name: found?.name ?? "Una opción", quantity, soldOut: !found || found.soldOut.length > 0, adultsOnly: !!found?.adultsOnly, choice: found?.id };
       }
       const found = portions.find(({ id, sourceId }) => id === portion || sourceId === portion);
       return {
@@ -43,6 +43,7 @@ export async function includeReader(db: Db, restaurantId: number, raws: (string 
         quantity,
         soldOut: !found?.menuItem.isActive || (left.get(found.id) ?? Infinity) < quantity,
         adultsOnly: !!found?.menuItem.adultsOnly,
+        portion: found?.id,
       };
     });
 }

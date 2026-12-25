@@ -11,9 +11,8 @@ import {
   updateVariant,
   deleteVariant,
   restoreVariant,
-  getRecipe,
-  setRecipe,
 } from "./menu.controller";
+import { copyRecipes, getChoiceRecipe, getRecipe, getRecipes, setChoiceRecipe, setRecipe } from "./recipes.controller";
 import { addChoice, createList, deleteChoice, deleteList, getChoicePicture, getLists, setSoldOut, updateChoice, updateList } from "./choiceLists.controller";
 import { getDishPicture } from "../../utils/dishPictures";
 import { authMiddleware } from "../../middlewares/auth";
@@ -61,7 +60,11 @@ router.put("/choices/:id(\\d+)", MENU_STAFF, updateChoice);
 router.delete("/choices/:id(\\d+)", MENU_STAFF, deleteChoice);
 router.put("/choices/:id(\\d+)/sold-out", MENU_STAFF, setSoldOut);
 
-// Recipe routes
+// Recipe routes: what each dish and each variety takes from the inventory of this place
+router.get("/recipes", MENU_STAFF, getRecipes);
+router.post("/recipes/copy", authorize([Role.RESTAURANT_OWNER]), copyRecipes);
+router.get("/choices/:id(\\d+)/recipe", MENU_STAFF, getChoiceRecipe);
+router.put("/choices/:id(\\d+)/recipe", authorize([Role.RESTAURANT_OWNER]), setChoiceRecipe);
 router.get("/variants/:variantId/recipe", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getRecipe);
 router.post("/variants/:variantId/recipe", authorize([Role.RESTAURANT_OWNER]), setRecipe);
 

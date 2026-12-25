@@ -31,7 +31,7 @@ const SECTIONS = {
   cajas: ["Cajas", "Dónde se cobra y quién está a cargo."],
   facturacion: ["Facturación", "Tus datos del RUC y tu firma electrónica."],
   clientes: ["Clientes", "Quiénes te compraron y qué pidieron."],
-  inventario: ["Inventario", "Tus insumos, compras y proveedores."],
+  inventario: ["Inventario", "Tus insumos, recetas, compras y proveedores."],
   sucursales: ["Sucursales", "Tus otros locales, unidos a esta cuenta."],
   suscripcion: ["Suscripción", "Hasta cuándo está al día tu local y cómo pagar."],
 } as const;

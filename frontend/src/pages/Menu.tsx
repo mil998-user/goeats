@@ -2,6 +2,7 @@ import { PromoNotice } from "../components/PromoNotice";
 import { appConfirm } from "../components/AppDialogs";
 import { DishGroupsEditor } from "../components/DishGroupsEditor";
 import { ChoiceLists } from "../components/menu/ChoiceLists";
+import { RecipeEditor, type RecipeTarget } from "../components/menu/RecipeEditor";
 import { ComboEditor, type IncludeDraft } from "../components/menu/ComboEditor";
 import { SaleRulesEditor, readSaleRules, type SaleRules } from "../components/menu/SaleRulesEditor";
 import { PhotoField } from "../components/settings/parts";
@@ -19,23 +20,9 @@ import {
   ChefHat,
   DollarSign,
   Loader2,
-  X,
   Eye,
   EyeOff
 } from "lucide-react";
-
-interface Supply {
-  id: number;
-  name: string;
-  unit: { name: string };
-}
-
-interface RecipeIngredient {
-  id: number;
-  supplyId: number;
-  quantity: number;
-  supply: Supply;
-}
 
 interface MenuItemVariant {
   id: number;
@@ -46,7 +33,6 @@ interface MenuItemVariant {
   plusPromoPrice?: number | null;
   promoEndsAt?: string | null;
   stockLimit: number | null;
-  recipeIngredients?: RecipeIngredient[];
   // In a branch: copied from its central, and what was changed here
   sourceId?: number | null;
   source?: { price: number } | null;
@@ -83,7 +69,6 @@ const needsBites = (item: MenuItem, variant: MenuItemVariant) =>
 
 export const Menu: React.FC = () => {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
-  const [supplies, setSupplies] = useState<Supply[]>([]);
   const [productionAreas, setProductionAreas] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"dishes" | "lists">("dishes");
@@ -99,11 +84,7 @@ export const Menu: React.FC = () => {
   const [newItemPortion, setNewItemPortion] = useState("Normal");
   const [editingVariant, setEditingVariant] = useState<Partial<MenuItemVariant> & { menuItemId: number; promoBefore?: string } | null>(null);
   
-  // Recipe editing drawer state
-  const [activeRecipeVariant, setActiveRecipeVariant] = useState<MenuItemVariant | null>(null);
-  const [activeRecipeIngredients, setActiveRecipeIngredients] = useState<Partial<RecipeIngredient>[]>([]);
-  const [newIngredientSupplyId, setNewIngredientSupplyId] = useState("");
-  const [newIngredientQty, setNewIngredientQty] = useState("");
+  const [recipeOf, setRecipeOf] = useState<RecipeTarget | null>(null);
 
   const loadMenuData = async (quiet = false) => {
     try {
@@ -114,9 +95,6 @@ export const Menu: React.FC = () => {
       if (catRes.categories && catRes.categories.length > 0 && !selectedCategoryId) {
         setSelectedCategoryId((chosen) => chosen ?? catRes.categories[0].id);
       }
-
-      const supplyRes = await apiRequest("/inventory/supplies");
-      setSupplies(supplyRes.supplies || []);
 
       const areaRes = await apiRequest("/kitchen/areas");
       setProductionAreas(areaRes.areas || []);
@@ -131,7 +109,7 @@ export const Menu: React.FC = () => {
     loadMenuData();
   }, []);
   // Changed on another device: the list moves, an open form stays as it is
-  useLive({ topics: ["menu", "inventory"] }, () => loadMenuData(true));
+  useLive({ topics: ["menu"] }, () => loadMenuData(true));
 
   // CATEGORY OPERATIONS
   const handleSaveCategory = async (e: React.FormEvent) => {
@@ -347,63 +325,6 @@ export const Menu: React.FC = () => {
       await loadMenuData();
     } catch (error: any) {
       alert(error.message || "Error al eliminar presentación");
-    }
-  };
-
-  // RECIPE MANAGEMENT
-  const handleOpenRecipe = async (variant: MenuItemVariant) => {
-    try {
-      setActiveRecipeVariant(variant);
-      const res = await apiRequest(`/menu/variants/${variant.id}/recipe`);
-      setActiveRecipeIngredients(res.recipe || []);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleAddRecipeIngredient = () => {
-    if (!newIngredientSupplyId || !newIngredientQty) return;
-    const supply = supplies.find(s => s.id === parseInt(newIngredientSupplyId, 10));
-    if (!supply) return;
-
-    // Check duplicate
-    if (activeRecipeIngredients.some(ing => ing.supplyId === supply.id)) {
-      alert("Este insumo ya está agregado a la receta.");
-      return;
-    }
-
-    setActiveRecipeIngredients(prev => [
-      ...prev,
-      {
-        supplyId: supply.id,
-        quantity: parseFloat(newIngredientQty),
-        supply
-      }
-    ]);
-    setNewIngredientSupplyId("");
-    setNewIngredientQty("");
-  };
-
-  const handleRemoveRecipeIngredient = (supplyId: number) => {
-    setActiveRecipeIngredients(prev => prev.filter(ing => ing.supplyId !== supplyId));
-  };
-
-  const handleSaveRecipe = async () => {
-    if (!activeRecipeVariant) return;
-    try {
-      const ingredients = activeRecipeIngredients.map(ing => ({
-        supplyId: ing.supplyId,
-        quantity: ing.quantity
-      }));
-      await apiRequest(`/menu/variants/${activeRecipeVariant.id}/recipe`, {
-        method: "POST",
-        body: JSON.stringify({ ingredients })
-      });
-      alert("Receta guardada con éxito.");
-      setActiveRecipeVariant(null);
-      await loadMenuData();
-    } catch (error: any) {
-      alert(error.message || "Error al guardar la receta");
     }
   };
 
@@ -626,8 +547,9 @@ export const Menu: React.FC = () => {
                               )}
                               <div style={{ display: "flex", gap: "6px", marginLeft: "10px" }}>
                                 <button
-                                  onClick={() => handleOpenRecipe(variant)}
-                                  title="Ver receta / insumos"
+                                  onClick={() => setRecipeOf({ kind: "dish", id: variant.id, name: variant.name === "Unidad" || variant.name === "Normal" ? item.name : `${item.name} (${variant.name})` })}
+                                  title="Receta"
+                                  aria-label={`Receta de ${item.name}, ${variant.name}`}
                                   style={{ color: "var(--accent-secondary)", cursor: "pointer", display: "inline-flex" }}
                                 >
                                   <ChefHat size={14} />
@@ -951,116 +873,7 @@ export const Menu: React.FC = () => {
         </div>
       )}
 
-      {/* RECIPE INGREDIENTS EDIT MODAL (DRAWER) */}
-      {activeRecipeVariant && (
-        <div className="global-modal-overlay">
-          <div className="global-modal-card" style={{ maxWidth: "600px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
-                <ChefHat size={22} style={{ color: "var(--accent-secondary)" }} />
-                Receta: {activeRecipeVariant.name}
-              </h2>
-              <button onClick={() => setActiveRecipeVariant(null)} style={{ color: "var(--text-muted)", cursor: "pointer" }}>
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Add ingredient row */}
-            <div style={{
-              display: "flex",
-              gap: "10px",
-              marginBottom: "20px",
-              padding: "15px",
-              backgroundColor: "var(--bg-tertiary)",
-              border: "1px solid var(--border-light)",
-              borderRadius: "var(--radius-sm)"
-            }}>
-              <div style={{ flex: 2 }}>
-                <label style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Insumo / Ingrediente</label>
-                <select
-                  value={newIngredientSupplyId}
-                  onChange={(e) => setNewIngredientSupplyId(e.target.value)}
-                  className="input-field"
-                  style={{ height: "38px", padding: "5px", backgroundColor: "var(--bg-tertiary)", color: "var(--text-primary)", fontSize: "13px" }}
-                >
-                  <option value="">-- Seleccionar --</option>
-                  {supplies.map(sup => (
-                    <option key={sup.id} value={sup.id}>{sup.name} ({sup.unit.name})</option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ flex: 1 }}>
-                <label style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Cantidad</label>
-                <input
-                  type="number"
-                  step="0.001"
-                  min="0.001"
-                  className="input-field"
-                  style={{ height: "38px", fontSize: "13px" }}
-                  placeholder="0.000"
-                  value={newIngredientQty}
-                  onChange={(e) => setNewIngredientQty(e.target.value)}
-                />
-              </div>
-
-              <button
-                onClick={handleAddRecipeIngredient}
-                className="glow-btn"
-                style={{ alignSelf: "flex-end", height: "38px", padding: "0 15px", borderRadius: "var(--radius-sm)" }}
-              >
-                +
-              </button>
-            </div>
-
-            {/* List of recipe ingredients */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "25px", maxHeight: "300px", overflowY: "auto" }}>
-              <h3 style={{ fontSize: "13px", color: "var(--text-muted)", textTransform: "uppercase" }}>Ingredientes en Receta</h3>
-              {activeRecipeIngredients.length === 0 ? (
-                <p style={{ fontSize: "13px", color: "var(--text-muted)", fontStyle: "italic", textAlign: "center", padding: "20px" }}>
-                  Esta presentación no tiene receta. Se venderá sin descontar inventario de insumos.
-                </p>
-              ) : (
-                activeRecipeIngredients.map(ing => (
-                  <div
-                    key={ing.supplyId}
-                    style={{
-                      padding: "10px 15px",
-                      backgroundColor: "var(--bg-secondary)",
-                      border: "1px solid var(--border-light)",
-                      borderRadius: "var(--radius-sm)",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center"
-                    }}
-                  >
-                    <div>
-                      <strong style={{ fontSize: "14px" }}>{ing.supply?.name}</strong>
-                      <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>ID: {ing.supplyId}</div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
-                      <span style={{ fontSize: "14px", fontWeight: 600 }}>
-                        {ing.quantity} {ing.supply?.unit.name}
-                      </span>
-                      <button
-                        onClick={() => handleRemoveRecipeIngredient(ing.supplyId!)}
-                        style={{ color: "var(--danger)", cursor: "pointer" }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button onClick={() => setActiveRecipeVariant(null)} className="secondary-btn" style={{ flex: 1 }}>Cancelar</button>
-              <button onClick={handleSaveRecipe} className="glow-btn" style={{ flex: 1 }}>Guardar Receta</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {recipeOf && <RecipeEditor target={recipeOf} onClose={() => setRecipeOf(null)} />}
     </div>
   );
 };

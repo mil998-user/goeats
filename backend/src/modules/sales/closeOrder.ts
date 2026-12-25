@@ -1,5 +1,6 @@
 import { OrderItemStatus, Prisma, SaleChannel } from "@prisma/client";
 import { billingIdentity } from "../../utils/identity";
+import { partsOf, suppliesUsed } from "../../utils/recipes";
 import { hasRealEmail } from "../../utils/validation";
 import { invoicerFields, readInvoicer } from "../billing/invoicer";
 import { getSaleTotals, getSriPaymentMethod, type PaymentParts, splitPayment } from "./saleMoney";
@@ -74,13 +75,12 @@ type ItemWithRecipe = Prisma.OrderItemGetPayload<typeof itemsWithRecipe>;
 
 // One movement per supply, with what it cost at that moment. The stock may go below zero:
 // a sale is never stopped by an inventory that was not updated
-async function deductSupplies(tx: Tx, orderId: number, items: ItemWithRecipe[], reason: "VENTA" | "DESPERDICIO") {
-  const used = new Map<number, number>();
-  for (const item of items) {
-    for (const recipe of item.variant.recipeIngredients) {
-      used.set(recipe.supplyId, (used.get(recipe.supplyId) ?? 0) + recipe.quantity * item.quantity);
-    }
-  }
+async function deductSupplies(tx: Tx, restaurantId: number, orderId: number, items: ItemWithRecipe[], reason: "VENTA" | "DESPERDICIO") {
+  const parts = partsOf(items);
+  const supply = { restaurantId };
+  const portions = parts.portions.length > 0 ? await tx.recipeIngredient.findMany({ where: { variantId: { in: parts.portions }, supply } }) : [];
+  const choices = parts.choices.length > 0 ? await tx.choiceIngredient.findMany({ where: { choiceId: { in: parts.choices }, supply } }) : [];
+  const used = suppliesUsed(items, portions, choices);
   for (const [supplyId, quantity] of [...used].sort(([a], [b]) => a - b)) {
     if (quantity <= 0) continue;
     const supply = await tx.supply.update({ where: { id: supplyId }, data: { stock: { decrement: quantity } }, select: { cost: true } });
@@ -148,7 +148,7 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
       ...totals,
     },
   });
-  await deductSupplies(tx, order.id, order.items, "VENTA");
+  await deductSupplies(tx, restaurantId, order.id, order.items, "VENTA");
   return sale;
 }
 
@@ -159,5 +159,7 @@ export async function recordWaste(tx: Tx, orderId: number) {
     where: { orderId, status: { in: [OrderItemStatus.READY, OrderItemStatus.SERVED] } },
     ...itemsWithRecipe,
   });
-  await deductSupplies(tx, orderId, items, "DESPERDICIO");
+  if (items.length === 0) return;
+  const { restaurantId } = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { restaurantId: true } });
+  await deductSupplies(tx, restaurantId, orderId, items, "DESPERDICIO");
 }

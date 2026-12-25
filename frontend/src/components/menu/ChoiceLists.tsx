@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Flame, Pencil, Plus } from "lucide-react";
+import { RecipeEditor, type RecipeTarget } from "./RecipeEditor";
 import { AdminModal } from "../admin/AdminModal";
 import { appConfirm } from "../AppDialogs";
 import { Field, LoadError, Loading, ModalFoot, PhotoField } from "../settings/parts";
@@ -22,6 +23,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
   const [openId, setOpenId] = useState<number | null>(null);
   const [naming, setNaming] = useState<{ id?: number; name: string } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [recipeOf, setRecipeOf] = useState<RecipeTarget | null>(null);
   const [saving, setSaving] = useState(false);
 
   const list = lists?.find((entry) => entry.id === openId) ?? lists?.[0];
@@ -118,6 +120,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
                       <span>Agotado</span>
                       <input type="checkbox" role="switch" aria-label={`${choice.name} agotado`} checked={!!choice.soldOut} disabled={saving} onChange={(e) => send("PUT", `/menu/choices/${choice.id}/sold-out`, { soldOut: e.target.checked })} />
                     </label>
+                    <button type="button" className="adm-btn" aria-label={`Receta de ${choice.name}`} onClick={() => setRecipeOf({ kind: "choice", id: choice.id, name: choice.name })}>Receta</button>
                     {!list.fromCentral && <button type="button" className="adm-btn is-icon" aria-label={`Editar ${choice.name}`} onClick={() => edit(choice)}><Pencil size={17} /></button>}
                   </li>
                 ))}
@@ -127,6 +130,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
         </>
       )}
 
+      {recipeOf && <RecipeEditor target={recipeOf} onClose={() => setRecipeOf(null)} />}
       {naming && (
         <AdminModal title={naming.id ? "Cambiar la lista" : "Nueva lista"} width={440} onClose={() => setNaming(null)}>
           <form onSubmit={(event) => { event.preventDefault(); saveList(naming.name, naming.id); }}>

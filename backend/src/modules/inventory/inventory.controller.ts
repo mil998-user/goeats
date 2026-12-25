@@ -24,11 +24,13 @@ export async function getSupplies(req: Request, res: Response, next: NextFunctio
       include: {
         category: true,
         unit: true,
+        _count: { select: { recipeIngredients: true, choiceIngredients: true } },
       },
       orderBy: { name: "asc" },
     });
 
-    return res.status(200).json({ success: true, supplies });
+    // In how many recipes each one is, to warn before deleting it
+    return res.status(200).json({ success: true, supplies: supplies.map(({ _count, ...supply }) => ({ ...supply, recipes: _count.recipeIngredients + _count.choiceIngredients })) });
   } catch (error) {
     next(error);
   }
@@ -191,19 +193,25 @@ export async function getInventoryMovements(req: Request, res: Response, next: N
       return res.status(400).json({ success: false, message: "Restaurant context is required" });
     }
 
-    const movements = await prisma.inventoryMovement.findMany({
+    // A sale leaves one line for each supply it used: they are read a part at a time, the newest first
+    const id = (value: unknown) => (Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : undefined);
+    const take = Math.min(id(req.query.take) ?? 200, 200);
+    const found = await prisma.inventoryMovement.findMany({
       where: {
+        id: { lt: id(req.query.before) },
+        supplyId: id(req.query.supplyId),
         supply: { restaurantId },
       },
+      take: take + 1,
       include: {
         supply: {
           include: { unit: true },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { id: "desc" },
     });
 
-    return res.status(200).json({ success: true, movements });
+    return res.status(200).json({ success: true, movements: found.slice(0, take), more: found.length > take });
   } catch (error) {
     next(error);
   }

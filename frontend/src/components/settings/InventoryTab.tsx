@@ -1,29 +1,29 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { isPastDay, showDate, showDateTime, showDay } from "../../utils/dates";
-import { showQuantity } from "../../utils/quantity";
+import { showAmount } from "../../utils/quantity";
 import { errorText, useLoad } from "../../utils/useLoad";
 import { AdminModal } from "../admin/AdminModal";
 import { appConfirm } from "../AppDialogs";
+import { RecipesPart } from "./RecipesPart";
 import { Block, Field, LoadError, Loading, ModalFoot } from "./parts";
 
 interface Named { id: number; name: string }
-interface Supply { id: number; name: string; code: string | null; categoryId: number; unitId: number; stock: number; minStock: number; cost: number; category?: Named; unit?: Named }
+interface Supply { id: number; name: string; code: string | null; categoryId: number; unitId: number; stock: number; minStock: number; cost: number; recipes: number; category?: Named; unit?: Named }
 interface Supplier { id: number; ruc: string; businessName: string; address: string | null; phone: string | null; email: string | null; contactName: string | null }
 interface Movement { id: number; supplyId: number; type: string; quantity: number; costUnit: number; reason: string; orderId: number | null; createdAt: string; supply?: Supply }
 interface Credit { id: number; totalAmount: number; paidAmount: number; interest: number; dueDate: string | null; status: string; createdAt: string; purchase?: { docNumber: string | null; supplier?: Supplier } }
 
 const loadInventory = async () => {
-  const [supplies, categories, units, suppliers, movements, credits] = await Promise.all(
-    ["/inventory/supplies", "/inventory/categories", "/inventory/units", "/purchases/suppliers", "/inventory/movements", "/purchases/credits"].map((path) => apiRequest(path))
+  const [supplies, categories, units, suppliers, credits] = await Promise.all(
+    ["/inventory/supplies", "/inventory/categories", "/inventory/units", "/purchases/suppliers", "/purchases/credits"].map((path) => apiRequest(path))
   );
   return {
     supplies: (supplies.supplies || []) as Supply[],
     categories: (categories.categories || []) as Named[],
     units: (units.units || []) as Named[],
     suppliers: (suppliers.suppliers || []) as Supplier[],
-    movements: (movements.movements || []) as Movement[],
     credits: (credits.credits || []) as Credit[],
   };
 };
@@ -34,7 +34,9 @@ interface PartProps { data: Inventory; send: Send; saving: boolean }
 const PAGE = 50;
 const REASONS: Record<string, string> = { COMPRA: "Compra", VENTA: "Venta", DESPERDICIO: "Desperdicio", AJUSTE_MANUAL: "Corrección de conteo" };
 const money = (value: number) => `$${value.toFixed(2)}`;
-const withUnit = (value: number, supply?: Supply) => `${showQuantity(value)}${supply?.unit ? ` ${supply.unit.name}` : ""}`;
+// A gram costs less than a cent
+const unitCost = (value: number) => (value > 0 && value < 0.1 ? `$${showAmount(value)}` : money(value));
+const withUnit = (value: number, supply?: Supply) => `${showAmount(value)}${supply?.unit ? ` ${supply.unit.name}` : ""}`;
 
 /* ---------- Insumos ---------- */
 const Supplies: React.FC<PartProps> = ({ data, send, saving }) => {
@@ -52,7 +54,8 @@ const Supplies: React.FC<PartProps> = ({ data, send, saving }) => {
     if (await send(id ? `/inventory/supplies/${id}` : "/inventory/supplies", id ? "PUT" : "POST", body, "Insumo guardado")) setSupply(null);
   };
   const remove = async () => {
-    if (!supply?.id || !(await appConfirm(`¿Eliminar ${supply.name}?`, "Eliminar"))) return;
+    const usedIn = data.supplies.find((item) => item.id === supply?.id)?.recipes;
+    if (!supply?.id || !(await appConfirm(`¿Eliminar ${supply.name}?${usedIn ? ` Está en ${usedIn === 1 ? "1 receta" : `${usedIn} recetas`} y saldrá de ahí.` : ""}`, "Eliminar"))) return;
     if (await send(`/inventory/supplies/${supply.id}`, "DELETE", null, "Insumo eliminado")) setSupply(null);
   };
   const saveChange = async (event: React.FormEvent) => {
@@ -76,7 +79,7 @@ const Supplies: React.FC<PartProps> = ({ data, send, saving }) => {
       </div>
       {!ready && <p className="adm-note">Faltan las categorías y unidades de medida para crear insumos. Pídelas a Soporte.</p>}
       {sorted.length === 0 ? (
-        <p className="adm-empty">Agrega lo que usas en la cocina, como harina o pollo. Luego lo unes a la receta de cada plato.</p>
+        <p className="adm-empty">Agrega lo que usas en la cocina, como harina o pollo. Luego, en Recetas, dices cuánto lleva cada plato.</p>
       ) : (
         <ul className="adm-list">
           {sorted.map((item) => (
@@ -86,7 +89,7 @@ const Supplies: React.FC<PartProps> = ({ data, send, saving }) => {
                 <p className="adm-meta">
                   {item.category && <span>{item.category.name}</span>}
                   <span>Mínimo {withUnit(item.minStock, item)}</span>
-                  <span>Costo {money(item.cost)}</span>
+                  <span>Costo {unitCost(item.cost)}</span>
                   {item.code && <span>Código {item.code}</span>}
                 </p>
               </div>
@@ -110,9 +113,9 @@ const Supplies: React.FC<PartProps> = ({ data, send, saving }) => {
               <Field label="Se mide en">
                 <select className="input-field" value={supply.unitId} onChange={(e) => setSupply({ ...supply, unitId: e.target.value })}>{data.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
               </Field>
-              {!supply.id && <Field label="Cuánto tienes ahora"><input className="input-field" type="number" step="0.01" min="0" value={supply.stock} onChange={(e) => setSupply({ ...supply, stock: e.target.value })} /></Field>}
-              <Field label="Avisar cuando queden"><input className="input-field" type="number" step="0.01" min="0" value={supply.minStock} onChange={(e) => setSupply({ ...supply, minStock: e.target.value })} /></Field>
-              <Field label="Costo por unidad ($)"><input className="input-field" type="number" step="0.01" min="0" value={supply.cost} onChange={(e) => setSupply({ ...supply, cost: e.target.value })} /></Field>
+              {!supply.id && <Field label="Cuánto tienes ahora"><input className="input-field" type="number" step="any" min="0" value={supply.stock} onChange={(e) => setSupply({ ...supply, stock: e.target.value })} /></Field>}
+              <Field label="Avisar cuando queden"><input className="input-field" type="number" step="any" min="0" value={supply.minStock} onChange={(e) => setSupply({ ...supply, minStock: e.target.value })} /></Field>
+              <Field label="Costo por cada uno ($)" hint="Por cada gramo, kilo o unidad."><input className="input-field" type="number" step="any" min="0" value={supply.cost} onChange={(e) => setSupply({ ...supply, cost: e.target.value })} /></Field>
               <Field label="Código (opcional)"><input className="input-field" value={supply.code} onChange={(e) => setSupply({ ...supply, code: e.target.value })} /></Field>
             </div>
             <ModalFoot saving={saving} onCancel={() => setSupply(null)} onDelete={supply.id ? remove : undefined} />
@@ -134,7 +137,7 @@ const Supplies: React.FC<PartProps> = ({ data, send, saving }) => {
                   {cases.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
               </Field>
-              <Field label={change.type === "IN" ? "Cuánto se suma" : "Cuánto se resta"}><input className="input-field" required type="number" step="0.01" min="0.01" value={change.quantity} onChange={(e) => setChange({ ...change, quantity: e.target.value })} /></Field>
+              <Field label={change.type === "IN" ? "Cuánto se suma" : "Cuánto se resta"}><input className="input-field" required type="number" step="any" min="0.0001" value={change.quantity} onChange={(e) => setChange({ ...change, quantity: e.target.value })} /></Field>
             </div>
             <ModalFoot saving={saving} onCancel={() => setChange(null)} />
           </form>
@@ -247,11 +250,33 @@ const Purchase: React.FC<PartProps & { onSaved: () => void; goTo: (tab: "supplie
 /* ---------- Movimientos ---------- */
 const Movements: React.FC<{ data: Inventory }> = ({ data }) => {
   const [shown, setShown] = useState(PAGE);
-  if (data.movements.length === 0) return <p className="adm-empty">Aquí verás cada entrada y salida: compras, ventas, desperdicio y conteos.</p>;
+  const [supplyId, setSupplyId] = useState("");
+  // A sale leaves one line for each supply: only what is shown is asked for
+  const load = useCallback(async () => {
+    let rows: Movement[] = [];
+    let more = true;
+    while (more && rows.length < shown) {
+      const last = rows[rows.length - 1];
+      const res = await apiRequest(`/inventory/movements?take=${Math.min(200, shown - rows.length)}${supplyId && `&supplyId=${supplyId}`}${last ? `&before=${last.id}` : ""}`);
+      rows = [...rows, ...res.movements];
+      more = res.more;
+    }
+    return { rows, more };
+  }, [shown, supplyId]);
+  const { data: moves, error, reload } = useLoad(load, ["inventory", "orders"]);
+  if (!moves) return error ? <LoadError text={error} onRetry={reload} /> : <Loading />;
+  if (moves.rows.length === 0 && !supplyId) return <p className="adm-empty">Aquí verás cada entrada y salida: compras, ventas, desperdicio y conteos.</p>;
   return (
     <>
-      <ul className="adm-list">
-        {data.movements.slice(0, shown).map((item) => (
+      <div className="adm-tools">
+        <select className="input-field rcp-filter" aria-label="Ver los movimientos de" value={supplyId} onChange={(e) => { setSupplyId(e.target.value); setShown(PAGE); }}>
+          <option value="">Todos los insumos</option>
+          {data.supplies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </div>
+      {moves.rows.length === 0 && <p className="adm-empty">Este insumo no tiene movimientos.</p>}
+      <ul className="adm-list" hidden={moves.rows.length === 0}>
+        {moves.rows.map((item) => (
           <li key={item.id} className="adm-row">
             <div className="adm-row-main">
               <span className="adm-row-name">{item.supply?.name ?? "Insumo eliminado"}</span>
@@ -264,7 +289,7 @@ const Movements: React.FC<{ data: Inventory }> = ({ data }) => {
           </li>
         ))}
       </ul>
-      {data.movements.length > shown && <div className="set-actions" style={{ justifyContent: "center", marginTop: 16 }}><button type="button" className="adm-btn" onClick={() => setShown(shown + PAGE)}>Ver más movimientos</button></div>}
+      {moves.more && <div className="set-actions" style={{ justifyContent: "center", marginTop: 16 }}><button type="button" className="adm-btn" onClick={() => setShown(shown + PAGE)}>Ver más movimientos</button></div>}
     </>
   );
 };
@@ -379,8 +404,8 @@ const Credits: React.FC<PartProps> = ({ data, send, saving }) => {
 };
 
 export const InventoryTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
-  const { data, error, reload } = useLoad(loadInventory, ["inventory", "orders"]);
-  const [tab, setTab] = useState<"supplies" | "purchase" | "movements" | "suppliers" | "credits">("supplies");
+  const { data, error, reload } = useLoad(loadInventory, ["inventory", "orders", "menu"]);
+  const [tab, setTab] = useState<"supplies" | "recipes" | "purchase" | "movements" | "suppliers" | "credits">("supplies");
   const [saving, setSaving] = useState(false);
 
   const send: Send = async (path, method, body, text) => {
@@ -401,7 +426,7 @@ export const InventoryTab: React.FC<{ onDone: (text: string) => void }> = ({ onD
   if (error && !data) return <LoadError text={error} onRetry={reload} />;
   if (!data) return <Loading />;
   const owed = data.credits.filter((credit) => credit.status !== "PAID").length;
-  const tabs = [["supplies", "Insumos"], ["purchase", "Anotar compra"], ["movements", "Movimientos"], ["suppliers", "Proveedores"], ["credits", "Por pagar"]] as const;
+  const tabs = [["supplies", "Insumos"], ["recipes", "Recetas"], ["purchase", "Anotar compra"], ["movements", "Movimientos"], ["suppliers", "Proveedores"], ["credits", "Por pagar"]] as const;
 
   return (
     <>
@@ -412,6 +437,7 @@ export const InventoryTab: React.FC<{ onDone: (text: string) => void }> = ({ onD
         ))}
       </div>
       {tab === "supplies" && <Supplies data={data} send={send} saving={saving} />}
+      {tab === "recipes" && <RecipesPart onDone={onDone} />}
       {tab === "purchase" && <Purchase data={data} send={send} saving={saving} onSaved={() => { setTab("movements"); document.querySelector(".adm-head")?.scrollIntoView({ block: "end" }); }} goTo={setTab} />}
       {tab === "movements" && <Movements data={data} />}
       {tab === "suppliers" && <Suppliers data={data} send={send} saving={saving} />}
