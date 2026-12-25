@@ -170,4 +170,4 @@ cd backend; npm run test:unit
 cd ../frontend; npm run build; npm run test:unit
 ```
 
-Las pruebas `npm run test:api` crean y borran datos: se corren **solo contra una base desechable**, nunca contra la compartida. Al cerrar esta entrega pasaban 166 de la API, 91 unitarias y 14 de la web.
+Las pruebas `npm run test:api` crean y borran datos: se corren **solo contra una base desechable**, nunca contra la compartida. Los resultados actuales están en `REVISION_DEL_EQUIPO.md`.

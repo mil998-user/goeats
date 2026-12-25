@@ -2,6 +2,7 @@ import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcrypt";
 import "dotenv/config";
 import { isLocalDatabase } from "../../src/config/databaseUrl";
+import { seedBase } from "./base";
 
 const prisma = new PrismaClient();
 const SALT_ROUNDS = 10;
@@ -941,40 +942,8 @@ async function main() {
 
   console.log("🌱 Starting complete GoEats database seeding with all active restaurants...");
 
-  // 1. Document Types (Ecuador SRI)
-  const documentTypes = [
-    { name: "FACTURA", code: "01" },
-    { name: "NOTA DE VENTA", code: "02" },
-    { name: "LIQUIDACION DE COMPRA", code: "03" },
-    { name: "TICKET", code: "09" },
-  ];
-  for (const docType of documentTypes) {
-    await prisma.documentType.upsert({
-      where: { id: documentTypes.indexOf(docType) + 1 },
-      update: { name: docType.name, code: docType.code },
-      create: { id: documentTypes.indexOf(docType) + 1, name: docType.name, code: docType.code },
-    });
-  }
-
-  // 2. Units of Measure
-  const units = ["Unidad", "Kilo", "Gramo", "Litro", "Mililitro", "Libra", "Onza"];
-  for (const unit of units) {
-    await prisma.unitOfMeasure.upsert({
-      where: { id: units.indexOf(unit) + 1 },
-      update: { name: unit },
-      create: { id: units.indexOf(unit) + 1, name: unit },
-    });
-  }
-
-  // 3. Supply Categories
-  const supplyCategories = ["Abarrotes", "Bebidas", "Carnes", "Verduras", "Lácteos", "Especias", "Otros"];
-  for (const cat of supplyCategories) {
-    await prisma.supplyCategory.upsert({
-      where: { id: supplyCategories.indexOf(cat) + 1 },
-      update: { name: cat },
-      create: { id: supplyCategories.indexOf(cat) + 1, name: cat },
-    });
-  }
+  // 1 to 3. Document types, units and categories: the same ones a real database gets
+  const catMap = await seedBase(prisma);
 
   // 4. SuperAdmin user
   const adminPassword = await bcrypt.hash(demoPassword("SEED_ADMIN_PASSWORD", "admin"), SALT_ROUNDS);
@@ -1017,34 +986,6 @@ async function main() {
       isActive: true,
     },
   });
-
-  // 6. SaaS Global Categories
-  const globalCats = [
-    { name: "Pollo", description: "Pollo frito, asado y crujiente" },
-    { name: "Hamburguesas", description: "Hamburguesas a la parrilla y smash" },
-    { name: "Pizza", description: "Pizzas artesanales y al horno" },
-    { name: "Sushi", description: "Rolls de sushi y cocina japonesa" },
-    { name: "Mexicana", description: "Tacos, burritos y quesadillas" },
-    { name: "Saludable", description: "Ensaladas, bowls y comida fitness" },
-    { name: "Postres", description: "Tortas, helados y repostería" },
-    { name: "China", description: "Chifa, arroz relleno y tallarines" },
-    { name: "BBQ", description: "Parrilladas y cortes de carne" },
-    { name: "Comida rápida", description: "Combos rápidos y snacks" },
-    { name: "Italiana", description: "Pastas y especialidades italianas" },
-    { name: "Sandwiches", description: "Sándwiches y bocadillos calientes" },
-    { name: "Bebidas", description: "Refrescos, cafés y batidos" },
-  ];
-
-  const catMap: Record<string, number> = {};
-  for (const gc of globalCats) {
-    let cat = await prisma.saaSCategory.findFirst({ where: { name: gc.name } });
-    if (!cat) {
-      cat = await prisma.saaSCategory.create({
-        data: { name: gc.name, description: gc.description },
-      });
-    }
-    catMap[gc.name] = cat.id;
-  }
 
   // 7. Seed all 13 Restaurants with full details
   console.log(`Seeding ${RESTAURANTS_DATA.length} active restaurants...`);

@@ -1,5 +1,7 @@
+import "dotenv/config";
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcrypt";
+import { isLocalDatabase } from "../src/config/databaseUrl";
 
 const prisma = new PrismaClient();
 const SALT_ROUNDS = 10;
@@ -7,6 +9,11 @@ const SALT_ROUNDS = 10;
 async function main() {
   const username = process.env.ADMIN_USERNAME || "admin";
   const password = process.env.ADMIN_PASSWORD || "admin123";
+  if (!isLocalDatabase(process.env.DATABASE_URL) || process.env.NODE_ENV === "production") {
+    if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_EMAIL || (process.env.ADMIN_PASSWORD ?? "").length < 12) {
+      throw new Error("Define ADMIN_USERNAME, ADMIN_EMAIL y ADMIN_PASSWORD (12 letras o más): en una base real no se usan los valores de muestra.");
+    }
+  }
   const name = process.env.ADMIN_NAME || "Administrador GoEats";
   const email = process.env.ADMIN_EMAIL || "admin@goeats.app";
 

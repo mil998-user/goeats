@@ -92,7 +92,7 @@ Cada uno dice qué se mide, cuánto y cómo se comprueba.
 
 | # | Categoría | Requisito | Cómo se comprueba | Estado |
 |---|---|---|---|---|
-| RNF-01 | Seguridad | La cédula y los datos sensibles se guardan cifrados con AES-256-GCM | Leer la tabla directo en la base: el valor no es legible | Cumple |
+| RNF-01 | Seguridad | La cédula y los datos sensibles se guardan cifrados con AES-256-GCM | Leer la tabla directo en la base: el valor no es legible | Parcial: la firma, las llaves y los teléfonos de reserva están cifrados; falta la cédula |
 | RNF-02 | Seguridad | Toda conexión a la base usa TLS con verificación estricta del certificado | `npm run db:check` falla si se quita el certificado | Cumple |
 | RNF-03 | Seguridad | Ningún usuario lee ni cambia datos de otro restaurante: 0 respuestas exitosas en las pruebas de ataque | `npm run test:api` (15 de 15) | Cumple |
 | RNF-04 | Seguridad | El inicio de sesión limita los intentos fallidos seguidos | Prueba de intentos repetidos | Cumple |

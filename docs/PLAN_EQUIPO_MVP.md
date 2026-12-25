@@ -2,6 +2,8 @@
 
 Actualizado el 10 de noviembre de 2026.
 
+> **Este plan ya es historia.** El trabajo actual está en [REVISION_DEL_EQUIPO.md](REVISION_DEL_EQUIPO.md). Las reglas de Git y de la base siguen vigentes.
+
 **Equipo:** Deyvi (full stack y revisión), Jhosept (backend) y Janneth (frontend y parte visual).
 
 Este plan se basa en lo que explicaron los jefes y en una revisión del código. Algunos puntos pueden cambiar cuando lleguen sus respuestas.

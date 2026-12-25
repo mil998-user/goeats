@@ -13,84 +13,57 @@ GoEats es una plataforma web completa de gestión para restaurantes y pedidos de
 
 ---
 
+## 📖 Por dónde empezar
+
+| Si vas a... | Lee |
+|---|---|
+| Revisar el sistema antes de publicarlo | [docs/REVISION_DEL_EQUIPO.md](docs/REVISION_DEL_EQUIPO.md) |
+| Publicarlo | [docs/PASO_A_PRODUCCION.md](docs/PASO_A_PRODUCCION.md) |
+| Entender cómo funciona una parte | [docs/README.md](docs/README.md) |
+| Terminar las apps | [docs/GUIA_APPS_PARA_EL_EQUIPO.md](docs/GUIA_APPS_PARA_EL_EQUIPO.md) |
+
+---
+
 ## 📂 Estructura del Proyecto
 
 ```text
 goeats/
-├── backend/                      # API REST & Servidor WebSockets
-│   ├── prisma/                   # Esquema, migraciones, datos de prueba (seeds) y SQL
-│   ├── scripts/                  # Tareas manuales: crear admin, usuarios demo, revisar y reiniciar la base
-│   ├── src/
-│   │   ├── config/               # Configuración de base de datos, CORS y entorno
-│   │   ├── middlewares/          # Autenticación JWT y control de roles
-│   │   └── modules/              # Módulos: auth, restaurants, orders, delivery, etc.
-│   └── package.json
-│
-├── frontend/                     # Aplicación Web React + Vite (SPA)
-│   ├── public/                   # Logos de marcas y recursos estáticos
-│   ├── src/
-│   │   ├── components/           # Modales, mapas, selector de ubicación, perfil
-│   │   ├── context/              # AuthContext y SocketContext
-│   │   ├── pages/                # Vistas: POS, Cocina, Delivery, SuperAdmin, Marketplace...
-│   │   └── utils/                # Cliente API unificado con soporte proxy
-│   ├── vercel.json               # Configuración de reescritura SPA para Vercel
-│   └── vite.config.ts            # Proxy inverso de desarrollo (/api, /socket.io)
-│
-├── legacy/                       # Sistema PHP antiguo, solo como referencia
-├── docs/                         # Documentación del sistema e historial de cambios
-│   └── historial_de_cambios.md   # Registro exhaustivo de cambios y mejoras implementadas
-└── README.md                     # Documentación principal del repositorio
+├── backend/                # API y tiempo real (Express, Prisma, Socket.io)
+│   ├── prisma/             # Esquema, migraciones y datos de muestra
+│   ├── scripts/            # Tareas manuales: base local, crear administrador, revisar la base
+│   ├── src/modules/        # Un módulo por tema: pedidos, caja, domicilio, facturas...
+│   └── tests/              # Pruebas unitarias y de la API
+├── frontend/               # Web en React y Vite
+│   ├── src/pages/          # Pantallas
+│   ├── src/components/     # Piezas de las pantallas
+│   ├── src/platform/       # Lo que cambia dentro de las apps
+│   ├── apps/               # Proyectos de Android: GoEats y GoEats Socios
+│   └── tests/              # Pruebas unitarias
+├── goeats_customer_app/    # App anterior en Flutter. Sin uso
+└── docs/                   # Documentación
 ```
 
 ---
 
-## 🚀 Inicio Rápido en Entorno Local
+## 🚀 Inicio rápido en tu computadora
 
-### 1. Requisitos Previos
-- **Node.js** v18+ instalado.
-- **MySQL / XAMPP** activo en el puerto `3306` (Base de datos: `goeats`).
+Necesitas Node 24 y MySQL Server 8.4.
 
-### 2. Configuración del Backend
 ```bash
 cd backend
-npm install
+npm ci
+# Si no existe backend/.env, copia .env.example como .env y pon un JWT_SECRET propio
 npx prisma generate
-npx prisma db push
-npm run dev
+npm run db:local     # base local con migraciones y datos de muestra
+npm run dev          # http://localhost:5000
 ```
-*El servidor backend iniciará en `http://localhost:5000`.*
 
-### 3. Configuración del Frontend
 ```bash
 cd frontend
-npm install
-npm run dev
+npm ci
+npm run dev          # http://localhost:5173
 ```
-*El frontend iniciará en `http://localhost:5173` con proxy inverso automático hacia el backend.*
 
----
+> **Nunca** uses `prisma db push`, `migrate dev` ni `migrate reset` en la base compartida ni en producción. Ver [docs/BASE_DE_DATOS_EQUIPO.md](docs/BASE_DE_DATOS_EQUIPO.md).
 
-## ☁️ Guía de Despliegue en Producción
-
-### 1. Frontend en Vercel
-1. Entra a [vercel.com](https://vercel.com) e inicia sesión con tu cuenta de GitHub.
-2. Haz clic en **"Add New..."** -> **"Project"** e importa el repositorio `Victor12-ui/goeats`.
-3. **Punto Clave:** En **Root Directory**, haz clic en *Edit* y escribe `frontend`.
-4. El *Framework Preset* se detectará automáticamente como `Vite`.
-5. En **Environment Variables**, agrega `VITE_API_URL` con la URL pública de tu backend.
-6. Haz clic en **"Deploy"**.
-
-### 2. Backend en Render o Railway
-1. Conecta el mismo repositorio en [Render](https://render.com) o [Railway](https://railway.app).
-2. Selecciona **Root Directory:** `backend`.
-3. Build Command: `npm install && npx prisma generate && npm run build`.
-4. Start Command: `node dist/index.js`.
-5. Variables de entorno: `DATABASE_URL`, `PORT=5000`, `JWT_SECRET`.
-
----
-
-## 📖 Historial Detallado de Cambios
-
-Para consultar el registro completo de todas las características y mejoras implementadas (adaptabilidad móvil, flechas de carruseles, corazones de favoritos, solución GPS multinivel, sistema de aprobación de locales y soporte por WhatsApp), consulta el archivo:
-
-👉 **[`docs/historial_de_cambios.md`](./docs/historial_de_cambios.md)**
+El repositorio es público: ninguna clave, certificado ni dato de personas o restaurantes se sube aquí.

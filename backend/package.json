@@ -12,6 +12,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seeds/seed.ts",
+    "prisma:seed:base": "ts-node prisma/seeds/base.ts",
     "prisma:seed:customer-location": "ts-node prisma/seeds/seed_customer_location_test.ts",
     "db:check": "ts-node scripts/db-check.ts",
     "db:local": "ts-node scripts/db-local.ts"

@@ -9,6 +9,12 @@
 ```
 docs/
 ├── README.md                          <- Este archivo (Índice Maestro y Guía de Navegación)
+├── REVISION_DEL_EQUIPO.md             <- EMPEZAR AQUÍ: qué cambió, qué revisar y qué falta
+├── PASO_A_PRODUCCION.md               <- Cómo publicar, configurar y abrir de a poco
+├── BASE_DE_DATOS_EQUIPO.md            <- Base local y base compartida
+├── MANUAL_DE_MARCA_FRONTEND.md        <- Colores, letra y estilo
+├── REQUISITOS_GOEATS.md               <- Historias y requisitos
+├── PLAN_SUCURSALES.md                 <- Reglas de las sucursales
 ├── SISTEMA_GOEATS_DOCUMENTACION.md    <- Documentación general del sistema
 ├── GUIA_APPS_PARA_EL_EQUIPO.md        <- Qué falta para terminar las apps GoEats y GoEats Socios, paso a paso
 ├── historial_de_cambios.md            <- Registro de cambios y mejoras
@@ -42,11 +48,8 @@ docs/
 
 ## 🛠️ Entorno de Ejecución
 
-- **Backend:** Node.js v20+, TypeScript, Express, Prisma ORM, Socket.io.
-  * Puerto por defecto: `http://localhost:4000`
-  * Comando para iniciar: `npm run dev` en `backend/`
-- **Frontend Web:** Vite, React 19, TypeScript, Lucide Icons.
-  * Puerto por defecto: `http://localhost:5173`
-  * Comando para iniciar: `npm run dev` en `frontend/`
-- **App Móvil:** Flutter SDK, Dart.
-  * Carpeta: `goeats_customer_app/`
+- **Servidor:** Node 24, TypeScript, Express, Prisma y Socket.io. `npm run dev` en `backend/`, en `http://localhost:5000`.
+- **Web:** Vite, React 19 y TypeScript. `npm run dev` en `frontend/`, en `http://localhost:5173`.
+- **Apps:** las mismas pantallas de la web con Capacitor, en `frontend/apps/`. La app en Flutter (`goeats_customer_app/`) no se usa.
+
+Si dos documentos se contradicen, vale el más reciente. Los planes de `superpowers/` y `PLAN_EQUIPO_MVP.md` son historia: cuentan lo que se decidió en su momento.

@@ -2,8 +2,10 @@
 
 > **Documento Vivo** — Este archivo se actualiza con cada mejora del sistema para mantener el contexto completo.
 > 
-> **Última actualización:** 2026-11-08
-> **Versión:** 0.7.12 (Testing)
+> **Última actualización:** 2026-12-25
+> **Para revisar el sistema:** [REVISION_DEL_EQUIPO.md](REVISION_DEL_EQUIPO.md). **Para publicarlo:** [PASO_A_PRODUCCION.md](PASO_A_PRODUCCION.md)
+>
+> Las secciones del sistema PHP describen el sistema anterior, solo como referencia. Lo más nuevo está al final, por tema y con su fecha.
 
 ---
 
@@ -32,12 +34,8 @@
 3. ✅ **Integrar la base de datos** con el sistema de **Facturación SRI** existente (Prisma)
 4. ✅ Crear un sistema **completo y estable** para producción
 
-### Credenciales Conocidas
-- **Hosting/Email**: `ribs@goparty.club` / `ribs.goeats.2023`
-- **BD Sistema Admin**: MySQL `restofe2023` (localhost, root, sin password)
-- **BD Web Pedidos**: MySQL `restord` (localhost, root, sin password)
-- **Admin por defecto**: usuario `admin` / contraseña `admin`
-- **Mesero por defecto**: usuario `mesero` / contraseña `mesero`
+### Credenciales
+No se escriben en ningún documento: el repositorio es público. Se piden a Deyvi por privado.
 
 ---
 
@@ -2469,6 +2467,8 @@ Ninguna pantalla muestra ya un mapa de Google. Todos usan datos de OpenStreetMap
 - **Cómo llegar** abre la app de mapas que tenga el teléfono (`mapAppLink`). En una computadora abre OpenStreetMap. El motorizado conserva el botón de Waze.
 - Si OpenFreeMap no responde, aparece el dibujo normal de OpenStreetMap.
 - En **Ajustes, Ubicación** todavía se puede pegar un enlace de Google Maps, solo para leer el punto. También sirve uno de OpenStreetMap.
+
+**"Estoy aquí"** (`MapPicker`): si el aparato da una posición con más de 500 m de error, como una computadora sin GPS, el mapa solo se acerca a esa zona y pide buscar la calle o tocar la puerta. Antes la marcaba como exacta, podía ser otra ciudad y no salía ningún restaurante.
 
 **Antes de tener muchos pedidos**: el servidor público de OSRM es de demostración, y Photon y Nominatim piden un uso moderado. Conviene un servidor propio. El del mapa y el de rutas se cambian con `VITE_MAP_TILES` y `VITE_MAP_ROUTES`, sin tocar el código. OpenFreeMap permite uso comercial, pero no garantiza el servicio.
 
