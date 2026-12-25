@@ -2514,3 +2514,16 @@ Segunda de cuatro entregas para restaurantes de sushi. Migraciones `202701030900
 - **Categorías sin platos a la venta**: no salen en la carta ni en la caja.
 
 Pruebas: `backend/tests/unit/combos.test.ts`, `backend/tests/api/combos.test.mjs` y `frontend/tests/combos.test.mjs`.
+
+## Regalo de cumpleaños (25/12/2026)
+
+- **Qué es:** el restaurante regala un plato de su carta una vez al año, junto con un pedido que lleve al menos un plato pagado.
+- **Condiciones:** en Ajustes, Mi local, del local principal: encendido, qué se regala, días antes y después (0 a 15), compra mínima, tipos de pedido y si los extras también son gratis. Valen en todos los locales de la marca. Se guardan en `Restaurant.birthdayGift` (JSON). Empieza apagado.
+- **Fecha de nacimiento:** opcional (`User.birthDate`). El cliente la escribe en su perfil o al pedir en un local que regala, y la puede cambiar o borrar. No se pide en el registro.
+- **Una vez al año por marca:** se cuentan 334 días desde el último regalo (`OrderItem.giftFor`), así cambiar la fecha no da otro. Un pedido cancelado lo devuelve. Dos pedidos a la vez no dan dos regalos.
+- **29 de febrero:** en los años que no lo tienen se celebra el 28.
+- **El plato del regalo:** no puede llevar alcohol. Respeta agotados, límite del día y días de venta.
+- **En el local:** cocina, comanda, caja y pedidos lo muestran como "Regalo: Cumpleaños". La caja no puede cambiarlo ni quitarlo. Si vale $0 no va en la factura.
+- **No incluye:** pedir el regalo en caja sin la cuenta del cliente, ni sumarlo a un pedido para llevar o a domicilio que ya se envió.
+- **Servidor:** `GET /api/restaurants/public/catalog/:slug/birthday-gift` (con sesión) y `birthdayGift` al crear el pedido. Reglas en `backend/src/utils/birthdayGift.ts`.
+- **Migración:** `20270104090000_regalo_de_cumpleanos`, solo agrega columnas.

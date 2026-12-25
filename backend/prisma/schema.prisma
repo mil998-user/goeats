@@ -87,6 +87,7 @@ model Restaurant {
   faqsJson                     String?          @db.LongText
   samePriceAsLocal             Boolean          @default(false)
   promoText                    String?          @db.VarChar(191)
+  birthdayGift                 String?          @db.Text // JSON: regalo de cumpleaños y sus condiciones; vale en sus sucursales
   menuNotice                   String?          @db.VarChar(300) // Aviso de la carta: alergias
   deliveryCommissionPercentage Float            @default(10.0) // % de comisión pactado con el local
   taxRate                      Float            @default(15.0) // IVA que cobra el local; los precios del menú ya lo incluyen
@@ -193,6 +194,7 @@ model User {
   billingRuc              String?             @db.VarChar(13) // Solo para las facturas; puede repetirse
   identityDueAt           DateTime? // Cuenta antigua sin cédula ni pasaporte: hasta cuándo puede completarlo
   identityIssue           String?             @db.VarChar(20) // Lo que escribió y ya estaba en otra cuenta; lo revisa el administrador
+  birthDate               DateTime?           @db.Date // Opcional: para el regalo de cumpleaños
   requestedRole           Role? // El cliente que pidió ser motorizado, mientras se aprueba
   requestNote             String?             @db.VarChar(300) // Motivo del último rechazo
   application             Restaurant?         @relation("RestaurantApplicant")
@@ -560,6 +562,7 @@ model OrderItem {
   price        Float
   comments     String?
   choices      String?         @db.Text // JSON: lo que eligio el cliente [{group, name, price}]
+  giftFor      Int? // Regalo de cumpleaños: el cliente que lo recibió
   forTable     String? // Mesas unidas: numero de la mesa que lo pidio; vacio es para todo el grupo
   status       OrderItemStatus @default(PENDING)
   code         String?
@@ -567,6 +570,8 @@ model OrderItem {
   preparedBy   User?           @relation("PreparedItems", fields: [preparedById], references: [id], onDelete: SetNull)
   readyAt      DateTime? // Para el historial y los tiempos de cocina
   createdAt    DateTime        @default(now())
+
+  @@index([giftFor])
 }
 
 // Saved delivery places of a customer (home, work...). The default one is copied to User

@@ -39,6 +39,7 @@ interface OrderItem {
   price: number;
   comments: string | null;
   choices?: string | null;
+  giftFor?: number | null;
   variant: {
     id: number;
     name: string;
@@ -378,7 +379,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
   const handleOrderAgain = (order: Order) => {
     try {
       // Map items back to catalog cart structure
-      const cartItems = order.items.map(item => ({
+      // A birthday gift is not repeated
+      const cartItems = order.items.filter((item) => !item.giftFor).map(item => ({
         variantId: item.variantId,
         name: item.variant.name,
         itemName: item.variant.menuItem.name,

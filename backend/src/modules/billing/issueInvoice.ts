@@ -81,7 +81,8 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
     if (buyerError) throw new InvoiceError(400, buyerError);
 
     if (sale.total <= 0) throw new InvoiceError(409, "Una venta de $0.00 no se factura.");
-    const items = sale.order.items.map((item) => ({
+    // A gift without price is not in the invoice
+    const items = sale.order.items.filter((item) => !item.giftFor || item.price > 0).map((item) => ({
       name: `${item.variant.menuItem.name} (${item.variant.name})`,
       code: item.variant.code || `PROD-${item.variant.id}`,
       quantity: item.quantity,

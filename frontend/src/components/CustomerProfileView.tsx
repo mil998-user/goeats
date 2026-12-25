@@ -45,6 +45,7 @@ export const CustomerProfileView: React.FC = () => {
   const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState(user?.phone || "");
   const [billingRuc, setBillingRuc] = useState(user?.billingRuc || "");
+  const [birthDate, setBirthDate] = useState(user?.birthDate || "");
   const [username, setUsername] = useState(user?.username || "");
   const [createdAt, setCreatedAt] = useState(user?.createdAt || "");
   const [isPlus, setIsPlus] = useState(user?.isPlus || false);
@@ -76,6 +77,7 @@ export const CustomerProfileView: React.FC = () => {
         setEmail(u.email || "");
         setPhone(u.phone || "");
         setBillingRuc(u.billingRuc || "");
+        setBirthDate(u.birthDate || "");
         setUsername(u.username || "");
         setCreatedAt(u.createdAt || "");
         setIsPlus(u.isPlus || false);
@@ -88,6 +90,7 @@ export const CustomerProfileView: React.FC = () => {
           cedula: u.cedula,
           passport: u.passport,
           billingRuc: u.billingRuc,
+          birthDate: u.birthDate,
           isPlus: u.isPlus,
           createdAt: u.createdAt,
           preferences: u.preferences,
@@ -132,12 +135,14 @@ export const CustomerProfileView: React.FC = () => {
         name: string;
         phone: string | null;
         billingRuc: string | null;
+        birthDate: string | null;
         password?: string;
         currentPassword?: string;
       } = {
         name: name.trim(),
         phone: phone.trim() || null,
         billingRuc: billingRuc.trim() || null,
+        birthDate: birthDate || null,
       };
 
       if (showPasswordChange && newPassword) {
@@ -158,6 +163,7 @@ export const CustomerProfileView: React.FC = () => {
           name: res.user.name,
           phone: res.user.phone,
           billingRuc: res.user.billingRuc,
+          birthDate: res.user.birthDate,
         });
         if (showPasswordChange) {
           setNewPassword("");
@@ -580,6 +586,23 @@ export const CustomerProfileView: React.FC = () => {
                 </div>
                 <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
                   Si lo dejas vacío, la factura sale con tu identificación
+                </span>
+              </div>
+
+              <div>
+                <label htmlFor="profile-birth" style={{ display: "block", fontSize: "13px", fontWeight: 600, marginBottom: "6px" }}>Fecha de nacimiento (opcional)</label>
+                <div style={{ position: "relative" }}>
+                  <Calendar size={16} aria-hidden="true" style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
+                  <input
+                    id="profile-birth"
+                    type="date"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    style={{ width: "100%", padding: "11px 14px 11px 40px", borderRadius: "10px", border: "1px solid var(--border-light)", fontSize: "14px", color: "var(--text-primary)", boxSizing: "border-box" }}
+                  />
+                </div>
+                <span style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
+                  Algunos restaurantes dan un regalo por tu cumpleaños
                 </span>
               </div>
             </div>

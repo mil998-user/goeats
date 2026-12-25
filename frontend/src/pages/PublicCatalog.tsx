@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
 import { choiceText, composeKitchenNote, describeChoices, getMissingGroup, getSoldOut, hasAlcohol, includedChoices, lineKey, readDishOptions, readGroups, readIncluded, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
@@ -7,7 +7,7 @@ import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
 import { pictureUrl, apiRequest } from "../utils/api";
 import { IS_APP } from "../platform/app";
 import { buzz, shareLink } from "../platform/phone";
-import { Info, ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Share2, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
+import { Gift, Info, ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Share2, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { canShop, workPlace } from "../utils/shopper";
 import { appAlert, appConfirm } from "../components/AppDialogs";
@@ -34,6 +34,8 @@ import { ReserveTable } from "../components/ReserveTable";
 import { TableActions, TableService, type TableNotice, type TableOrderStatus } from "../components/TableService";
 import { BrandLogo } from "../components/BrandLogo";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
+import { BirthdayBox } from "../components/checkout/BirthdayBox";
+import { dayText, getGiftProblem, giftOptions, giftPrice, type GiftOffer } from "../utils/birthdayGift";
 import { describeWeek, getOpenStatus, parseWeeklyHours } from "../utils/openingHours";
 import { useReveal } from "../utils/useReveal";
 import { flyToCart } from "../utils/motionFx";
@@ -315,6 +317,29 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   const [isAdult, setIsAdult] = useState(false);
   const [adultsAsked, setAdultsAsked] = useState(false);
   const [choosing, setChoosing] = useState<{ dishName: string; portion: DishPortion; editing?: CartItem; viewOnly?: boolean } | null>(null);
+  // Birthday gift of this restaurant for this customer, and what they chose in it
+  const [offer, setOffer] = useState<GiftOffer | null>(null);
+  const [giftChoices, setGiftChoices] = useState<DishChoice[] | null>(null);
+  const [choosingGift, setChoosingGift] = useState(false);
+  const loadGift = useCallback(async () => {
+    try {
+      return (await apiRequest(`/restaurants/public/catalog/${slug}/birthday-gift`)).gift as GiftOffer | null;
+    } catch {
+      return null; // without the gift the order works the same
+    }
+  }, [slug]);
+  const canHaveGift = isAuthenticated && canShop(user?.role);
+  useEffect(() => {
+    let cancelled = false;
+    (canHaveGift ? loadGift() : Promise.resolve(null)).then((gift) => {
+      if (cancelled) return;
+      setOffer(gift);
+      setGiftChoices(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canHaveGift, loadGift]);
   // Logging out on this page also empties the cart shown on screen
   const wasAuthenticated = React.useRef(isAuthenticated);
   useEffect(() => {
@@ -835,7 +860,12 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   const findDish = (variantId: number) => categories.flatMap((c) => c.items).find((i) => i.variants.some((v) => v.id === variantId));
   const findVariant = (variantId: number) => findDish(variantId)?.variants.find((v) => v.id === variantId);
   // Alcohol in the order: whoever asks for it says they are an adult
-  const needsAdult = adultsAsked || cart.some((item) => findDish(item.variantId)?.adultsOnly || hasAlcohol(findVariant(item.variantId)?.options, item.choices));
+  const giftDish = offer && appendToOrderId === null ? findDish(offer.variantId) : undefined;
+  const giftVariant = offer ? findVariant(offer.variantId) : undefined;
+  const giftName = giftDish && giftVariant ? `${giftDish.name}${giftVariant.name !== "Unidad" ? ` (${giftVariant.name})` : ""}` : "";
+  const giftReady = !!giftDish && !!giftVariant && !getSoldOut(giftVariant) && giftDish.sale?.open !== false;
+  const gift = giftReady ? giftChoices : null;
+  const needsAdult = adultsAsked || (!!gift && hasAlcohol(giftVariant?.options, gift)) || cart.some((item) => findDish(item.variantId)?.adultsOnly || hasAlcohol(findVariant(item.variantId)?.options, item.choices));
 
   // A dish of the cart that cannot be ordered now
   const getUnavailable = (item: CartItem) => {
@@ -886,8 +916,15 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     setCart(cart.filter((c) => c.uid !== uid));
   };
 
-  const getCartTotal = () => {
-    return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const dishesTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const giftCost = offer && gift ? giftPrice(offer, gift) : 0;
+  const giftProblem = offer && getGiftProblem(offer, dishesTotal, orderType);
+  const getCartTotal = () => dishesTotal + giftCost;
+
+  const chooseGift = () => {
+    if (!giftVariant) return;
+    if (readGroups(giftVariant.options, giftVariant.id).length > 0) return setChoosingGift(true);
+    setGiftChoices(includedChoices(giftVariant.options));
   };
 
   // What goes to the restaurant's account and what is paid to the driver at the door
@@ -909,6 +946,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
       if (item) return `En ${item.itemName} falta elegir: ${missingChoice(item)}.`;
       const closed = cart.find(getUnavailable);
       if (closed) return `${closed.itemName} no se puede pedir ahora. ${getUnavailable(closed)} Quítalo para seguir.`;
+      if (gift && giftProblem) return `${giftProblem} O quítalo para seguir.`;
     }
     if (which === "entrega") {
       if (orderType === "DELIVERY") {
@@ -985,6 +1023,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
           choices: sentChoices(i.choices),
           comments: composeKitchenNote(i.removed, i.allowNotes === false ? "" : i.comments) || null,
         })),
+        birthdayGift: gift ? { choices: sentChoices(gift) } : undefined,
         isAdult: needsAdult && isAdult,
         restaurantId: restaurant?.id,
         paymentMethod: appending ? "CASH" : paymentMethod,
@@ -1038,6 +1077,10 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       setReorderNotice(null);
 
       setCart([]);
+      if (gift) {
+        setOffer(null);
+        setGiftChoices(null);
+      }
       if (data.order.type === "DINE_IN") {
         setTableNotice({ ok: true, text: data.order.status === "PENDING" && restaurant?.payBeforeEating ? "Recibimos tu pedido. Paga en caja para que pase a cocina." : "Tu pedido ya está en cocina. Puedes pedir algo más cuando quieras." });
       } else {
@@ -1254,6 +1297,21 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     />
   );
 
+  const giftDialog = choosingGift && offer && giftVariant && (
+    <DishOptionsDialog
+      dishName={giftDish?.name ?? ""}
+      portions={[{ ...giftVariant, price: 0, options: giftOptions(giftVariant.options, giftVariant.id, offer.freeExtras) }]}
+      choices={gift ?? undefined}
+      onlyOne
+      confirmLabel={gift ? "Guardar" : "Agregar"}
+      onConfirm={(portion, choices) => {
+        setGiftChoices([...choices, ...includedChoices(portion.options)]);
+        setChoosingGift(false);
+      }}
+      onClose={() => setChoosingGift(false)}
+    />
+  );
+
   if (step) {
     const isLast = step === steps[steps.length - 1];
     const needsLogin = orderType !== "DINE_IN" && !isAuthenticated;
@@ -1289,6 +1347,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     return (
       <div className="ck-page">
         {choosingDialog}
+        {giftDialog}
         {branchPanels}
       {placePanel}
         <header className="ck-top">
@@ -1356,6 +1415,23 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                     </li>
                   ))}
                 </ul>
+                {offer && giftReady && (
+                  <BirthdayBox
+                    key={offer.until ?? "sin-fecha"}
+                    offer={offer}
+                    name={giftName}
+                    chosen={gift}
+                    price={giftCost}
+                    problem={giftProblem}
+                    onChoose={chooseGift}
+                    onRemove={() => { setGiftChoices(null); setStepError(null); }}
+                    onDateSaved={async () => {
+                      const next = await loadGift();
+                      setOffer(next);
+                      if (!next) setReorderNotice("Guardamos tu fecha. En los días de tu cumpleaños verás tu regalo aquí.");
+                    }}
+                  />
+                )}
                 <button type="button" className="ck-add" onClick={() => goToStep(null)}>
                   <Plus size={18} aria-hidden="true" /> Agregar más platos
                 </button>
@@ -1555,6 +1631,12 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </li>
                 );
               })}
+              {gift && (
+                <li>
+                  <span>1 × {giftName}<small>{["Regalo de cumpleaños", describeChoices(gift)].filter(Boolean).join(". ")}</small></span>
+                  <span>{giftCost > 0 ? `$${giftCost.toFixed(2)}` : "Gratis"}</span>
+                </li>
+              )}
             </ul>
             {showsShipping && (
               <>
@@ -2031,6 +2113,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           ) : (
             <div className="pc-menu">
               {restaurant.menuNotice && <p className="pc-notice"><Info size={18} aria-hidden="true" /><span>{restaurant.menuNotice}</span></p>}
+              {offer?.until && giftReady && !menuOnly && <p className="pc-notice pc-gift"><Gift size={18} aria-hidden="true" /><span>¡Feliz cumpleaños! Te regalamos {giftName} con tu pedido, hasta el {dayText(offer.until)}. Lo agregas al continuar.</span></p>}
               {/* Atajos a cada categoria de la carta */}
               {sections.length > 1 && (
                 <nav className="cat-chips" aria-label="Categorías de la carta" ref={catChipsRef}>

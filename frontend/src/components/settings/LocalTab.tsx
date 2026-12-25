@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { useLoad } from "../../utils/useLoad";
 import type { CentralLook, Faq, LocalForm, SetLocal } from "../../utils/useLocalSettings";
+import { BirthdaySettings } from "./BirthdaySettings";
 import { Block, Field, LoadError, PhotoField, SwitchRow } from "./parts";
 
 interface Category {
@@ -90,6 +91,8 @@ export const LocalTab: React.FC<{ form: LocalForm; set: SetLocal; central: Centr
           <textarea className="input-field" rows={2} maxLength={300} placeholder={central?.menuNotice || "Nuestros platos pueden contener maní u otros alimentos que causan alergias."} value={form.menuNotice} onChange={(e) => set({ menuNotice: e.target.value })} />
         </Field>
       </Block>
+
+      {!central && <BirthdaySettings rules={form.birthdayGift} onChange={(birthdayGift) => set({ birthdayGift })} />}
 
       <Block title="Preguntas frecuentes" text="Responde lo que siempre te preguntan: parqueo, mascotas, alergias.">
         {form.faqs.map((faq, index) => (

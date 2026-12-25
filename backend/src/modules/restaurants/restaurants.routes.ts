@@ -3,6 +3,7 @@ import {
   getAllRestaurants,
   getRestaurantById,
   updateRestaurant,
+  getMyBirthdayGift,
   getPublicRestaurantCatalog,
   getPublicRestaurantList,
   createPublicOrder,
@@ -42,6 +43,7 @@ const byParam = (req: Request, _res: Response, next: NextFunction) => {
 // Public routes for aggregator and client ordering
 router.get("/public/list", getPublicRestaurantList);
 router.get("/public/catalog/:slug", getPublicRestaurantCatalog);
+router.get("/public/catalog/:slug/birthday-gift", authMiddleware, getMyBirthdayGift);
 router.post("/public/catalog/:slug/order", limitPublicOrders, announce("orders", "tables"), announceDishesLeft, createPublicOrder);
 router.post("/public/catalog/:slug/call-waiter", limitWaiterCalls, callWaiterFromTable);
 router.get("/public/catalog/:slug/order-status/:orderId", limitOrderStatus, getTableOrderStatus);

@@ -80,6 +80,7 @@ export interface User {
   cedula?: string | null;
   passport?: string | null; // "CO:AB123456"
   billingRuc?: string | null;
+  birthDate?: string | null; // "1990-05-21"
   role: Role;
   restaurantId: number | null;
   restaurantName?: string | null;

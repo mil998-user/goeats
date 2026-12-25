@@ -29,6 +29,7 @@ export const Privacy: React.FC = () => {
           <h2>Qué datos guardamos</h2>
           <ul>
             <li><strong>Tu cuenta:</strong> nombre, usuario, correo, teléfono, cédula o pasaporte (para que cada persona tenga una sola cuenta), RUC si lo agregas y contraseña (guardada cifrada, nadie puede leerla).</li>
+            <li><strong>Tu fecha de nacimiento:</strong> solo si la escribes. Sirve para el regalo de cumpleaños de los restaurantes que lo dan. La puedes borrar en tu perfil.</li>
             <li><strong>Tus entregas:</strong> dirección, referencias y la ubicación en el mapa que eliges para recibir el pedido.</li>
             <li><strong>Tus pedidos:</strong> lo que pides, el total, la forma de pago y, si pagas por transferencia, la foto del comprobante.</li>
             <li><strong>Repartidores:</strong> vehículo, placa y la ubicación mientras tienen GoEats abierto. Con un pedido en curso, también con la pantalla apagada; se deja de compartir al entregar.</li>

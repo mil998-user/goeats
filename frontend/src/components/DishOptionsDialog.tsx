@@ -19,6 +19,7 @@ interface DishOptionsDialogProps {
   choices?: DishChoice[];
   quantity?: number;
   confirmLabel?: string;
+  onlyOne?: boolean; // a gift: there is no more than one
   viewOnly?: boolean; // the menu without ordering: only what can be chosen
   onConfirm: (portion: DishPortion, choices: DishChoice[], quantity: number) => void;
   onClose: () => void;
@@ -92,7 +93,7 @@ const BiteGroup: React.FC<{ group: OptionGroup; picked: DishChoice[]; viewOnly?:
 };
 
 // Choose the options of a dish: type of bean, drink, extra ingredients, the varieties of a roll
-export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, portions, choices = [], quantity = 1, confirmLabel = "Agregar", viewOnly, onConfirm, onClose }) => {
+export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, portions, choices = [], quantity = 1, confirmLabel = "Agregar", onlyOne, viewOnly, onConfirm, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [portion, setPortion] = useState(portions.find((p) => !getSoldOut(p)) ?? portions[0]);
   const [picked, setPicked] = useState<DishChoice[]>(choices);
@@ -171,7 +172,7 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
         <header className="dop-head">
           <div>
             <h2 id="dop-title">{dishName}</h2>
-            {!viewOnly && <p>{portions.length === 1 && portion.name !== "Unidad" ? `${portion.name} · ` : ""}{money(portion.price)}</p>}
+            {!viewOnly && <p>{portions.length === 1 && portion.name !== "Unidad" ? `${portion.name} · ` : ""}{onlyOne ? "Tu regalo" : money(portion.price)}</p>}
           </div>
           <button type="button" className="dop-close" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
         </header>
@@ -233,14 +234,14 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
                 <progress max={sharing.units} value={(sharing.units ?? 0) - left} aria-hidden="true" />
               </div>
             )}
-            <div className="dop-qty" role="group" aria-label="Cantidad">
+            {!onlyOne && <div className="dop-qty" role="group" aria-label="Cantidad">
               <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} disabled={count === 1} aria-label="Uno menos"><Minus size={18} /></button>
               <span aria-live="polite">{count}</span>
               <button type="button" onClick={() => setCount((n) => Math.min(99, n + 1))} aria-label="Uno más"><Plus size={18} /></button>
-            </div>
+            </div>}
             <button type="button" className="dop-add" onClick={confirm}>
               <span>{confirmLabel}</span>
-              <span>{money(unitPrice * count)}</span>
+              <span>{onlyOne && unitPrice === 0 ? "Gratis" : money(unitPrice * count)}</span>
             </button>
           </footer>
         )}

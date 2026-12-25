@@ -1,3 +1,4 @@
+import { claimGift, cleanBirthdayGift, findGift, giftUntil, GIFT_CHOICE, hadGift, lockGift, writeBirthDate } from "../../utils/birthdayGift";
 import { checkDailyLimits, getLeftToday } from "../../utils/dailyLimit";
 import { getEffectivePrice, isPromoActive, toSaleVariant } from "../../utils/promotions";
 import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey } from "../../utils/orderDedup";
@@ -225,6 +226,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       samePriceAsLocal,
       promoText,
       menuNotice,
+      birthdayGift,
       taxRate,
       waiterCallEnabled,
       waiterCallWaitMin,
@@ -251,6 +253,22 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
 
     if (menuNotice !== undefined && menuNotice !== null && (typeof menuNotice !== "string" || menuNotice.trim().length > 300)) {
       return res.status(400).json({ success: false, message: "El aviso de la carta puede tener hasta 300 letras." });
+    }
+
+    let giftText: string | null | undefined;
+    if (birthdayGift !== undefined) {
+      const cleaned = cleanBirthdayGift(birthdayGift);
+      if ("error" in cleaned) return res.status(400).json({ success: false, message: cleaned.error });
+      if (cleaned.gift) {
+        // Only a central, with something of its own menu
+        const portion = await prisma.menuItemVariant.findFirst({
+          where: { id: cleaned.gift.portion, menuItem: { category: { restaurant: { id, parentId: null } } } },
+          select: { menuItem: { select: { adultsOnly: true, isActive: true } } },
+        });
+        if (!portion?.menuItem.isActive) return res.status(400).json({ success: false, message: "Elige para el regalo un plato que esté en tu carta." });
+        if (portion.menuItem.adultsOnly) return res.status(400).json({ success: false, message: "El regalo no puede llevar alcohol. Elige otro plato." });
+      }
+      giftText = cleaned.gift && JSON.stringify(cleaned.gift);
     }
 
     const pictureError = getPictureError(logo, "El logo") || getPictureError(coverImage, "La portada");
@@ -329,6 +347,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         faqsJson,
         samePriceAsLocal: typeof samePriceAsLocal === "boolean" ? samePriceAsLocal : undefined,
         menuNotice: menuNotice === undefined ? undefined : menuNotice?.trim() || null,
+        birthdayGift: giftText,
         promoText: typeof promoText === "string" ? (promoText.trim() || null) : undefined,
         taxRate,
         waiterCallEnabled,
@@ -623,6 +642,26 @@ class AdultsOnlyError extends Error {}
 function askAdult(body: { isAdult?: unknown }) {
   if (body?.isAdult !== true) throw new AdultsOnlyError("Tu pedido lleva alcohol. Confirma que tienes 18 años o más.");
   return true;
+}
+
+// The birthday gift of this place for whoever is looking: ready to ask for, or waiting for their date
+export async function getMyBirthdayGift(req: Request, res: Response, next: NextFunction) {
+  try {
+    const place = await prisma.restaurant.findUnique({ where: { slug: req.params.slug.toLowerCase().trim(), ...PUBLIC_RESTAURANT }, select: { id: true, parentId: true } });
+    const userId = req.user!.userId;
+    const found = place && canShop(req.user!.role) ? await findGift(prisma, place) : null;
+    if (!place || !found) return res.status(200).json({ success: true, gift: null });
+    const [user, used] = await Promise.all([prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { birthDate: true } }), hadGift(prisma, place, userId)]);
+    const until = user.birthDate && giftUntil(user.birthDate, found.gift);
+    if (used || (user.birthDate && !until)) return res.status(200).json({ success: true, gift: null });
+    const { daysBefore, daysAfter, minOrder, freeExtras, types } = found.gift;
+    return res.status(200).json({
+      success: true,
+      gift: { variantId: found.variant.id, until, birthDate: writeBirthDate(user.birthDate), daysBefore, daysAfter, minOrder, freeExtras, types },
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 // How a table order is going, for the phone that placed it: only dishes and their state, no names or prices
@@ -953,8 +992,11 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
     // Run transaction
     let ticketed = false;
+    const gift = req.body?.birthdayGift && typeof req.body.birthdayGift === "object" ? req.body.birthdayGift : null;
+    const giftLine = gift && (await findGift(prisma, restaurant));
     const order = await prisma.$transaction(async (tx) => {
-      await checkDailyLimits(tx, items);
+      if (gift) await lockGift(tx, customerId);
+      await checkDailyLimits(tx, giftLine ? [...items, { variantId: giftLine.variant.id, quantity: 1 }] : items);
 
       let calculatedTotal = 0;
       let needsId = false;
@@ -993,8 +1035,20 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           comments: readItemComments(item, false),
           choices: stringifyChoices(chosen.choices),
           forTable: null as string | null,
+          giftFor: null as number | null,
           status: OrderItemStatus.PENDING,
         });
+      }
+
+      // The birthday gift goes with the paid dishes of this order
+      if (gift && customerId) {
+        const claimed = await claimGift(tx, restaurant, customerId, typeEnum, roundMoney(calculatedTotal));
+        const chosen = await chooseDish(tx, restaurant.id, claimed.variant, gift.choices);
+        if (isForAdults(claimed.variant, chosen.choices)) needsId = askAdult(req.body);
+        const price = claimed.gift.freeExtras ? 0 : chosen.extra;
+        const choices = [GIFT_CHOICE, ...chosen.choices.map((choice) => (claimed.gift.freeExtras ? { ...choice, price: 0 } : choice))];
+        calculatedTotal += price;
+        orderItemsData.push({ variantId: claimed.variant.id, quantity: 1, price, comments: readItemComments(gift, false), choices: stringifyChoices(choices), forTable: null, giftFor: customerId, status: OrderItemStatus.PENDING });
       }
 
       // The customer saw a total; if a price or a promotion changed meanwhile, they confirm the new one

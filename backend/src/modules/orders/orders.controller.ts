@@ -630,7 +630,7 @@ export async function applyPlusPrices(req: Request, res: Response, next: NextFun
 
       // Only what is on promotion now and was charged at the promotion price
       const changed = order.items.flatMap((item) => {
-        if (!isPromoComplete(item.variant)) return [];
+        if (item.giftFor || !isPromoComplete(item.variant)) return [];
         const extra = parseChoices(item.choices).reduce((sum, choice) => sum + choice.price, 0);
         if (item.price !== roundMoney(getEffectivePrice(item.variant) + extra)) return [];
         return [{ id: item.id, price: roundMoney(getEffectivePrice(item.variant, { isPlus: true }) + extra) }];
@@ -746,7 +746,9 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       return res.status(400).json({ success: false, message: "Invalid ID or restaurant context missing" });
     }
 
-    const { items, customerName, comments } = req.body;
+    const { customerName, comments } = req.body;
+    // The birthday gift stays as it is: nobody changes it nor takes it out
+    const items = Array.isArray(req.body.items) ? req.body.items.filter((item: { isGift?: unknown }) => item?.isGift !== true) : null;
     // Platos que tenia la pantalla al abrir la cuenta. Si mientras tanto el cliente sumo platos por QR
     // (o alguien mas guardo), no se pisan: se avisa y la pantalla recarga la cuenta (18 dic)
     const expectedItemIds = Array.isArray(req.body?.expectedItemIds)
@@ -780,6 +782,8 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
     if (req.user?.role === Role.MOZO && existingOrder.type !== OrderType.DINE_IN) {
       return res.status(403).json({ success: false, message: "El mesero solo modifica pedidos de mesa" });
     }
+    const gifts = existingOrder.items.filter((item) => item.giftFor);
+    const dishes = existingOrder.items.filter((item) => !item.giftFor);
     // A ready delivery is waiting for a driver: changing it now would change what the driver pays and collects
     if (existingOrder.type === OrderType.DELIVERY && existingOrder.status === OrderStatus.READY) {
       return res.status(409).json({ success: false, message: "El pedido ya está listo para el motorizado y no se puede modificar" });
@@ -791,7 +795,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
     let ticketed = false;
     const updatedOrder = await prisma.$transaction(async (tx) => {
-      await checkDailyLimits(tx, items, existingOrder.items);
+      await checkDailyLimits(tx, items, dishes);
 
       // Claims the order: if a driver took it or the register charged it meanwhile, nothing is changed
       const claimed = await tx.order.updateMany({
@@ -811,14 +815,14 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
       // 1. Delete existing items
       await tx.orderItem.deleteMany({
-        where: { orderId: id },
+        where: { orderId: id, giftFor: null },
       });
 
       // 2. Calculate new total and validate/create new items
-      let calculatedTotal = 0;
-      let needsId = false;
+      let calculatedTotal = gifts.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      let needsId = gifts.some((item) => parseChoices(item.choices).some((choice) => choice.adults));
       const orderItemsData = [];
-      const previousItems = [...existingOrder.items];
+      const previousItems = [...dishes];
       // A table that left the group keeps the dishes it had
       const forTables = [...(await getGroupNumbers(tx, existingOrder.tableId)), ...existingOrder.items.map((i) => i.forTable)];
 
@@ -827,12 +831,12 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const quantity = Number(item.quantity);
 
         // What is left of a dish shared between separate bills (0.667) can stay, but not be changed
-        const isShared = existingOrder.items.some((previous) => previous.variantId === variantId && previous.quantity === quantity);
+        const isShared = dishes.some((previous) => previous.variantId === variantId && previous.quantity === quantity);
         if (!isShared && (!Number.isInteger(quantity) || quantity < 1 || quantity > 99)) {
           throw new Error("La cantidad de cada plato debe ser de 1 a 99.");
         }
 
-        const savedItems = existingOrder.items.filter((previous) => previous.variantId === variantId);
+        const savedItems = dishes.filter((previous) => previous.variantId === variantId);
         const alreadyInOrder = savedItems.length > 0;
         const variant = await tx.menuItemVariant.findFirst({
           where: {
@@ -879,7 +883,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
       }
 
       const costEnvio = existingOrder.shippingCost || 0;
-      const allReady = orderItemsData.every(
+      const allReady = [...orderItemsData, ...gifts].every(
         (item) => item.status === OrderItemStatus.READY || item.status === OrderItemStatus.SERVED
       );
 

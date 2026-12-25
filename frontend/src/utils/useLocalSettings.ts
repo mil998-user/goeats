@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "./api";
 import { useLive } from "../hooks/useLive";
+import { readGiftRules, type GiftRules } from "./birthdayGift";
 import { errorText } from "./useLoad";
 
 export interface Faq {
@@ -17,6 +18,7 @@ export interface LocalForm {
   description: string;
   promoText: string;
   menuNotice: string;
+  birthdayGift: GiftRules;
   samePriceAsLocal: boolean;
   categoryIds: number[];
   subcategoryIds: number[];
@@ -71,6 +73,7 @@ const toForm = (r: any): LocalForm => ({
   description: r.description || "",
   promoText: r.promoText || "",
   menuNotice: r.menuNotice || "",
+  birthdayGift: readGiftRules(r.birthdayGift),
   samePriceAsLocal: r.samePriceAsLocal === true,
   categoryIds: ids(r.categories),
   subcategoryIds: ids(r.subcategories),
@@ -169,6 +172,8 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
     const body: Record<string, unknown> = {};
     for (const key of changed) {
       if (key === "faqs") body.faqsJson = JSON.stringify(faqs);
+      // Switched off before choosing what to give: there is nothing to keep
+      else if (key === "birthdayGift") body.birthdayGift = form.birthdayGift.on || form.birthdayGift.portion ? form.birthdayGift : null;
       else body[key] = form[key];
     }
     if ("mapLatitude" in body || "mapLongitude" in body) {

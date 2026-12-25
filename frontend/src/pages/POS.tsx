@@ -106,6 +106,7 @@ interface CartItem {
   takeAway: boolean;
   forTable?: string | null; // joined tables: which one asked for it; empty is for the whole group
   choices?: DishChoice[];
+  isGift?: boolean; // birthday gift: it stays as it came
   // How far the dish of a saved order is; new dishes have none
   status?: ItemStatus;
 }
@@ -122,8 +123,8 @@ let lineCount = 0;
 const newLineId = () => `${Date.now()}-${++lineCount}`;
 
 // A dish can be more than once in the cart: at the table, to take away, or with other options
-const cartKey = (item: { variantId: number; takeAway?: boolean; choices?: DishChoice[]; forTable?: string | null }) =>
-  `${lineKey(item.variantId, item.choices)}:${item.takeAway ? 1 : 0}:${item.forTable || ""}`;
+const cartKey = (item: { variantId: number; takeAway?: boolean; choices?: DishChoice[]; forTable?: string | null; isGift?: boolean }) =>
+  `${item.isGift ? "gift:" : ""}${lineKey(item.variantId, item.choices)}:${item.takeAway ? 1 : 0}:${item.forTable || ""}`;
 
 // Dish note of a saved order, without the "PARA LLEVAR" tag, which goes to its own field in the cart
 const cartNote = (comments?: string | null) => {
@@ -141,6 +142,7 @@ interface SavedOrderItem {
   comments?: string | null;
   choices?: string | null;
   forTable?: string | null;
+  giftFor?: number | null;
   variant: { name: string; menuItem: { name: string } };
 }
 
@@ -164,6 +166,7 @@ const orderItemsToCart = (items: SavedOrderItem[]): CartItem[] =>
     status: item.status,
     choices: parseChoices(item.choices),
     forTable: item.forTable,
+    isGift: !!item.giftFor,
     ...cartNote(item.comments)
   }));
 
@@ -175,8 +178,8 @@ const cartSignature = (items: CartItem[]) =>
   JSON.stringify(items.map((i) => [lineKey(i.variantId, i.choices), i.quantity, i.comments, !!i.takeAway, i.forTable || ""]));
 
 // The least advanced state of the dishes that share a line in the cart
-const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments" | "choices" | "forTable">[], line: CartItem): ItemStatus | undefined => {
-  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway, choices: parseChoices(it.choices), forTable: it.forTable }) === cartKey(line));
+const lineStatus = (items: Pick<SavedOrderItem, "variantId" | "status" | "comments" | "choices" | "forTable" | "giftFor">[], line: CartItem): ItemStatus | undefined => {
+  const same = items.filter((it) => cartKey({ variantId: it.variantId, takeAway: cartNote(it.comments).takeAway, choices: parseChoices(it.choices), forTable: it.forTable, isGift: !!it.giftFor }) === cartKey(line));
   if (same.length === 0) return line.status;
   const order: ItemStatus[] = ["PENDING", "PREPARING", "READY", "SERVED"];
   return order.find((st) => same.some((it) => it.status === st));
@@ -910,7 +913,8 @@ export const POS: React.FC = () => {
           comments: i.comments,
           choices: sentChoices(i.choices),
           takeAway: i.takeAway,
-          forTable: i.forTable || undefined
+          forTable: i.forTable || undefined,
+          isGift: i.isGift || undefined
         }))
       };
 
@@ -997,7 +1001,7 @@ export const POS: React.FC = () => {
   const billClosed = !!activeOrderObj && (["CANCELLED", "DELIVERING", "DELIVERED"].includes(activeOrderObj.status) || activeOrderObj.paymentStatus === "APPROVED" || !!activeOrderObj.payphoneTransactionId);
   const canUsePlus =
     !isWaiter && !!activeOrderId && cartUnchanged && !billClosed &&
-    cart.some((i) => Math.abs(i.price - sumChoices(i.choices || []) - (plusPrices.get(i.variantId) ?? -1)) < 0.005);
+    cart.some((i) => !i.isGift && Math.abs(i.price - sumChoices(i.choices || []) - (plusPrices.get(i.variantId) ?? -1)) < 0.005);
   const canSplit =
     !isWaiter && !!activeOrderId && orderType === "DINE_IN" && cartUnchanged && calculateSubtotal() > 0 &&
     !(activeOrderObj && (activeOrderObj.status === "CANCELLED" || activeOrderObj.paymentStatus === "APPROVED" || activeOrderObj.payphoneTransactionId)) &&
@@ -1855,7 +1859,7 @@ export const POS: React.FC = () => {
                           {item.status === "READY" && orderType !== "DINE_IN" ? "Listo" : ITEM_STATE_LABEL[item.status]}
                         </span>
                       )}
-                      {canMarkTakeAway ? (
+                      {canMarkTakeAway && !item.isGift ? (
                         <button
                           type="button"
                           className={`pos-takeaway-chip ${item.takeAway ? "active" : ""}`}
@@ -1868,7 +1872,7 @@ export const POS: React.FC = () => {
                       ) : item.takeAway ? (
                         <span className="pos-takeaway-chip active">Para llevar</span>
                       ) : null}
-                      {(group.length > 0 || item.forTable) && (
+                      {!item.isGift && (group.length > 0 || item.forTable) && (
                         <span className="tk-for">
                           <select
                             aria-label={`Mesa de ${item.menuItemName}`}
@@ -1887,7 +1891,7 @@ export const POS: React.FC = () => {
                       )}
                     </div>
                     {!!item.choices?.length && <p className="tk-line-choices">{describeChoices(item.choices)}</p>}
-                    <div className="tk-line-edit">
+                    {!item.isGift && <div className="tk-line-edit">
                       {isShared(item) ? (
                         <span className="tk-shared">Ya pagaron una parte</span>
                       ) : (
@@ -1913,7 +1917,7 @@ export const POS: React.FC = () => {
                           setCart((prev) => prev.map((i) => (i.uid === key ? { ...i, comments: val } : i)));
                         }}
                       />
-                    </div>
+                    </div>}
                   </li>
                 );
               })}

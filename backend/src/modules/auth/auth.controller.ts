@@ -1,3 +1,4 @@
+import { readBirthDate, writeBirthDate } from "../../utils/birthdayGift";
 import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -39,6 +40,7 @@ import { disconnectUser } from "../../config/realtime";
 
 
 export const SALT_ROUNDS = 10;
+const BIRTH_DATE_MESSAGE = "Revisa tu fecha de nacimiento.";
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 // Failed attempts count for the account, whatever name was typed
 const accountKey = (userId: number) => `#${userId}`;
@@ -172,6 +174,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         role: user.role,
         cedula: user.cedula || null,
         passport: user.passport,
+        birthDate: writeBirthDate(user.birthDate),
         billingRuc: user.billingRuc,
         walletBalance: user.walletBalance,
         restaurantId: user.restaurantId,
@@ -385,6 +388,7 @@ export async function getProfile(req: Request, res: Response, next: NextFunction
         role: user.role,
         cedula: user.cedula || null,
         passport: user.passport,
+        birthDate: writeBirthDate(user.birthDate),
         billingRuc: user.billingRuc,
         walletBalance: user.walletBalance,
         restaurantId: user.restaurantId,
@@ -416,6 +420,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       name,
       phone,
       cedula,
+      birthDate,
       billingRuc,
       password,
       currentPassword,
@@ -440,6 +445,8 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     if (cedula !== undefined && normalizeIdentification(cedula) !== (existingUser.cedula ?? "")) {
       return res.status(400).json({ success: false, message: "La cédula no se puede cambiar ni quitar. Si tiene un error, escríbenos por Ayuda." });
     }
+    const newBirthDate = birthDate === undefined ? null : readBirthDate(birthDate);
+    if (newBirthDate === undefined) return res.status(400).json({ success: false, message: BIRTH_DATE_MESSAGE });
     const cleanRuc = normalizeIdentification(billingRuc);
     if (cleanRuc && !isValidRuc(cleanRuc)) {
       return res.status(400).json({ success: false, message: "El RUC no es válido. Son 13 números." });
@@ -461,6 +468,9 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     }
     if (phone !== undefined) {
       dataToUpdate.phone = phone ? phone.trim() : null;
+    }
+    if (birthDate !== undefined) {
+      dataToUpdate.birthDate = newBirthDate;
     }
     if (billingRuc !== undefined) {
       dataToUpdate.billingRuc = cleanRuc || null;
@@ -526,6 +536,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
         phone: (updatedUser as any).phone || null,
         cedula: updatedUser.cedula || null,
         passport: updatedUser.passport,
+        birthDate: writeBirthDate(updatedUser.birthDate),
         billingRuc: updatedUser.billingRuc,
         role: updatedUser.role,
         walletBalance: updatedUser.walletBalance,
@@ -612,6 +623,7 @@ export async function registerCustomer(req: Request, res: Response, next: NextFu
         role: user.role,
         cedula: user.cedula,
         passport: user.passport,
+        birthDate: writeBirthDate(user.birthDate),
         billingRuc: user.billingRuc,
         phone: user.phone,
         deliveryAddress: user.deliveryAddress,
@@ -688,6 +700,7 @@ export async function registerDriver(req: Request, res: Response, next: NextFunc
         role: user.role,
         cedula: user.cedula,
         passport: user.passport,
+        birthDate: writeBirthDate(user.birthDate),
         billingRuc: user.billingRuc,
         phone: user.phone,
         vehicleType: user.vehicleType,
@@ -1019,6 +1032,7 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
         role: user.role,
         cedula: user.cedula || null,
         passport: user.passport,
+        birthDate: writeBirthDate(user.birthDate),
         billingRuc: user.billingRuc,
         walletBalance: user.walletBalance,
         isPlus: user.isPlus,
