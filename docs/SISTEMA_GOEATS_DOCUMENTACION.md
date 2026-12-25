@@ -2500,3 +2500,17 @@ Primera de cuatro entregas para restaurantes de sushi. El primero es Maku Sushi.
 - **Corregido**: en las sucursales desaparecían los grupos que valían solo para algunas porciones.
 
 Pruebas: `backend/tests/unit/bites.test.ts`, `backend/tests/api/variedades.test.mjs` y `frontend/tests/bites.test.mjs`.
+
+## Combos, días y horas de venta, y bebidas para mayores (25/12/2026)
+
+Segunda de cuatro entregas para restaurantes de sushi. Migraciones `20270103090000_combos_y_reglas_de_venta` y `20270103100000_foto_del_plato`: solo agregan columnas.
+
+- **Combo** (Menú, "Lo que siempre incluye"): productos u opciones de una lista que el plato trae siempre, con su cantidad, hasta 10. Se guardan en `MenuItem.options.includes` (`utils/combos.ts`). El servidor los agrega al pedido en el grupo reservado "Incluye", y salen en cocina y comanda.
+- **Agotado**: si una parte se oculta, se agota o llega a su límite del día, el combo tampoco se vende en ese local. Cada combo gasta el límite de sus partes. No se puede borrar algo que un combo usa.
+- **Cuándo y dónde se vende** (`MenuItem.saleRules`, `utils/saleRules.ts`): días, desde, hasta, último día y locales. Fuera de horario el plato se ve con el aviso y el servidor rechaza el pedido. En un local que no lo vende, o pasado el último día, no aparece.
+- **Mayores de 18** (`adultsOnly` en platos y opciones): el cliente lo confirma en el último paso (si falta, error 400 `ADULTS_ONLY`). El pedido queda con `Order.needsId`, y caja, Pedidos y motorizado ven que hay que pedir la cédula.
+- **Aviso de la carta** (`Restaurant.menuNotice`, Ajustes, Mi local): sale arriba de la carta, por ejemplo para alergias. Las sucursales muestran el de la central.
+- **Foto del plato**: se sube en Menú y ya no viaja dentro del catálogo. Cada una tiene su dirección, `GET /api/menu/items/:id/picture?v=…`, que el navegador guarda.
+- **Categorías sin platos a la venta**: no salen en la carta ni en la caja.
+
+Pruebas: `backend/tests/unit/combos.test.ts`, `backend/tests/api/combos.test.mjs` y `frontend/tests/combos.test.mjs`.

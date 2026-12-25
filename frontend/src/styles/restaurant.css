@@ -233,8 +233,8 @@
 .floating-kitchen-bell-container .kitchen-bell-drawer { box-shadow: 0 12px 32px rgba(20, 18, 16, 0.18) !important; }
 
 /* ---------- Carta de Vender ---------- */
-.app-shell .pos-categories-slider .pos-category-card { flex-direction: row; gap: 10px; min-height: 52px; padding: 8px 16px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); }
-.app-shell .pos-category-card .pos-category-card-title { font-size: 15px; font-weight: 700; text-align: left; }
+.app-shell .pos-categories-slider .pos-category-card { flex: none; width: auto; min-width: 90px; max-width: none; flex-direction: row; gap: 10px; min-height: 52px; padding: 8px 16px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); }
+.app-shell .pos-category-card .pos-category-card-title { overflow: visible; white-space: nowrap; font-size: 15px; font-weight: 700; text-align: left; }
 .app-shell .pos-category-card .pos-category-card-count { display: none; }
 .app-shell .pos-categories-slider .pos-category-card.active { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface); }
 .app-shell .pos-dish-card.active { border-color: var(--text-primary); box-shadow: 0 0 0 1px var(--text-primary); }

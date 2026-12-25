@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
-import { choiceText, composeKitchenNote, describeChoices, getMissingGroup, lineKey, readDishOptions, readGroups, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { choiceText, composeKitchenNote, describeChoices, getMissingGroup, getSoldOut, hasAlcohol, includedChoices, lineKey, readDishOptions, readGroups, readIncluded, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
-import { apiRequest } from "../utils/api";
+import { pictureUrl, apiRequest } from "../utils/api";
 import { IS_APP } from "../platform/app";
 import { buzz, shareLink } from "../platform/phone";
-import { ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Share2, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
+import { Info, ShoppingBag, ShoppingCart, MapPin, Phone, Plus, Share2, Minus, Clock, X, ArrowLeft, HelpCircle, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { canShop, workPlace } from "../utils/shopper";
 import { appAlert, appConfirm } from "../components/AppDialogs";
@@ -67,6 +67,8 @@ interface MenuItem {
   name: string;
   description: string | null;
   image: string | null;
+  adultsOnly?: boolean;
+  sale?: { open: boolean; label: string | null }; // its days and hours
   variants: Variant[];
 }
 
@@ -106,6 +108,7 @@ interface RestaurantDetails {
   mapIframe: string | null;
   reference: string | null;
   openingHours: string | null;
+  menuNotice?: string | null;
   faqsJson: string | null;
   ratingAverage?: number | null;
   ratingCount?: number;
@@ -309,6 +312,8 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega${byHand ? `&local=${slug}` : ""}`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
   // Dish whose options are being chosen; `editing` is the cart line that will be replaced
+  const [isAdult, setIsAdult] = useState(false);
+  const [adultsAsked, setAdultsAsked] = useState(false);
   const [choosing, setChoosing] = useState<{ dishName: string; portion: DishPortion; editing?: CartItem; viewOnly?: boolean } | null>(null);
   // Logging out on this page also empties the cart shown on screen
   const wasAuthenticated = React.useRef(isAuthenticated);
@@ -807,8 +812,9 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   };
 
   // The same portion with the same choices goes on the line it already has
-  const addToCart = (variant: DishPortion, itemName: string, choices: DishChoice[] = [], quantity = 1) => {
+  const addToCart = (variant: DishPortion, itemName: string, chosen: DishChoice[] = [], quantity = 1) => {
     const dish = readDishOptions(variant.options);
+    const choices = [...chosen, ...includedChoices(variant.options)];
     setCart((current) => {
       const same = current.find((c) => sameDish(c, variant.id, choices));
       if (same) return current.map((c) => (c === same ? { ...c, quantity: Math.min(99, c.quantity + quantity) } : c));
@@ -826,7 +832,19 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     addToCart(variant, item.name);
   };
 
-  const findVariant = (variantId: number) => categories.flatMap((c) => c.items).flatMap((i) => i.variants).find((v) => v.id === variantId);
+  const findDish = (variantId: number) => categories.flatMap((c) => c.items).find((i) => i.variants.some((v) => v.id === variantId));
+  const findVariant = (variantId: number) => findDish(variantId)?.variants.find((v) => v.id === variantId);
+  // Alcohol in the order: whoever asks for it says they are an adult
+  const needsAdult = adultsAsked || cart.some((item) => findDish(item.variantId)?.adultsOnly || hasAlcohol(findVariant(item.variantId)?.options, item.choices));
+
+  // A dish of the cart that cannot be ordered now
+  const getUnavailable = (item: CartItem) => {
+    const dish = findDish(item.variantId);
+    const variant = findVariant(item.variantId);
+    if (dish?.sale && !dish.sale.open) return `${dish.sale.label}.`;
+    const soldOut = variant && getSoldOut(variant);
+    return soldOut ? `${soldOut}.` : null;
+  };
 
   // Dish of the cart that still needs a required option (an old order repeated, or the menu changed)
   const missingChoice = (item: CartItem) => {
@@ -844,7 +862,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     setChoosing(null);
     if (!choosing) return;
     if (!editing) return addToCart(portion, choosing.dishName, choices, quantity);
-    setCart((current) => current.map((c) => (c.uid === editing.uid ? { ...c, choices, quantity, price: portion.price + sumChoices(choices) } : c)));
+    setCart((current) => current.map((c) => (c.uid === editing.uid ? { ...c, choices: [...choices, ...includedChoices(portion.options)], quantity, price: portion.price + sumChoices(choices) } : c)));
   };
 
   const updateQuantity = (uid: string, val: number) => {
@@ -889,6 +907,8 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     if (which === "pedido") {
       const item = cart.find(missingChoice);
       if (item) return `En ${item.itemName} falta elegir: ${missingChoice(item)}.`;
+      const closed = cart.find(getUnavailable);
+      if (closed) return `${closed.itemName} no se puede pedir ahora. ${getUnavailable(closed)} Quítalo para seguir.`;
     }
     if (which === "entrega") {
       if (orderType === "DELIVERY") {
@@ -906,6 +926,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
     if (which === "revisar") {
       if (!customerName.trim()) return "Escribe tu nombre.";
       if (orderType === "DINE_IN" && !selectedTable) return "Elige tu mesa.";
+      if (needsAdult && !isAdult) return "Tu pedido lleva alcohol. Confirma que tienes 18 años o más.";
     }
     return null;
   };
@@ -964,6 +985,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
           choices: sentChoices(i.choices),
           comments: composeKitchenNote(i.removed, i.allowNotes === false ? "" : i.comments) || null,
         })),
+        isAdult: needsAdult && isAdult,
         restaurantId: restaurant?.id,
         paymentMethod: appending ? "CASH" : paymentMethod,
         paymentReceipt: !appending && paymentMethod === "TRANSFER" ? paymentReceipt : undefined,
@@ -1030,6 +1052,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         goToStep(null, true);
         return;
       }
+      if (err.code === "ADULTS_ONLY") setAdultsAsked(true); // the menu changed while it was open
       if (err.code === "QR_ORDERING_OFF") {
         // The owner changed it while this menu was open
         setRestaurant((current) => current && { ...current, qrOrderingEnabled: false });
@@ -1298,7 +1321,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           {!!item.choices?.length && <div className="pc-cart-item-variant">{describeChoices(item.choices)}</div>}
                           {missingChoice(item) ? (
                             <button type="button" className="pc-choose is-missing" onClick={() => editChoices(item)}>Elige: {missingChoice(item)}</button>
-                          ) : !!item.choices?.length && (
+                          ) : item.choices?.some((choice) => !choice.fixed) && (
                             <button type="button" className="pc-choose" onClick={() => editChoices(item)} aria-label={`Cambiar lo que elegiste en ${item.itemName}`}>Cambiar</button>
                           )}
                         </div>
@@ -1495,6 +1518,13 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                   </ul>
                 )}
               </>
+            )}
+
+            {isLast && needsAdult && (
+              <label className="ck-check">
+                <input type="checkbox" checked={isAdult} onChange={(e) => { setIsAdult(e.target.checked); setStepError(null); }} />
+                Tengo 18 años o más. Sé que me pedirán la cédula al entregar.
+              </label>
             )}
 
             {stepError && <p className="ck-error" role="alert" ref={stepErrorRef}>{stepError}</p>}
@@ -2000,6 +2030,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
             ) : null
           ) : (
             <div className="pc-menu">
+              {restaurant.menuNotice && <p className="pc-notice"><Info size={18} aria-hidden="true" /><span>{restaurant.menuNotice}</span></p>}
               {/* Atajos a cada categoria de la carta */}
               {sections.length > 1 && (
                 <nav className="cat-chips" aria-label="Categorías de la carta" ref={catChipsRef}>
@@ -2026,8 +2057,10 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                     {cat.items.map((item) => (
                       <article key={item.id} className={item.image ? "pc-dish pc-dish--photo" : "pc-dish"}>
                         <div className="pc-dish-text">
-                          <h3 className="pc-dish-name">{item.name}</h3>
+                          <h3 className="pc-dish-name">{item.name}{item.adultsOnly && <span className="tag-adults">+18</span>}</h3>
                           {item.description && <p className="pc-dish-desc">{item.description}</p>}
+                          {readIncluded(item.variants[0]?.options).length > 0 && <p className="pc-dish-desc">{describeChoices(includedChoices(item.variants[0].options))}</p>}
+                          {item.sale?.label && <p className="pc-when"><Clock size={16} aria-hidden="true" />{item.sale.label}</p>}
 
                           {/* Presentaciones y precios: cada una se agrega al pedido */}
                           <div className="pc-dish-prices">
@@ -2037,9 +2070,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                                 <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}{v.plusPrice && <small>Con Plus ${v.plusPrice.toFixed(2)}</small>}</strong>
                               </p>
                             )) : item.variants.map((v) => (
-                              <button key={v.id} className="price-pill" disabled={v.leftToday === 0} onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={v.leftToday === 0 ? `${item.name} ${v.name}: agotado por hoy` : `Agregar ${item.name} ${v.name} al pedido`}>
+                              <button key={v.id} className="price-pill" disabled={!!getSoldOut(v) || item.sale?.open === false} onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={getSoldOut(v) ? `${item.name} ${v.name}: ${getSoldOut(v)}` : `Agregar ${item.name} ${v.name} al pedido`}>
                                 <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
-                                <span className="price-pill-name">{v.leftToday === 0 ? (v.name === "Unidad" ? "Agotado por hoy" : `${v.name}: agotado por hoy`) : v.name === "Unidad" ? "Agregar" : v.name}</span>
+                                <span className="price-pill-name">{getSoldOut(v) ? (v.name === "Unidad" ? getSoldOut(v) : `${v.name}: ${getSoldOut(v)!.toLowerCase()}`) : v.name === "Unidad" ? "Agregar" : v.name}</span>
                                 <strong>${v.price.toFixed(2)}</strong>
                                 {v.regularPrice && (
                                   <span data-testid="catalog-promo" style={{ fontSize: "0.85rem" }}>
@@ -2060,7 +2093,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           </div>
                         </div>
 
-                        {item.image && <img className="pc-dish-img" src={item.image} alt={item.name} loading="lazy" />}
+                        {item.image && <img className="pc-dish-img" src={pictureUrl(item.image)} alt={item.name} loading="lazy" />}
                       </article>
                     ))}
                   </div>

@@ -5,7 +5,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { canShop } from "../../utils/shoppers";
 import { findContact, workingRestaurant } from "../../utils/branches";
-import { withSourceImages } from "../branches/menuMirror";
+import { withPictures } from "../branches/menuMirror";
 import { publishRestaurant } from "../../config/live";
 import { keepPublicList, publicListVersion, readPublicList } from "../../config/publicList";
 import { OrderType, OrderStatus, OrderItemStatus, Prisma, Role } from "@prisma/client";
@@ -28,8 +28,9 @@ import { getGroupNumbers, lockOpenBills, resolveOrderTable, tableWithGroup } fro
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
-import { expandMenu, fillOptions } from "../../utils/choiceLists";
-import { resolveChoices, stringifyChoices } from "../../utils/dishOptions";
+import { chooseDish, dishFields, expandMenu, isForAdults } from "../../utils/choiceLists";
+import { stringifyChoices } from "../../utils/dishOptions";
+import { saleState } from "../../utils/saleRules";
 import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
 import { disconnectRestaurant, notifyAccount, notifyDeliveryBoard } from "../../config/realtime";
 import { promoteApplicant } from "../identity/identity.service";
@@ -110,10 +111,10 @@ async function disconnectPlaces(req: Request, id: number) {
 }
 
 // The pictures and the description a branch leaves empty are the ones of its central
-const LOOK = { logo: true, coverImage: true, description: true } satisfies Prisma.RestaurantSelect;
-type Look = { logo: string | null; coverImage: string | null; description: string | null };
+const LOOK = { logo: true, coverImage: true, description: true, menuNotice: true } satisfies Prisma.RestaurantSelect;
+type Look = { logo: string | null; coverImage: string | null; description: string | null; menuNotice: string | null };
 function withCentralLook<T extends Look & { parent: Look | null }>({ parent, ...place }: T) {
-  return { ...place, logo: place.logo || parent?.logo || null, coverImage: place.coverImage || parent?.coverImage || null, description: place.description || parent?.description || null };
+  return { ...place, logo: place.logo || parent?.logo || null, coverImage: place.coverImage || parent?.coverImage || null, description: place.description || parent?.description || null, menuNotice: place.menuNotice || parent?.menuNotice || null };
 }
 
 // A branch shown together with its brand belongs to the card of the central. Any other place is its own brand
@@ -223,6 +224,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       faqsJson,
       samePriceAsLocal,
       promoText,
+      menuNotice,
       taxRate,
       waiterCallEnabled,
       waiterCallWaitMin,
@@ -245,6 +247,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
 
     if (typeof promoText === "string" && promoText.length > 191) {
       return res.status(400).json({ success: false, message: "La oferta no puede superar 191 caracteres." });
+    }
+
+    if (menuNotice !== undefined && menuNotice !== null && (typeof menuNotice !== "string" || menuNotice.trim().length > 300)) {
+      return res.status(400).json({ success: false, message: "El aviso de la carta puede tener hasta 300 letras." });
     }
 
     const pictureError = getPictureError(logo, "El logo") || getPictureError(coverImage, "La portada");
@@ -322,6 +328,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         openingHours: normalizedOpeningHours,
         faqsJson,
         samePriceAsLocal: typeof samePriceAsLocal === "boolean" ? samePriceAsLocal : undefined,
+        menuNotice: menuNotice === undefined ? undefined : menuNotice?.trim() || null,
         promoText: typeof promoText === "string" ? (promoText.trim() || null) : undefined,
         taxRate,
         waiterCallEnabled,
@@ -421,6 +428,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
         reference: true,
         openingHours: true,
         faqsJson: true,
+        menuNotice: true,
         categories: {
           select: { id: true, name: true }
         },
@@ -468,7 +476,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
       req.query.tableId ? null : findBrand(found),
     ]);
 
-    const menuCategories = await expandMenu(restaurant.id, await withSourceImages(savedMenu));
+    const menuCategories = await expandMenu(restaurant.id, await withPictures(savedMenu));
 
     // The Wi-Fi password is only for people at a table of this restaurant
     const tableId = Number(req.query.tableId);
@@ -502,7 +510,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
             // baseId: the same dish in every place of the brand
             variants: item.variants.map(({ sourceId, ...variant }) => ({ ...toSaleVariant(variant, { isPlus, now }), baseId: sourceId ?? variant.id, leftToday: leftToday.get(variant.id) ?? null })),
           })),
-      })),
+      })).filter((category) => category.items.length > 0),
       deliveryRate: { basePrice, pricePerKm },
       brand,
       maxDeliveryKm: MAX_DELIVERY_KM,
@@ -545,6 +553,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
         samePriceAsLocal: true,
         promoText: true,
         openingHours: true,
+        menuNotice: true,
         categories: {
           select: { id: true, name: true }
         },
@@ -574,7 +583,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
           promoEndsAt: { gt: now },
           menuItem: { isActive: true, category: { restaurantId: { in: restaurantIds } } },
         },
-        select: { price: true, promoPrice: true, promoEndsAt: true, menuItem: { select: { category: { select: { restaurantId: true } } } } },
+        select: { price: true, promoPrice: true, promoEndsAt: true, menuItem: { select: { saleRules: true, category: { select: { restaurantId: true } } } } },
       }),
       getRestaurantAverages(restaurantIds),
     ]);
@@ -582,7 +591,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       weeklyOrderCounts.map((entry) => [entry.restaurantId, entry._count._all])
     );
     const withPromo = new Set(
-      promoDishes.filter((dish) => isPromoActive(dish, now)).map((dish) => dish.menuItem.category.restaurantId)
+      promoDishes.filter((dish) => isPromoActive(dish, now) && saleState(dish.menuItem.saleRules, dish.menuItem.category.restaurantId, now).listed).map((dish) => dish.menuItem.category.restaurantId)
     );
 
     const list = restaurants.map((found) => ({ ...withCentralLook(found), ...brandOf(found) })).map((restaurant) => ({
@@ -608,6 +617,13 @@ class PriceChangedError extends Error {
   }
 }
 class OrderLockedError extends Error {}
+class AdultsOnlyError extends Error {}
+
+// Beer and the like: whoever orders says they are an adult, and the ID is asked for when it is handed over
+function askAdult(body: { isAdult?: unknown }) {
+  if (body?.isAdult !== true) throw new AdultsOnlyError("Tu pedido lleva alcohol. Confirma que tienes 18 años o más.");
+  return true;
+}
 
 // How a table order is going, for the phone that placed it: only dishes and their state, no names or prices
 export async function getTableOrderStatus(req: Request, res: Response, next: NextFunction) {
@@ -845,6 +861,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         if (claimed.count === 0) throw new OrderLockedError(LOCKED);
 
         let added = 0;
+        let needsId = false;
         const newItems = [];
         for (const item of items) {
           const variantId = parseInt(item.variantId, 10);
@@ -855,10 +872,11 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           }
           const variant = await tx.menuItemVariant.findFirst({
             where: { id: variantId, menuItem: { isActive: true, category: { restaurantId: restaurant.id } } },
-            include: { menuItem: { select: { name: true } } },
+            include: { menuItem: { select: dishFields } },
           });
           if (!variant) throw new Error("Uno de los platos ya no está disponible. Actualiza el menú e inténtalo de nuevo.");
-          const chosen = resolveChoices(await fillOptions(tx, restaurant.id, variant), variant.id, variant.menuItem.name, item.choices);
+          const chosen = await chooseDish(tx, restaurant.id, variant, item.choices);
+          if (isForAdults(variant, chosen.choices)) needsId = askAdult(req.body);
           const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
           added += price * quantity;
           newItems.push({ variantId, quantity, price, comments: readItemComments(item, false), choices: stringifyChoices(chosen.choices), status: OrderItemStatus.PENDING });
@@ -875,6 +893,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
             // Platos nuevos regresan a cocina un pedido que ya estaba listo
             status: target.status === OrderStatus.READY ? OrderStatus.PREPARING : target.status,
             total: roundMoney(target.total + added),
+            needsId: needsId || undefined,
             items: { create: newItems },
           },
           include: {
@@ -938,6 +957,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
       await checkDailyLimits(tx, items);
 
       let calculatedTotal = 0;
+      let needsId = false;
       const orderItemsData = [];
 
       for (const item of items) {
@@ -951,7 +971,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
 
         const variant = await tx.menuItemVariant.findFirst({
           where: { id: variantId, menuItem: { isActive: true, category: { restaurantId: restaurant.id } } },
-          include: { menuItem: { select: { name: true } } },
+          include: { menuItem: { select: dishFields } },
         });
 
         if (!variant) {
@@ -959,7 +979,8 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         }
 
         // The server charges the promotion while it lasts
-        const chosen = resolveChoices(await fillOptions(tx, restaurant.id, variant), variant.id, variant.menuItem.name, item.choices);
+        const chosen = await chooseDish(tx, restaurant.id, variant, item.choices);
+          if (isForAdults(variant, chosen.choices)) needsId = askAdult(req.body);
         const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
@@ -1021,6 +1042,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
                 // Platos nuevos regresan a cocina una cuenta que ya estaba lista
                 status: openOrder.status === OrderStatus.READY ? OrderStatus.PREPARING : openOrder.status,
                 total: roundMoney(openOrder.total + calculatedTotal),
+                needsId: needsId || undefined,
                 comments: joinedNote,
                 items: { create: orderItemsData },
               },
@@ -1054,6 +1076,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
           mozoId: null, // public order has no waiter
           customerId: customerId, // link to customer if authenticated
           customerName: cleanName,
+          needsId,
           comments: orderNote,
           shippingCost: costEnvio,
           // A page left open since before 22 Dec 2026 asked to transfer the shipping too: that order keeps the old terms
@@ -1170,6 +1193,9 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         newTotal: error.total,
         message: `El precio cambió: el total ahora es $${error.total.toFixed(2)}. Revisa tu pedido y confírmalo otra vez.`,
       });
+    }
+    if (error instanceof AdultsOnlyError) {
+      return res.status(400).json({ success: false, code: "ADULTS_ONLY", message: error.message });
     }
     // Database errors carry table names and file paths: the customer only gets a plain message
     const isDatabaseError =

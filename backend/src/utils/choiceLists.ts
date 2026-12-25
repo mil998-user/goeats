@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../config/database";
-import { expandOptions, readDishOptions, type GroupChoice } from "./dishOptions";
+import { includeReader } from "./combos";
+import { expandOptions, mergeDishOptions, readDishOptions, resolveChoices, type GroupChoice } from "./dishOptions";
+import { saleState } from "./saleRules";
 
 // Lists of choices a restaurant writes once and uses in many dishes: varieties of sushi, drinks.
 // A branch uses the ones of its central, and says on its own what it ran out of
@@ -16,7 +18,7 @@ export const findList = (restaurantId: number, id: number) => prisma.choiceList.
 // The picture travels apart, by its address: the same one is in every size of a roll
 const pictureFields = { id: true, updatedAt: true } as const;
 export const choiceFields = (restaurantId: number) =>
-  ({ ...pictureFields, name: true, description: true, kind: true, isSpicy: true, price: true, soldOut: { where: { restaurantId }, select: { choiceId: true } } }) satisfies Prisma.ListChoiceSelect;
+  ({ ...pictureFields, name: true, description: true, kind: true, isSpicy: true, adultsOnly: true, price: true, soldOut: { where: { restaurantId }, select: { choiceId: true } } }) satisfies Prisma.ListChoiceSelect;
 
 export const picturePath = ({ id, updatedAt }: { id: number; updatedAt: Date }) => `/menu/choices/${id}/picture?v=${updatedAt.getTime()}`;
 
@@ -54,20 +56,48 @@ interface Portion {
 
 // The options of a dish being ordered, with what the restaurant offers right now
 export async function fillOptions(db: Db, restaurantId: number, variant: Portion) {
-  return expandOptions(variant.options, variant.sourceId ?? variant.id, await readLists(db, restaurantId, [variant.options]));
+  const [lists, partsOf] = await Promise.all([readLists(db, restaurantId, [variant.options]), includeReader(db, restaurantId, [variant.options])]);
+  return withParts(expandOptions(variant.options, variant.sourceId ?? variant.id, lists), partsOf(variant.options));
+}
+const withParts = (options: string | null, includes: ReturnType<Awaited<ReturnType<typeof includeReader>>>) => (includes.length > 0 ? mergeDishOptions(options, { includes }) : options);
+
+// What an order has to know of each dish
+export const dishFields = { name: true, saleRules: true, adultsOnly: true } as const;
+interface SoldPortion extends Portion {
+  menuItem: { name: string; saleRules: string | null };
 }
 
+// Checks a dish being ordered against the menu of this moment. One already in the order can be changed out of its hours
+export async function chooseDish(db: Db, restaurantId: number, variant: SoldPortion, choices: unknown, isOrdered = false) {
+  const { name, saleRules } = variant.menuItem;
+  const { listed, open, label } = saleState(saleRules, restaurantId);
+  if (!open && !isOrdered) throw new Error(listed ? `${name} no se puede pedir ahora. ${label}.` : `${name} ya no se vende en este local.`);
+  return resolveChoices(await fillOptions(db, restaurantId, variant), variant.id, name, choices);
+}
+
+// Something with alcohol: the customer has to be an adult
+export const isForAdults = (variant: { menuItem: { adultsOnly: boolean } }, choices: { adults?: boolean }[]) => variant.menuItem.adultsOnly || choices.some((choice) => choice.adults);
+
 // The same for a whole menu, reading the lists once
-export async function expandMenu<V extends Portion, I extends { variants: V[] }, C extends { items: I[] }>(restaurantId: number, categories: C[]): Promise<C[]> {
+// Dishes that are not sold in this place, or no longer, stay out; the others say if they can be ordered now
+interface Dish {
+  saleRules: string | null;
+  variants: Portion[];
+}
+type OnSale<C extends { items: Dish[] }> = Omit<C, "items"> & { items: (Omit<C["items"][number], "saleRules"> & { sale: { open: boolean; label: string | null } })[] };
+export async function expandMenu<C extends { items: Dish[] }>(restaurantId: number, categories: C[]): Promise<OnSale<C>[]> {
   const variants = categories.flatMap((category) => category.items).flatMap((item) => item.variants);
-  const lists = await readLists(prisma, restaurantId, variants.map(({ options }) => options));
+  const raws = variants.map(({ options }) => options);
+  const [lists, partsOf] = await Promise.all([readLists(prisma, restaurantId, raws), includeReader(prisma, restaurantId, raws)]);
   return categories.map((category) => ({
     ...category,
-    items: category.items.map((item) => ({
-      ...item,
-      variants: item.variants.map((variant) => ({ ...variant, options: expandOptions(variant.options, variant.sourceId ?? variant.id, lists) })),
-    })),
-  }));
+    items: category.items.flatMap(({ saleRules, ...item }) => {
+      const { listed, open, label } = saleState(saleRules, restaurantId);
+      if (!listed) return [];
+      const portions = item.variants.map((variant) => ({ ...variant, options: withParts(expandOptions(variant.options, variant.sourceId ?? variant.id, lists), partsOf(variant.options)) }));
+      return [{ ...item, sale: { open, label }, variants: portions }];
+    }),
+  })) as unknown as OnSale<C>[];
 }
 
 // The dish that uses a list, to not leave it without its choices

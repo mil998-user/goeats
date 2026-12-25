@@ -14,8 +14,8 @@ import { getGroupNumbers, lockOpenBills, OPEN_TABLE_STATUSES, readForTable, rele
 import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
-import { fillOptions } from "../../utils/choiceLists";
-import { keepChoices, parseChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
+import { chooseDish, dishFields, isForAdults } from "../../utils/choiceLists";
+import { keepChoices, parseChoices, stringifyChoices } from "../../utils/dishOptions";
 import { addMoveTicket, announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { checkDailyLimits } from "../../utils/dailyLimit";
 import { readItemComments, readOrderNote, splitTakeAway } from "../../utils/takeAway";
@@ -87,6 +87,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
       // 1. Calculate total and validate items
       let calculatedTotal = 0;
+      let needsId = false;
       const orderItemsData = [];
 
       for (const item of items) {
@@ -99,7 +100,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
 
         const variant = await tx.menuItemVariant.findFirst({
           where: { id: variantId, menuItem: { isActive: true, category: { restaurantId } } },
-          include: { menuItem: { select: { name: true } } },
+          include: { menuItem: { select: dishFields } },
         });
 
         if (!variant) {
@@ -107,7 +108,8 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         }
 
         // The server charges the promotion while it lasts
-        const chosen = resolveChoices(await fillOptions(tx, restaurantId, variant), variant.id, variant.menuItem.name, item.choices);
+        const chosen = await chooseDish(tx, restaurantId, variant, item.choices);
+        needsId ||= isForAdults(variant, chosen.choices);
         const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
@@ -156,6 +158,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
           tableId: orderTableId,
           mozoId: userId,
           customerName: cleanName,
+          needsId,
           comments: readOrderNote(comments),
           shippingCost: costEnvio,
           shippingPaidToDriver: type === OrderType.DELIVERY,
@@ -813,6 +816,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
 
       // 2. Calculate new total and validate/create new items
       let calculatedTotal = 0;
+      let needsId = false;
       const orderItemsData = [];
       const previousItems = [...existingOrder.items];
       // A table that left the group keeps the dishes it had
@@ -835,7 +839,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
             id: variantId,
             menuItem: { category: { restaurantId }, ...(alreadyInOrder ? {} : { isActive: true }) },
           },
-          include: { menuItem: { select: { name: true } } },
+          include: { menuItem: { select: dishFields } },
         });
 
         if (!variant) {
@@ -847,7 +851,8 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const wantsTakeAway = item.takeAway === true || splitTakeAway(item.comments).takeAway;
         const hadTakeAway = previousItems.some((previous) => previous.variantId === variantId && splitTakeAway(previous.comments).takeAway);
         const comments = readItemComments(item, canTakeAway || (wantsTakeAway && hadTakeAway));
-        const chosen = keepChoices(savedItems, item.choices) ?? resolveChoices(await fillOptions(tx, restaurantId, variant), variant.id, variant.menuItem.name, item.choices);
+        const chosen = keepChoices(savedItems, item.choices) ?? (await chooseDish(tx, restaurantId, variant, item.choices, alreadyInOrder));
+        needsId ||= isForAdults(variant, chosen.choices);
         const choices = stringifyChoices(chosen.choices);
         const forTable = readForTable(item.forTable, forTables);
         const isSame = (previous: (typeof previousItems)[number]) =>
@@ -884,6 +889,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         data: {
           // New dishes send a finished order back to the kitchen
           status: existingOrder.status === OrderStatus.READY && !allReady ? OrderStatus.PREPARING : existingOrder.status,
+          needsId,
           customerName: newName || existingOrder.customerName,
           mozoId: existingOrder.mozoId ?? (req.user?.role === Role.MOZO ? req.user.userId : undefined),
           comments: comments !== undefined ? readOrderNote(comments) : existingOrder.comments,

@@ -56,7 +56,8 @@ test("el dueño crea una sucursal que copia el menú y espera la aprobación", o
   const copy = await dishOf(north.id, "Seco de pollo");
   assert.equal(copy.sourceId, dish.id);
   assert.notEqual(copy.id, dish.id);
-  assert.equal(copy.image, PICTURE);
+  assert.match(copy.image, new RegExp(`^/menu/items/${dish.id}/picture`), "la foto es la de la central");
+  assert.equal((await api("GET", `/api${copy.image}`)).status, 200);
   assert.deepEqual([copy.variants[0].price, copy.variants[0].promoPrice], [8, 6]);
   assert.equal((await api("GET", `/api/restaurants/public/catalog/${north.slug}`)).status, 404, "sin aprobar no se ve");
 
@@ -81,7 +82,7 @@ test("GoEats la aprueba y sale con su tarjeta, su enlace y lo de la central", op
   assert.equal(page.restaurant.description, "La casa de siempre");
   assert.equal(page.restaurant.address, "Av. del Norte");
   const shown = await publicDish(north.slug, "Seco de pollo");
-  assert.equal(shown.image, PICTURE);
+  assert.match(shown.image, /^\/menu\/items\/\d+\/picture/);
   assert.equal(shown.variants[0].price, 6);
   // It does not start its own subscription: that is the third stage
   assert.ok(!ok(await api("GET", "/api/restaurant-plan", { token: admin.token })).restaurants.some((r) => r.id === north.id));

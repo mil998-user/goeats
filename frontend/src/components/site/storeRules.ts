@@ -46,8 +46,9 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 export const money = (value: number) => `$${value.toFixed(2)}`;
 
 // Only our own images or https ones
+const DISH_PICTURE = /^(https?:\/\/[\w.:-]+)?(\/[\w-]+)*\/menu\/items\/\d+\/picture\?v=\d+$/;
 export const safeImage = (value?: string | null) =>
-  typeof value === "string" && /^(https:\/\/|\/[\w./-]+$|data:image\/)/.test(value) ? value : null;
+  typeof value === "string" && (/^(https:\/\/|\/[\w./-]+$|data:image\/)/.test(value) || DISH_PICTURE.test(value)) ? value : null;
 
 export const foodNames = (r: PublicRestaurant) => [...new Set([...(r.subcategories || []), ...(r.categories || [])].map((c) => c.name))];
 

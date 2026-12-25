@@ -394,6 +394,7 @@ export const Orders: React.FC = () => {
                     {order.splitFromId && <>Cuenta separada del #{order.splitFromId} • </>}
                     {order.items.length} {order.items.length === 1 ? "plato" : "platos"} • Total: <strong style={{ color: "var(--text-primary)" }}>${order.total.toFixed(2)}</strong>
                   </div>
+                  {order.needsId && <p className="ask-id">Lleva alcohol. Pide la cédula al entregar.</p>}
                   <OrderStaffLine order={order} canAttend={user?.role === "MOZO"} onAttend={handleAttend} />
                 </div>
 

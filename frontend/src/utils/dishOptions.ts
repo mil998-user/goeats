@@ -10,6 +10,21 @@ export interface DishChoice {
   name: string;
   price: number; // added once to the price of the dish
   units?: number; // how many bites of it, in the groups that are shared out
+  fixed?: boolean; // the combo always brings it: nobody chose it
+}
+
+// What a combo always brings, as saved in the menu: a portion or a choice of a list
+export interface DishInclude {
+  portion?: number;
+  choice?: number;
+  quantity: number;
+}
+// And as it comes to sell
+export interface IncludedPart {
+  name: string;
+  quantity: number;
+  soldOut: boolean;
+  adultsOnly: boolean;
 }
 
 // A choice. The ones of a list of the restaurant (varieties, drinks) carry more than name and price
@@ -20,6 +35,7 @@ export interface GroupChoice {
   kind?: string | null;
   isSpicy?: boolean;
   soldOut?: boolean;
+  adultsOnly?: boolean;
   picture?: string | null;
 }
 export interface ListedChoice extends GroupChoice {
@@ -62,6 +78,32 @@ function readAllGroups(raw: string | null | undefined): OptionGroup[] {
   }
 }
 
+function readList<T>(raw: string | null | undefined, key: string): T[] {
+  try {
+    const list = raw ? JSON.parse(raw)?.[key] : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+export const readIncluded = (raw: string | null | undefined) => readList<IncludedPart>(raw, "includes");
+export const readIncludes = (raw: string | null | undefined) => readList<DishInclude>(raw, "includes");
+// The server puts them in the order; here they are only shown
+export const includedChoices = (raw: string | null | undefined): DishChoice[] =>
+  readIncluded(raw).map(({ name, quantity }) => ({ group: "Incluye", name, price: 0, units: quantity, fixed: true }));
+
+// Why a portion cannot be ordered now, or null
+export const getSoldOut = (portion: { options?: string | null; leftToday?: number | null }) => {
+  if (portion.leftToday === 0) return "Agotado por hoy";
+  const part = readIncluded(portion.options).find((entry) => entry.soldOut);
+  return part ? `Se agotó ${part.name}` : null;
+};
+
+// Something with alcohol in it: the dish, what the combo brings or what was chosen
+export const hasAlcohol = (raw: string | null | undefined, choices: DishChoice[] | undefined) =>
+  readIncluded(raw).some((part) => part.adultsOnly) ||
+  readAllGroups(raw).some((group) => group.choices.some((choice) => choice.adultsOnly && (choices || []).some((picked) => picked.group === group.name && picked.name === choice.name)));
+
 // Groups that apply to one portion of the dish
 export const readGroups = (raw: string | null | undefined, variantId: number) =>
   readAllGroups(raw).filter((group) => !group.portions || group.portions.includes(variantId));
@@ -77,7 +119,7 @@ export const getMissingGroup = (groups: OptionGroup[], choices: DishChoice[] | u
 
 // Two lines of the cart are the same only with the same portion and the same choices
 export const lineKey = (variantId: number, choices?: DishChoice[]) =>
-  `${variantId}:${(choices || []).map((choice) => `${choice.group}=${choice.name}${choice.units ? `x${choice.units}` : ""}`).sort().join("|")}`;
+  `${variantId}:${(choices || []).filter((choice) => !choice.fixed).map((choice) => `${choice.group}=${choice.name}${choice.units ? `x${choice.units}` : ""}`).sort().join("|")}`;
 
 // Choices saved in an order (JSON text from the server)
 export function parseChoices(raw: string | null | undefined): DishChoice[] {
@@ -93,7 +135,7 @@ export function parseChoices(raw: string | null | undefined): DishChoice[] {
 export const choiceText = ({ name, units }: DishChoice) => (units ? `${units} ${name}` : name);
 
 // What is sent with an order. The server puts the prices
-export const sentChoices = (choices: DishChoice[] | undefined) => (choices || []).map(({ group, name, units }) => ({ group, name, units }));
+export const sentChoices = (choices: DishChoice[] | undefined) => (choices || []).filter((choice) => !choice.fixed).map(({ group, name, units }) => ({ group, name, units }));
 
 // "Tipo de fréjol: Rojo. Extras: Tocino, Queso"
 export function describeChoices(value: DishChoice[] | string | null | undefined) {

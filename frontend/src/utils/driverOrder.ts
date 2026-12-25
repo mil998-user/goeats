@@ -13,6 +13,7 @@ export interface DriverOrder {
   shippingCost: number;
   total: number;
   comments: string | null;
+  needsId?: boolean;
   status: string;
   deliveryObservation: string | null;
   paymentMethodString?: string;

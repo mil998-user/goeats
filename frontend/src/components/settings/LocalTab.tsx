@@ -85,6 +85,12 @@ export const LocalTab: React.FC<{ form: LocalForm; set: SetLocal; central: Centr
         <SwitchRow title="Mismos precios que en el local" text="Tu local sale también en la lista de precios iguales a los del local." checked={form.samePriceAsLocal} onChange={(samePriceAsLocal) => set({ samePriceAsLocal })} />
       </Block>
 
+      <Block title="Aviso de la carta" text="Sale arriba de tu carta, también en la de las mesas. Sirve para las alergias.">
+        <Field label="Aviso (opcional)" hint={central?.menuNotice && !form.menuNotice ? "Vacío, sale el de la central." : undefined}>
+          <textarea className="input-field" rows={2} maxLength={300} placeholder={central?.menuNotice || "Nuestros platos pueden contener maní u otros alimentos que causan alergias."} value={form.menuNotice} onChange={(e) => set({ menuNotice: e.target.value })} />
+        </Field>
+      </Block>
+
       <Block title="Preguntas frecuentes" text="Responde lo que siempre te preguntan: parqueo, mascotas, alergias.">
         {form.faqs.map((faq, index) => (
           <div key={index} className="set-faq">

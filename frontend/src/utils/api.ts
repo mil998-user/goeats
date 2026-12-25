@@ -17,7 +17,8 @@ export function getBaseApiUrl(): string {
 }
 
 // A picture the API serves by its address, for <img>
-export const pictureUrl = (path: string) => `${getBaseApiUrl()}${path}`;
+// The photos of the menu are asked to the server; any other one is already a full address
+export const pictureUrl = (path: string) => (path.startsWith("/menu/") ? `${getBaseApiUrl()}${path}` : path);
 
 export const SESSION_EXPIRED_EVENT = "goeats:session-expired";
 export const PLAN_PAUSED_EVENT = "goeats:plan-paused"; // The restaurant is suspended for not paying

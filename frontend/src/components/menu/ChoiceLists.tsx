@@ -11,8 +11,8 @@ import "../../styles/settings.css";
 import "../../styles/choice-lists.css";
 
 // `image` only travels when it was changed: an empty one takes the photo away
-type Draft = { id?: number; name: string; description: string; kind: string; isSpicy: boolean; price: string; picture?: string | null; image?: string };
-const EMPTY: Draft = { name: "", description: "", kind: "", isSpicy: false, price: "" };
+type Draft = { id?: number; name: string; description: string; kind: string; isSpicy: boolean; adultsOnly: boolean; price: string; picture?: string | null; image?: string };
+const EMPTY: Draft = { name: "", description: "", kind: "", isSpicy: false, adultsOnly: false, price: "" };
 const loadLists = (): Promise<ChoiceList[]> => apiRequest("/menu/lists").then((res) => res.lists);
 const SUGGESTED = ["Variedades", "Bebidas"];
 
@@ -56,8 +56,8 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
   const saveChoice = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft || !list) return;
-    const { id, name, description, kind, isSpicy, price, image } = draft;
-    const body = { name, description, kind, isSpicy, image, price: Number(price.replace("$", "").replace(",", ".") || 0) };
+    const { id, name, description, kind, isSpicy, adultsOnly, price, image } = draft;
+    const body = { name, description, kind, isSpicy, adultsOnly, image, price: Number(price.replace("$", "").replace(",", ".") || 0) };
     if (await send(id ? "PUT" : "POST", id ? `/menu/choices/${id}` : `/menu/lists/${list.id}/choices`, body)) setDraft(null);
   };
   const removeChoice = async () => {
@@ -65,7 +65,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
     if (await send("DELETE", `/menu/choices/${draft.id}`)) setDraft(null);
   };
   const edit = (choice: ListedChoice) =>
-    setDraft({ id: choice.id, name: choice.name, description: choice.description ?? "", kind: choice.kind ?? "", isSpicy: !!choice.isSpicy, price: choice.price > 0 ? choice.price.toFixed(2) : "", picture: choice.picture });
+    setDraft({ id: choice.id, name: choice.name, description: choice.description ?? "", kind: choice.kind ?? "", isSpicy: !!choice.isSpicy, adultsOnly: !!choice.adultsOnly, price: choice.price > 0 ? choice.price.toFixed(2) : "", picture: choice.picture });
   const set = (change: Partial<Draft>) => setDraft((current) => current && { ...current, ...change });
 
   if (problem && !lists) return <LoadError text={problem} onRetry={load} />;
@@ -111,7 +111,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
                   <li key={choice.id} className={choice.soldOut ? "is-out" : undefined}>
                     {choice.picture && <img src={pictureUrl(choice.picture)} alt="" loading="lazy" />}
                     <div>
-                      <strong>{choice.name}{choice.isSpicy && <Flame size={16} aria-label="Picante" />}{choice.price > 0 && <em>+${choice.price.toFixed(2)}</em>}</strong>
+                      <strong>{choice.name}{choice.isSpicy && <Flame size={16} aria-label="Picante" />}{choice.adultsOnly && <span className="tag-adults">+18</span>}{choice.price > 0 && <em>+${choice.price.toFixed(2)}</em>}</strong>
                       {choice.description && <p>{choice.description}</p>}
                     </div>
                     <label className="set-switch">
@@ -160,6 +160,10 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
               <label className="set-switch">
                 <strong>Es picante</strong>
                 <input type="checkbox" role="switch" checked={draft.isSpicy} onChange={(e) => set({ isSpicy: e.target.checked })} />
+              </label>
+              <label className="set-switch">
+                <strong>Lleva alcohol, solo mayores de 18</strong>
+                <input type="checkbox" role="switch" checked={draft.adultsOnly} onChange={(e) => set({ adultsOnly: e.target.checked })} />
               </label>
               <PhotoField label="Foto" maxSide={600} value={draft.image ?? (draft.picture ? pictureUrl(draft.picture) : "")} onChange={(image) => set({ image })} />
             </div>

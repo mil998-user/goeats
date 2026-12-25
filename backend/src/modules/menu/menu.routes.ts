@@ -15,6 +15,7 @@ import {
   setRecipe,
 } from "./menu.controller";
 import { addChoice, createList, deleteChoice, deleteList, getChoicePicture, getLists, setSoldOut, updateChoice, updateList } from "./choiceLists.controller";
+import { getDishPicture } from "../../utils/dishPictures";
 import { authMiddleware } from "../../middlewares/auth";
 import { announce } from "../../config/live";
 import { tenantMiddleware } from "../../middlewares/tenant";
@@ -23,8 +24,9 @@ import { Role } from "@prisma/client";
 
 const router = Router();
 
-// The picture of a variety: <img> cannot send the session
+// The picture of a dish or a variety: <img> cannot send the session
 router.get("/choices/:id(\\d+)/picture", getChoicePicture);
+router.get("/items/:id(\\d+)/picture", getDishPicture);
 
 // Apply auth and tenant middlewares to all routes
 router.use(authMiddleware);

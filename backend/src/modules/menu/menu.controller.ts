@@ -1,15 +1,18 @@
 import { getLeftToday, readStockLimit } from "../../utils/dailyLimit";
 import { Request, Response, NextFunction } from "express";
 import { expandMenu, findList } from "../../utils/choiceLists";
-import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
+import { findComboWith, getIncludesError } from "../../utils/combos";
+import { cleanSaleRules, saleState } from "../../utils/saleRules";
+import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanIncludes, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
 import { getPictureError, parseAmount, roundMoney } from "../../utils/validation";
 import { isPromoActive, readPromo, toSaleVariant } from "../../utils/promotions";
-import { afterMenuChange, keepOwnDishes, syncBranches, withSourceImages } from "../branches/menuMirror";
+import { afterMenuChange, keepOwnDishes, syncBranches, withPictures } from "../branches/menuMirror";
 
 // What a branch copies from its central is changed there; the branch only decides its price, its promotion and whether to sell it
 const FROM_CENTRAL = "Esto viene de la central. Aquí puedes cambiar el precio y la promoción, u ocultar el plato.";
 const fromCentral = (res: Response, message = FROM_CENTRAL) => res.status(409).json({ success: false, code: "FROM_CENTRAL", message });
+const inCombo = (res: Response, combo: string) => res.status(409).json({ success: false, message: `Es parte de "${combo}". Quítalo primero de ese combo.` });
 const menuChanged = (req: Request) => afterMenuChange(req.app.get("io"), req.restaurantId as number);
 
 // CATEGORIES
@@ -44,10 +47,12 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
       },
     });
 
-    const categories = await withSourceImages(saved);
+    const categories = await withPictures(saved);
 
     if (includeHidden) {
-      return res.status(200).json({ success: true, categories });
+      // The editor also says when and where each dish is sold
+      const withSale = categories.map((category) => ({ ...category, items: category.items.map((item) => ({ ...item, sale: saleState(item.saleRules, restaurantId) })) }));
+      return res.status(200).json({ success: true, categories: withSale });
     }
 
     // The POS sells at the price of today, promotion included
@@ -59,7 +64,7 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
         ...item,
         variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, { now }), leftToday: leftToday.get(variant.id) ?? null })),
       })),
-    }));
+    })).filter((category) => category.items.length > 0);
     return res.status(200).json({ success: true, categories: forSale });
   } catch (error) {
     next(error);
@@ -157,6 +162,8 @@ export async function deleteMenuCategory(req: Request, res: Response, next: Next
       return res.status(409).json({ success: false, message: "Esta categoría tiene platos que ya se pidieron y no se puede borrar." });
     }
 
+    const combo = await findComboWith(restaurantId, { categoryId: id });
+    if (combo) return inCombo(res, combo);
     await keepOwnDishes(id);
     await prisma.menuCategory.delete({ where: { id } });
     await menuChanged(req);
@@ -207,7 +214,8 @@ export async function createMenuItem(req: Request, res: Response, next: NextFunc
       data: {
         name,
         description,
-        image,
+        image: image || null,
+        imageAt: image ? new Date() : null,
         categoryId: category.id,
         productionAreaId: productionAreaId ? parseInt(productionAreaId, 10) : null,
       },
@@ -224,7 +232,7 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
   try {
     const id = parseInt(req.params.id, 10);
     const restaurantId = req.restaurantId;
-    const { name, description, image, categoryId, productionAreaId, isActive, removable, allowNotes, groups } = req.body;
+    const { name, description, image, categoryId, productionAreaId, isActive, removable, allowNotes, groups, includes, saleRules, adultsOnly } = req.body;
 
     if (isNaN(id) || !restaurantId) {
       return res.status(400).json({ success: false, message: "Invalid ID or restaurant context missing" });
@@ -248,6 +256,14 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       if (listId && !(await findList(restaurantId, listId))) return res.status(400).json({ success: false, message: `La lista de "${group}" ya no existe. Elige otra.` });
     }
 
+    const included = includes === undefined ? undefined : cleanIncludes(includes);
+    if (typeof included === "string") {
+      return res.status(400).json({ success: false, message: included });
+    }
+    if (adultsOnly !== undefined && typeof adultsOnly !== "boolean") {
+      return res.status(400).json({ success: false, message: "Falta decir si el plato es solo para mayores de 18." });
+    }
+
     // Verify item belongs to restaurant
     const item = await prisma.menuItem.findFirst({
       where: { id, category: { restaurantId } },
@@ -257,8 +273,20 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
     }
 
     if (item.sourceId) {
-      const others = [name, description, image, categoryId, removable, allowNotes, groups];
+      const others = [name, description, image, categoryId, removable, allowNotes, groups, includes, saleRules, adultsOnly];
       if (others.some((value) => value !== undefined)) return fromCentral(res);
+    }
+
+    const includesError = included && (await getIncludesError(restaurantId, id, included));
+    if (includesError) {
+      return res.status(400).json({ success: false, message: includesError });
+    }
+    let rules: string | null | undefined;
+    if (saleRules !== undefined) {
+      const places = await prisma.restaurant.findMany({ where: { OR: [{ id: restaurantId }, { parentId: restaurantId }] }, select: { id: true } });
+      const checked = cleanSaleRules(saleRules, places.map((place) => place.id));
+      if ("error" in checked) return res.status(400).json({ success: false, message: checked.error });
+      rules = checked.rules;
     }
 
     if (categoryId) {
@@ -290,19 +318,23 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       data: {
         name,
         description,
-        image,
+        image: image === undefined ? undefined : image || null,
+        imageAt: image === undefined ? undefined : new Date(),
         categoryId: categoryId ? parseInt(categoryId, 10) : undefined,
         productionAreaId: productionAreaId !== undefined ? (productionAreaId ? parseInt(productionAreaId, 10) : null) : undefined,
         isActive,
+        saleRules: rules,
+        adultsOnly,
         hiddenHere: item.sourceId && isActive !== undefined ? !isActive : undefined,
       },
     });
 
-    if (removableList !== undefined || allowNotes !== undefined || optionGroups !== undefined) {
+    if (removableList !== undefined || allowNotes !== undefined || optionGroups !== undefined || included !== undefined) {
       const patch = {
         ...(removableList !== undefined ? { removable: removableList } : {}),
         ...(allowNotes !== undefined ? { allowNotes } : {}),
         ...(optionGroups !== undefined ? { groups: optionGroups } : {}),
+        ...(included !== undefined ? { includes: included } : {}),
       };
       const variants = await prisma.menuItemVariant.findMany({ where: { menuItemId: id }, select: { id: true, options: true } });
       await prisma.$transaction(
@@ -339,6 +371,8 @@ export async function deleteMenuItem(req: Request, res: Response, next: NextFunc
       return res.status(409).json({ success: false, message: ORDER_HISTORY_MESSAGE });
     }
 
+    const combo = await findComboWith(restaurantId, { menuItemId: id });
+    if (combo) return inCombo(res, combo);
     await prisma.menuItem.delete({ where: { id } });
     await menuChanged(req);
 
@@ -530,6 +564,8 @@ export async function deleteVariant(req: Request, res: Response, next: NextFunct
       return res.status(409).json({ success: false, message: ORDER_HISTORY_MESSAGE });
     }
 
+    const combo = await findComboWith(restaurantId, { variantId: id });
+    if (combo) return inCombo(res, combo);
     await prisma.menuItemVariant.delete({ where: { id } });
     await menuChanged(req);
 

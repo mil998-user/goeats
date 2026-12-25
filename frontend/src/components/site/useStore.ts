@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLive } from "../../hooks/useLive";
 import { useNow } from "../../hooks/useNow";
 import { usePlace } from "../../hooks/usePlace";
-import { apiRequest } from "../../utils/api";
+import { apiRequest, pictureUrl } from "../../utils/api";
 import { onePerBrand } from "../../utils/nearby";
 import { getOpenStatus, parseWeeklyHours } from "../../utils/openingHours";
 import type { PlanOffer } from "../../utils/restaurantPlan";
@@ -72,7 +72,7 @@ export function useStore() {
     if (asked === null) return;
     let old = false;
     (noneNear ? Promise.resolve({ dishes: [] }) : apiRequest(`/site/promos${asked ? `?locales=${asked}` : ""}`))
-      .then((res) => { if (!old) setDishes(res.dishes || []); })
+      .then((res) => { if (!old) setDishes((res.dishes || []).map((dish: PromoDish) => ({ ...dish, image: dish.image && pictureUrl(dish.image) }))); })
       .catch(() => { if (!old) setDishes((shown) => shown ?? []); });
     return () => {
       old = true;

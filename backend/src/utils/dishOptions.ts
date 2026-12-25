@@ -14,7 +14,24 @@ export interface DishChoice {
   name: string;
   price: number; // added once to the price of the dish
   units?: number; // how many bites of it, in the groups that are shared out
+  fixed?: boolean; // the combo always brings it: nobody chose it
+  adults?: boolean; // has alcohol
 }
+
+// As saved in a combo: a portion of the menu or a choice of a list, and how many
+export interface DishInclude {
+  portion?: number;
+  choice?: number;
+  quantity: number;
+}
+// As sent to the screens
+export interface IncludedPart {
+  name: string;
+  quantity: number;
+  soldOut: boolean;
+  adultsOnly: boolean;
+}
+export const INCLUDED = "Incluye";
 
 // A choice. The ones of a list of the restaurant (varieties, drinks) carry more than name and price
 export interface GroupChoice {
@@ -24,6 +41,7 @@ export interface GroupChoice {
   kind?: string | null;
   isSpicy?: boolean;
   soldOut?: boolean;
+  adultsOnly?: boolean;
   picture?: string | null; // path of the API
 }
 
@@ -50,6 +68,7 @@ const MAX_CHOICES = 20;
 const MAX_EXTRA_PRICE = 100;
 const MAX_UNITS = 500;
 const MAX_UNIT_NAME = 15;
+const MAX_INCLUDES = 10;
 
 function parse(raw: string | null | undefined): Record<string, unknown> {
   if (!raw) return {};
@@ -65,6 +84,27 @@ export function readDishOptions(raw: string | null | undefined): DishOptions {
   const value = parse(raw);
   const removable = Array.isArray(value.removable) ? value.removable.filter((x): x is string => typeof x === "string") : [];
   return { removable, allowNotes: value.allowNotes !== false, groups: Array.isArray(value.groups) ? value.groups : [] };
+}
+
+export function readIncludes(raw: string | null | undefined): DishInclude[] {
+  if (!raw?.includes('"includes"')) return [];
+  const { includes } = parse(raw);
+  return Array.isArray(includes) ? includes : [];
+}
+
+// What a combo brings, from the menu form. Returns the message to show when something is wrong
+export function cleanIncludes(value: unknown): DishInclude[] | string {
+  if (!Array.isArray(value) || value.length > MAX_INCLUDES) return `Un combo puede incluir hasta ${MAX_INCLUDES} productos.`;
+  const includes: DishInclude[] = [];
+  for (const entry of value) {
+    const [portion, choice, quantity] = [Number(entry?.portion ?? 0), Number(entry?.choice ?? 0), Number(entry?.quantity)];
+    const isId = (id: number) => Number.isInteger(id) && id > 0;
+    if (isId(portion) === isId(choice)) return "Elige cada producto que incluye el combo.";
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return "La cantidad de cada producto del combo debe ser de 1 a 99.";
+    if (includes.some((part) => (part.portion ?? 0) === portion && (part.choice ?? 0) === choice)) return "Un producto del combo está repetido. Cambia su cantidad.";
+    includes.push(choice ? { choice, quantity } : { portion, quantity });
+  }
+  return includes;
 }
 
 // Clean list from the menu form. Returns null when it is not a list of names
@@ -86,7 +126,7 @@ export function cleanRemovable(value: unknown): string[] | null {
 }
 
 // Keeps any other key already saved in the variant options
-export function mergeDishOptions(raw: string | null | undefined, patch: Partial<DishOptions>) {
+export function mergeDishOptions(raw: string | null | undefined, patch: Partial<DishOptions> & { includes?: DishInclude[] | IncludedPart[] }) {
   return JSON.stringify({ ...parse(raw), ...patch });
 }
 
@@ -121,6 +161,7 @@ export function cleanGroups(value: unknown): OptionGroup[] | string {
   const groups: OptionGroup[] = [];
   for (const entry of value) {
     const name = cleanName(entry?.name);
+    if (name === INCLUDED) return `"${INCLUDED}" es para lo fijo del combo. Pon otro nombre al grupo.`;
     if (!name || name.length > MAX_NAME) return `Escribe el nombre de cada grupo de opciones (hasta ${MAX_NAME} letras).`;
     if (groups.some((group) => group.name.toLowerCase() === name.toLowerCase())) return `El grupo "${name}" está repetido.`;
     const portions = Array.isArray(entry.portions) ? entry.portions.map(Number).filter((id: number) => Number.isInteger(id) && id > 0) : [];
@@ -187,12 +228,13 @@ function readChosen(value: unknown) {
   if (!Array.isArray(value) || value.some((c) => typeof c?.group !== "string" || typeof c?.name !== "string")) {
     throw new Error("Las opciones del plato no son válidas.");
   }
-  return value as { group: string; name: string; units?: unknown }[];
+  // What the combo brings is put by the server
+  return (value as { group: string; name: string; units?: unknown }[]).filter(({ group }) => group !== INCLUDED);
 }
 
 // Same choices, in any order, give the same text
 export const choicesSignature = (value: unknown) =>
-  Array.isArray(value) ? value.map((c) => choiceKey({ group: String(c?.group), name: String(c?.name) }) + (c?.units ? `x${Number(c.units)}` : "")).sort().join("|") : "";
+  Array.isArray(value) ? value.filter((c) => c?.group !== INCLUDED).map((c) => choiceKey({ group: String(c?.group), name: String(c?.name) }) + (c?.units ? `x${Number(c.units)}` : "")).sort().join("|") : "";
 
 // Checks the choices against the menu and gives them back with the price the restaurant set
 export function resolveChoices(raw: string | null | undefined, variantId: number, dish: string, value: unknown): { choices: DishChoice[]; extra: number } {
@@ -214,10 +256,14 @@ export function resolveChoices(raw: string | null | undefined, variantId: number
     if (picked.length > group.max) throw new Error(`En "${group.name}" de ${dish} puedes elegir hasta ${group.max}.`);
     if (group.required && picked.length === 0) missing ||= group.name;
     if (group.units && picked.length > 0) checkUnits(group, picked, dish);
-    choices.push(...picked.map(({ name, price, units }) => ({ group: group.name, name, price, ...(group.units ? { units } : {}) })));
+    choices.push(...picked.map(({ name, price, units, adultsOnly }) => ({ group: group.name, name, price, ...(group.units ? { units } : {}), ...(adultsOnly && { adults: true }) })));
   }
   if (pending.size > 0) throw new Error(`Una opción de ${dish} ya no está disponible. Vuelve a elegirla.`);
   if (missing) throw new Error(`Elige "${missing}" en ${dish}.`);
+  for (const { name, quantity, soldOut, adultsOnly } of readIncludes(raw) as unknown as IncludedPart[]) {
+    if (soldOut) throw new Error(`${dish} no se puede pedir ahora: se agotó ${name}.`);
+    choices.push({ group: INCLUDED, name, price: 0, units: quantity, fixed: true, ...(adultsOnly && { adults: true }) });
+  }
   return { choices, extra: sumChoices(choices) };
 }
 

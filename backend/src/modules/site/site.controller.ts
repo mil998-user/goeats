@@ -4,6 +4,8 @@ import { publicListVersion } from "../../config/publicList";
 import { getLeftToday } from "../../utils/dailyLimit";
 import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
 import { isPromoActive, toSaleVariant } from "../../utils/promotions";
+import { dishPictures } from "../../utils/dishPictures";
+import { saleState } from "../../utils/saleRules";
 import { DRIVER_FREE_LIMIT, DRIVER_MAX_ORDERS, getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { getMinPromoDishes } from "../promotions/promotions.service";
 import { getPlanSettings, offerOf } from "../restaurant-plan/restaurantPlan.service";
@@ -30,11 +32,11 @@ async function findPromoDishes(now: Date, only?: number[]) {
     },
     select: {
       id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true,
-      menuItem: { select: { id: true, sourceId: true, category: { select: { restaurant: { select: { id: true, parentId: true, ownListing: true } } } } } },
+      menuItem: { select: { id: true, sourceId: true, saleRules: true, category: { select: { restaurant: { select: { id: true, parentId: true, ownListing: true } } } } } },
     },
     orderBy: { id: "asc" },
   });
-  const active = variants.filter((variant) => isPromoActive(variant, now));
+  const active = variants.filter((variant) => isPromoActive(variant, now) && saleState(variant.menuItem.saleRules, variant.menuItem.category.restaurant.id, now).open);
   const left = await getLeftToday(prisma, active);
 
   // One card per dish, with its best discount; the biggest discounts go first
@@ -64,8 +66,8 @@ async function findPromoDishes(now: Date, only?: number[]) {
     perRestaurant.set(restaurantId, count + 1);
     return count < MAX_PER_RESTAURANT;
   }).slice(0, MAX_DISHES);
-  const images = await prisma.menuItem.findMany({ where: { id: { in: chosen.map((v) => v.menuItem.id) } }, select: { id: true, image: true, source: { select: { image: true } } } });
-  const imageById = new Map(images.map((dish) => [dish.id, dish.image || dish.source?.image || null]));
+  const pictures = await dishPictures(chosen.map((v) => v.menuItem.sourceId ?? v.menuItem.id));
+  const imageById = new Map(chosen.map((v) => [v.menuItem.id, pictures.get(v.menuItem.sourceId ?? v.menuItem.id) ?? null]));
   // A dish without a photo shows the one of its place, or of the central
   const placeOf = (variant: (typeof chosen)[number]) => variant.menuItem.category.restaurant.id;
   const bare = [...new Set(chosen.filter((v) => !imageById.get(v.menuItem.id)).map(placeOf))];

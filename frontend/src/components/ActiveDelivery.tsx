@@ -112,6 +112,7 @@ export const ActiveDelivery: React.FC<Props> = ({ order, busy, watchGps, onLocat
               </li>
             ))}
           </ul>
+          {order.needsId && <p className="ask-id">Lleva alcohol. Pide la cédula: si no tiene 18 años, no lo entregues y avisa al local.</p>}
           {order.comments && <p className="drv-reference">Nota del cliente: {order.comments}</p>}
           <dl>
             {!pickedUp && (

@@ -1,3 +1,4 @@
+import { saleState } from "../../utils/saleRules";
 import { prisma } from "../../config/database";
 import { findContact } from "../../utils/branches";
 import { SHOPPERS } from "../../utils/shoppers";
@@ -40,11 +41,12 @@ export function dropsBelowAt(variants: PromoVariant[], min: number, now = new Da
   return sorted.length >= min ? new Date(sorted[min - 1]) : null;
 }
 
-const promoVariants = (restaurantId?: number) =>
-  prisma.menuItemVariant.findMany({
+// Only the dishes this place sells
+const promoVariants = async (restaurantId?: number) =>
+  (await prisma.menuItemVariant.findMany({
     where: { promoPrice: { not: null }, menuItem: { isActive: true, category: { restaurantId } } },
-    select: { menuItemId: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, menuItem: { select: { category: { select: { restaurantId: true } } } } },
-  });
+    select: { menuItemId: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, menuItem: { select: { saleRules: true, category: { select: { restaurantId: true } } } } },
+  })).filter(({ menuItem }) => saleState(menuItem.saleRules, menuItem.category.restaurantId).listed);
 
 export async function getPromoStatus(restaurantId: number, now = new Date()) {
   const [min, variants, restaurant] = await Promise.all([

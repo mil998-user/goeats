@@ -3,6 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { publishRestaurant } from "../../config/live";
 import { choiceFields, findDishWithList, picturePath, usableLists, withPicture } from "../../utils/choiceLists";
+import { sendPicture } from "../../utils/dishPictures";
+import { findComboWith } from "../../utils/combos";
 import { getPictureError, roundMoney } from "../../utils/validation";
 
 const MAX_LISTS = 20;
@@ -60,6 +62,7 @@ export const createList = handle(async (req, res, restaurantId) => {
   res.status(201).json({ success: true, list: await prisma.choiceList.create({ data: { name, restaurantId }, select: { id: true, name: true } }) });
 });
 
+const IN_COMBO = (combo: string) => `Es parte de "${combo}". Quítalo primero de ese combo.`;
 const NOT_YOURS = "Esta lista no existe o se cambia en la central.";
 const findOwn = (id: string, restaurantId: number) => prisma.choiceList.findFirst({ where: { id: Number(id), restaurantId }, select: { id: true } });
 
@@ -77,6 +80,8 @@ export const deleteList = handle(async (req, res, restaurantId) => {
   if (!list) return fail(res, 404, NOT_YOURS);
   const dish = await findDishWithList(restaurantId, list.id);
   if (dish) return fail(res, 409, `"${dish}" usa esta lista. Quítala primero de ese plato.`);
+  const combo = await findComboWith(restaurantId, { listId: list.id });
+  if (combo) return fail(res, 409, IN_COMBO(combo));
   await prisma.choiceList.delete({ where: { id: list.id } });
   res.json({ success: true });
 });
@@ -100,6 +105,7 @@ function readChoice(body: any, isNew: boolean): { data: Prisma.ListChoiceUncheck
     data.price = roundMoney(price);
   }
   if (body?.isSpicy !== undefined) data.isSpicy = body.isSpicy === true;
+  if (body?.adultsOnly !== undefined) data.adultsOnly = body.adultsOnly === true;
   if (body?.image !== undefined) {
     const error = getPictureError(body.image, "La foto");
     if (error) return { error };
@@ -143,6 +149,8 @@ export const updateChoice = handle(async (req, res, restaurantId) => {
 export const deleteChoice = handle(async (req, res, restaurantId) => {
   const choice = await findChoice(req.params.id, { restaurantId });
   if (!choice) return fail(res, 404, NOT_YOURS);
+  const combo = await findComboWith(restaurantId, { choiceId: choice.id });
+  if (combo) return fail(res, 409, IN_COMBO(combo));
   await prisma.listChoice.delete({ where: { id: choice.id } });
   await tellBranches(req, restaurantId);
   res.json({ success: true });
@@ -162,12 +170,7 @@ export const setSoldOut = handle(async (req, res, restaurantId) => {
 // Public, like the menu. Its address changes with the picture, so it can be kept for long
 export async function getChoicePicture(req: Request, res: Response, next: NextFunction) {
   try {
-    const image = (await prisma.listChoice.findUnique({ where: { id: Number(req.params.id) }, select: { image: true } }))?.image;
-    if (!image) return res.status(404).end();
-    res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
-    const [, type, data] = /^data:(image\/(?:png|jpe?g|webp|gif));base64,(.+)$/.exec(image) ?? [];
-    if (!type) return res.redirect(302, image);
-    return res.type(type).send(Buffer.from(data, "base64"));
+    sendPicture(res, (await prisma.listChoice.findUnique({ where: { id: Number(req.params.id) }, select: { image: true } }))?.image);
   } catch (error) {
     next(error);
   }

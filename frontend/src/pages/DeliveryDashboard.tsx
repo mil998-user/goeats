@@ -502,6 +502,7 @@ export const DeliveryDashboard: React.FC = () => {
                         )}
                       </dl>
                       {money && <p data-testid="money-available" className="drv-muted">{getDriverMoneyText(money)}</p>}
+                      {order.needsId && <p className="ask-id">Lleva alcohol. Al entregar tienes que pedir la cédula.</p>}
                       {order.comments && <p className="drv-reference" style={{ margin: 0 }}>Nota del cliente: {order.comments}</p>}
 
                       <button type="button" className="drv-main" onClick={() => handleTakeOrder(order.id, takeCost)} disabled={actionLoading === order.id || !canTake}>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Flame, Minus, Plus, X } from "lucide-react";
 import { pictureUrl } from "../utils/api";
-import { getMissingGroup, readGroups, sumChoices, sumUnits, type DishChoice, type GroupChoice, type OptionGroup } from "../utils/dishOptions";
+import { describeChoices, getMissingGroup, getSoldOut, includedChoices, readGroups, sumChoices, sumUnits, type DishChoice, type GroupChoice, type OptionGroup } from "../utils/dishOptions";
 import "../styles/dish-options.css";
 
 export interface DishPortion {
@@ -34,6 +34,7 @@ const ChoiceInfo: React.FC<{ choice: GroupChoice }> = ({ choice }) => (
     <span>
       {choice.name}
       {choice.isSpicy && <Flame size={16} aria-label="Picante" />}
+      {choice.adultsOnly && <b className="tag-adults">+18</b>}
       {choice.description && <small>{choice.description}</small>}
     </span>
   </>
@@ -67,6 +68,7 @@ const BiteGroup: React.FC<{ group: OptionGroup; picked: DishChoice[]; viewOnly?:
               <strong>
                 {choice.name}
                 {choice.isSpicy && <Flame size={16} aria-label="Picante" />}
+                {choice.adultsOnly && <span className="tag-adults">+18</span>}
                 {choice.price > 0 && <em>+{money(choice.price)}</em>}
               </strong>
               {choice.description && <p>{choice.description}</p>}
@@ -92,7 +94,7 @@ const BiteGroup: React.FC<{ group: OptionGroup; picked: DishChoice[]; viewOnly?:
 // Choose the options of a dish: type of bean, drink, extra ingredients, the varieties of a roll
 export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, portions, choices = [], quantity = 1, confirmLabel = "Agregar", viewOnly, onConfirm, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [portion, setPortion] = useState(portions.find((p) => p.leftToday !== 0) ?? portions[0]);
+  const [portion, setPortion] = useState(portions.find((p) => !getSoldOut(p)) ?? portions[0]);
   const [picked, setPicked] = useState<DishChoice[]>(choices);
   const [count, setCount] = useState(quantity);
   const [missing, setMissing] = useState<string | null>(null);
@@ -113,8 +115,12 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
     })
   );
   const unitPrice = portion.price + sumChoices(valid);
-  const sharing = groups.find((group) => group.units);
-  const left = sharing ? (sharing.units ?? 0) - sumUnits(sharing, valid) : 0;
+  const included = includedChoices(portion.options);
+  // The bar follows the first group with something left to share out
+  const leftIn = (group: OptionGroup) => (group.units ?? 0) - sumUnits(group, valid);
+  const shared = groups.filter((group) => group.units);
+  const sharing = shared.find((group) => leftIn(group) > 0) ?? shared[0];
+  const left = sharing ? leftIn(sharing) : 0;
 
   const toggle = (group: string, max: number, choice: GroupChoice) => {
     setMissing(null);
@@ -156,7 +162,7 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
   return (
     <dialog
       ref={dialogRef}
-      className={sharing ? "dop is-wide" : "dop"}
+      className={shared.length > 0 ? "dop is-wide" : "dop"}
       aria-labelledby="dop-title"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -171,14 +177,15 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
         </header>
 
         <div className="dop-body">
+          {included.length > 0 && <p className="dop-includes">{describeChoices(included)}</p>}
           {portions.length > 1 && (
             <fieldset>
               <legend>Porción</legend>
               {portions.map((option) => (
                 <label key={option.id}>
-                  <input type="radio" name="dop-portion" checked={option.id === portion.id} disabled={option.leftToday === 0} onChange={() => changePortion(option)} />
+                  <input type="radio" name="dop-portion" checked={option.id === portion.id} disabled={!!getSoldOut(option)} onChange={() => changePortion(option)} />
                   <span>{option.name}</span>
-                  <span>{option.leftToday === 0 ? "Agotado" : money(option.price)}</span>
+                  <span>{getSoldOut(option) ? "Agotado" : money(option.price)}</span>
                 </label>
               ))}
             </fieldset>
@@ -192,7 +199,7 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
                 <legend>{group.name}</legend>
                 {!viewOnly && (
                   <p className="dop-rule" role={isMissing ? "alert" : undefined}>
-                    {!isMissing ? rule(group) : group.units ? `Te faltan ${left} ${group.unitName} por elegir` : "Falta elegir aquí"}
+                    {!isMissing ? rule(group) : group.units ? leftIn(group) === 1 ? "Te falta 1 por elegir" : `Te faltan ${leftIn(group)} ${group.unitName} por elegir` : "Falta elegir aquí"}
                   </p>
                 )}
                 {group.units || viewOnly ? (

@@ -14,7 +14,8 @@ export const prisma =
       },
     },
     // Internal to the kitchen tickets: it never travels in an order sent to a screen or a customer
-    omit: { order: { kitchenToldJson: true } },
+    // The photo of a dish is heavy: whoever needs it asks for it (dishPictures)
+    omit: { order: { kitchenToldJson: true }, menuItem: { image: true, imageAt: true } },
     log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
   } as Prisma.PrismaClientOptions);
 

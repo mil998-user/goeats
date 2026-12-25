@@ -2,9 +2,14 @@ import { PromoNotice } from "../components/PromoNotice";
 import { appConfirm } from "../components/AppDialogs";
 import { DishGroupsEditor } from "../components/DishGroupsEditor";
 import { ChoiceLists } from "../components/menu/ChoiceLists";
-import { draftToGroups, groupsToDraft, readDishOptions, readGroups, splitIngredients, type ChoiceList, type GroupDraft } from "../utils/dishOptions";
+import { ComboEditor, type IncludeDraft } from "../components/menu/ComboEditor";
+import { SaleRulesEditor, readSaleRules, type SaleRules } from "../components/menu/SaleRulesEditor";
+import { PhotoField } from "../components/settings/parts";
+import "../styles/admin.css";
+import "../styles/settings.css";
+import { draftToGroups, groupsToDraft, readDishOptions, readGroups, readIncludes, splitIngredients, type ChoiceList, type GroupDraft } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
-import { apiRequest } from "../utils/api";
+import { apiRequest, pictureUrl } from "../utils/api";
 import { useLive } from "../hooks/useLive";
 import {
   FolderPlus,
@@ -53,6 +58,10 @@ interface MenuItem {
   id: number;
   name: string;
   description: string | null;
+  image?: string | null;
+  saleRules?: string | null;
+  adultsOnly?: boolean;
+  sale?: { listed: boolean; open: boolean; ended: boolean; label: string | null };
   productionAreaId: number | null;
   isActive?: boolean;
   sourceId?: number | null;
@@ -84,7 +93,7 @@ export const Menu: React.FC = () => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [editingCategory, setEditingCategory] = useState<Partial<MenuCategory> | null>(null);
   // removableText / allowNotes: what the customer can change in the dish ("Sin cebolla", free note)
-  const [editingItem, setEditingItem] = useState<(Partial<MenuItem> & { categoryId: number; removableText?: string; allowNotes?: boolean; groups?: GroupDraft[] }) | null>(null);
+  const [editingItem, setEditingItem] = useState<(Partial<MenuItem> & { categoryId: number; removableText?: string; allowNotes?: boolean; groups?: GroupDraft[]; includes?: IncludeDraft[]; rules?: SaleRules; newImage?: string }) | null>(null);
   // Precio y porcion del plato nuevo: se crea con su primera porcion para que aparezca en la carta
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemPortion, setNewItemPortion] = useState("Normal");
@@ -103,7 +112,7 @@ export const Menu: React.FC = () => {
       setCategories(catRes.categories || []);
       setLists((await apiRequest("/menu/lists")).lists);
       if (catRes.categories && catRes.categories.length > 0 && !selectedCategoryId) {
-        setSelectedCategoryId(catRes.categories[0].id);
+        setSelectedCategoryId((chosen) => chosen ?? catRes.categories[0].id);
       }
 
       const supplyRes = await apiRequest("/inventory/supplies");
@@ -175,21 +184,22 @@ export const Menu: React.FC = () => {
       }
       return;
     }
-    const { removableText, allowNotes, groups: groupDrafts, ...rest } = editingItem;
+    const { removableText, allowNotes, groups: groupDrafts, includes: includeDrafts, rules, newImage, ...rest } = editingItem;
     const groups = draftToGroups(groupDrafts || []);
     if (typeof groups === "string") {
       alert(groups);
       return;
     }
-    // The portions are saved on their own: only the dish data travels
-    const itemData = { ...rest, variants: undefined };
+    // The portions are saved on their own: only the dish data travels, and the photo when it was changed
+    const itemData = { ...rest, variants: undefined, source: undefined, sale: undefined, saleRules: rules, adultsOnly: !!editingItem.adultsOnly, image: newImage };
     const dishOptions = { removable: splitIngredients(removableText || ""), allowNotes: allowNotes !== false, groups };
+    const includes = (includeDrafts || []).map((part) => ({ ...part, quantity: Number(part.quantity) || 0 }));
 
     try {
       if (editingItem.id) {
         await apiRequest(`/menu/items/${editingItem.id}`, {
           method: "PUT",
-          body: JSON.stringify({ ...itemData, ...dishOptions }),
+          body: JSON.stringify({ ...itemData, ...dishOptions, includes }),
         });
       } else {
         const price = parseFloat(newItemPrice.replace(",", "."));
@@ -218,9 +228,12 @@ export const Menu: React.FC = () => {
               options: waits ? { ...dishOptions, groups: [] } : dishOptions,
             }),
           });
-          if (waits) {
-            const sized = groups.map((group) => (group.sizes ? { ...group, sizes: group.sizes.map((size) => ({ ...size, portion: variant.id })) } : group));
-            await apiRequest(`/menu/items/${itemId}`, { method: "PUT", body: JSON.stringify({ groups: sized }) });
+          const sized = groups.map((group) => (group.sizes ? { ...group, sizes: group.sizes.map((size) => ({ ...size, portion: variant.id })) } : group));
+          try {
+            await apiRequest(`/menu/items/${itemId}`, { method: "PUT", body: JSON.stringify({ groups: sized, includes, saleRules: rules, adultsOnly: !!editingItem.adultsOnly }) });
+          } catch (error) {
+            // It exists already: saving again would make another one
+            alert(`El plato se creó, pero falta completarlo. Ábrelo con el lápiz. ${error instanceof Error ? error.message : ""}`);
           }
         }
         setNewItemPrice("");
@@ -527,7 +540,11 @@ export const Menu: React.FC = () => {
                               </span>
                             )}
                             {item.sourceId && <span className="menu-central">De la central</span>}
+                            {item.adultsOnly && <span className="tag-adults">+18</span>}
                           </h3>
+                          {item.sale && (item.sale.label || !item.sale.listed) && (
+                            <p className="menu-when">{item.sale.ended ? "Ya terminó. " : !item.sale.listed ? "No se vende en este local. " : ""}{item.sale.label}</p>
+                          )}
                           <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
                             {item.description}
                           </p>
@@ -545,7 +562,7 @@ export const Menu: React.FC = () => {
                           <button
                             onClick={() => {
                               const dish = readDishOptions(item.variants[0]?.options);
-                              setEditingItem({ ...item, categoryId: selectedCategory.id, removableText: dish.removable.join(", "), allowNotes: dish.allowNotes, groups: groupsToDraft(item.variants[0]?.options) });
+                              setEditingItem({ ...item, categoryId: selectedCategory.id, removableText: dish.removable.join(", "), allowNotes: dish.allowNotes, groups: groupsToDraft(item.variants[0]?.options), includes: readIncludes(item.variants[0]?.options).map((part) => ({ ...part, quantity: String(part.quantity) })), rules: readSaleRules(item.saleRules) });
                             }}
                             aria-label={item.sourceId ? `Elegir el área de cocina de ${item.name}` : `Editar ${item.name}`}
                             style={{ color: "var(--text-muted)", cursor: "pointer", padding: "4px" }}
@@ -708,6 +725,7 @@ export const Menu: React.FC = () => {
                   onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
                 />
               </div>
+              <PhotoField label="Foto del plato" maxSide={900} value={editingItem.newImage ?? (editingItem.image ? pictureUrl(editingItem.image) : "")} onChange={(newImage) => setEditingItem({ ...editingItem, newImage })} />
               <div className="input-group">
                 <label htmlFor="dish-removable">Lo que el cliente puede quitar</label>
                 <input
@@ -743,6 +761,14 @@ export const Menu: React.FC = () => {
                 />
                 El cliente puede escribir una nota para cocina (apágalo en bebidas)
               </label>
+              <ComboEditor
+                includes={editingItem.includes || []}
+                lists={lists}
+                products={categories.flatMap((category) => category.items.filter((dish) => dish.id !== editingItem.id).flatMap((dish) => dish.variants
+                  .filter((variant) => readIncludes(variant.options).length === 0 && !readGroups(variant.options, variant.id).some((group) => group.required || group.sizes))
+                  .map((variant) => ({ id: variant.id, category: category.name, name: ["unidad", "normal"].includes(variant.name.toLowerCase()) ? dish.name : `${dish.name} (${variant.name})` }))))}
+                onChange={(includes) => setEditingItem({ ...editingItem, includes })}
+              />
               <DishGroupsEditor
                 groups={editingItem.groups || []}
                 portions={editingItem.id ? editingItem.variants || [] : [{ id: 0, name: newItemPortion.trim() || "Normal" }]}
@@ -753,6 +779,11 @@ export const Menu: React.FC = () => {
                   .filter((dish) => dish.groups.length > 0 && dish.id !== editingItem.id)}
                 onChange={(groups) => setEditingItem({ ...editingItem, groups })}
               />
+              <SaleRulesEditor rules={editingItem.rules || {}} onChange={(rules) => setEditingItem({ ...editingItem, rules })} />
+              <label className="set-switch menu-adults">
+                <span>Lleva alcohol: solo para mayores de 18. Al entregar se pide la cédula.</span>
+                <input type="checkbox" role="switch" checked={!!editingItem.adultsOnly} onChange={(e) => setEditingItem({ ...editingItem, adultsOnly: e.target.checked })} />
+              </label>
               {!editingItem.id && (
                 <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div className="input-group">

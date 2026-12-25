@@ -16,6 +16,7 @@ export interface LocalForm {
   phone: string;
   description: string;
   promoText: string;
+  menuNotice: string;
   samePriceAsLocal: boolean;
   categoryIds: number[];
   subcategoryIds: number[];
@@ -69,6 +70,7 @@ const toForm = (r: any): LocalForm => ({
   phone: r.phone || "",
   description: r.description || "",
   promoText: r.promoText || "",
+  menuNotice: r.menuNotice || "",
   samePriceAsLocal: r.samePriceAsLocal === true,
   categoryIds: ids(r.categories),
   subcategoryIds: ids(r.subcategories),
@@ -97,6 +99,7 @@ export interface CentralLook {
   logo: string | null;
   coverImage: string | null;
   description: string | null;
+  menuNotice: string | null;
 }
 
 export function useLocalSettings(restaurantId: number | null | undefined) {

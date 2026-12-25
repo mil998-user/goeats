@@ -1,7 +1,7 @@
 import { IS_APP } from "../platform/app";
 import { ORDER_TYPE_LABEL, orderStatusLabel } from "../utils/orderLabels";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
-import { describeChoices, lineKey, parseChoices, readGroups, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { describeChoices, getSoldOut, hasAlcohol, includedChoices, lineKey, parseChoices, readGroups, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { CheckoutDialog } from "../components/CheckoutDialog";
 import { SplitBillDialog, type BillPart } from "../components/SplitBillDialog";
@@ -13,7 +13,7 @@ import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState, useRef } from "react";
 import { useSocket } from "../context/SocketContext";
 import { useLive } from "../hooks/useLive";
-import { apiRequest } from "../utils/api";
+import { pictureUrl, apiRequest } from "../utils/api";
 import { runsLocal } from "../utils/roles";
 import { useAuth } from "../context/AuthContext";
 import { usePrinting } from "../context/usePrinting";
@@ -84,6 +84,8 @@ interface MenuItem {
   name: string;
   description: string | null;
   image: string | null;
+  adultsOnly?: boolean;
+  sale?: { open: boolean; label: string | null };
   variants: MenuItemVariant[];
 }
 
@@ -739,7 +741,8 @@ export const POS: React.FC = () => {
     addDish(item, item.variants[0], [], 1);
   };
 
-  const addDish = (item: MenuItem, variant: DishPortion, choices: DishChoice[], quantity: number) => {
+  const addDish = (item: MenuItem, variant: DishPortion, chosen: DishChoice[], quantity: number) => {
+    const choices = [...chosen, ...includedChoices(variant.options)];
     setChoosingItem(null);
     const added: CartItem = {
       uid: newLineId(),
@@ -989,6 +992,7 @@ export const POS: React.FC = () => {
   const stillCooking = !usesTickets && !!activeOrderId && cookingTableOrders.includes(activeOrderId);
   // Separate bills: whoever leaves first can pay the dishes already served while the kitchen finishes the others
   // The Plus price is only offered while some dish of the bill still has the promotion for everyone
+  const hasAdults = menuCategories.flatMap((c) => c.items).some((dish) => dish.variants.some((v) => cart.some((line) => line.variantId === v.id && (dish.adultsOnly || hasAlcohol(v.options, line.choices)))));
   const plusPrices = new Map(menuCategories.flatMap((c) => c.items).flatMap((i) => i.variants).filter((v) => v.plusPrice).map((v) => [v.id, v.price]));
   const billClosed = !!activeOrderObj && (["CANCELLED", "DELIVERING", "DELIVERED"].includes(activeOrderObj.status) || activeOrderObj.paymentStatus === "APPROVED" || !!activeOrderObj.payphoneTransactionId);
   const canUsePlus =
@@ -1600,7 +1604,8 @@ export const POS: React.FC = () => {
                       // Find if item has quantity in cart
                       const cartItem = cart.find(c => !isShared(c) && c.menuItemName === item.name && c.takeAway === addingTakeAway && (c.forTable || "") === (addFor || ""));
                       const isItemInCart = !!cartItem;
-                      const soldOut = item.variants.length > 0 && item.variants.every((v) => v.leftToday === 0);
+                      const soldOut = item.variants.length > 0 && item.variants.every((v) => getSoldOut(v));
+                      const closed = item.sale?.open === false;
                       const left = item.variants.length === 1 ? item.variants[0].leftToday : null;
                       
                       return (
@@ -1611,7 +1616,7 @@ export const POS: React.FC = () => {
                           {/* Image */}
                           <div className="pos-dish-card-img-container">
                             {item.image ? (
-                              <img src={item.image} alt={item.name} className="pos-dish-card-img" />
+                              <img src={pictureUrl(item.image)} alt={item.name} className="pos-dish-card-img" />
                             ) : (
                               <div style={{
                                 width: "100%",
@@ -1632,7 +1637,8 @@ export const POS: React.FC = () => {
 
                           {/* Content */}
                           <div className="pos-dish-card-content">
-                            <h3 className="pos-dish-card-title">{item.name}</h3>
+                            <h3 className="pos-dish-card-title">{item.name}{item.adultsOnly && <span className="tag-adults">+18</span>}</h3>
+                            {closed && <p className="pos-dish-when">{item.sale?.label}</p>}
                             
                             <div className="pos-dish-card-meta">
                               <span className="pos-dish-card-price">
@@ -1668,9 +1674,9 @@ export const POS: React.FC = () => {
                                 type="button"
                                 onClick={() => handleAddToCart(item)}
                                 className="pos-dish-card-btn"
-                                disabled={soldOut}
+                                disabled={soldOut || closed}
                               >
-                                {soldOut ? "Agotado por hoy" : isItemInCart ? `Agregar otro (${showQuantity(cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0))})` : "Agregar"}
+                                {closed ? "Fuera de horario" : soldOut ? (item.variants.length === 1 ? getSoldOut(item.variants[0]) : "Agotado por hoy") : isItemInCart ? `Agregar otro (${showQuantity(cart.filter((c) => c.menuItemName === item.name).reduce((sum, c) => sum + c.quantity, 0))})` : "Agregar"}
                               </button>
                             )}
                           </div>
@@ -1931,6 +1937,7 @@ export const POS: React.FC = () => {
         </div>
 
         <footer className="tk-foot">
+          {hasAdults && <p className="tk-state">Lleva alcohol. Pide la cédula: solo mayores de 18.</p>}
           <div className="tk-total">
             <span>Total</span>
             <strong>${calculateSubtotal().toFixed(2)}</strong>

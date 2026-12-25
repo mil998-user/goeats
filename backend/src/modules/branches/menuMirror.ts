@@ -1,3 +1,4 @@
+import { dishPictures } from "../../utils/dishPictures";
 import type { Server } from "socket.io";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
@@ -14,7 +15,7 @@ const menuFields = {
   id: true, name: true, description: true, sourceId: true,
   items: {
     orderBy: { id: "asc" },
-    select: { id: true, name: true, description: true, isActive: true, hiddenHere: true, sourceId: true, categoryId: true, productionArea: { select: { name: true } }, variants: { orderBy: { id: "asc" }, select: variantFields } },
+    select: { id: true, name: true, description: true, saleRules: true, adultsOnly: true, isActive: true, hiddenHere: true, sourceId: true, categoryId: true, productionArea: { select: { name: true } }, variants: { orderBy: { id: "asc" }, select: variantFields } },
   },
 } satisfies Prisma.MenuCategorySelect;
 const readMenu = (tx: Tx, restaurantId: number) => tx.menuCategory.findMany({ where: { restaurantId }, orderBy: { id: "asc" }, select: menuFields });
@@ -42,7 +43,7 @@ async function mirrorMenu(tx: Tx, central: Menu, branchId: number) {
 
     for (const dish of source.items) {
       const known = dishes.get(dish.id);
-      const wanted = { name: dish.name, description: dish.description, categoryId, isActive: dish.isActive && !known?.hiddenHere };
+      const wanted = { name: dish.name, description: dish.description, saleRules: dish.saleRules, adultsOnly: dish.adultsOnly, categoryId, isActive: dish.isActive && !known?.hiddenHere };
       const dishId = known?.id ?? (await tx.menuItem.create({ data: { ...wanted, sourceId: dish.id, productionAreaId: areaId(dish.productionArea?.name) } })).id;
       const changed = known && changes(known, wanted);
       if (changed) await tx.menuItem.update({ where: { id: dishId }, data: changed as Prisma.MenuItemUncheckedUpdateInput });
@@ -92,13 +93,12 @@ export async function keepOwnDishes(categoryId: number) {
 
 interface Dish {
   id: number;
-  image: string | null;
   sourceId: number | null;
 }
-// The pictures of inherited dishes, read once from the central
-export async function withSourceImages<D extends Dish, C extends { items: D[] }>(categories: C[]): Promise<C[]> {
-  const ids = categories.flatMap((category) => category.items).flatMap((dish) => (dish.sourceId ? [dish.sourceId] : []));
-  if (ids.length === 0) return categories;
-  const pictures = new Map((await prisma.menuItem.findMany({ where: { id: { in: ids } }, select: { id: true, image: true } })).map((dish) => [dish.id, dish.image]));
-  return categories.map((category) => ({ ...category, items: category.items.map((dish) => (dish.sourceId ? { ...dish, image: pictures.get(dish.sourceId) ?? null } : dish)) }));
+type Pictured<C extends { items: Dish[] }> = Omit<C, "items"> & { items: (C["items"][number] & { image: string | null })[] };
+// Where to ask for the photo of each dish. An inherited one uses the photo of the central
+export async function withPictures<C extends { items: Dish[] }>(categories: C[]): Promise<Pictured<C>[]> {
+  const owner = (dish: Dish) => dish.sourceId ?? dish.id;
+  const pictures = await dishPictures(categories.flatMap((category) => category.items).map(owner));
+  return categories.map((category) => ({ ...category, items: category.items.map((dish) => ({ ...dish, image: pictures.get(owner(dish)) ?? null })) }));
 }

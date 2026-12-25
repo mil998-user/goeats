@@ -87,6 +87,7 @@ model Restaurant {
   faqsJson                     String?          @db.LongText
   samePriceAsLocal             Boolean          @default(false)
   promoText                    String?          @db.VarChar(191)
+  menuNotice                   String?          @db.VarChar(300) // Aviso de la carta: alergias
   deliveryCommissionPercentage Float            @default(10.0) // % de comisión pactado con el local
   taxRate                      Float            @default(15.0) // IVA que cobra el local; los precios del menú ya lo incluyen
   waiterCallEnabled            Boolean          @default(true) // La mesa puede llamar al mesero desde el QR
@@ -297,7 +298,8 @@ model MenuItem {
   id               Int               @id @default(autoincrement())
   name             String
   description      String?
-  image            String?           @db.LongText
+  image            String?           @db.LongText // No viaja con el plato: se pide aparte
+  imageAt          DateTime? // Cuándo cambió la foto
   categoryId       Int
   category         MenuCategory      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   productionAreaId Int?
@@ -309,6 +311,9 @@ model MenuItem {
   source     MenuItem?  @relation("DishCopies", fields: [sourceId], references: [id], onDelete: Cascade)
   copies     MenuItem[] @relation("DishCopies")
   hiddenHere Boolean    @default(false) // La sucursal lo ocultó, aunque la central lo venda
+
+  saleRules  String? @db.Text // JSON: días, horas, fecha de fin y locales donde se vende; vacío es siempre
+  adultsOnly Boolean @default(false) // Lleva alcohol: solo para mayores de 18
 }
 
 model MenuItemVariant {
@@ -355,6 +360,7 @@ model ListChoice {
   image       String?         @db.LongText
   kind        String?         @db.VarChar(30) // Tempura, Fríos, Clásicos: sirve para filtrar
   isSpicy     Boolean         @default(false)
+  adultsOnly  Boolean         @default(false)
   price       Float           @default(0) // Se suma una vez al plato, sin importar cuántos bocados lleve
   updatedAt   DateTime        @updatedAt
   soldOut     ChoiceSoldOut[]
@@ -520,6 +526,7 @@ model Order {
   mergedIntoId          Int? // Cuenta a la que se juntaron sus platos al unir mesas; este pedido quedo vacio
   splitFromId           Int? // Cuentas separadas: cuenta de la mesa de la que salio esta parte ya pagada
   kitchenToldJson       String?            @db.LongText // Solo comandas: lo que cocina ya recibió de este pedido
+  needsId               Boolean            @default(false) // Lleva alcohol: al entregar se pide la cédula
   readyAt               DateTime? // Cuando cocina lo dejó listo; arranca el temporizador del motorizado
   dispatchAlertAt       DateTime? // Cuando se avisó al administrador que nadie lo tomó
   rating                OrderRating?

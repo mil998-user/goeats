@@ -1051,3 +1051,5 @@
 .menu-central { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-tag); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 13px; font-weight: 600; vertical-align: 2px; }
 .menu-own { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-weight: 600; }
 .menu-own button { min-height: 32px; padding: 0; color: var(--text-primary); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Pedido con alcohol: caja, mozo y motorizado */
+.ask-id { margin: 6px 0; padding: 6px 10px; border: 1px solid var(--text-primary); border-radius: var(--r-ctl); font-size: 14px; font-weight: 700; line-height: 1.4; }
