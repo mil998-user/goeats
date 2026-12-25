@@ -65,13 +65,18 @@ async function findPromoDishes(now: Date, only?: number[]) {
     return count < MAX_PER_RESTAURANT;
   }).slice(0, MAX_DISHES);
   const images = await prisma.menuItem.findMany({ where: { id: { in: chosen.map((v) => v.menuItem.id) } }, select: { id: true, image: true, source: { select: { image: true } } } });
-  const imageById = new Map(images.map((dish) => [dish.id, dish.image ?? dish.source?.image]));
+  const imageById = new Map(images.map((dish) => [dish.id, dish.image || dish.source?.image || null]));
+  // A dish without a photo shows the one of its place, or of the central
+  const placeOf = (variant: (typeof chosen)[number]) => variant.menuItem.category.restaurant.id;
+  const bare = [...new Set(chosen.filter((v) => !imageById.get(v.menuItem.id)).map(placeOf))];
+  const covers = bare.length ? await prisma.restaurant.findMany({ where: { id: { in: bare } }, select: { id: true, coverImage: true, parent: { select: { coverImage: true } } } }) : [];
+  const coverById = new Map(covers.map((place) => [place.id, place.coverImage || place.parent?.coverImage || null]));
 
   return chosen.map((variant) => {
     const dish = byId.get(variant.menuItem.id)!;
     const { parent, ownListing, ...place } = dish.category.restaurant;
     const { price, regularPrice, plusPrice, promoEndsAt } = toSaleVariant(variant, { now });
-    return { id: dish.id, name: dish.name, variantName: variant.name, image: imageById.get(dish.id) ?? null, price, regularPrice, plusPrice, promoEndsAt, restaurant: { ...place, name: (!ownListing && parent?.name) || place.name } };
+    return { id: dish.id, name: dish.name, variantName: variant.name, image: imageById.get(dish.id) ?? coverById.get(placeOf(variant)) ?? null, price, regularPrice, plusPrice, promoEndsAt, restaurant: { ...place, name: (!ownListing && parent?.name) || place.name } };
   });
 }
 

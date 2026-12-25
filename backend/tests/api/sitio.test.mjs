@@ -28,6 +28,10 @@ test("la portada muestra un plato en promoción con sus tres precios, y lo quita
   assert.equal(saved.status, 200, saved.text);
   const shown = (await promos()).find((d) => d.id === dish.id);
   assert.deepEqual([shown.name, shown.price, shown.regularPrice, shown.plusPrice, shown.restaurant.slug], ["Plato de portada", 1, 10, 0.5, SLUG]);
+  // It has no photo of its own: the one of its restaurant goes in its place
+  const place = (await api("GET", "/api/restaurants/public/list")).json.restaurants.find((r) => r.slug === SLUG);
+  assert.ok(place.coverImage);
+  assert.equal(shown.image, place.coverImage);
 
   await api("PUT", `/api/menu/items/${dish.id}`, { token: owner.token, body: { isActive: false } });
   assert.ok(!(await promos()).some((d) => d.id === dish.id));

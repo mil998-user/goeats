@@ -80,9 +80,15 @@
 .st-perks li { display: inline-flex; align-items: center; gap: 10px; }
 .st-perks i { width: 10px; height: 10px; border-radius: 50%; background: #1e8f4e; }
 .st-offer { position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 14px; padding: 10px 20px 10px 10px; border-radius: 14px; background: var(--brand-white); color: inherit; text-decoration: none; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); transition: transform 0.2s ease; }
-a.st-offer:hover { transform: translateY(-2px); }
+.st-hero-photo.is-offer { display: block; border-radius: 20px; background: #f1ede5; color: inherit; text-decoration: none; overflow: hidden; }
+.st-hero-photo.is-offer .ge-photo { object-position: 50% 50%; }
+.st-hero-photo.is-offer:hover .st-offer { transform: translateY(-2px); }
+.st-hero-photo > .st-tag { position: absolute; top: 20px; left: 20px; }
+.st-hero-photo.is-offer .st-offer { padding: 14px 20px; }
+.st-offer > span > * { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.st-offer > span > span { -webkit-line-clamp: 1; color: var(--st-soft); }
+.st-offer > .st-offer-go { display: inline-flex; flex: none; flex-direction: row; align-items: center; gap: 6px; font-weight: 700; }
 .st-offer.is-plain { left: auto; padding: 14px 20px; gap: 32px; }
-.st-offer img { flex: none; width: 68px; height: 68px; border-radius: 9px; object-fit: cover; }
 .st-offer > span { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 16px; }
 .st-offer strong { font-size: 18px; font-weight: 800; line-height: 1.25; }
 .st-offer b { flex: none; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; text-align: right; }
@@ -274,6 +280,8 @@ a.st-offer:hover { transform: translateY(-2px); }
   .st-hero-photo { height: 280px; }
   .st-hero-shot { right: 16px; bottom: 16px; height: calc(100% - 32px); }
   .st-offer { left: 12px; right: 12px; bottom: 12px; gap: 12px; padding-right: 14px; }
+  .st-hero-photo.is-offer .st-offer { padding: 12px 14px; }
+  .st-hero-photo > .st-tag { top: 12px; left: 12px; }
   .st-offer strong { font-size: 16px; }
   .st-offer b { font-size: 23px; }
   .st-offer.is-plain { gap: 20px; }

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Star, X } from "lucide-react";
 import { OpenOrderStrip } from "../components/CustomerOrderAlerts";
 import { Photo } from "../components/Photo";
+import { StorePhoto } from "../components/site/StorePhoto";
 import { SearchBox, SiteFooter, SiteHeader } from "../components/site/SiteChrome";
 import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
 import { TrackDemo } from "../components/site/TrackDemo";
@@ -22,11 +23,10 @@ const FILTERS: { id: Only; label: string }[] = [
 const menuPath = (slug: string) => `/r/${encodeURIComponent(slug)}`;
 
 const RestaurantCard: React.FC<{ item: Listed }> = ({ item: { r, status } }) => {
-  const cover = safeImage(r.coverImage) || safeImage(r.logo);
   return (
     <Link to={menuPath(r.slug)} className={`st-card${status && !status.isOpen ? " is-closed" : ""}`}>
       <span className="st-card-photo">
-        {cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{r.name[0]}</span>}
+        <StorePhoto sources={[r.coverImage, r.logo]} name={r.name} />
         {r.promoText && <span className="st-tag">{r.promoText}</span>}
       </span>
       <span className="st-card-name">
@@ -40,11 +40,38 @@ const RestaurantCard: React.FC<{ item: Listed }> = ({ item: { r, status } }) => 
   );
 };
 
-const DishCard: React.FC<{ dish: PromoDish; cover?: string | null }> = ({ dish, cover }) => {
-  const image = safeImage(dish.image) || safeImage(cover);
+interface Slide {
+  to: string;
+  photo: string;
+  title: string;
+  text: string;
+  dish?: PromoDish;
+}
+
+// The big picture is always the one of what it offers: a dish on promotion or, without any, a restaurant
+const HeroOffer: React.FC<{ slides: Slide[]; loading: boolean }> = ({ slides, loading }) => {
+  const [failed, setFailed] = useState<string[]>([]);
+  const slide = slides.find((s) => !failed.includes(s.photo));
+  if (loading) return <div className="st-hero-photo st-ghost" aria-hidden="true" />;
+  if (!slide) return <div className="st-hero-photo"><Photo name="inicio-hamburguesa" alt="Bandeja con hamburguesas, papas y pollo crujiente" priority /></div>;
+  const { dish } = slide;
+  const off = dish?.regularPrice ? Math.round((1 - dish.price / dish.regularPrice) * 100) : 0;
+  return (
+    <Link to={slide.to} className="st-hero-photo is-offer">
+      <img key={slide.photo} className="ge-photo" src={slide.photo} alt="" decoding="async" fetchPriority="high" onError={() => setFailed((now) => [...now, slide.photo])} />
+      {off > 0 && <span className="st-tag">{off} % menos</span>}
+      <span className="st-offer">
+        <span><strong>{slide.title}</strong><span>{slide.text}</span></span>
+        {dish ? <b>{money(dish.price)}{dish.regularPrice && <s><span className="sr-only">Antes </span>{money(dish.regularPrice)}</s>}</b> : <span className="st-offer-go">Ver carta <ArrowRight size={18} aria-hidden="true" /></span>}
+      </span>
+    </Link>
+  );
+};
+
+const DishCard: React.FC<{ dish: PromoDish }> = ({ dish }) => {
   return (
     <Link to={menuPath(dish.restaurant.slug)} className="st-dish">
-      <span className="st-card-photo">{image ? <img src={image} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{dish.name[0]}</span>}</span>
+      <span className="st-card-photo"><StorePhoto sources={[dish.image]} name={dish.name} /></span>
       <strong>{dish.name}</strong>
       <span className="st-soft">{dish.restaurant.name}</span>
       <span className="st-price">
@@ -58,7 +85,7 @@ const DishCard: React.FC<{ dish: PromoDish; cover?: string | null }> = ({ dish, 
 
 export const Home: React.FC = () => {
   const { user } = useAuth();
-  const { loading, noneNear, listed, dishes, openNow } = useStore();
+  const { loading, dishesLoading, noneNear, listed, dishes, openNow } = useStore();
   const terms = useTerms();
   const [params, setParams] = useSearchParams();
   const [only, setOnly] = useState<Only>("all");
@@ -66,7 +93,6 @@ export const Home: React.FC = () => {
   const wanted = params.get("q") || "";
 
   const foods = useMemo(() => getFoods(listed.map((x) => x.r).sort((a, b) => a.id - b.id)), [listed]);
-  const covers = useMemo(() => new Map(listed.map((x) => [x.r.id, x.r.coverImage])), [listed]);
   const dishNames = useMemo(() => {
     const names = new Map<number, string[]>();
     dishes.forEach((d) => names.set(d.restaurant.id, [...(names.get(d.restaurant.id) || []), d.name]));
@@ -81,8 +107,13 @@ export const Home: React.FC = () => {
     if (text) listRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const best = dishes[0];
-  const bestPhoto = best && (safeImage(best.image) || safeImage(covers.get(best.restaurant.id)));
+  const slides = useMemo(() => {
+    const all: (Omit<Slide, "photo"> & { photo: string | null })[] = [
+      ...dishes.map((dish) => ({ to: menuPath(dish.restaurant.slug), photo: safeImage(dish.image), title: dish.name, text: `En ${dish.restaurant.name}`, dish })),
+      ...listed.map(({ r, status }) => ({ to: menuPath(r.slug), photo: safeImage(r.coverImage), title: r.name, text: status?.label.replace(" · ", ", ") || foodNames(r).slice(0, 2).join(", ") || "Restaurante" })),
+    ];
+    return all.filter((slide): slide is Slide => !!slide.photo);
+  }, [dishes, listed]);
   const cheapest = terms?.plans.length ? Math.min(...terms.plans.map((p) => p.amount / planMonths(p.period))) : null;
   const isPlus = !!user?.isPlus;
 
@@ -100,16 +131,7 @@ export const Home: React.FC = () => {
               <li>Paga en efectivo o por transferencia</li>
             </ul>
           </div>
-          <div className="st-hero-photo">
-            <Photo name="inicio-hamburguesa" alt="Bandeja con hamburguesas, papas y pollo crujiente" priority />
-            {best && (
-              <Link to={menuPath(best.restaurant.slug)} className="st-offer">
-                {bestPhoto && <img src={bestPhoto} alt="" decoding="async" />}
-                <span><strong>{best.name}</strong><span>{best.restaurant.name}</span></span>
-                <b>{money(best.price)}{best.regularPrice && <s><span className="sr-only">Antes </span>{money(best.regularPrice)}</s>}</b>
-              </Link>
-            )}
-          </div>
+          <HeroOffer slides={slides} loading={loading || dishesLoading} />
         </section>
 
         {canShop(user?.role) && <div className="st-wrap"><OpenOrderStrip /></div>}
@@ -136,7 +158,7 @@ export const Home: React.FC = () => {
             <div className="st-wrap">
               <h2>Platos en promoción hoy</h2>
               <ul className="st-dishes">
-                {dishes.map((d) => <li key={d.id}><DishCard dish={d} cover={covers.get(d.restaurant.id)} /></li>)}
+                {[...dishes].sort((a, b) => Number(!!b.image) - Number(!!a.image)).map((d) => <li key={d.id}><DishCard dish={d} /></li>)}
               </ul>
             </div>
           </section>

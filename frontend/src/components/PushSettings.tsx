@@ -66,7 +66,7 @@ export const PushPrompt: React.FC = () => {
   const [closed, setClosed] = useState(() => localStorage.getItem(key) === "1");
   if (state !== "off" || closed) return null;
   return (
-    <div className="pb" role="status">
+    <div className="pb is-ask" role="status">
       <Bell size={20} aria-hidden="true" />
       <p>{message?.text ?? why(user?.role)}</p>
       <button type="button" className="adm-btn is-dark" disabled={busy} onClick={turnOn}>{busy ? "Activando..." : "Activar avisos"}</button>
