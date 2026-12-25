@@ -244,13 +244,13 @@ test("devuelta y rechazada muestran el motivo y se reintentan con el mismo núme
 
 test("facturas pedidas a la vez reciben números seguidos y distintos", opts, async () => {
   const sales = [];
-  for (let i = 0; i < 4; i++) sales.push(await sell(1));
-  // The first one is asked for twice at the same time
-  const answers = await Promise.all([sales[0], ...sales].map((s) => invoice(s.id)));
+  for (let i = 0; i < 6; i++) sales.push(await sell(1));
+  // Each one is asked for several times at the same time
+  const answers = await Promise.all(sales.flatMap((s) => [s, s, s]).map((s) => invoice(s.id)));
   answers.forEach((res) => assert.ok(res.status === 200 || res.status === 409, res.text));
   const done = await Promise.all(sales.map((s) => waitFor(s.id, "AUTORIZADA")));
   const numbers = done.map((i) => Number(i.secuencial)).sort((a, b) => a - b);
-  assert.deepEqual(numbers, [0, 1, 2, 3].map((i) => numbers[0] + i));
+  assert.deepEqual(numbers, [0, 1, 2, 3, 4, 5].map((i) => numbers[0] + i));
   // Only these: the queue may be sending an older one at the same time
   for (const { claveAcceso } of done) assert.equal(sri.keys.filter((key) => key === claveAcceso).length, 1, "cada factura se envía una sola vez");
 });

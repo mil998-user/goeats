@@ -2,7 +2,7 @@
 import React, { useCallback, useState } from "react";
 import { useLive } from "../../hooks/useLive";
 import { apiRequest } from "../../utils/api";
-import { inputDay, planDay, planMoney, type PlanState } from "../../utils/restaurantPlan";
+import { inputDay, placesText, planDay, planMoney, type PlanState } from "../../utils/restaurantPlan";
 import { errorText, useLoad } from "../../utils/useLoad";
 import { appConfirm } from "../AppDialogs";
 import { Block, Field, LoadError, Loading, ModalFoot } from "../settings/parts";
@@ -12,6 +12,8 @@ import "../../styles/settings.css";
 interface Settings {
   monthlyPrice: number;
   annualPrice: number;
+  branchMonthlyPrice: number;
+  branchAnnualPrice: number;
   promoPercent: number;
   promoEndsAt: string | null;
   freeMode: "OPEN" | "DATE" | "MONTHS";
@@ -19,7 +21,7 @@ interface Settings {
   freeMonths: number;
   graceDays: number;
 }
-type Row = PlanState & { id: number; name: string; owner: { name: string; phone: string | null } | null; pendingPayment: boolean };
+type Row = PlanState & { id: number; name: string; owner: { name: string; phone: string | null } | null; branches: number; pendingPayment: boolean };
 interface Data {
   settings: Settings;
   income30Days: number;
@@ -36,7 +38,7 @@ const TAG: Record<Row["status"], [string, string]> = { FREE: ["Gratis", ""], PAI
 const FILTERS: [Row["status"] | "ALL", string][] = [["ALL", "Todos"], ["OVERDUE", "Vencidos"], ["PAUSED", "Suspendidos"], ["PAID", "Al día"], ["FREE", "Gratis"]];
 
 const toForm = (s: Settings): Form => ({
-  monthlyPrice: String(s.monthlyPrice), annualPrice: String(s.annualPrice), promoPercent: String(s.promoPercent), promoEndsAt: inputDay(s.promoEndsAt),
+  monthlyPrice: String(s.monthlyPrice), annualPrice: String(s.annualPrice), branchMonthlyPrice: String(s.branchMonthlyPrice), branchAnnualPrice: String(s.branchAnnualPrice), promoPercent: String(s.promoPercent), promoEndsAt: inputDay(s.promoEndsAt),
   freeMode: s.freeMode, freeUntil: inputDay(s.freeUntil), freeMonths: String(s.freeMonths), graceDays: String(s.graceDays),
 });
 
@@ -63,7 +65,7 @@ const SettingsForm: React.FC<{ settings: Settings; onSaved: () => Promise<void>;
     setMessage(null);
     try {
       const body = {
-        monthlyPrice: Number(form.monthlyPrice), annualPrice: Number(form.annualPrice), promoPercent: Number(form.promoPercent), promoEndsAt: form.promoEndsAt || null,
+        monthlyPrice: Number(form.monthlyPrice), annualPrice: Number(form.annualPrice), branchMonthlyPrice: Number(form.branchMonthlyPrice), branchAnnualPrice: Number(form.branchAnnualPrice), promoPercent: Number(form.promoPercent), promoEndsAt: form.promoEndsAt || null,
         freeMode: form.freeMode, freeUntil: form.freeUntil || null, freeMonths: Number(form.freeMonths), graceDays: Number(form.graceDays),
       };
       await apiRequest("/restaurant-plan/settings", { method: "PUT", body: JSON.stringify(body) });
@@ -96,7 +98,13 @@ const SettingsForm: React.FC<{ settings: Settings; onSaved: () => Promise<void>;
           <Field label="Al año, en dólares" hint={saved > 0 ? `El local ahorra ${planMoney(saved)} al año.` : undefined}>{number("annualPrice", { min: 1, step: 0.01 })}</Field>
         </div>
       </Block>
-      <Block title="Promoción" text="Un descuento en los dos planes, por un tiempo. Con 0 no hay promoción.">
+      <Block title="Precio por sucursal" text="Lo que suma cada sucursal aprobada y abierta al pago de su central. Con 0 no se cobra.">
+        <div className="adm-form is-two">
+          <Field label="Al mes, en dólares">{number("branchMonthlyPrice", { min: 0, step: 0.01 })}</Field>
+          <Field label="Al año, en dólares">{number("branchAnnualPrice", { min: 0, step: 0.01 })}</Field>
+        </div>
+      </Block>
+      <Block title="Promoción" text="Un descuento en los dos planes y en las sucursales, por un tiempo. Con 0 no hay promoción.">
         <div className="adm-form is-two">
           <Field label="Descuento, en %">{number("promoPercent", { min: 0, max: 90, step: 1 })}</Field>
           {Number(form.promoPercent) > 0 && <Field label="Hasta el"><input type="date" required className="input-field" value={form.promoEndsAt} onChange={(e) => set({ promoEndsAt: e.target.value })} /></Field>}
@@ -174,6 +182,7 @@ export const RestaurantPlansPanel: React.FC = () => {
                   </div>
                   <div className="adm-meta">
                     {row.owner && <span>{row.owner.name}</span>}
+                    {row.branches > 0 && <span>{placesText(row.branches)}</span>}
                     {row.owner?.phone && <a href={`tel:${row.owner.phone}`}>{row.owner.phone}</a>}
                     <span>{!row.endsAt ? "Sin fecha de fin" : row.status === "OVERDUE" || row.status === "PAUSED" ? `Venció el ${planDay(row.endsAt)}` : `Hasta el ${planDay(row.endsAt)}`}</span>
                     {row.status === "OVERDUE" && row.pauseAt && <span>Se suspende el {planDay(row.pauseAt)}</span>}

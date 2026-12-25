@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addPlanMonths, applyFreeRule, applyPayment, FreeRule, noticeStage, pauseMoment, planState, priceOf, RestaurantPlan, settingsError } from "../../src/modules/restaurant-plan/planRules";
+import { addPlanMonths, applyFreeRule, applyPayment, FreeRule, noticeStage, pauseMoment, planState, priceOf, RestaurantPlan, settingsError, spreadPaidTime } from "../../src/modules/restaurant-plan/planRules";
 
 const DAY = 86400000;
 const now = new Date("2027-01-10T15:00:00Z");
 const inDays = (days: number) => new Date(now.getTime() + days * DAY);
-const plan = (data: Partial<RestaurantPlan> = {}): RestaurantPlan => ({ planStartedAt: inDays(-100), planFreeUntil: null, planPaidUntil: null, planCreditDays: 0, planPausedAt: null, ...data });
+const plan = (data: Partial<RestaurantPlan> = {}): RestaurantPlan => ({ planStartedAt: inDays(-100), planFreeUntil: null, planPaidUntil: null, planCreditDays: 0, planPausedAt: null, planBranches: 0, ...data });
 const rule = (data: Partial<FreeRule> = {}): FreeRule => ({ mode: "OPEN", until: null, months: 3, since: null, ...data });
-const prices = { restaurantMonthlyPrice: 10, restaurantAnnualPrice: 100, restaurantPromoPercent: 0, restaurantPromoEndsAt: null as Date | null };
+const prices = { restaurantMonthlyPrice: 10, restaurantAnnualPrice: 100, restaurantBranchMonthlyPrice: 5, restaurantBranchAnnualPrice: 50, restaurantPromoPercent: 0, restaurantPromoEndsAt: null as Date | null };
 
 test("el precio usa la promoción solo mientras dura", () => {
   assert.deepEqual(priceOf(prices, "MONTHLY", now), { regular: 10, amount: 10 });
@@ -82,11 +82,29 @@ test("un mes desde el 31 termina el último día del mes siguiente", () => {
 });
 
 test("los ajustes con errores no se guardan", () => {
-  const good = { monthlyPrice: 10, annualPrice: 100, promoPercent: 0, promoEndsAt: null, freeMode: "OPEN", freeUntil: null, freeMonths: 3, graceDays: 5 };
+  const good = { monthlyPrice: 10, annualPrice: 100, branchMonthlyPrice: 5, branchAnnualPrice: 50, promoPercent: 0, promoEndsAt: null, freeMode: "OPEN", freeUntil: null, freeMonths: 3, graceDays: 5 };
   assert.equal(settingsError(good, now), null);
-  for (const bad of [{ monthlyPrice: 0 }, { monthlyPrice: "10" }, { monthlyPrice: 10.005 }, { annualPrice: 121 }, { promoPercent: 95 }, { promoPercent: 10 }, { promoPercent: 10, promoEndsAt: "2027-01-09" }, { freeMode: "SIEMPRE" }, { freeMode: "DATE" }, { freeMode: "DATE", freeUntil: "2027-02-31" }, { freeMode: "DATE", freeUntil: "2027-01-12" }, { freeMode: "MONTHS", freeMonths: 0 }, { graceDays: 31 }, { graceDays: 1.5 }, { monthlyPrice: 1, annualPrice: 10, promoPercent: 50, promoEndsAt: "2027-02-01" }]) {
+  for (const bad of [{ monthlyPrice: 0 }, { monthlyPrice: "10" }, { monthlyPrice: 10.005 }, { annualPrice: 121 }, { branchMonthlyPrice: -1 }, { branchAnnualPrice: undefined }, { branchAnnualPrice: 60.01 }, { promoPercent: 95 }, { promoPercent: 10 }, { promoPercent: 10, promoEndsAt: "2027-01-09" }, { freeMode: "SIEMPRE" }, { freeMode: "DATE" }, { freeMode: "DATE", freeUntil: "2027-02-31" }, { freeMode: "DATE", freeUntil: "2027-01-12" }, { freeMode: "MONTHS", freeMonths: 0 }, { graceDays: 31 }, { graceDays: 1.5 }, { monthlyPrice: 1, annualPrice: 10, promoPercent: 50, promoEndsAt: "2027-02-01" }]) {
     assert.equal(typeof settingsError({ ...good, ...bad }, now), "string", JSON.stringify(bad));
   }
   // An old date that is not being changed doesn't block the other changes
   assert.equal(settingsError({ ...good, freeMode: "DATE", freeUntil: "2026-12-31" }, now, { mode: "DATE", until: new Date("2027-01-01T04:59:59Z") }), null);
+});
+
+test("cada sucursal suma su precio, con la misma promoción", () => {
+  assert.deepEqual(priceOf(prices, "MONTHLY", now, 2), { regular: 20, amount: 20 });
+  assert.deepEqual(priceOf({ ...prices, restaurantBranchAnnualPrice: 33.33, restaurantPromoPercent: 10, restaurantPromoEndsAt: inDays(1) }, "ANNUAL", now, 3), { regular: 199.99, amount: 180 });
+});
+
+test("abrir o cerrar una sucursal reparte el tiempo pagado, sin perder ni regalar", () => {
+  const paid = plan({ planFreeUntil: inDays(-5), planPaidUntil: inDays(30) });
+  const two = spreadPaidTime(paid, 2, prices, now); // $10 a month becomes $20
+  assert.deepEqual([two.planPaidUntil, two.planBranches], [inDays(15), 2]);
+  assert.deepEqual(spreadPaidTime(two, 0, prices, now).planPaidUntil, inDays(30));
+  // Only what was paid moves, never the free days before it
+  assert.deepEqual(spreadPaidTime(plan({ planFreeUntil: inDays(10), planPaidUntil: inDays(40) }), 2, prices, now).planPaidUntil, inDays(25));
+  assert.equal(spreadPaidTime(plan({ planCreditDays: 30 }), 1, prices, now).planCreditDays, 20);
+  // Nothing left: nothing to share
+  assert.deepEqual(spreadPaidTime(plan({ planFreeUntil: inDays(-50), planPaidUntil: inDays(-2) }), 2, prices, now).planPaidUntil, inDays(-2));
+  assert.deepEqual(spreadPaidTime(paid, 4, { ...prices, restaurantBranchMonthlyPrice: 0 }, now).planPaidUntil, inDays(30));
 });

@@ -25,11 +25,14 @@ export interface RestaurantPlan {
   planPaidUntil: Date | null;
   planCreditDays: number; // Paid days kept while everything is free
   planPausedAt: Date | null;
+  planBranches: number; // Branches that share the paid time
 }
 
 interface Prices {
   restaurantMonthlyPrice: number;
   restaurantAnnualPrice: number;
+  restaurantBranchMonthlyPrice: number;
+  restaurantBranchAnnualPrice: number;
   restaurantPromoPercent: number;
   restaurantPromoEndsAt: Date | null;
 }
@@ -51,10 +54,28 @@ export function isPromoOn(prices: Prices, now = new Date()) {
   return prices.restaurantPromoPercent > 0 && !!prices.restaurantPromoEndsAt && prices.restaurantPromoEndsAt > now;
 }
 
-export function priceOf(prices: Prices, plan: PlanKey, now = new Date()) {
-  const regular = plan === "ANNUAL" ? prices.restaurantAnnualPrice : prices.restaurantMonthlyPrice;
+const cents = (value: number) => Math.round(value * 100) / 100;
+function withPromo(prices: Prices, regular: number, now: Date) {
   const off = isPromoOn(prices, now) ? prices.restaurantPromoPercent : 0;
   return { regular, amount: Math.round(regular * (100 - off)) / 100 };
+}
+export const branchPriceOf = (prices: Prices, plan: PlanKey, now = new Date()) =>
+  withPromo(prices, plan === "ANNUAL" ? prices.restaurantBranchAnnualPrice : prices.restaurantBranchMonthlyPrice, now);
+
+// The central and each of its branches. Every price is rounded on its own, so what the owner reads adds up
+export function priceOf(prices: Prices, plan: PlanKey, now = new Date(), branches = 0) {
+  const central = withPromo(prices, plan === "ANNUAL" ? prices.restaurantAnnualPrice : prices.restaurantMonthlyPrice, now);
+  const branch = branchPriceOf(prices, plan, now);
+  return { regular: cents(central.regular + branch.regular * branches), amount: cents(central.amount + branch.amount * branches) };
+}
+
+// A branch opens or closes: the money already paid stays the same, so the time left changes with the price of all the places
+export function spreadPaidTime(plan: RestaurantPlan, branches: number, prices: Pick<Prices, "restaurantMonthlyPrice" | "restaurantBranchMonthlyPrice">, now = new Date()): RestaurantPlan {
+  const costs = (places: number) => prices.restaurantMonthlyPrice + prices.restaurantBranchMonthlyPrice * places;
+  const ratio = costs(plan.planBranches) / costs(branches);
+  const start = later(now, plan.planFreeUntil ?? now);
+  const planPaidUntil = plan.planPaidUntil && plan.planPaidUntil > start ? new Date(Math.round(start.getTime() + (plan.planPaidUntil.getTime() - start.getTime()) * ratio)) : plan.planPaidUntil;
+  return { ...plan, planPaidUntil, planCreditDays: Math.round(plan.planCreditDays * ratio), planBranches: branches };
 }
 
 export function planEnd(plan: Pick<RestaurantPlan, "planFreeUntil" | "planPaidUntil">) {
@@ -132,13 +153,15 @@ export function endOfDay(text: unknown) {
 }
 
 const isWhole = (value: unknown, min: number, max: number) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
-const isPrice = (value: unknown) => typeof value === "number" && value >= MIN_CHARGE && value <= 10000 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+const isPrice = (value: unknown, min = MIN_CHARGE) => typeof value === "number" && value >= min && value <= 10000 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
 
 // What the administrator wrote. null: it can be saved
 export function settingsError(input: Record<string, unknown>, now = new Date(), before?: Pick<FreeRule, "mode" | "until">): string | null {
-  const { monthlyPrice, annualPrice, promoPercent, promoEndsAt, freeMode, freeUntil, freeMonths, graceDays } = input;
+  const { monthlyPrice, annualPrice, branchMonthlyPrice, branchAnnualPrice, promoPercent, promoEndsAt, freeMode, freeUntil, freeMonths, graceDays } = input;
   if (!isPrice(monthlyPrice) || !isPrice(annualPrice)) return `Escribe un precio desde $${MIN_CHARGE}, con dos decimales como máximo.`;
   if ((annualPrice as number) > (monthlyPrice as number) * 12) return "El plan anual no puede costar más que 12 meses sueltos.";
+  if (!isPrice(branchMonthlyPrice, 0) || !isPrice(branchAnnualPrice, 0)) return "Escribe el precio por sucursal, con dos decimales como máximo. Con 0 no se cobra.";
+  if ((branchAnnualPrice as number) > (branchMonthlyPrice as number) * 12) return "El precio anual por sucursal no puede costar más que 12 meses sueltos.";
   if (!isWhole(promoPercent, 0, 90)) return "El descuento debe ser un número entero, de 0 a 90 %.";
   if ((promoPercent as number) > 0) {
     const end = endOfDay(promoEndsAt);

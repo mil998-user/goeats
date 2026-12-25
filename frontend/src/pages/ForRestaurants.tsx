@@ -101,6 +101,9 @@ const Pricing: React.FC<{ offer: PlanOffer; free: string | null }> = ({ offer, f
             <ul>{["Todas las funciones, sin planes recortados", "No se renueva solo", "Te avisamos antes de que venza"].map((r) => <li key={r}><Check size={20} aria-hidden="true" /> {r}</li>)}</ul>
           </li>
         </ul>
+        <p className="st-lead" style={{ marginTop: 24, marginBottom: 0 }}>
+          ¿Tienes varios locales? {offer.branch.monthly.amount > 0 ? <>Cada sucursal suma {price(offer.branch.monthly)} al mes o {price(offer.branch.annual)} al año, en un solo pago.</> : "Tus sucursales no cuestan más."}
+        </p>
       </div>
     </section>
   );

@@ -17,6 +17,7 @@ interface XmlInvoiceData {
     razonSocial: string;
     nombreComercial: string;
     direccion: string;
+    direccionEstab?: string | null; // A branch: where it is. Without it, the address of the RUC
     obligadoContabilidad: boolean;
     regimen: string;
   };
@@ -110,7 +111,7 @@ export function generateInvoiceXml(data: XmlInvoiceData): string {
   </infoTributaria>
   <infoFactura>
     <fechaEmision>${day}/${month}/${year}</fechaEmision>
-    <dirEstablecimiento>${xmlText(emisor.direccion)}</dirEstablecimiento>
+    <dirEstablecimiento>${xmlText(emisor.direccionEstab || emisor.direccion)}</dirEstablecimiento>
     <obligadoContabilidad>${emisor.obligadoContabilidad ? "SI" : "NO"}</obligadoContabilidad>
     <tipoIdentificacionComprador>${comprador.tipoIdentificacion}</tipoIdentificacionComprador>
     <razonSocialComprador>${xmlText(comprador.nombres)}</razonSocialComprador>

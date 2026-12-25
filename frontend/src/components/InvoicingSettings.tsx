@@ -3,6 +3,7 @@ import { FileCheck2, FileWarning } from "lucide-react";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
 import { appConfirm } from "./AppDialogs";
+import { BranchInvoicing, type BranchSeries } from "./settings/BranchInvoicing";
 import { Block, Field, LoadError, Loading, SwitchRow } from "./settings/parts";
 
 interface Issuer {
@@ -60,6 +61,7 @@ const readFile = (file: File) =>
 export const InvoicingSettings: React.FC = () => {
   const [now] = useState(() => Date.now());
   const [issuer, setIssuer] = useState<Issuer>(emptyIssuer);
+  const [branch, setBranch] = useState<BranchSeries | null>(null); // Working in a branch: only its numbers are its own
   const [exists, setExists] = useState(false);
   const [productionAllowed, setProductionAllowed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -82,6 +84,7 @@ export const InvoicingSettings: React.FC = () => {
     apiRequest("/billing/issuer")
       .then((res) => {
         if (res.issuer) show(res.issuer);
+        setBranch(res.branch);
         setProductionAllowed(res.productionAllowed);
         setLoadError("");
       })
@@ -148,6 +151,7 @@ export const InvoicingSettings: React.FC = () => {
 
   if (loading) return <Loading />;
   if (loadError) return <LoadError text={loadError} onRetry={load} />;
+  if (branch) return <BranchInvoicing saved={branch} issuer={exists ? issuer : null} />;
 
   const expires = issuer.firmaVence ? new Date(issuer.firmaVence) : null;
   const expired = !!expires && expires.getTime() <= now;

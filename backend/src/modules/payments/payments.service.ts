@@ -22,19 +22,20 @@ export interface Purchase {
   amount: number;
   reference: string;
   restaurantId?: number;
+  branches?: number; // Restaurant plan: the branches in that price
 }
 
-export async function startCardPayment(gateway: PayGateway, userId: number, { type, planName, amount, reference, restaurantId }: Purchase, webBase: string) {
+export async function startCardPayment(gateway: PayGateway, userId: number, { type, planName, amount, reference, restaurantId, branches }: Purchase, webBase: string) {
   const amountCents = Math.round(amount * 100);
   // The same purchase opened twice is the same charge: nobody pays two times for a double tap
   const open = await prisma.paymentIntent.findFirst({
-    where: { userId, type, restaurantId, planName, amountCents, status: "OPEN", payUrl: { not: null }, createdAt: { gt: new Date(Date.now() - REUSE_MS) } },
+    where: { userId, type, restaurantId, branches, planName, amountCents, status: "OPEN", payUrl: { not: null }, createdAt: { gt: new Date(Date.now() - REUSE_MS) } },
     orderBy: { id: "desc" },
   });
   if (open) return open;
 
   const intent = await prisma.paymentIntent.create({
-    data: { clientTransactionId: `GE-${crypto.randomBytes(16).toString("hex")}`, userId, type, restaurantId, planName, amountCents },
+    data: { clientTransactionId: `GE-${crypto.randomBytes(16).toString("hex")}`, userId, type, restaurantId, branches, planName, amountCents },
   });
   try {
     const payUrl = await gateway.prepare({
@@ -110,6 +111,7 @@ async function finish(io: Server | undefined, intent: PaymentIntent, status: "PA
         userId: intent.userId,
         type: intent.type,
         restaurantId: intent.restaurantId,
+        branches: intent.branches,
         planName: intent.planName,
         amount: intent.amountCents / 100,
         paymentMethod: "CARD",

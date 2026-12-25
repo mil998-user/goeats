@@ -38,7 +38,7 @@ export async function getInvoicePdf(id: number): Promise<Buffer> {
       razonSocial: issuer.razonSocial,
       nombreComercial: issuer.nombreEmpresa,
       direccionMatriz: issuer.direccion,
-      direccionEstablecimiento: issuer.direccion,
+      direccionEstablecimiento: invoice.direccionEstab || issuer.direccion,
       obligadoContabilidad: issuer.obligadoContabilidad,
       regimen: issuer.regimen,
       logo: issuer.logo,

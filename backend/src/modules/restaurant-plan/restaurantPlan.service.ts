@@ -8,7 +8,7 @@ import { NotificationService } from "../notifications/notification.service";
 import { NotificationEvent } from "../notifications/notification.types";
 import { pushToStaff } from "../push/notices.service";
 import {
-  applyFreeRule, applyPayment, endOfDay, FreeMode, FreeRule, isPromoOn, NoticeStage, noticeStage, PlanKey, planEnd, PlanState, planState, priceOf, RESTAURANT_PLANS, RestaurantPlan,
+  applyFreeRule, applyPayment, branchPriceOf, endOfDay, FreeMode, FreeRule, isPromoOn, NoticeStage, noticeStage, PlanKey, planEnd, PlanState, planState, priceOf, RESTAURANT_PLANS, RestaurantPlan, spreadPaidTime,
 } from "./planRules";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -18,9 +18,10 @@ const WAIT_FOR_ORDERS_MS = DAY_MS;
 export const RESTAURANT_PLAN = "RESTAURANT_PLAN";
 type Db = Prisma.TransactionClient;
 
-export const planFields = { planStartedAt: true, planFreeUntil: true, planPaidUntil: true, planCreditDays: true, planPausedAt: true } satisfies Prisma.RestaurantSelect;
+export const planFields = { planStartedAt: true, planFreeUntil: true, planPaidUntil: true, planCreditDays: true, planPausedAt: true, planBranches: true } satisfies Prisma.RestaurantSelect;
 // The branches go with the subscription of their central
-const IN_SERVICE = { parentId: null, isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } };
+const OPEN = { isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } };
+const IN_SERVICE = { parentId: null, ...OPEN };
 
 export async function getPlanSettings(db: Db = prisma): Promise<PlatformSetting> {
   return (await db.platformSetting.findUnique({ where: { id: 1 } })) ?? db.platformSetting.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
@@ -34,6 +35,7 @@ export function offerOf(settings: PlatformSetting, now = new Date()) {
   return {
     monthly: priceOf(settings, "MONTHLY", now),
     annual: priceOf(settings, "ANNUAL", now),
+    branch: { monthly: branchPriceOf(settings, "MONTHLY", now), annual: branchPriceOf(settings, "ANNUAL", now) },
     promo: isPromoOn(settings, now) ? { percent: settings.restaurantPromoPercent, endsAt: settings.restaurantPromoEndsAt } : null,
     free: {
       mode: settings.restaurantFreeMode,
@@ -46,7 +48,7 @@ export function offerOf(settings: PlatformSetting, now = new Date()) {
 
 // Two changes of the same restaurant never read the same dates: the locking read brings the last ones saved
 async function lockPlan(tx: Db, restaurantId: number): Promise<RestaurantPlan | null> {
-  const [plan] = await tx.$queryRaw<RestaurantPlan[]>`SELECT planStartedAt, planFreeUntil, planPaidUntil, planCreditDays, planPausedAt FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
+  const [plan] = await tx.$queryRaw<RestaurantPlan[]>`SELECT planStartedAt, planFreeUntil, planPaidUntil, planCreditDays, planPausedAt, planBranches FROM Restaurant WHERE id = ${restaurantId} FOR UPDATE`;
   return plan ?? null;
 }
 
@@ -69,18 +71,50 @@ export async function startRestaurantPlan(restaurantId: number, now = new Date()
   });
 }
 
+// Only the branches in service are charged. When one opens or closes, the paid time is shared again
+export async function syncPlanBranches(io: Server | null | undefined, centralId: number, now = new Date()) {
+  const moved = await prisma.$transaction(async (tx) => {
+    const plan = await lockPlan(tx, centralId);
+    const branches = await tx.restaurant.count({ where: { parentId: centralId, ...OPEN } });
+    if (!plan || plan.planBranches === branches) return null;
+    const next = spreadPaidTime(plan, branches, await getPlanSettings(tx), now);
+    await tx.restaurant.update({ where: { id: centralId }, data: { planPaidUntil: next.planPaidUntil, planCreditDays: next.planCreditDays, planBranches: branches } });
+    return { branches, before: planEnd(plan), end: planEnd(next) };
+  });
+  if (!moved) return;
+  announcePlan(io, centralId);
+  if (!moved.end || moved.end.getTime() === moved.before?.getTime()) return;
+  pushToStaff(centralId, [Role.RESTAURANT_OWNER], {
+    kind: "plan",
+    key: `plan-branches:${centralId}:${moved.branches}:${moved.end.getTime()}`,
+    title: "Cambió la fecha de tu suscripción",
+    body: `Ahora cubre tu central${moved.branches === 0 ? "" : moved.branches === 1 ? " y 1 sucursal" : ` y ${moved.branches} sucursales`}. Lo que ya pagaste alcanza hasta el ${dayText(moved.end)}.`,
+    url: "/settings?tab=suscripcion",
+    ttlMs: DAY_MS,
+  });
+}
+// Any place changed: only a branch moves the subscription of its central
+export async function syncPlanOf(io: Server | null | undefined, id: number) {
+  const place = await prisma.restaurant.findUnique({ where: { id }, select: { parentId: true } });
+  if (place?.parentId) await syncPlanBranches(io, place.parentId);
+}
+
 // Gives the time of an approved payment, or days as a gift, and opens the restaurant again
-export async function grantPlanTime(tx: Db, order: { id: number; restaurantId: number | null; planName: string }, days?: number, now = new Date()) {
+export async function grantPlanTime(tx: Db, order: { id: number; restaurantId: number | null; planName: string; branches: number | null }, days?: number, now = new Date()) {
   const plan = order.restaurantId ? await lockPlan(tx, order.restaurantId) : null;
   if (!order.restaurantId || !plan) throw new Error(`The payment ${order.id} has no restaurant`);
   const months = Object.values(RESTAURANT_PLANS).find((p) => p.name === order.planName)?.months;
   if (!days && !months) throw new Error(`Unknown plan: ${order.planName}`);
-  const { from, until, creditDays } = applyPayment(plan, days ? { days } : { months }, now);
+  // The payment was for the branches of that day. If there are others now, its time is shared again
+  const settings = await getPlanSettings(tx);
+  const asBought = spreadPaidTime(plan, order.branches ?? plan.planBranches, settings, now);
+  const paid = applyPayment(asBought, days ? { days } : { months }, now);
+  const { planPaidUntil: until, planCreditDays } = spreadPaidTime({ ...asBought, planPaidUntil: paid.until, planCreditDays: paid.creditDays }, plan.planBranches, settings, now);
   await tx.restaurant.update({
     where: { id: order.restaurantId },
-    data: { planPaidUntil: until, planCreditDays: creditDays, ...(!until || until > now ? { planPausedAt: null } : {}) },
+    data: { planPaidUntil: until, planCreditDays, ...(!until || until > now ? { planPausedAt: null } : {}) },
   });
-  await tx.saaSOrder.update({ where: { id: order.id }, data: { coversFrom: from, coversUntil: until } });
+  await tx.saaSOrder.update({ where: { id: order.id }, data: { coversFrom: paid.from, coversUntil: until } });
 }
 
 export function afterPlanPayment(io: Server | null | undefined, order: { id: number; restaurantId: number | null }, approved: boolean) {
@@ -109,6 +143,8 @@ export async function giftDays(io: Server | null | undefined, adminId: number, r
 interface SettingsInput {
   monthlyPrice: number;
   annualPrice: number;
+  branchMonthlyPrice: number;
+  branchAnnualPrice: number;
   promoPercent: number;
   promoEndsAt: string | null;
   freeMode: FreeMode;
@@ -134,6 +170,8 @@ export async function savePlanSettings(io: Server | null | undefined, input: Set
         data: {
           restaurantMonthlyPrice: input.monthlyPrice,
           restaurantAnnualPrice: input.annualPrice,
+          restaurantBranchMonthlyPrice: input.branchMonthlyPrice,
+          restaurantBranchAnnualPrice: input.branchAnnualPrice,
           restaurantPromoPercent: input.promoPercent,
           restaurantPromoEndsAt: input.promoPercent > 0 ? endOfDay(input.promoEndsAt) : null,
           restaurantFreeMode: input.freeMode,
@@ -163,7 +201,7 @@ export async function savePlanSettings(io: Server | null | undefined, input: Set
 const isAnswerPending = async (restaurantId: number) =>
   (await prisma.saaSOrder.count({ where: { restaurantId, type: RESTAURANT_PLAN, status: "PENDING" } })) +
     (await prisma.paymentIntent.count({ where: { restaurantId, type: RESTAURANT_PLAN, status: "CONFIRMING" } })) > 0;
-const hasOrdersNow = async (restaurantId: number, now: Date) =>
+export const hasOrdersNow = async (restaurantId: number, now = new Date()) =>
   (await prisma.order.count({ where: { restaurantId, status: { notIn: ["DELIVERED", "CANCELLED"] }, createdAt: { gt: new Date(now.getTime() - DAY_MS) } } })) > 0;
 
 const NOTICE: Record<NoticeStage, (state: PlanState) => [string, string]> = {
@@ -195,6 +233,10 @@ async function tellOwner(restaurant: { id: number; name: string }, state: PlanSt
 // Starts, warns, suspends and opens again. It can run at any moment: it only looks at the dates
 export async function reviewPlans(io: Server | null | undefined, now = new Date()) {
   const settings = await getPlanSettings();
+  const counts = await prisma.restaurant.findMany({ where: IN_SERVICE, select: { id: true, planBranches: true, _count: { select: { branches: { where: OPEN } } } } });
+  for (const { id, planBranches, _count } of counts) {
+    if (planBranches !== _count.branches) await syncPlanBranches(io, id, now).catch((error) => console.error(`[Plan] Could not count the branches of ${id}:`, error));
+  }
   const restaurants = await prisma.restaurant.findMany({ where: IN_SERVICE, select: { id: true, name: true, ...planFields } });
   for (const restaurant of restaurants) {
     try {
@@ -254,10 +296,21 @@ export async function getMyPlan(restaurantId: number, now = new Date()) {
       where: { restaurantId, type: RESTAURANT_PLAN },
       orderBy: { id: "desc" },
       take: 50,
-      select: { id: true, planName: true, amount: true, paymentMethod: true, status: true, createdAt: true, coversFrom: true, coversUntil: true },
+      select: { id: true, planName: true, amount: true, paymentMethod: true, status: true, createdAt: true, coversFrom: true, coversUntil: true, branches: true },
     }),
   ]);
-  return { restaurantName: restaurant.name, ...planState(restaurant, settings.restaurantGraceDays, now), creditDays: restaurant.planCreditDays, offer: offerOf(settings, now), payments };
+  const branches = restaurant.planBranches;
+  const offer = offerOf(settings, now);
+  return {
+    restaurantName: restaurant.name,
+    ...planState(restaurant, settings.restaurantGraceDays, now),
+    creditDays: restaurant.planCreditDays,
+    branches,
+    withOneMore: planEnd(spreadPaidTime(restaurant, branches + 1, settings, now)), // The date if they open another branch
+    // What this owner pays: everything together, and the central alone
+    offer: { ...offer, monthly: priceOf(settings, "MONTHLY", now, branches), annual: priceOf(settings, "ANNUAL", now, branches), central: { monthly: offer.monthly, annual: offer.annual } },
+    payments,
+  };
 }
 
 export async function getAllPlans(now = new Date()) {
@@ -276,6 +329,8 @@ export async function getAllPlans(now = new Date()) {
     settings: {
       monthlyPrice: settings.restaurantMonthlyPrice,
       annualPrice: settings.restaurantAnnualPrice,
+      branchMonthlyPrice: settings.restaurantBranchMonthlyPrice,
+      branchAnnualPrice: settings.restaurantBranchAnnualPrice,
       promoPercent: settings.restaurantPromoPercent,
       promoEndsAt: settings.restaurantPromoEndsAt,
       freeMode: settings.restaurantFreeMode,
@@ -285,11 +340,9 @@ export async function getAllPlans(now = new Date()) {
     },
     income30Days: income._sum.amount ?? 0,
     restaurants: restaurants.map(({ users, id, name, ...plan }) => ({
-      id, name, owner: users[0] ?? null, creditDays: plan.planCreditDays, pendingPayment: waiting.has(id), ...planState(plan, settings.restaurantGraceDays, now),
+      id, name, owner: users[0] ?? null, creditDays: plan.planCreditDays, branches: plan.planBranches, pendingPayment: waiting.has(id), ...planState(plan, settings.restaurantGraceDays, now),
     })),
   };
 }
 
-export async function getPlanOffer(plan: PlanKey) {
-  return { name: RESTAURANT_PLANS[plan].name, ...priceOf(await getPlanSettings(), plan) };
-}
+export const planNameOf = (plan: PlanKey) => RESTAURANT_PLANS[plan].name;

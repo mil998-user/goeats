@@ -14,6 +14,7 @@ export interface Branch {
   status: "PENDING" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "REJECTED" | "SUSPENDED";
   isActive: boolean;
   isCentral: boolean;
+  closedByOwner: boolean; // It is not charged, and the owner can open it again
   reviewNote: string | null;
   withoutPromo: boolean;
   ownListing: boolean; // Its own card, not together with the brand

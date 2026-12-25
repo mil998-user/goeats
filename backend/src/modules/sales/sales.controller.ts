@@ -7,7 +7,8 @@ import { releaseTable } from "../../utils/tables";
 import { findOpenSession } from "../cash/cashSession";
 import { announceTickets, keepKitchenUpToDate, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { processInvoice } from "../billing/invoiceQueue";
-import { getBuyerError, InvoiceError, issueInvoice, NO_ISSUER } from "../billing/issueInvoice";
+import { getBuyerError, InvoiceError, issueInvoice } from "../billing/issueInvoice";
+import { invoicerFields, readInvoicer } from "../billing/invoicer";
 import { getInvoicePdf as buildInvoicePdf } from "../billing/invoiceDocument";
 import { closeOrder, getFinalConsumerId, lockRestaurant } from "./closeOrder";
 import { splitPayment } from "./saleMoney";
@@ -103,7 +104,7 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
       include: {
         sale: { select: { id: true } },
         items: { orderBy: { id: "asc" } },
-        restaurant: { select: { payBeforeEating: true, kitchenMode: true, issuerId: true } },
+        restaurant: { select: { payBeforeEating: true, kitchenMode: true, ...invoicerFields } },
       },
     });
 
@@ -198,7 +199,8 @@ export async function emitSale(req: Request, res: Response, next: NextFunction) 
 
     // What would stop the invoice is said before charging, not after
     if (fiscalEmit) {
-      if (!order.restaurant.issuerId) return res.status(409).json({ success: false, message: NO_ISSUER });
+      const { error } = readInvoicer(order.restaurant);
+      if (error) return res.status(409).json({ success: false, message: error });
       const buyer = finalClientId ? await prisma.client.findUnique({ where: { id: finalClientId }, select: { identification: true } }) : null;
       const buyerError = getBuyerError(buyer?.identification, saleTotal);
       if (buyerError) return res.status(400).json({ success: false, message: buyerError });

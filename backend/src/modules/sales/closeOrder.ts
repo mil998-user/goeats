@@ -1,6 +1,7 @@
 import { OrderItemStatus, Prisma, SaleChannel } from "@prisma/client";
 import { billingIdentity } from "../../utils/identity";
 import { hasRealEmail } from "../../utils/validation";
+import { invoicerFields, readInvoicer } from "../billing/invoicer";
 import { getSaleTotals, getSriPaymentMethod, type PaymentParts, splitPayment } from "./saleMoney";
 
 // Every sold order becomes one sale here, whatever way it was paid (spec 22 Dec 2026, section 5).
@@ -106,13 +107,14 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
       sale: { select: { id: true } },
       items: itemsWithRecipe,
       customer: { select: { name: true, cedula: true, passport: true, billingRuc: true, email: true, phone: true, deliveryAddress: true } },
-      restaurant: { select: { taxRate: true, issuer: true } },
+      restaurant: { select: { taxRate: true, ...invoicerFields } },
     },
   });
   if (order.sale) return null;
 
   const { restaurantId } = order;
-  const { taxRate, issuer } = order.restaurant;
+  const { taxRate } = order.restaurant;
+  const { invoicer } = readInvoicer(order.restaurant);
   const discount = input.discount ?? 0;
   const totals = getSaleTotals({ orderTotal: order.total, shippingCost: order.shippingCost, discount, taxRate });
   if (!totals) throw new Error(`Discount bigger than order ${order.id}`);
@@ -125,7 +127,7 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
   const docType = input.docTypeId
     ? await tx.documentType.findUniqueOrThrow({ where: { id: input.docTypeId } })
     : await tx.documentType.findFirstOrThrow({ where: { name: "TICKET" }, orderBy: { id: "asc" } });
-  const firstNumber = docType.name === "TICKET" ? 1 : parseInt(issuer?.startSecuencial ?? "1", 10);
+  const firstNumber = docType.name === "TICKET" ? 1 : parseInt(invoicer?.startSecuencial ?? "1", 10);
 
   const sale = await tx.sale.create({
     data: {
@@ -135,7 +137,7 @@ export async function closeOrder(tx: Tx, input: CloseOrderInput) {
       docTypeId: docType.id,
       cashSessionId: input.cashSessionId ?? null,
       channel: input.channel,
-      serialDoc: `${issuer?.establecimiento ?? "001"}-${issuer?.puntoEmision ?? "001"}`,
+      serialDoc: `${invoicer?.establecimiento ?? "001"}-${invoicer?.puntoEmision ?? "001"}`,
       numberDoc: await getNextNumber(tx, restaurantId, docType.id, firstNumber),
       paymentCash: payment.cash,
       paymentCard: payment.card,

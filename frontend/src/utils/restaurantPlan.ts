@@ -9,6 +9,7 @@ interface Price {
 export interface PlanOffer {
   monthly: Price;
   annual: Price;
+  branch: { monthly: Price; annual: Price }; // What each branch adds
   promo: { percent: number; endsAt: string } | null;
   free: { mode: "OPEN" | "DATE" | "MONTHS"; until: string | null; months: number | null };
   graceDays: number;
@@ -30,6 +31,25 @@ const inDays = (iso: string, now: number) => {
   const days = daysLeft(iso, now);
   return days === 0 ? "hoy" : days === 1 ? "en 1 día" : `en ${days} días`;
 };
+// The same for the subscription, the payments and the administrator
+export const placesText = (branches: number) => (branches === 0 ? "Central" : `Central y ${branches === 1 ? "1 sucursal" : `${branches} sucursales`}`);
+
+// How the total is made. null: there are no branches
+export function priceParts(central: Price, branch: Price, branches: number): string | null {
+  if (branches === 0) return null;
+  return `Central ${planMoney(central.amount)} + ${branches === 1 ? "1 sucursal" : `${branches} sucursales`} a ${planMoney(branch.amount)}${branches === 1 ? "" : " cada una"}.`;
+}
+
+// What the owner should know before opening another branch
+export function newBranchText(plan: { endsAt: string | null; withOneMore: string | null; offer: PlanOffer }, isNew = true): string {
+  const { amount } = plan.offer.branch.monthly;
+  if (amount === 0) return "Esta sucursal no aumenta tu suscripción.";
+  const price = `${planMoney(amount)} al mes`;
+  if (!plan.endsAt || !plan.withOneMore) return `Ahora no pagas nada. Cuando empiece el cobro, cada sucursal suma ${price} a tu suscripción.`;
+  const moves = planDay(plan.withOneMore) !== planDay(plan.endsAt);
+  return `Suma ${price} a tu suscripción${isNew ? ", desde que GoEats la apruebe" : ""}.${moves ? ` Lo que ya pagaste se reparte entre todos tus locales: tu fecha pasa del ${planDay(plan.endsAt)} al ${planDay(plan.withOneMore)}.` : ""}`;
+}
+
 const monthsText = (months: number) => (months === 1 ? "1 mes" : `${months} meses`);
 
 // What a year costs less than twelve single months, with the prices of today

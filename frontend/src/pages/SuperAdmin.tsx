@@ -9,6 +9,7 @@ import { StarAverage } from "../components/Stars";
 import { AdminHome, type TodoItem } from "../components/admin/AdminHome";
 import { AdminModal } from "../components/admin/AdminModal";
 import { IdentityModal, type IdentityPerson } from "../components/admin/IdentityModal";
+import { placesText } from "../utils/restaurantPlan";
 import { identityText } from "../utils/identity";
 import { EmailNotificationsTab } from "../components/admin/EmailNotificationsTab";
 import { apiRequest } from "../utils/api";
@@ -1222,7 +1223,7 @@ export const SuperAdmin: React.FC = () => {
                     <div className="adm-meta">
                       <span>@{order.user.username}</span>
                       <span>{payerOf(order.user)}</span>
-                      <span>{order.planName}</span>
+                      <span>{order.planName}{order.branches ? `, ${placesText(order.branches).toLowerCase()}` : ""}</span>
                       <span>{order.paymentMethod === "CARD" ? "Tarjeta" : "Transferencia"}</span>
                       <span>{shortDate(order.createdAt)}</span>
                     </div>
@@ -1479,7 +1480,7 @@ export const SuperAdmin: React.FC = () => {
             <dt>{payerOf(selectedReceiptOrder.user)}</dt>
             <dd>{payerName(selectedReceiptOrder)} (@{selectedReceiptOrder.user.username})</dd>
             <dt>Plan</dt>
-            <dd>{selectedReceiptOrder.planName}</dd>
+            <dd>{selectedReceiptOrder.planName}{selectedReceiptOrder.branches ? `, ${placesText(selectedReceiptOrder.branches).toLowerCase()}` : ""}</dd>
             <dt>Pedido el</dt>
             <dd>{shortDate(selectedReceiptOrder.createdAt)}</dd>
           </dl>

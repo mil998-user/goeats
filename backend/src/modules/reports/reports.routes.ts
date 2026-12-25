@@ -4,10 +4,11 @@ import {
   getSalesReport,
   getProductSalesReport,
   getWaiterReport,
+  getBranchesReport,
 } from "./reports.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { tenantMiddleware } from "../../middlewares/tenant";
-import { authorize } from "../../middlewares/rbac";
+import { authorize, ownerOnly } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
 
 const router = Router();
@@ -20,5 +21,6 @@ router.get("/dashboard", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getDas
 router.get("/sales", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getSalesReport);
 router.get("/products", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getProductSalesReport);
 router.get("/waiters", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getWaiterReport);
+router.get("/branches", ownerOnly, getBranchesReport);
 
 export default router;

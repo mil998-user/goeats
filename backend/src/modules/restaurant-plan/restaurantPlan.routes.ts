@@ -10,7 +10,7 @@ import { getReceiptError } from "../../utils/validation";
 import { openCardPayment } from "../payments/payments.controller";
 import { cancelMySaaSOrder } from "../saas/saas.controller";
 import { FreeMode, isPlanKey, settingsError } from "./planRules";
-import { getAllPlans, getMyPlan, getPlanOffer, getPlanSettings, giftDays, RESTAURANT_PLAN, savePlanSettings } from "./restaurantPlan.service";
+import { getAllPlans, getMyPlan, getPlanSettings, giftDays, planNameOf, RESTAURANT_PLAN, savePlanSettings, syncPlanBranches } from "./restaurantPlan.service";
 
 const router = Router();
 router.use(authMiddleware);
@@ -24,7 +24,11 @@ const limitPayments = limitRequests(20, 10 * 60 * 1000, "Demasiados intentos de 
 // Any person of the restaurant: whether it is suspended, to say it instead of showing errors
 router.get("/status", (req, res) => res.json({ success: true, paused: !!req.user?.planPaused }));
 
-router.get("/mine", OWNER, run(async (req, res) => res.json({ success: true, ...(await getMyPlan(req.user!.restaurantId as number)) })));
+router.get("/mine", OWNER, run(async (req, res) => {
+  const restaurantId = req.user!.restaurantId as number;
+  await syncPlanBranches(req.app.get("io"), restaurantId);
+  return res.json({ success: true, ...(await getMyPlan(restaurantId)) });
+}));
 
 // The plan and its price of today. It answers the request itself when they cannot be bought
 async function readPurchase(req: Request, res: Response) {
@@ -34,17 +38,18 @@ async function readPurchase(req: Request, res: Response) {
     res.status(400).json({ success: false, message: "Elige el plan mensual o el anual." });
     return null;
   }
+  await syncPlanBranches(req.app.get("io"), restaurantId);
   const mine = await getMyPlan(restaurantId);
   if (mine.status === "FREE" && !mine.endsAt) {
     res.status(409).json({ success: false, message: "Ahora GoEats es gratis para tu local. No tienes que pagar nada." });
     return null;
   }
-  const offer = await getPlanOffer(plan);
+  const offer = plan === "ANNUAL" ? mine.offer.annual : mine.offer.monthly;
   if (Math.abs(Number(amount) - offer.amount) > 0.001) {
     res.status(409).json({ success: false, code: "PRICE_CHANGED", message: `El precio de este plan ahora es $${offer.amount.toFixed(2)}. Revísalo y paga otra vez.` });
     return null;
   }
-  return { type: RESTAURANT_PLAN as typeof RESTAURANT_PLAN, planName: offer.name, amount: offer.amount, restaurantId };
+  return { type: RESTAURANT_PLAN as typeof RESTAURANT_PLAN, planName: planNameOf(plan), amount: offer.amount, restaurantId, branches: mine.branches };
 }
 
 router.post("/pay", OWNER, limitPayments, run(async (req, res) => {

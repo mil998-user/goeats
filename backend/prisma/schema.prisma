@@ -101,6 +101,7 @@ model Restaurant {
   planFreeUntil                DateTime? // Hasta cuándo es gratis; vacío: sin fecha de fin
   planPaidUntil                DateTime? // Hasta cuándo pagó
   planCreditDays               Int              @default(0) // Días pagados que esperan mientras todo es gratis
+  planBranches                 Int              @default(0) // Sucursales entre las que se reparte lo pagado
   planPausedAt                 DateTime? // Suspendido por no pagar. Es distinto de SUSPENDED, que lo decide GoEats
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
@@ -110,6 +111,14 @@ model Restaurant {
   branches   Restaurant[] @relation("RestaurantBranches")
   reviewNote String?      @db.VarChar(300) // Sucursal rechazada: el motivo, para el dueño
   ownListing Boolean      @default(false) // Sucursal: sale como local independiente y no junto a la marca
+
+  closedByOwner Boolean @default(false) // Sucursal: la cerró su dueño y la puede volver a abrir
+
+  // Sucursal: factura con el RUC de la central y su propio establecimiento
+  invoiceEstab   String? @db.VarChar(3)
+  invoicePoint   String? @db.VarChar(3)
+  invoiceStart   String? @db.VarChar(9)
+  invoiceAddress String? @db.VarChar(190)
 
   applicantId Int?  @unique // El cliente que pidió abrir este local; al aprobarlo pasa a ser su dueño
   applicant   User? @relation("RestaurantApplicant", fields: [applicantId], references: [id], onDelete: SetNull)
@@ -748,6 +757,7 @@ model Invoice {
   // Vacios en las facturas anteriores al 23 dic: no entran en la numeracion unica
   establecimiento   String?   @db.VarChar(3)
   puntoEmision      String?   @db.VarChar(3)
+  direccionEstab    String?   @db.VarChar(190) // La de la sucursal; vacía: la del RUC
   codigoNumerico    String?   @db.VarChar(8)
   xmlFirmado        String?   @db.LongText // Lo que se envia al SRI. Vacio si aun no se ha enviado
   fechaAutorizacion String?
@@ -846,6 +856,7 @@ model SaaSOrder {
   payphoneTransactionId String?
   status                String // "PENDING", "APPROVED", "REJECTED"
   restaurantId          Int? // Suscripción de un local (RESTAURANT_PLAN)
+  branches              Int? // Sucursales que entraron en el precio
   coversFrom            DateTime? // Desde y hasta cuándo cubre
   coversUntil           DateTime?
   createdAt             DateTime  @default(now())
@@ -862,6 +873,7 @@ model PaymentIntent {
   user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   type                String    @db.VarChar(30) // PLUS_SUBSCRIPTION, RESTAURANT_PLAN
   restaurantId        Int?
+  branches            Int? // Sucursales que entraron en el precio
   planName            String
   amountCents         Int // Lo que se debe cobrar, exacto
   status              String    @default("OPEN") @db.VarChar(20) // OPEN, CONFIRMING, PAID, CANCELED, EXPIRED, REVIEW
@@ -901,6 +913,8 @@ model PlatformSetting {
   // Suscripción de los restaurantes
   restaurantMonthlyPrice Float     @default(10)
   restaurantAnnualPrice  Float     @default(100)
+  restaurantBranchMonthlyPrice Float @default(5) // Lo que suma cada sucursal
+  restaurantBranchAnnualPrice  Float @default(50)
   restaurantPromoPercent Int       @default(0) // Descuento en los dos planes
   restaurantPromoEndsAt  DateTime?
   restaurantFreeMode     String    @default("OPEN") @db.VarChar(10) // OPEN sin fecha, DATE hasta un día, MONTHS meses por local

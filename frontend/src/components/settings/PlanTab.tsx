@@ -3,7 +3,7 @@ import React, { useCallback, useState } from "react";
 import { useLive } from "../../hooks/useLive";
 import { apiRequest } from "../../utils/api";
 import { showDate } from "../../utils/dates";
-import { annualSaving, describePlan, planDay, planMoney, type PlanOffer, type PlanState } from "../../utils/restaurantPlan";
+import { annualSaving, describePlan, placesText, planDay, planMoney, priceParts, type PlanOffer, type PlanState } from "../../utils/restaurantPlan";
 import { errorText, useLoad } from "../../utils/useLoad";
 import { useNow } from "../../utils/useNow";
 import { appConfirm } from "../AppDialogs";
@@ -20,8 +20,9 @@ interface Payment {
   createdAt: string;
   coversFrom: string | null;
   coversUntil: string | null;
+  branches: number | null;
 }
-type MyPlan = PlanState & { offer: PlanOffer; payments: Payment[] };
+type MyPlan = PlanState & { branches: number; offer: PlanOffer & { central: Pick<PlanOffer, "monthly" | "annual"> }; payments: Payment[] };
 
 const PAYMENT_TAG: Record<string, [string, string]> = {
   PENDING: ["En revisión", "is-wait"],
@@ -51,6 +52,8 @@ export const PlanTab: React.FC = () => {
   const priceOf = (key: string) => (key === "ANNUAL" ? offer.annual : offer.monthly);
   const plan = PLANS.find((p) => p.key === chosen)!;
   const amount = priceOf(chosen).amount;
+  const [period, central] = chosen === "ANNUAL" ? (["annual", offer.central.annual] as const) : (["monthly", offer.central.monthly] as const);
+  const parts = priceParts(central, offer.branch[period], data.branches);
 
   const cancel = async (id: number) => {
     if (!(await appConfirm("¿Cancelar este pago? Hazlo solo si te equivocaste de comprobante.", "Cancelar pago"))) return;
@@ -70,6 +73,7 @@ export const PlanTab: React.FC = () => {
           <span className={`adm-tag is-${state.tone}`}>{state.tone === "bad" ? "Falta pagar" : state.tone === "wait" ? "Por terminar" : "Al día"}</span>
           <strong>{state.title}</strong>
           <p className="set-note">{state.text}</p>
+          {data.branches > 0 && <p className="set-note">Cubre: {placesText(data.branches).toLowerCase()}. Un solo pago para todos.</p>}
         </div>
       </Block>
 
@@ -88,6 +92,7 @@ export const PlanTab: React.FC = () => {
               );
             })}
           </div>
+          {parts && <p className="set-note" data-testid="plan-parts">{parts}</p>}
           {pending ? (
             <div className="adm-note">
               <span>{pending.paymentMethod === "CARD" ? "Estamos revisando tu pago con tarjeta. No pagues otra vez." : "Estamos revisando tu comprobante. No tienes que hacer nada más."}</span>
@@ -112,6 +117,7 @@ export const PlanTab: React.FC = () => {
       ) : (
         <Block title="Precio después de la etapa gratis" text="Puede cambiar antes de que empiece el cobro.">
           <p className="set-note">{planMoney(offer.monthly.amount)} al mes o {planMoney(offer.annual.amount)} al año. No tienes que pagar nada ahora.</p>
+          <p className="set-note">{priceParts(offer.central.monthly, offer.branch.monthly, data.branches) ?? `Cada sucursal que abras suma ${planMoney(offer.branch.monthly.amount)} al mes o ${planMoney(offer.branch.annual.amount)} al año.`}</p>
         </Block>
       )}
 
@@ -129,6 +135,7 @@ export const PlanTab: React.FC = () => {
                     <div className="adm-meta">
                       <span>{showDate(payment.createdAt)}</span>
                       <span>{METHOD[payment.paymentMethod]}</span>
+                      {!!payment.branches && <span>{placesText(payment.branches)}</span>}
                       {payment.coversFrom && payment.coversUntil && <span>Cubre del {showDate(payment.coversFrom)} al {showDate(payment.coversUntil)}</span>}
                     </div>
                   </div>

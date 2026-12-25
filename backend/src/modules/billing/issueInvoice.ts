@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { Prisma } from "@prisma/client";
+import { Invoice, Prisma } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { getInvoiceAmounts } from "../../services/sri/invoiceLines";
 import { productionAllowed } from "../../services/sri/sri-client";
@@ -7,10 +7,10 @@ import { generateClaveAcceso } from "../../services/sri/sri-utils";
 import { generateInvoiceXml } from "../../services/sri/xml-generator";
 import { hasRealEmail } from "../../utils/validation";
 import { getNextNumber, lockRestaurant } from "../sales/closeOrder";
+import { Invoicer, invoicerFields, readInvoicer } from "./invoicer";
 
 type Tx = Prisma.TransactionClient;
 
-export const NO_ISSUER = "Falta configurar los datos de facturación del restaurante. El dueño los completa en Ajustes, Facturación.";
 export const FINAL_CONSUMER = "9999999999999";
 // Above this amount the SRI asks who the buyer is. To confirm with the accountant
 export const FINAL_CONSUMER_LIMIT = 50;
@@ -30,14 +30,15 @@ export function getBuyerError(identification: string | undefined, total: number)
 export const getEnvironment = (issuer: { ambiente: number }) => (issuer.ambiente === 2 && productionAllowed() ? 2 : 1);
 
 // Invoices older than the numbering of 23 Dec have no establishment: they count too, so no number repeats
-async function getNextSequential(tx: Tx, issuer: { id: number; startSecuencial: string }, series: { tipoAmbiente: number; establecimiento: string; puntoEmision: string }) {
+async function getNextSequential(tx: Tx, { issuer, startSecuencial }: Invoicer, series: { tipoAmbiente: number; establecimiento: string; puntoEmision: string }) {
   const { tipoAmbiente, establecimiento, puntoEmision } = series;
+  const isCentral = establecimiento === issuer.establecimiento;
   const last = await tx.invoice.findFirst({
-    where: { issuerId: issuer.id, tipoAmbiente, OR: [{ establecimiento, puntoEmision }, { establecimiento: null }] },
+    where: { issuerId: issuer.id, tipoAmbiente, OR: [{ establecimiento, puntoEmision }, ...(isCentral ? [{ establecimiento: null }] : [])] },
     orderBy: { secuencial: "desc" },
     select: { secuencial: true },
   });
-  return Math.max(Number(last?.secuencial ?? 0) + 1, Number(issuer.startSecuencial) || 1).toString().padStart(9, "0");
+  return Math.max(Number(last?.secuencial ?? 0) + 1, Number(startSecuencial) || 1).toString().padStart(9, "0");
 }
 
 // Creates the invoice of a sale, or gets it ready to be tried again. It keeps its record, number and key.
@@ -50,16 +51,22 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
       include: {
         docType: { select: { code: true } },
         invoice: true,
-        restaurant: { select: { issuer: true } },
+        restaurant: { select: invoicerFields },
         order: { select: { items: { orderBy: { id: "asc" }, include: { variant: { include: { menuItem: { select: { name: true } } } } } } } },
       },
     });
     if (!sale) throw new InvoiceError(404, "No se encontró la venta.");
-    const { issuer } = sale.restaurant;
-    if (!issuer) throw new InvoiceError(409, NO_ISSUER);
+    const { invoicer, error } = readInvoicer(sale.restaurant);
+    if (!invoicer) throw new InvoiceError(409, error);
+    const { issuer } = invoicer;
 
+    // The queue may be taking this same invoice right now. From here on it waits, and what it did last is what counts:
+    // without this, asking twice at once could erase its reservation and send the invoice two times
+    const [latest] = sale.invoice
+      ? await tx.$queryRaw<Pick<Invoice, "estado" | "xmlFirmado" | "reservadaHasta">[]>`SELECT estado, xmlFirmado, reservadaHasta FROM Invoice WHERE id = ${sale.invoice.id} FOR UPDATE`
+      : [];
     const now = new Date();
-    const old = sale.invoice;
+    const old = sale.invoice && { ...sale.invoice, ...latest };
     if (old) {
       if (old.estado === "AUTORIZADA") throw new InvoiceError(409, "Esta venta ya tiene su factura autorizada.");
       if (old.reservadaHasta && old.reservadaHasta > now) return old;
@@ -84,7 +91,7 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
     if (!amounts) throw new InvoiceError(409, "Los platos de esta venta no suman lo que se cobró, así que no se puede facturar.");
 
     const environment = getEnvironment(issuer);
-    const series = { tipoAmbiente: environment, establecimiento: issuer.establecimiento, puntoEmision: issuer.puntoEmision };
+    const series = { tipoAmbiente: environment, establecimiento: invoicer.establecimiento, puntoEmision: invoicer.puntoEmision };
     // A rejected invoice keeps its number and date. One that never entered the SRI follows the current settings
     const rejected = old?.estado === "RECHAZADA";
     const sameSeries = old?.establecimiento === series.establecimiento && old.puntoEmision === series.puntoEmision;
@@ -92,9 +99,9 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
       !!old?.establecimiento &&
       !!old.puntoEmision &&
       old.tipoAmbiente === environment &&
-      (rejected || (sameSeries && Number(old.secuencial) >= Number(issuer.startSecuencial)));
+      (rejected || (sameSeries && Number(old.secuencial) >= Number(invoicer.startSecuencial)));
     if (keepsNumber) Object.assign(series, { establecimiento: old.establecimiento, puntoEmision: old.puntoEmision });
-    const secuencial = keepsNumber ? old.secuencial : await getNextSequential(tx, issuer, series);
+    const secuencial = keepsNumber ? old.secuencial : await getNextSequential(tx, invoicer, series);
     const codigoNumerico = (keepsNumber && old.codigoNumerico) || crypto.randomInt(100_000_000).toString().padStart(8, "0");
     const fechaEmision = keepsNumber && rejected ? old.fechaEmision : now;
     const claveAcceso = generateClaveAcceso({
@@ -132,6 +139,7 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
         razonSocial: issuer.razonSocial,
         nombreComercial: issuer.nombreEmpresa,
         direccion: issuer.direccion,
+        direccionEstab: invoicer.direccionEstab,
         obligadoContabilidad: issuer.obligadoContabilidad,
         regimen: issuer.regimen,
       },
@@ -146,13 +154,14 @@ export async function issueInvoice(restaurantId: number, saleId: number, clientI
     // A ticket becomes an invoice. Its internal number moves to the sequence of the invoices
     if (sale.docType.code !== "01") {
       const invoiceType = await tx.documentType.findFirstOrThrow({ where: { code: "01" }, orderBy: { id: "asc" } });
-      const numberDoc = await getNextNumber(tx, restaurantId, invoiceType.id, parseInt(issuer.startSecuencial, 10));
+      const numberDoc = await getNextNumber(tx, restaurantId, invoiceType.id, parseInt(invoicer.startSecuencial, 10));
       await tx.sale.update({ where: { id: sale.id }, data: { docTypeId: invoiceType.id, numberDoc } });
     }
     if (client.id !== sale.clientId) await tx.sale.update({ where: { id: sale.id }, data: { clientId: client.id } });
 
     const data = {
       ...series,
+      direccionEstab: invoicer.direccionEstab,
       secuencial,
       codigoNumerico,
       claveAcceso,

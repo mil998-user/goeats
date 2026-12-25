@@ -14,7 +14,7 @@ import { pushToStaff } from "../push/notices.service";
 // Only approved, active restaurants are visible to the public (marketplace, catalog, QR)
 import { getSessionUser } from "../../middlewares/auth";
 import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
-import { startRestaurantPlan } from "../restaurant-plan/restaurantPlan.service";
+import { startRestaurantPlan, syncPlanOf } from "../restaurant-plan/restaurantPlan.service";
 import { NotificationService } from "../notifications/notification.service";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
 import { isPrepaidOrder } from "../delivery/deliveryMoney";
@@ -170,7 +170,7 @@ export async function getRestaurantById(req: Request, res: Response, next: NextF
         issuer: true,
         categories: true,
         subcategories: true,
-        parent: { select: { id: true, name: true, ...LOOK } },
+        parent: { select: { id: true, name: true, ...LOOK, issuer: true } },
       },
     });
 
@@ -178,7 +178,12 @@ export async function getRestaurantById(req: Request, res: Response, next: NextF
       return res.status(404).json({ success: false, message: "Restaurant not found" });
     }
 
-    return res.status(200).json({ success: true, restaurant: hideRestaurantSecrets(restaurant) });
+    // A branch works with the RUC of its central
+    const { issuer: centralIssuer, ...parent } = restaurant.parent ?? { issuer: null };
+    return res.status(200).json({
+      success: true,
+      restaurant: hideRestaurantSecrets({ ...restaurant, issuer: restaurant.parent ? centralIssuer : restaurant.issuer, parent: restaurant.parent && parent }),
+    });
   } catch (error) {
     next(error);
   }
@@ -326,6 +331,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         categories: categoryIds ? { set: categoryIds.map((cid: number) => ({ id: cid })) } : undefined,
         subcategories: subcategoryIds ? { set: subcategoryIds.map((sid: number) => ({ id: sid })) } : undefined,
         isActive: req.user?.role === "SUPER_ADMIN" ? isActive : undefined, // Only SuperAdmin can activate/deactivate
+        closedByOwner: req.user?.role === "SUPER_ADMIN" && typeof isActive === "boolean" ? false : undefined,
         status: (req.user?.role === "SUPER_ADMIN" && req.body.status) ? req.body.status : undefined,
       },
       include: {
@@ -341,6 +347,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       await prisma.user.updateMany({ where: { restaurantId: restaurant.id, role: "RESTAURANT_OWNER" }, data: { isActive: true } });
       await startRestaurantPlan(restaurant.id);
     }
+    if (req.user?.role === "SUPER_ADMIN") await syncPlanOf(req.app.get("io"), restaurant.id);
     // Local apagado, rechazado o suspendido: su personal deja de recibir avisos en tiempo real
     if (!restaurant.isActive || restaurant.status === "REJECTED" || restaurant.status === "SUSPENDED") {
       await disconnectPlaces(req, restaurant.id);
@@ -1475,6 +1482,7 @@ export async function approveRestaurant(req: Request, res: Response, next: NextF
       data: { isActive: true },
     });
     await startRestaurantPlan(id);
+    await syncPlanOf(req.app.get("io"), id);
 
     tellCentral(req, restaurant, "Tu sucursal fue aprobada", `${restaurant.name} ya sale en GoEats.`);
 
@@ -1551,6 +1559,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       notifyAccount(req.app.get("io"), restaurant.applicant.id);
     }
     tellCentral(req, restaurant, "Revisa tu sucursal", `${restaurant.name}: ${reason}`.slice(0, 200));
+    await syncPlanOf(req.app.get("io"), id);
     await disconnectPlaces(req, id);
 
     // Enviar correo de rechazo con el motivo

@@ -2411,7 +2411,7 @@ Primera de tres entregas. El plan completo está en `PLAN_SUCURSALES.md`.
 - Servidor: `modules/branches`, `utils/branches.ts`. Pantallas: `BranchesTab`, `BranchSwitcher`, `utils/workplace.ts`. Migración: `20261229090000_sucursales` (solo agrega).
 - Pruebas: `tests/api/sucursales.test.mjs` y `frontend/tests/workplace.test.mjs`.
 
-Pendiente: cobro, facturas y reportes juntos (tercera entrega). Hasta entonces las sucursales no se cobran.
+El cobro, las facturas y los reportes están en la tercera entrega.
 
 ## Sucursales: el pedido va al local más cercano (25/12/2026)
 
@@ -2427,3 +2427,28 @@ Segunda de tres entregas.
 - Si ningún local llega, el paso de entrega lo dice con los kilómetros.
 - Migración: `20261230090000_sucursal_junto_a_la_marca` (solo agrega `ownListing`). Ruta: `PATCH /api/branches/:id/listing`.
 - Pruebas: `tests/api/sucursales.test.mjs` y `frontend/tests/branches.test.mjs`.
+
+## Sucursales: un solo pago, facturas y reportes (25/12/2026)
+
+Tercera y última entrega.
+
+**Suscripción**
+
+- El dueño hace un solo pago: el precio de la central más el de cada sucursal aprobada y abierta. Una en revisión no se cobra.
+- El super administrador cambia el precio por sucursal, al mes y al año, en **Suscripciones**. Empieza en $5 y $50 como ejemplo. Con 0 no se cobra.
+- Si se abre o se cierra una sucursal con tiempo ya pagado, ese tiempo se reparte: con más locales la fecha se acerca, con menos se aleja. El dueño ve la fecha nueva antes de crear la sucursal y recibe un aviso cuando cambia.
+- En **Ajustes, Sucursales**, el dueño puede **cerrar** una sucursal para dejar de pagarla y abrirla de nuevo. No se cierra con pedidos en curso ni con una caja abierta.
+
+**Facturas**
+
+- Cada sucursal factura con el RUC y la firma de la central, y con su propio número de establecimiento y dirección. Se ponen en **Ajustes, Facturación**, trabajando en esa sucursal.
+- Sin ese número la sucursal no factura, pero puede vender con nota de venta.
+- **Por confirmar con el contador antes de emitir facturas reales**: que cada sucursal conste en el RUC con ese establecimiento y esa dirección.
+- Corregido: pedir dos veces la misma factura en el mismo instante podía enviarla dos veces al SRI, con el mismo número.
+
+**Reportes**
+
+- El dueño con sucursales ve **Todos tus locales** al inicio de Reportes: ventas por local y por canal, el total de la marca y lo más vendido entre todos. El encargado solo ve su local.
+
+Migración: `20261231090000_dinero_de_las_sucursales` (solo agrega columnas). Rutas nuevas: `POST /api/branches/:id/close`, `POST /api/branches/:id/open` y `GET /api/reports/branches`.
+Pruebas: `tests/api/sucursales-dinero.test.mjs`, `tests/api/suscripcion.test.mjs` y `tests/unit/restaurantPlan.test.ts`.

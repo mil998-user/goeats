@@ -27,6 +27,64 @@ function getReportRange(startDate: unknown, endDate: unknown) {
   return { start, end };
 }
 
+const emptyChannels = () => ({ REGISTER: { count: 0, total: 0 }, TAKEOUT: { count: 0, total: 0 }, DELIVERY: { count: 0, total: 0 } });
+// Online orders delivered before 22 Dec 2026 have no sale: they count too
+const withoutSale = (restaurantId: number | { in: number[] }, start: Date, end: Date) =>
+  prisma.order.findMany({
+    where: { restaurantId, status: "DELIVERED", sale: null, type: { in: ["DELIVERY", "TAKEOUT"] }, updatedAt: { gte: start, lte: end } },
+    select: { restaurantId: true, type: true, total: true, shippingCost: true },
+  });
+const foodOf = (order: { total: number; shippingCost: number | null }) => Math.max(0, order.total - (order.shippingCost || 0));
+
+// The central and its branches, one by one and together. Only the owner sees it, from any of them
+export async function getBranchesReport(req: Request, res: Response, next: NextFunction) {
+  try {
+    const centralId = req.user!.restaurantId as number;
+    const { start, end } = getReportRange(req.query.startDate, req.query.endDate);
+    const places = await prisma.restaurant.findMany({ where: { OR: [{ id: centralId }, { parentId: centralId }] }, orderBy: { id: "asc" }, select: { id: true, name: true, parentId: true } });
+    const restaurantId = { in: places.map((place) => place.id) };
+    const [sales, online, items] = await Promise.all([
+      prisma.sale.groupBy({ by: ["restaurantId", "channel"], where: { restaurantId, createdAt: { gte: start, lte: end } }, _sum: { total: true }, _count: { _all: true } }),
+      withoutSale(restaurantId, start, end),
+      prisma.orderItem.findMany({
+        where: { order: { restaurantId, createdAt: { gte: start, lte: end }, status: "DELIVERED" } },
+        select: { quantity: true, price: true, variant: { select: { id: true, sourceId: true, name: true, menuItem: { select: { name: true } } } } },
+      }),
+    ]);
+
+    type Row = { channels: ReturnType<typeof emptyChannels>; count: number; total: number };
+    const rows = new Map<number, Row>(places.map((place) => [place.id, { channels: emptyChannels(), count: 0, total: 0 }]));
+    const all: Row = { channels: emptyChannels(), count: 0, total: 0 };
+    const add = (place: number, channel: keyof Row["channels"], count: number, total: number) => {
+      for (const row of [rows.get(place) as Row, all]) {
+        for (const part of [row, row.channels[channel]]) {
+          part.count += count;
+          part.total = roundMoney(part.total + total);
+        }
+      }
+    };
+    for (const sale of sales) add(sale.restaurantId, sale.channel, sale._count._all, sale._sum.total ?? 0);
+    for (const order of online) add(order.restaurantId, order.type === "DELIVERY" ? "DELIVERY" : "TAKEOUT", 1, foodOf(order));
+
+    // The same dish of the brand is one line, wherever it was sold
+    const products = new Map<number, { id: number; name: string; quantity: number; total: number }>();
+    for (const { quantity, price, variant } of items) {
+      const id = variant.sourceId ?? variant.id;
+      const line = products.get(id) ?? { id, name: `${variant.menuItem.name} (${variant.name})`, quantity: 0, total: 0 };
+      products.set(id, { ...line, quantity: line.quantity + quantity, total: roundMoney(line.total + price * quantity) });
+    }
+
+    return res.status(200).json({
+      success: true,
+      places: places.map(({ id, name, parentId }) => ({ id, name, isCentral: !parentId, ...(rows.get(id) as Row) })).sort((a, b) => b.total - a.total),
+      total: all,
+      products: [...products.values()].sort((a, b) => b.total - a.total).slice(0, 10),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getDashboardData(req: Request, res: Response, next: NextFunction) {
   try {
     const restaurantId = req.restaurantId;
@@ -188,18 +246,14 @@ export async function getSalesReport(req: Request, res: Response, next: NextFunc
     const totalDiscounts = sales.reduce((sum, s) => sum + s.discount, 0);
     const totalTaxes = sales.reduce((sum, s) => sum + s.taxValue, 0);
 
-    // Online orders delivered before 22 Dec have no sale: they count too (same as the dashboard)
-    const online = await prisma.order.findMany({
-      where: { restaurantId, status: "DELIVERED", sale: null, type: { in: ["DELIVERY", "TAKEOUT"] }, updatedAt: { gte: start, lte: end } },
-      select: { type: true, total: true, shippingCost: true },
-    });
-    const channels = { REGISTER: { count: 0, total: 0 }, TAKEOUT: { count: 0, total: 0 }, DELIVERY: { count: 0, total: 0 } };
+    const online = await withoutSale(restaurantId, start, end);
+    const channels = emptyChannels();
     const add = (channel: keyof typeof channels, total: number) => {
       channels[channel].count += 1;
       channels[channel].total = roundMoney(channels[channel].total + total);
     };
     for (const sale of sales) add(sale.channel, sale.total);
-    for (const order of online) add(order.type === "DELIVERY" ? "DELIVERY" : "TAKEOUT", Math.max(0, order.total - (order.shippingCost || 0)));
+    for (const order of online) add(order.type === "DELIVERY" ? "DELIVERY" : "TAKEOUT", foodOf(order));
     const onlineTotal = roundMoney(channels.TAKEOUT.total + channels.DELIVERY.total);
 
     return res.status(200).json({

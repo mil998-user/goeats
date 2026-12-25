@@ -8,6 +8,7 @@ import { EmptyState } from "../components/EmptyState";
 import { usePrinting } from "../context/usePrinting";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
+import { BranchesReport } from "../components/BranchesReport";
 import { RestaurantRatings } from "../components/RestaurantRatings";
 import {
   TrendingUp,
@@ -199,6 +200,8 @@ export const Reports: React.FC = () => {
           />
         </div>
       </div>
+
+      <BranchesReport startDate={startDate} endDate={endDate} />
 
       {/* KPI Cards */}
       <div style={{

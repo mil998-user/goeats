@@ -1,11 +1,13 @@
 // The owner opens branches and follows their approval
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { ExternalLink, Plus } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { canOpenBranch, useBranches, type Branch } from "../../hooks/useBranches";
 import { apiRequest } from "../../utils/api";
-import { errorText } from "../../utils/useLoad";
+import { newBranchText, type PlanOffer, type PlanState } from "../../utils/restaurantPlan";
+import { errorText, useLoad } from "../../utils/useLoad";
 import { openPlace } from "../../utils/workplace";
+import { appConfirm } from "../AppDialogs";
 import { AdminModal } from "../admin/AdminModal";
 import { MapPicker } from "../MapPicker";
 import { Field, LoadError, Loading, ModalFoot } from "./parts";
@@ -30,9 +32,10 @@ const LISTINGS = [
   { own: true, name: "Como local independiente", text: "Sale aparte, con su propio nombre y enlace. El cliente la elige y pide directamente ahí." },
 ];
 
-const tagOf = ({ isCentral, status, isActive }: Branch): [string, string] =>
+const tagOf = ({ isCentral, status, isActive, closedByOwner }: Branch): [string, string] =>
   isCentral ? ["Central", ""]
     : status === "REJECTED" ? ["Rechazada", "is-bad"]
+    : closedByOwner && status !== "SUSPENDED" ? ["Cerrada por ti", ""]
     : status === "SUSPENDED" || !isActive ? ["Cerrada por GoEats", "is-bad"]
     : status === "PENDING" || status === "UNDER_REVIEW" ? ["En revisión", "is-wait"]
     : ["Activa", "is-good"];
@@ -40,6 +43,8 @@ const tagOf = ({ isCentral, status, isActive }: Branch): [string, string] =>
 export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
   const { user } = useAuth();
   const { branches, error, reload } = useBranches(user?.id);
+  const loadPlan = useCallback((): Promise<PlanState & { withOneMore: string | null; offer: PlanOffer }> => apiRequest("/restaurant-plan/mine"), []);
+  const { data: plan } = useLoad(loadPlan, ["restaurant", "plans"]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState(false);
@@ -63,6 +68,26 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
       await reload();
     } catch (err) {
       setProblem(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // A closed branch is not charged
+  const setOpen = async (branch: Branch, open: boolean) => {
+    const question = open
+      ? `¿Abrir ${branch.name}? Los clientes la vuelven a ver ahora mismo.${plan ? ` ${newBranchText(plan, false)}` : ""}`
+      : `¿Cerrar ${branch.name}? Los clientes dejan de verla, su personal no puede entrar y ya no se cobra. Su menú y sus ventas se guardan, y la abres cuando quieras.`;
+    if (!(await appConfirm(question, open ? "Abrir" : "Cerrar sucursal"))) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/branches/${branch.id}/${open ? "open" : "close"}`, { method: "POST" });
+      const central = branches?.find((place) => place.isCentral);
+      if (!open && central && branch.id === user?.restaurantId) return openPlace(central, "/settings?tab=sucursales");
+      onDone(open ? "Sucursal abierta" : "Sucursal cerrada");
+      await reload();
+    } catch (err) {
+      alert(errorText(err));
     } finally {
       setSaving(false);
     }
@@ -120,11 +145,13 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
                 </div>
                 <div className="adm-row-end">
                   {branch.status === "REJECTED" && !branch.isCentral && <button type="button" className="adm-btn is-dark" onClick={() => open(toDraft(branch))}>Corregir y enviar</button>}
-                  {!branch.isCentral && branch.status !== "REJECTED" && <button type="button" className="adm-btn" onClick={() => { setProblem(""); setListing(branch); }}>Cómo se muestra</button>}
+                  {!branch.isCentral && branch.status !== "REJECTED" && !branch.closedByOwner && <button type="button" className="adm-btn" onClick={() => { setProblem(""); setListing(branch); }}>Cómo se muestra</button>}
                   {isPublic && <a className="adm-btn" href={`/r/${branch.slug}?local=${branch.slug}`} target="_blank" rel="noreferrer">Ver carta <ExternalLink size={15} aria-hidden="true" /></a>}
                   {branch.id === user?.restaurantId
                     ? <span className="adm-tag">Estás aquí</span>
                     : canOpenBranch(branch) && <button type="button" className="adm-btn" onClick={() => openPlace(branch, "/settings")}>Trabajar aquí</button>}
+                  {!branch.isCentral && isPublic && <button type="button" className="adm-btn is-danger" disabled={saving} onClick={() => setOpen(branch, false)}>Cerrar</button>}
+                  {tag === "Cerrada por ti" && <button type="button" className="adm-btn is-dark" disabled={saving} onClick={() => setOpen(branch, true)}>Abrir de nuevo</button>}
                 </div>
               </li>
             );
@@ -168,6 +195,7 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
                 <span>Punto en el mapa</span>
                 <MapPicker lat={draft.mapLatitude} lng={draft.mapLongitude} label={draft.name || "Sucursal"} height="260px" onSelect={(mapLatitude, mapLongitude) => set({ mapLatitude, mapLongitude })} />
               </div>
+              {plan && !draft.id && <p className="adm-note" style={{ margin: 0 }} data-testid="branch-price">{newBranchText(plan)}</p>}
               {problem && <p className="adm-note is-bad" role="alert" style={{ margin: 0 }}>{problem}</p>}
             </div>
             <ModalFoot saving={saving} label={draft.id ? "Enviar otra vez" : "Crear sucursal"} onCancel={() => open(null)} />

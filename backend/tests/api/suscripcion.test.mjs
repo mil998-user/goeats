@@ -39,7 +39,7 @@ before(async () => {
 after(async () => {
   if (opts.skip) return;
   assert.equal((await save()).status, 200);
-  await db.restaurant.update({ where: { id }, data: { isActive: false } });
+  await db.restaurant.updateMany({ where: { OR: [{ id }, { parentId: id }] }, data: { isActive: false } });
   await db.$disconnect();
 });
 
@@ -142,4 +142,54 @@ test("el dueño puede abrir el pago con tarjeta y otro no lo puede ver", opts, a
   assert.equal((await api("GET", `/api/payments/${res.json.payment.id}`, { token: owner.token })).status, 200);
   const other = await newCustomer("miron");
   assert.equal((await api("GET", `/api/payments/${res.json.payment.id}`, { token: other.token })).status, 404);
+});
+
+test("un solo pago cubre la central y sus sucursales, y el tiempo pagado se reparte", opts, async () => {
+  for (const bad of [{ branchMonthlyPrice: -1 }, { branchMonthlyPrice: null }, { branchMonthlyPrice: 5, branchAnnualPrice: 61 }]) assert.equal((await save(bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await save({ monthlyPrice: 10, annualPrice: 100, promoPercent: 0, branchMonthlyPrice: 5, branchAnnualPrice: 50 })).status, 200);
+  await setDates({ planFreeUntil: inDays(-40), planPaidUntil: inDays(30), planPausedAt: null });
+  let plan = await mine();
+  assert.deepEqual([plan.branches, plan.offer.monthly.amount], [0, 10]);
+  near(plan.endsAt, inDays(30));
+  near(plan.withOneMore, inDays(20));
+
+  const created = await api("POST", "/api/branches", { token: owner.token, body: { name: `Norte ${slug}`, address: "Av. Norte", phone: "0991234567", mapLatitude: -0.1, mapLongitude: -78.48 } });
+  assert.equal(created.status, 201, created.text);
+  const branch = created.json.branch.id;
+  assert.equal((await mine()).branches, 0, "mientras GoEats la revisa no se cobra");
+  assert.equal((await api("POST", `/api/restaurants/${branch}/approve`, { token: admin.token, body: {} })).status, 200);
+  plan = await mine();
+  assert.deepEqual([plan.branches, plan.offer.monthly.amount, plan.offer.annual.amount, plan.offer.branch.monthly.amount], [1, 15, 150, 5]);
+  near(plan.endsAt, inDays(20));
+  const row = (await all()).restaurants.find((r) => r.id === id);
+  assert.equal(row.branches, 1);
+  assert.equal((await api("GET", "/api/site/terms")).json.restaurantPlan.branch.monthly.regular, 5);
+
+  // The price of before no longer pays for both
+  assert.equal((await transfer({ plan: "MONTHLY", amount: 10 })).status, 409);
+  assert.equal((await transfer({ plan: "MONTHLY", amount: 15 })).status, 201);
+
+  // The owner closes it while the payment waits: what was paid for two lasts longer for one
+  const door = (action, who = owner) => api("POST", `/api/branches/${branch}/${action}`, { token: who.token, body: {} });
+  assert.equal((await door("open")).status, 409);
+  const order = await db.order.create({ data: { restaurantId: branch, type: "TAKEOUT", status: "PREPARING", customerName: "Cliente", total: 5 } });
+  assert.equal((await door("close")).status, 409, "con un pedido en curso no se cierra");
+  await db.order.update({ where: { id: order.id }, data: { status: "CANCELLED" } });
+  assert.equal((await door("close")).status, 200);
+  assert.equal((await api("GET", `/api/restaurants/public/catalog/${created.json.branch.slug}`)).status, 404);
+  near((await mine()).endsAt, inDays(30));
+  assert.equal((await answer("approve")).status, 200);
+  plan = await mine();
+  const days = (new Date(plan.endsAt) - Date.now()) / DAY;
+  assert.ok(days > 30 + 28 * 1.5 - 1 && days < 30 + 31 * 1.5 + 1, `${days} días`);
+  assert.deepEqual([plan.payments[0].branches, plan.payments[0].amount], [1, 15]);
+
+  // It opens again when the owner wants, but not when GoEats closed it
+  assert.equal((await door("open")).status, 200);
+  assert.equal((await mine()).branches, 1);
+  assert.equal((await api("GET", `/api/restaurants/public/catalog/${created.json.branch.slug}`)).status, 200);
+  assert.equal((await api("PUT", `/api/restaurants/${branch}`, { token: admin.token, body: { isActive: false } })).status, 200);
+  assert.equal((await mine()).branches, 0);
+  assert.equal((await door("open")).status, 409);
+  assert.equal((await save()).status, 200);
 });
