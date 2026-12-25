@@ -114,6 +114,9 @@ export const sumChoices = (choices: DishChoice[] | undefined) => (choices || [])
 export const sumUnits = (group: OptionGroup, choices: DishChoice[] | undefined) =>
   (choices || []).reduce((sum, choice) => sum + (choice.group === group.name ? choice.units ?? 0 : 0), 0);
 
+// The box to fill that a portion is, or nothing
+export const boxOf = (raw: string | null | undefined, variantId: number) => readGroups(raw, variantId).find((group) => group.different && group.units);
+
 // How many different ones a box takes: "3 rollos". With almost everything sold out, the ones that are left
 export const differentChoices = ({ units = 0, step = 1, max, choices }: OptionGroup) => Math.min(max, units / step, choices.filter((choice) => !choice.soldOut).length);
 

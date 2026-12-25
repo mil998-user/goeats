@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
-import { choiceText, composeKitchenNote, describeChoices, getMissingGroup, getSoldOut, hasAlcohol, includedChoices, lineKey, readDishOptions, readGroups, readIncluded, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { boxOf, choiceText, composeKitchenNote, describeChoices, getMissingGroup, getSoldOut, hasAlcohol, includedChoices, lineKey, readDishOptions, readGroups, readIncluded, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
@@ -33,6 +33,7 @@ import { StarAverage } from "../components/Stars";
 import { ReserveTable } from "../components/ReserveTable";
 import { TableActions, TableService, type TableNotice, type TableOrderStatus } from "../components/TableService";
 import { BrandLogo } from "../components/BrandLogo";
+import { BoxSizes } from "../components/BoxSizes";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
 import { BirthdayBox } from "../components/checkout/BirthdayBox";
 import { dayText, getGiftProblem, giftOptions, giftPrice, type GiftOffer } from "../utils/birthdayGift";
@@ -204,6 +205,8 @@ function dropSavedCart(key: string) {
   }
 }
 
+// A box with several sizes: they are compared side by side instead of in a list
+const isBoxDish = (item: MenuItem) => item.variants.length > 2 && item.variants.every((variant) => boxOf(variant.options, variant.id));
 const someDishes = (names: string[]) => [...new Set(names)].join(", ");
 
 // Another restaurant starts from zero. Another place of the same brand does not: it changes inside the page
@@ -2138,12 +2141,14 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
                   <div className="pc-dishes">
                     {cat.items.map((item) => (
-                      <article key={item.id} className={item.image ? "pc-dish pc-dish--photo" : "pc-dish"}>
+                      <article key={item.id} className={`pc-dish${item.image ? " pc-dish--photo" : ""}${!menuOnly && isBoxDish(item) ? " pc-dish--box" : ""}`}>
                         <div className="pc-dish-text">
+                          <div className="box-head">
                           <h3 className="pc-dish-name">{item.name}{item.adultsOnly && <span className="tag-adults">+18</span>}</h3>
                           {item.description && <p className="pc-dish-desc">{item.description}</p>}
                           {readIncluded(item.variants[0]?.options).length > 0 && <p className="pc-dish-desc">{describeChoices(includedChoices(item.variants[0].options))}</p>}
                           {item.sale?.label && <p className="pc-when"><Clock size={16} aria-hidden="true" />{item.sale.label}</p>}
+                          </div>
 
                           {/* Presentaciones y precios: cada una se agrega al pedido */}
                           <div className="pc-dish-prices">
@@ -2152,7 +2157,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                                 <span>{v.name === "Unidad" ? "Precio" : v.name}{readGroups(v.options, v.id).map((group) => <small key={group.name}>{group.units ? `${group.name}: ${group.max === 1 ? "1 a tu elección" : `hasta ${group.max} a tu elección`}` : `${group.name}: ${group.choices.filter((choice) => !choice.soldOut).map((choice) => choice.name).join(", ")}`}</small>)}</span>
                                 <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}{v.plusPrice && <small>Con Plus ${v.plusPrice.toFixed(2)}</small>}</strong>
                               </p>
-                            )) : item.variants.map((v) => (
+                            )) : isBoxDish(item) ? (
+                              <BoxSizes dish={item.name} sizes={item.variants} closed={item.sale?.open === false} onPick={(v, button) => pickDish(v, item, button)} />
+                            ) : item.variants.map((v) => (
                               <button key={v.id} className="price-pill" disabled={!!getSoldOut(v) || item.sale?.open === false} onClick={(e) => pickDish(v, item, e.currentTarget)} aria-label={getSoldOut(v) ? `${item.name} ${v.name}: ${getSoldOut(v)}` : `Agregar ${item.name} ${v.name} al pedido`}>
                                 <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
                                 <span className="price-pill-name">{getSoldOut(v) ? (v.name === "Unidad" ? getSoldOut(v) : `${v.name}: ${getSoldOut(v)!.toLowerCase()}`) : v.name === "Unidad" ? "Agregar" : v.name}</span>
