@@ -24,6 +24,7 @@ interface Props {
 const START: [number, number] = [-1.45, -78.6];
 const START_ZOOM = 6;
 const EXACT_ZOOM = 14; // Farther than this a touch would mark a point blocks away
+const ROUGH_METERS = 500; // A computer without GPS guesses from its internet connection, sometimes another city
 const COORDS_EPSILON = 0.000001;
 
 export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onSelect, restaurant, height = "320px" }) => {
@@ -59,13 +60,18 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onS
     placeRef.current = place;
   });
 
-  // Only the real GPS of the device: a point guessed from the internet connection can be km away
+  // A guessed point only moves the map there: the person marks the exact one
   const locate = async () => {
     setLocating(true);
     setStatus(null);
     try {
       const { coords } = await readPosition(true).catch(() => readPosition(false));
       const point = { lat: coords.latitude, lng: coords.longitude };
+      if (coords.accuracy > ROUGH_METERS) {
+        mapRef.current?.setView(point, coords.accuracy > 5000 ? 11 : EXACT_ZOOM);
+        setStatus({ text: "Tu aparato solo dio una zona aproximada y puede ser otra ciudad. Busca tu calle y ciudad, o toca tu puerta en el mapa.", bad: true });
+        return;
+      }
       mapRef.current?.setView(point, 17);
       void place(point);
     } catch {
