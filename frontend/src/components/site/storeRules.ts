@@ -13,6 +13,8 @@ export interface PublicRestaurant {
   logo?: string | null;
   coverImage?: string | null;
   promoText?: string | null;
+  mapLatitude?: number | null;
+  mapLongitude?: number | null;
   openingHours?: string | null;
   ordersThisWeek?: number;
   ratingAverage?: number | null;

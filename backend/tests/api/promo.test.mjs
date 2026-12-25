@@ -104,7 +104,7 @@ test("un local nuevo sale en la lista cuando tiene su primera promoción y ya no
 
   const own = await login(slug, TEST_PASSWORD);
   const mine = async () => (await api("GET", "/api/promotions/mine", { token: own.token })).json;
-  assert.deepEqual([(await mine()).active, (await mine()).hidden], [0, true]);
+  assert.deepEqual([(await mine()).active, (await mine()).hidden, (await mine()).noPoint], [0, true, true]);
   const cat = (await api("POST", "/api/menu/categories", { token: own.token, body: { name: "Carta" } })).json.category;
   const item = (await api("POST", "/api/menu/items", { token: own.token, body: { name: "Plato", categoryId: cat.id } })).json.menuItem;
   const created = await api("POST", "/api/menu/variants", { token: own.token, body: { menuItemId: item.id, name: "Unidad", price: 5, promoPrice: 4, plusPromoPrice: 3.5, promoEndsAt: inDays(2) } });

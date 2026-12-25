@@ -1,0 +1,31 @@
+/* Where the order goes: one line over the restaurants and its window (the window reuses .dop) */
+.plc { display: flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plc svg { flex: none; }
+.plc span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plc i { font-style: normal; }
+.plc u { flex: none; font-weight: 700; text-underline-offset: 4px; }
+.plc-none { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px 0; font-size: 19px; }
+.plc-none p { margin: 0; }
+.plc-none > button { min-height: 48px; padding: 0 22px; border: 1px solid currentColor; border-radius: var(--r-ctl); background: #ffffff; color: inherit; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.plc:focus-visible, .plc-none > button:focus-visible, .plc-list a:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+
+/* A small phone keeps the room for the address */
+@media (max-width: 420px) {
+  .plc i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .plc { gap: 8px; font-size: 16px; }
+}
+
+.plc-box .dop-head h2 { font-size: 22px; line-height: 1.2; }
+.plc-box .mp-field input { border: 1px solid var(--po-line); background: #ffffff; }
+.plc-box .dop-body { padding-top: 16px; }
+.plc-ok { justify-content: center; }
+.plc-ok:disabled { background: var(--po-soft); color: var(--text-secondary); cursor: not-allowed; }
+.plc-list ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.plc-list li > :is(button, a) { display: grid; gap: 2px; width: 100%; min-height: 60px; padding: 10px 16px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: #ffffff; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.plc-list li > button[aria-pressed="true"] { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
+.plc-list li strong { font-weight: 800; }
+.plc-list li span { overflow-wrap: anywhere; font-size: 15px; color: var(--text-secondary); }
+.plc-list > p { margin: 12px 0 0; font-size: 14px; color: var(--text-secondary); }
+.plc-list > .plc-error { margin: 0 0 12px; font-weight: 700; color: var(--brand-red); }
+.plc-new { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 8px; color: inherit; font-weight: 700; }
+@media (min-width: 640px) { .plc-box { width: 560px; } }

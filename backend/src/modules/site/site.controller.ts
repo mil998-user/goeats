@@ -13,16 +13,19 @@ const MAX_DISHES = 12;
 const MAX_PER_RESTAURANT = 3;
 const CACHE_MS = 30_000;
 
-let kept: { expiresAt: number; version: number; dishes: unknown[] } | null = null;
+const MAX_KEPT = 50;
 
-async function findPromoDishes(now: Date) {
+// One answer per group of restaurants asked for; "" is the whole country
+const kept = new Map<string, { expiresAt: number; version: number; dishes: unknown[] }>();
+
+async function findPromoDishes(now: Date, only?: number[]) {
   const variants = await prisma.menuItemVariant.findMany({
     where: {
       promoPrice: { not: null },
       promoEndsAt: { gt: now },
       menuItem: {
         isActive: true,
-        category: { restaurant: { ...PUBLIC_RESTAURANT, needsFirstPromo: false } },
+        category: { restaurant: { ...PUBLIC_RESTAURANT, needsFirstPromo: false, ...(only && { id: { in: only } }) } },
       },
     },
     select: {
@@ -67,16 +70,27 @@ async function findPromoDishes(now: Date) {
   });
 }
 
-export async function getPromoDishes(_req: Request, res: Response, next: NextFunction) {
+export async function getPromoDishes(req: Request, res: Response, next: NextFunction) {
   try {
     const now = new Date();
+    // ?locales=1,2: only the restaurants that reach the visitor
+    const wanted = req.query.locales;
+    if (wanted !== undefined && (typeof wanted !== "string" || !/^\d{1,9}(,\d{1,9}){0,199}$/.test(wanted))) {
+      return res.status(400).json({ success: false, message: "La lista de locales no es válida." });
+    }
+    const only = wanted?.split(",").map(Number).sort((a, b) => a - b);
+    const key = only?.join() ?? "";
     // A change in any menu moves the version, so nobody sees an old price for long
-    if (kept && kept.version === publicListVersion() && kept.expiresAt > now.getTime()) {
-      return res.json({ success: true, dishes: kept.dishes });
+    const known = kept.get(key);
+    if (known && known.version === publicListVersion() && known.expiresAt > now.getTime()) {
+      return res.json({ success: true, dishes: known.dishes });
     }
     const version = publicListVersion();
-    const dishes = await findPromoDishes(now);
-    if (version === publicListVersion()) kept = { expiresAt: now.getTime() + CACHE_MS, version, dishes };
+    const dishes = await findPromoDishes(now, only);
+    if (version === publicListVersion()) {
+      if (kept.size >= MAX_KEPT) kept.clear();
+      kept.set(key, { expiresAt: now.getTime() + CACHE_MS, version, dishes });
+    }
     return res.json({ success: true, dishes });
   } catch (error) {
     next(error);

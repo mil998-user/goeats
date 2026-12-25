@@ -447,7 +447,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
 export async function getPublicRestaurantList(req: Request, res: Response, next: NextFunction) {
   try {
     const kept = readPublicList();
-    if (kept) return res.status(200).json({ success: true, restaurants: kept });
+    if (kept) return res.status(200).json({ success: true, restaurants: kept, maxDeliveryKm: MAX_DELIVERY_KM });
     const asOf = publicListVersion();
 
     const startOfWeek = new Date();
@@ -466,6 +466,9 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
         coverImage: true,
         description: true,
         address: true,
+        // Each phone works out by itself which ones reach it: the place of a visitor is never sent here
+        mapLatitude: true,
+        mapLongitude: true,
         phone: true,
         createdAt: true,
         samePriceAsLocal: true,
@@ -520,7 +523,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
     }));
     keepPublicList(list, asOf);
 
-    return res.status(200).json({ success: true, restaurants: list });
+    return res.status(200).json({ success: true, restaurants: list, maxDeliveryKm: MAX_DELIVERY_KM });
   } catch (error) {
     next(error);
   }

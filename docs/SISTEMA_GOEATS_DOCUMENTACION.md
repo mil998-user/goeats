@@ -2384,3 +2384,15 @@ GoEats es para todo el Ecuador y después para otros países. Ningún texto, tí
 - **Categoría "Comida típica":** su código interno sigue siendo `lojana` porque está guardado en los gustos de los clientes.
 
 **Todavía depende del Ecuador:** hora (`America/Guayaquil`), dólares, IVA y facturas del SRI, cédula y RUC, celulares, PayPhone y el buscador de calles (`streetSearch.ts`). Hay que resolverlo antes de abrir otro país.
+
+## Restaurantes según la ubicación del cliente (25/12/2026)
+
+La portada, la lista de restaurantes y los platos en promoción muestran solo los locales que entregan donde está el cliente. El límite es el mismo que se revisa al pedir: `DELIVERY_MAX_KM` (10 km en línea recta si no se configura).
+
+- **Con cuenta** se usa la ubicación principal. En la ventana "¿Dónde te entregamos?" se elige otra de las guardadas, que pasa a ser la principal, o se agrega una.
+- **Sin cuenta** la persona marca un punto en el mapa. Se guarda solo en su equipo (`goeats_place`) y aparece ya marcado al crear su primera ubicación.
+- **Sin ubicación** se ven todos los locales.
+- **Privacidad:** la distancia se calcula en el teléfono (`utils/nearby.ts`). `GET /api/restaurants/public/list` entrega el punto de cada local y `maxDeliveryKm`; la lista de GoEats nunca recibe el punto del cliente. Las promociones se piden por número de local: `GET /api/site/promos?locales=1,2` (hasta 200).
+- **Local sin punto en el mapa:** no aparece a quien ya eligió ubicación. El dueño ve un aviso en su inicio y en Menú, con el botón para marcarlo.
+- El enlace propio y los códigos QR de cada local abren siempre, sin importar la distancia.
+- **Más adelante:** la lista descarga los locales de todo el país. Con miles de locales habrá que pedirlos por zona.

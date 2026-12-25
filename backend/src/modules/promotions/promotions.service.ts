@@ -50,9 +50,11 @@ export async function getPromoStatus(restaurantId: number, now = new Date()) {
   const [min, variants, restaurant] = await Promise.all([
     getMinPromoDishes(),
     promoVariants(restaurantId),
-    prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { needsFirstPromo: true } }),
+    prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { needsFirstPromo: true, mapLatitude: true, mapLongitude: true } }),
   ]);
-  return { min, active: countPromoDishes(variants, now), dropsAt: dropsBelowAt(variants, min, now), hidden: !!restaurant?.needsFirstPromo };
+  // Without its point on the map nobody who has chosen where to receive the order finds the restaurant
+  const noPoint = !!restaurant && (restaurant.mapLatitude === null || restaurant.mapLongitude === null);
+  return { min, active: countPromoDishes(variants, now), dropsAt: dropsBelowAt(variants, min, now), hidden: !!restaurant?.needsFirstPromo, noPoint };
 }
 
 // A new restaurant enters the public list once it has its first promotion. After that it is never taken out

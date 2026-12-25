@@ -1,17 +1,16 @@
 // Main page of the web: people order from here. Restaurants, couriers and Plus have their own pages
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, MapPin, Star, X } from "lucide-react";
+import { ArrowRight, Star, X } from "lucide-react";
 import { OpenOrderStrip } from "../components/CustomerOrderAlerts";
 import { Photo } from "../components/Photo";
 import { SearchBox, SiteFooter, SiteHeader } from "../components/site/SiteChrome";
+import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
 import { TrackDemo } from "../components/site/TrackDemo";
 import { foodNames, getFoods, matchesSearch, money, planMonths, safeImage } from "../components/site/storeRules";
 import { useStore, useTerms, type Listed, type PromoDish } from "../components/site/useStore";
 import { useAuth } from "../context/AuthContext";
 import { canShop } from "../utils/shopper";
-import { apiRequest } from "../utils/api";
-import type { SavedAddress } from "../utils/addresses";
 
 type Only = "all" | "open" | "promo";
 const FILTERS: { id: Only; label: string }[] = [
@@ -56,29 +55,9 @@ const DishCard: React.FC<{ dish: PromoDish; cover?: string | null }> = ({ dish, 
   );
 };
 
-// Where a customer with an account receives the order. The order itself asks for it again
-const DeliverTo: React.FC = () => {
-  const { user } = useAuth();
-  const [place, setPlace] = useState<SavedAddress | null | undefined>();
-  useEffect(() => {
-    if (!canShop(user?.role)) return;
-    apiRequest("/orders/customer/addresses")
-      .then((res) => setPlace((res.addresses || []).find((a: SavedAddress) => a.isDefault) || res.addresses?.[0] || null))
-      .catch(() => undefined);
-  }, [user?.role, user?.id]);
-  if (!canShop(user?.role) || place === undefined) return null;
-  return (
-    <Link to={place ? "/customer/profile" : "/customer/location-setup?new=1"} className="st-place">
-      <MapPin size={20} aria-hidden="true" />
-      <span>{place ? <>Entregar en <strong>{place.label}</strong>, {place.address}</> : "Agrega tu dirección"}</span>
-      <u>{place ? "Cambiar" : "Agregar"}</u>
-    </Link>
-  );
-};
-
 export const Home: React.FC = () => {
   const { user } = useAuth();
-  const { loading, listed, dishes, openNow } = useStore();
+  const { loading, noneNear, listed, dishes, openNow } = useStore();
   const terms = useTerms();
   const [params, setParams] = useSearchParams();
   const [only, setOnly] = useState<Only>("all");
@@ -114,7 +93,7 @@ export const Home: React.FC = () => {
           <div className="st-hero-text">
             <h1>La c<img className="st-mouth" src="/brand/boca-roja.png" alt="o" />mida que te gusta, a tu puerta</h1>
             <SearchBox value={wanted} onSearch={search} />
-            <DeliverTo />
+            <PlaceBar />
             <ul className="st-perks">
               {openNow > 0 && <li><i aria-hidden="true" />{openNow} {openNow === 1 ? "local abierto" : "locales abiertos"} ahora</li>}
               <li>Paga en efectivo o por transferencia</li>
@@ -168,16 +147,17 @@ export const Home: React.FC = () => {
               <h2>{wanted ? `Resultados para “${wanted}”` : "Restaurantes"}</h2>
               <Link to="/restaurants" className="st-link">Ver por categorías <ArrowRight size={18} aria-hidden="true" /></Link>
             </div>
-            <div className="st-chips" role="group" aria-label="Filtrar restaurantes">
+            {!noneNear && <div className="st-chips" role="group" aria-label="Filtrar restaurantes">
               {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={only === f.id} onClick={() => setOnly(f.id)}>{f.label}</button>)}
               {wanted && <button type="button" onClick={() => search("")}>{wanted} <X size={18} aria-label="Quitar" /></button>}
-            </div>
+            </div>}
             <ul className="st-cards" aria-busy={loading} aria-live="polite">
               {loading
                 ? Array.from({ length: 8 }, (_, i) => <li key={i} className="st-ghost is-card" aria-hidden="true" />)
                 : shown.slice(0, 12).map((item) => <li key={item.r.id}><RestaurantCard item={item} /></li>)}
             </ul>
-            {!loading && shown.length === 0 && (
+            {noneNear && <NoneNearby />}
+            {!loading && !noneNear && shown.length === 0 && (
               <div className="st-none">
                 <p>{listed.length === 0 ? "No pudimos cargar los restaurantes. Revisa tu conexión." : "No hay locales con ese filtro."}</p>
                 {listed.length > 0 && <button type="button" className="st-btn is-line" onClick={() => search("")}>Ver todos los locales</button>}

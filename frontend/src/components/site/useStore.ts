@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLive } from "../../hooks/useLive";
 import { useNow } from "../../hooks/useNow";
+import { usePlace } from "../../hooks/usePlace";
 import { apiRequest } from "../../utils/api";
+import { nearbyOnly } from "../../utils/nearby";
 import { getOpenStatus, parseWeeklyHours } from "../../utils/openingHours";
 import type { PlanOffer } from "../../utils/restaurantPlan";
 import type { PlusPlan } from "../PlusCheckout";
@@ -42,33 +44,53 @@ const withStatus = (list: PublicRestaurant[], now: number) =>
 
 export type Listed = ReturnType<typeof withStatus>[number];
 
-// Restaurants and promotions of the main page. They stay up to date by themselves
+const MAX_ASKED = 200; // Restaurants in one question, the limit of the server
+
+// Restaurants and promotions of the main page, only the ones that reach the person. They stay up to date by themselves
 export function useStore() {
-  const [restaurants, setRestaurants] = useState<PublicRestaurant[] | null>(null); // null while they load
+  const place = usePlace();
+  const [everywhere, setEverywhere] = useState<{ list: PublicRestaurant[]; maxKm: number } | null>(null); // null while they load
   const [dishes, setDishes] = useState<PromoDish[]>([]);
+  const [round, setRound] = useState(0);
 
   const load = async () => {
-    await Promise.all([
-      apiRequest("/restaurants/public/list")
-        .then((res) => setRestaurants((res.restaurants || []).filter((r: PublicRestaurant) => r.slug)))
-        // What was on screen stays there if the signal fails
-        .catch(() => setRestaurants((shown) => shown ?? [])),
-      apiRequest("/site/promos").then((res) => setDishes(res.dishes || [])).catch(() => undefined),
-    ]);
+    await apiRequest("/restaurants/public/list")
+      .then((res) => setEverywhere({ list: (res.restaurants || []).filter((r: PublicRestaurant) => r.slug), maxKm: res.maxDeliveryKm }))
+      // What was on screen stays there if the signal fails
+      .catch(() => setEverywhere((shown) => shown ?? { list: [], maxKm: 0 }));
   };
   useEffect(() => {
     load();
   }, []);
-  useLive({ topics: ["restaurants-list"], watch: { name: "watch-list" }, waitMs: 1500 }, load);
+
+  const restaurants = useMemo(() => (everywhere ? nearbyOnly(everywhere.list, place, everywhere.maxKm) : null), [everywhere, place]);
+  // The dishes of the same restaurants. null: it is not known yet which ones reach
+  const asked = !place ? "" : restaurants && restaurants.slice(0, MAX_ASKED).map((r) => r.id).join(",");
+  const noneNear = !!place && asked === "";
+  useEffect(() => {
+    if (asked === null) return;
+    let old = false;
+    (noneNear ? Promise.resolve({ dishes: [] }) : apiRequest(`/site/promos${asked ? `?locales=${asked}` : ""}`))
+      .then((res) => { if (!old) setDishes(res.dishes || []); })
+      .catch(() => undefined);
+    return () => {
+      old = true;
+    };
+  }, [asked, noneNear, round]);
+  useLive({ topics: ["restaurants-list"], watch: { name: "watch-list" }, waitMs: 1500 }, async () => {
+    await load();
+    setRound((n) => n + 1); // Same restaurants, maybe other dishes
+  });
 
   const now = useNow(); // Opens and closes by itself at its hour
   const listed = useMemo(() => withStatus(restaurants || [], now), [restaurants, now]);
   // A dish of a closed restaurant, or one whose promotion just ended, cannot be ordered now
+  const reach = useMemo(() => (place ? new Set(restaurants?.map((r) => r.id)) : null), [place, restaurants]);
   const openDishes = useMemo(
-    () => dishes.filter((d) => statusOf(d.restaurant.openingHours, now)?.isOpen !== false && (!d.promoEndsAt || new Date(d.promoEndsAt).getTime() > now)),
-    [dishes, now]
+    () => dishes.filter((d) => (!reach || reach.has(d.restaurant.id)) && statusOf(d.restaurant.openingHours, now)?.isOpen !== false && (!d.promoEndsAt || new Date(d.promoEndsAt).getTime() > now)),
+    [dishes, reach, now]
   );
-  return { loading: restaurants === null, listed, dishes: openDishes, openNow: listed.filter((x) => x.status?.isOpen).length };
+  return { loading: restaurants === null, noneNear: noneNear && !!everywhere?.list.length, listed, dishes: openDishes, openNow: listed.filter((x) => x.status?.isOpen).length };
 }
 
 // Prices and rates of today. null while they load, or if they could not be read: the page never shows an invented number

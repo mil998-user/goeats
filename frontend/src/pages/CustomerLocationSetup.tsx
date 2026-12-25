@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { PlaceKind } from "../components/checkout/PlaceKind";
 import { MapPicker } from "../components/MapPicker";
 import { useAuth } from "../context/AuthContext";
+import { getDevicePlace } from "../hooks/usePlace";
 import { getAddressReference, MAX_SAVED_ADDRESSES, PLACE_KINDS, type SavedAddress } from "../utils/addresses";
 import { apiRequest } from "../utils/api";
 import { errorText, useLoad } from "../utils/useLoad";
@@ -19,9 +20,9 @@ export const CustomerLocationSetup: React.FC = () => {
   const { data, error, reload } = useLoad(loadAddresses);
   const editId = Number(params.get("edit")) || null;
   const fromProfile = editId !== null || params.get("new") === "1";
-  // Only a restaurant page is accepted as the place to go back to
-  const returnTo = params.get("returnTo");
-  const back = fromProfile ? PROFILE : returnTo && /^\/r\/[a-z0-9-]+$/.test(returnTo) ? returnTo : "/restaurants";
+  // Only the pages to order are accepted as the place to go back to
+  const returnTo = params.get("returnTo") ?? "";
+  const back = /^\/(r\/[a-z0-9-]+|restaurants)?$/.test(returnTo) ? returnTo : fromProfile ? PROFILE : "/restaurants";
 
   const editing = editId ? data?.find((item) => item.id === editId) : undefined;
   const problem = !data
@@ -41,7 +42,7 @@ export const CustomerLocationSetup: React.FC = () => {
               <p className="ck-error" role="alert">{problem}</p>
               <div className="ck-place-actions">
                 {!data && <button type="button" className="ck-dark-btn" onClick={reload}>Reintentar</button>}
-                <BackButton to={back} label={fromProfile ? "Volver a mi perfil" : "Ver restaurantes"} />
+                <BackButton to={back} label={back === PROFILE ? "Volver a mi perfil" : "Ver restaurantes"} />
               </div>
             </div>
           ) : (
@@ -51,7 +52,7 @@ export const CustomerLocationSetup: React.FC = () => {
       </main>
     );
   }
-  return <LocationForm saved={data} editing={editing} back={back} after={fromProfile ? PROFILE : back === "/restaurants" ? "/restaurants?setup_preferences=true" : back} canSkip={!fromProfile} />;
+  return <LocationForm saved={data} editing={editing} back={back} after={fromProfile ? back : back === "/restaurants" ? "/restaurants?setup_preferences=true" : back} canSkip={!fromProfile} />;
 };
 
 const BackButton: React.FC<{ to: string; label: string }> = ({ to, label }) => {
@@ -74,10 +75,12 @@ const LocationForm: React.FC<FormProps> = ({ saved, editing, back, after, canSki
   const [form, setForm] = useState(() => {
     const free = PLACE_KINDS.find((kind) => !saved.some((item) => item.label === kind)) || "Otra";
     const isKnown = !editing || PLACE_KINDS.includes(editing.label);
+    // The point chosen before having an account
+    const before = editing || saved.length ? null : getDevicePlace();
     return {
-      lat: editing?.latitude ?? null,
-      lng: editing?.longitude ?? null,
-      address: editing?.address ?? "",
+      lat: editing?.latitude ?? before?.lat ?? null,
+      lng: editing?.longitude ?? before?.lng ?? null,
+      address: editing?.address ?? before?.address ?? "",
       floor: editing?.floorApartment ?? "",
       // Older places keep the crossing street apart: here it is one single reference
       reference: editing ? getAddressReference({ ...editing, floorApartment: null }) : "",

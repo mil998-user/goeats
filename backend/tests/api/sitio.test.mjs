@@ -46,3 +46,27 @@ test("los planes Plus y las tarifas se ven sin cuenta, y nada más", opts, async
   const real = (await api("GET", "/api/saas/plans", { token: admin.token })).json.plans.filter((p) => p.type === "PLUS_SUBSCRIPTION");
   assert.deepEqual(res.json.plans.map((p) => p.amount), real.map((p) => p.amount));
 });
+
+test("la lista dice dónde está cada local y hasta cuántos km se entrega", opts, async () => {
+  const res = await api("GET", "/api/restaurants/public/list");
+  assert.ok(res.json.maxDeliveryKm > 0);
+  const mine = res.json.restaurants.find((r) => r.slug === SLUG);
+  assert.equal(typeof mine.mapLatitude, "number");
+  assert.equal(typeof mine.mapLongitude, "number");
+  // The kept answer says the same
+  assert.equal((await api("GET", "/api/restaurants/public/list")).json.maxDeliveryKm, res.json.maxDeliveryKm);
+});
+
+test("los platos en promoción se pueden pedir solo de los locales cercanos", opts, async () => {
+  const list = (await api("GET", "/api/restaurants/public/list")).json.restaurants;
+  const mine = list.find((r) => r.slug === SLUG).id;
+  await api("PUT", `/api/menu/items/${dish.id}`, { token: owner.token, body: { isActive: true } });
+  await api("PUT", `/api/menu/variants/${variant.id}`, { token: owner.token, body: { promoPrice: 1, plusPromoPrice: 0.5, promoEndsAt: inDays(5) } });
+  const of = async (ids) => (await api("GET", `/api/site/promos?locales=${ids}`)).json.dishes;
+  const near = await of(mine);
+  assert.ok(near.some((d) => d.id === dish.id));
+  assert.ok(near.every((d) => d.restaurant.id === mine));
+  assert.ok(!(await of(999999999)).length);
+  assert.ok((await promos()).some((d) => d.id === dish.id)); // Without the filter it is still for everybody
+  assert.equal((await api("GET", "/api/site/promos?locales=abc")).status, 400);
+});

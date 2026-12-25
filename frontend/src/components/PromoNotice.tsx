@@ -12,6 +12,7 @@ interface PromoStatus {
   active: number;
   dropsAt: string | null;
   hidden: boolean;
+  noPoint: boolean;
 }
 
 const NOTICE_DAYS = 3;
@@ -32,6 +33,16 @@ export const PromoNotice: React.FC<{ inMenu?: boolean }> = ({ inMenu }) => {
   }, []);
   useLive({ topics: ["menu", "promotions"] }, load);
   if (!status) return null;
+
+  // Worse than a promotion: customers only see the restaurants that reach them
+  if (status.noPoint) {
+    return (
+      <div className="adm-note is-bad" role="status">
+        <span>Tu local no está en el mapa. Los clientes que ya eligieron su ubicación no lo ven en la lista.</span>
+        <Link className="adm-btn" to="/settings?tab=ubicacion">Marcar mi local</Link>
+      </div>
+    );
+  }
 
   const missing = status.active < status.min;
   const ending = !missing && status.dropsAt && new Date(status.dropsAt).getTime() - now < NOTICE_DAYS * 86400000;

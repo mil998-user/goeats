@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { OpenBadge } from "../components/OpenBadge";
 import { StarAverage } from "../components/Stars";
 import { BrandLogo } from "../components/BrandLogo";
@@ -6,6 +6,9 @@ import { IS_APP } from "../platform/app";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
+import { usePlace } from "../hooks/usePlace";
+import { nearbyOnly } from "../utils/nearby";
+import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
 import {
   Heart,
   Search,
@@ -58,6 +61,8 @@ interface PublicRestaurant {
   samePriceAsLocal: boolean;
   promoText: string | null;
   ordersThisWeek: number;
+  mapLatitude?: number | null;
+  mapLongitude?: number | null;
   openingHours?: string | null;
   ratingAverage?: number | null;
   ratingCount?: number;
@@ -157,7 +162,10 @@ const getRestaurantMainCategoryId = (restaurant: AugmentedRestaurant): MainCateg
 export const Aggregator: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
-  const [restaurants, setRestaurants] = useState<AugmentedRestaurant[]>([]);
+  const place = usePlace();
+  const [everywhere, setEverywhere] = useState<{ list: AugmentedRestaurant[]; maxKm: number }>({ list: [], maxKm: 0 });
+  // Only the ones that deliver at the place the person chose
+  const restaurants = useMemo(() => nearbyOnly(everywhere.list, place, everywhere.maxKm), [everywhere, place]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -339,7 +347,7 @@ export const Aggregator: React.FC = () => {
 
         const res = await apiRequest("/restaurants/public/list");
         const list = res.restaurants || [];
-        setRestaurants(getAugmentedRestaurants(list));
+        setEverywhere({ list: getAugmentedRestaurants(list), maxKm: res.maxDeliveryKm });
         setError(null);
       } catch (err) {
         if (!quiet) setError(err instanceof Error ? err.message : "Error al cargar restaurantes");
@@ -1362,6 +1370,8 @@ export const Aggregator: React.FC = () => {
           </p>
         )}
 
+        <PlaceBar />
+
         {/* Barra de categorias con flechas */}
         <div className="cat-bar">
           {canScrollCategoriesLeft && (
@@ -1464,6 +1474,8 @@ export const Aggregator: React.FC = () => {
           <div className="gx-state">
             <p data-testid="marketplace-error" className="gx-state-text">{error}</p>
           </div>
+        ) : place && restaurants.length === 0 && everywhere.list.length > 0 ? (
+          <NoneNearby />
         ) : filteredRestaurants.length === 0 ? (
           <div className="gx-state">
             <span className="gx-state-ico"><Compass size={30} /></span>
