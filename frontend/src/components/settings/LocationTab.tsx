@@ -76,12 +76,12 @@ export const LocationTab: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form
             </div>
           </>
         )}
-        <MapPicker lat={form.mapLatitude} lng={form.mapLongitude} label={form.name || "Mi local"} onSelect={place} />
+        <MapPicker lat={form.mapLatitude} lng={form.mapLongitude} label={form.name || "Mi local"} kind="place" onSelect={place} />
         <details className="adm-more">
-          <summary>Usar un enlace de Google Maps o coordenadas <ChevronDown size={16} aria-hidden="true" /></summary>
+          <summary>Pegar un enlace o coordenadas <ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="adm-form" style={{ paddingTop: 6 }}>
-            <Field label="Enlace de Google Maps">
-              <input className="input-field" placeholder="https://maps.app.goo.gl/..." value={link} onChange={(e) => setLink(e.target.value)} />
+            <Field label="Enlace del lugar" hint="Sirve el que te compartan de OpenStreetMap o de Google Maps.">
+              <input className="input-field" placeholder="https://www.openstreetmap.org/..." value={link} onChange={(e) => setLink(e.target.value)} />
             </Field>
             <div className="set-actions">
               <button type="button" className="adm-btn is-dark" disabled={busy || !link.trim()} onClick={() => applyLink(link)}>{busy ? "Buscando..." : "Usar este enlace"}</button>

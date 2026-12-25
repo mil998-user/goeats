@@ -193,7 +193,7 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
               </div>
               <div className="adm-field">
                 <span>Punto en el mapa</span>
-                <MapPicker lat={draft.mapLatitude} lng={draft.mapLongitude} label={draft.name || "Sucursal"} height="260px" onSelect={(mapLatitude, mapLongitude) => set({ mapLatitude, mapLongitude })} />
+                <MapPicker lat={draft.mapLatitude} lng={draft.mapLongitude} label={draft.name || "Sucursal"} kind="place" height="260px" onSelect={(mapLatitude, mapLongitude) => set({ mapLatitude, mapLongitude })} />
               </div>
               {plan && !draft.id && <p className="adm-note" style={{ margin: 0 }} data-testid="branch-price">{newBranchText(plan)}</p>}
               {problem && <p className="adm-note is-bad" role="alert" style={{ margin: 0 }}>{problem}</p>}

@@ -7,7 +7,6 @@ import { hasRoutePoints, navigationLinks, type DriverOrder } from "../utils/driv
 
 interface Props {
   order: DriverOrder;
-  driverName?: string;
   busy: boolean;
   watchGps: boolean; // The location is allowed
   onLocation: (lat: number, lng: number) => void;
@@ -18,7 +17,7 @@ interface Props {
 }
 
 // One delivery, one step at a time: first the restaurant, then the customer
-export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, watchGps, onLocation, onComplete, onChanged, onSaveNote, onHelp }) => {
+export const ActiveDelivery: React.FC<Props> = ({ order, busy, watchGps, onLocation, onComplete, onChanged, onSaveNote, onHelp }) => {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState("");
 
@@ -49,7 +48,7 @@ export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, watch
 
       <div className="drv-go">
         {links && (
-          <a className="drv-btn is-dark" href={links.google} target="_blank" rel="noreferrer">
+          <a className="drv-btn is-dark" href={links.app} target={links.app.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
             <Navigation size={20} aria-hidden="true" /> Cómo llegar
           </a>
         )}
@@ -85,9 +84,7 @@ export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, watch
         {hasRoutePoints(order) ? (
           <div className="drv-map">
             <RouteMap
-              orderId={order.id}
               restaurantName={restaurant.name}
-              restaurantAddress={restaurant.address}
               restaurantLat={restaurant.mapLatitude}
               restaurantLng={restaurant.mapLongitude}
               deliveryAddress={order.deliveryAddress}
@@ -96,8 +93,6 @@ export const ActiveDelivery: React.FC<Props> = ({ order, driverName, busy, watch
               deliveryLng={order.deliveryLng}
               driverLat={order.driverLat}
               driverLng={order.driverLng}
-              driverName={driverName}
-              status={order.status}
               isDriverView={true}
               watchGps={watchGps}
               onDriverLocationUpdate={onLocation}

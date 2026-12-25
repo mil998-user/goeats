@@ -68,7 +68,7 @@ export const ForDrivers: React.FC = () => {
           items={[
             { title: "Te conectas", text: "Los pedidos listos aparecen primero para quienes están más cerca del local." },
             { title: "Tomas el pedido", text: "Ves el local, el destino, lo que pagas, lo que cobras y lo que ganas. Si no te sirve, no lo tomas." },
-            { title: "Retiras y vas", text: "El mapa te guía, y puedes abrir Waze o Google Maps. El cliente ve por dónde vienes." },
+            { title: "Retiras y vas", text: "El mapa te guía, y puedes abrir la ruta en la app de mapas de tu teléfono. El cliente ve por dónde vienes." },
             { title: "Entregas con código", text: "El cliente te da un código al recibir. Lo escribes y la entrega queda cerrada." },
           ]}
         />

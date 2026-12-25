@@ -28,7 +28,7 @@ import { StepsHeader } from "../components/checkout/StepsHeader";
 import { getAddressReference, type SavedAddress } from "../utils/addresses";
 import { getCheckoutSteps, PAYMENT_LABEL, resolveStep, type CheckoutStep, type PaymentMethod } from "../utils/checkoutSteps";
 import { SupportModal } from "../components/SupportModal";
-import { getMapEmbedUrl } from "../utils/maps";
+import { mapAppLink, readMapsLink } from "../utils/mapsLink";
 import { StarAverage } from "../components/Stars";
 import { ReserveTable } from "../components/ReserveTable";
 import { TableActions, TableService, type TableNotice, type TableOrderStatus } from "../components/TableService";
@@ -41,6 +41,8 @@ import { readTableKey, saveTableKey } from "../utils/tableKey";
 import { getPaymentSplit, getShippingToDriverText } from "../utils/orderMoney";
 import "../styles/catalog.css";
 import "../styles/checkout.css";
+
+const PlaceMap = React.lazy(() => import("../components/PlaceMap"));
 
 // Pago con tarjeta apagado hasta tener proveedor (VITE_CARD_PAYMENTS=true lo enciende)
 const CARD_PAYMENTS_ENABLED = !IS_APP && import.meta.env.VITE_CARD_PAYMENTS === "true";
@@ -1655,44 +1657,29 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 </button>
               </div>
                 {(() => {
-                  const hasCoords = Boolean(restaurant.mapLatitude && restaurant.mapLongitude);
-                  // Las coordenadas son las que usa el reparto: mandan sobre el mapa pegado a mano
-                  const embedUrl = hasCoords
-                    ? `https://maps.google.com/maps?q=${restaurant.mapLatitude},${restaurant.mapLongitude}&z=16&output=embed`
-                    : getMapEmbedUrl(restaurant.mapIframe);
-                  const directMapUrl = restaurant.mapIframe && restaurant.mapIframe.startsWith("https://")
-                    ? restaurant.mapIframe
-                    : hasCoords
-                      ? `https://www.google.com/maps/search/?api=1&query=${restaurant.mapLatitude},${restaurant.mapLongitude}`
-                      : restaurant.address
-                        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`
-                        : null;
-
-                  if (!embedUrl && !directMapUrl) return null;
+                  // The coordinates are the ones used for the delivery: they go before an old link pasted by hand
+                  const point = restaurant.mapLatitude && restaurant.mapLongitude
+                    ? { lat: restaurant.mapLatitude, lng: restaurant.mapLongitude }
+                    : readMapsLink(restaurant.mapIframe ?? "");
+                  const directMapUrl = mapAppLink(point?.lat, point?.lng, restaurant.address);
+                  if (!directMapUrl) return null;
 
                   return (
                     <div className="pc-map">
-                      {embedUrl && (
-                        <iframe
-                          src={embedUrl}
-                          width="100%"
-                          height="220"
-                          allowFullScreen
-                          loading="lazy"
-                          title="Ubicación del local"
-                        />
+                      {point && (
+                        <React.Suspense fallback={<div className="pc-map-view" />}>
+                          <PlaceMap lat={point.lat} lng={point.lng} name={restaurant.name} />
+                        </React.Suspense>
                       )}
                       <div className="pc-map-foot">
                         <div style={{ minWidth: 0 }}>
                           <span className="pc-map-label">Cómo llegar</span>
                           {restaurant.address && <p className="pc-map-address">{restaurant.address}</p>}
                         </div>
-                        {directMapUrl && (
-                          <a href={directMapUrl} target="_blank" rel="noopener noreferrer" className="pc-map-btn">
-                            <MapPin size={15} />
-                            Abrir mapa
-                          </a>
-                        )}
+                        <a href={directMapUrl} target={directMapUrl.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="pc-map-btn">
+                          <MapPin size={15} />
+                          Abrir mapa
+                        </a>
                       </div>
                     </div>
                   );

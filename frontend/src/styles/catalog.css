@@ -502,7 +502,8 @@
   box-shadow: none;
   border-radius: var(--r-sheet);
 }
-.pc-visit .pc-map iframe { flex: 1; min-height: 280px; height: auto; }
+.pc-map-view { position: relative; z-index: 0; height: 240px; }
+.pc-visit .pc-map-view { flex: 1; min-height: 280px; height: auto; }
 
 /* Mapa en su propia tarjeta: de borde a borde y con pie blanco */
 .pc-map {
@@ -510,10 +511,6 @@
   border-radius: var(--r-sheet);
   background: var(--surface);
   box-shadow: var(--pc-shadow);
-}
-.pc-map iframe {
-  display: block;
-  border: 0;
 }
 .pc-map-foot {
   display: flex;
@@ -556,7 +553,7 @@
 @media (max-width: 1024px) {
   .pc-main { grid-template-columns: minmax(0, 1fr) !important; }
   .pc-visit-inner { grid-template-columns: minmax(0, 1fr); padding: 26px; }
-  .pc-visit .pc-map iframe { min-height: 240px; }
+  .pc-visit .pc-map-view { min-height: 240px; }
   .pc-hero-cover { height: 240px; }
 }
 

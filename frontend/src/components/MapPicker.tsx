@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { LocateFixed, Search } from "lucide-react";
+import { createMap, createPin, drawWay, loadRoute, type PinKind } from "../map/goeatsMap";
 import { readPosition } from "../platform/phone";
-import { rideMinutes, rideMinutesStraight } from "../utils/rideTime";
 import { searchStreets, streetName, type Street } from "../utils/streetSearch";
 import "../styles/map-picker.css";
 
@@ -13,6 +12,7 @@ interface Props {
   lng: number | null;
   // Text over the pin
   label: string;
+  kind?: PinKind;
   /** Called at once without address, and again when the street is known ("" if it could not be read) */
   onSelect: (lat: number, lng: number, address?: string) => void;
   // Draws the way from the restaurant and how long it takes
@@ -26,31 +26,7 @@ const START_ZOOM = 6;
 const EXACT_ZOOM = 14; // Farther than this a touch would mark a point blocks away
 const COORDS_EPSILON = 0.000001;
 
-const createPin = (label: string, className = "") => {
-  const pin = document.createElement("div");
-  pin.className = `mp-pin ${className}`;
-  const text = document.createElement("b");
-  text.textContent = label;
-  pin.append(text, document.createElement("i"));
-  return L.divIcon({ className: "", html: pin, iconSize: [0, 0] });
-};
-
-const loadRoute = async (from: L.LatLng, to: L.LatLng) => {
-  try {
-    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`);
-    const route = res.ok ? (await res.json()).routes?.[0] : null;
-    if (route) {
-      const km = route.distance / 1000;
-      return { points: route.geometry.coordinates.map(([lng, lat]: [number, number]) => [lat, lng]) as [number, number][], km, minutes: rideMinutes(km, route.duration / 60) };
-    }
-  } catch (err) {
-    console.warn("Route not available, using a straight line:", err);
-  }
-  const km = from.distanceTo(to) / 1000;
-  return { points: [[from.lat, from.lng], [to.lat, to.lng]] as [number, number][], km, minutes: rideMinutesStraight(km) };
-};
-
-export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaurant, height = "320px" }) => {
+export const MapPicker: React.FC<Props> = ({ lat, lng, label, kind = "home", onSelect, restaurant, height = "320px" }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -120,22 +96,17 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
     };
   }, [query, searchNow]);
 
-  const startRef = useRef({ lat, lng, label, from });
+  const startRef = useRef({ lat, lng, label, kind, from });
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
     const start = startRef.current;
     const known = (start.lat !== null && start.lng !== null) || !!start.from;
     const center: [number, number] = start.lat !== null && start.lng !== null ? [start.lat, start.lng] : start.from ? [start.from.lat, start.from.lng] : START;
-    const map = L.map(box, { center, zoom: known ? 16 : START_ZOOM, zoomControl: false });
-    L.control.zoom({ position: "bottomright", zoomInTitle: "Acercar", zoomOutTitle: "Alejar" }).addTo(map);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
-    if (start.from) L.marker([start.from.lat, start.from.lng], { icon: createPin(start.from.name, "is-restaurant"), interactive: false }).addTo(map);
+    const map = createMap(box, center, known ? 16 : START_ZOOM);
+    if (start.from) L.marker([start.from.lat, start.from.lng], { icon: createPin("place", start.from.name), interactive: false }).addTo(map);
 
-    const marker = L.marker(center, { icon: createPin(start.label), draggable: true, keyboard: false, zIndexOffset: 1000, opacity: known ? 1 : 0 }).addTo(map);
+    const marker = L.marker(center, { icon: createPin(start.kind, start.label), draggable: true, keyboard: false, zIndexOffset: 1000, opacity: known ? 1 : 0 }).addTo(map);
     marker.on("dragend", () => void placeRef.current(marker.getLatLng()));
     map.on("click", (event: L.LeafletMouseEvent) => {
       if (map.getZoom() >= EXACT_ZOOM) return void placeRef.current(event.latlng);
@@ -163,7 +134,7 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
     if (text) text.textContent = label;
   }, [label]);
 
-  // A point chosen outside the map (a city, a Google Maps link, "Descartar")
+  // A point chosen outside the map (a city, a link, "Descartar")
   useEffect(() => {
     const marker = markerRef.current;
     if (!marker || lat === null || lng === null) return;
@@ -179,12 +150,12 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
   useEffect(() => {
     const map = mapRef.current;
     if (!map || lat === null || lng === null || fromLat === undefined || fromLng === undefined) return;
-    let line: L.Polyline | null = null;
+    let line: L.FeatureGroup | null = null;
     let cancelled = false;
-    loadRoute(L.latLng(fromLat, fromLng), L.latLng(lat, lng)).then((route) => {
+    loadRoute({ lat: fromLat, lng: fromLng }, { lat, lng }).then((route) => {
       if (cancelled) return;
-      line = L.polyline(route.points, { color: "#141210", weight: 5, opacity: 0.85 }).addTo(map);
-      map.fitBounds(line.getBounds(), { padding: [44, 44], maxZoom: 17 });
+      line = drawWay(map, route.points);
+      map.fitBounds(line.getBounds(), { paddingTopLeft: [44, 96], paddingBottomRight: [60, 30], maxZoom: 17 });
       setTrip({ km: route.km, minutes: route.minutes });
     });
     return () => {

@@ -518,17 +518,13 @@ export const DeliveryDashboard: React.FC = () => {
                       )}
                       {hasRoutePoints(order) && showMapForOrder[order.id] && (
                         <RouteMap
-                          orderId={order.id}
                           restaurantName={order.restaurant.name}
-                          restaurantAddress={order.restaurant.address}
                           restaurantLat={order.restaurant.mapLatitude}
                           restaurantLng={order.restaurant.mapLongitude}
                           deliveryAddress={order.deliveryAddress}
                           customerName={order.customerName}
                           deliveryLat={order.deliveryLat}
                           deliveryLng={order.deliveryLng}
-                          driverName={user?.name}
-                          status={order.status}
                           height="300px"
                         />
                       )}
@@ -560,7 +556,6 @@ export const DeliveryDashboard: React.FC = () => {
                 <ActiveDelivery
                   key={current.id}
                   order={current}
-                  driverName={user?.name}
                   busy={actionLoading === current.id}
                   watchGps={canLocate}
                   onLocation={shareLocation}

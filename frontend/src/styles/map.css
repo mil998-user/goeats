@@ -1,0 +1,47 @@
+/* All the maps: the look of the tiles is in map/brandLayer.ts */
+.gm { font-family: inherit; }
+.gm .leaflet-bar { border: 1px solid var(--po-line, var(--border-light)); border-radius: var(--r-ctl); box-shadow: 0 4px 12px rgba(20, 18, 16, 0.14); overflow: hidden; }
+.gm .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; color: #141210; font-size: 20px; }
+.gm .leaflet-control-attribution { padding: 2px 8px; border-radius: 8px 0 0 0; background: rgba(255, 255, 255, 0.86); color: #6d6253; font-size: 11px; }
+.gm .leaflet-control-attribution a { color: inherit; }
+/* Only while the server of the map does not answer */
+.gm-plain { filter: sepia(0.35) saturate(0.75) brightness(1.05); }
+
+/* The pin: a drop with the logo, its tip on the point */
+.gm-pin { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); }
+.gm-pin b { max-width: 190px; margin-bottom: 5px; padding: 4px 10px; overflow: hidden; border-radius: var(--r-tag); background: #ffffff; color: #141210; font-size: 13px; font-weight: 700; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 2px 8px rgba(20, 18, 16, 0.24); }
+.gm-pin b:empty { display: none; }
+.gm-pin i { position: relative; width: 54px; height: 65px; display: block; filter: drop-shadow(0 3px 5px rgba(20, 18, 16, 0.35)); }
+.gm-pin i::before { content: ""; position: absolute; top: 0; left: 0; width: 54px; height: 54px; border: 3px solid #ffffff; border-radius: 50% 50% 4px 50%; background: var(--brand-red); transform: rotate(45deg); }
+/* The lines of the logo are thin: its own color around makes them readable this small */
+.gm-pin img { --line: #f3e8cc; position: absolute; top: 9px; left: 7px; width: 40px; height: 36px; filter: drop-shadow(0 0 0.5px var(--line)) drop-shadow(0 0 0.5px var(--line)); }
+.gm-pin.is-place i::before { background: #141210; }
+.gm-pin.is-place img { --line: #ffca26; }
+.gm-pin.is-courier img { --line: #141210; }
+/* The courier is round, because it moves, and its ring shows the signal is live */
+.gm-pin.is-courier { transform: translate(-50%, calc(-100% + 27px)); }
+.gm-pin.is-courier i { height: 54px; }
+.gm-pin.is-courier i::before { border-radius: 50%; background: var(--brand-yellow); transform: none; }
+.gm-pin.is-courier i::after { content: ""; position: absolute; inset: 0; border: 3px solid #141210; border-radius: 50%; animation: gm-live 1.8s ease-out infinite; }
+@keyframes gm-live { from { transform: scale(0.95); opacity: 0.7; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gm-pin.is-courier i::after { animation: none; opacity: 0; } }
+.leaflet-marker-draggable .gm-pin { cursor: grab; }
+
+/* The way of an order */
+.rm { width: 100%; overflow: hidden; border: 1px solid var(--po-line, var(--border-light)); border-radius: var(--r-card); background: var(--surface); }
+.rm-view { position: relative; isolation: isolate; }
+.rm-view > .gm { width: 100%; height: 100%; }
+.rm-badge { position: absolute; z-index: 1000; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--surface); color: var(--text-primary); box-shadow: 0 4px 12px rgba(20, 18, 16, 0.18); font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.rm .gm-pin { zoom: 0.78; }
+.rm .gm-pin b { font-size: 16px; } /* 13 px once made smaller */
+.rm-badge span { min-width: 0; }
+.rm-badge small { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.rm-badge small.is-live { color: #17713d; font-weight: 700; }
+.rm-tools { position: absolute; z-index: 1000; top: 10px; right: 10px; display: flex; gap: 6px; }
+.rm-tools button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--po-line, var(--border-light)); border-radius: 50%; background: var(--surface); color: var(--text-primary); box-shadow: 0 4px 12px rgba(20, 18, 16, 0.18); cursor: pointer; }
+.rm-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 14px; border-top: 1px solid var(--po-line, var(--border-light)); font-size: 14px; color: var(--text-secondary); }
+.rm-foot p { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.rm-foot svg { flex: none; }
+.rm-foot i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--brand-orange); }
+.rm-foot i.is-on { background: #1e8f4e; }
+.rm-foot i.is-bad { background: var(--brand-red); }

@@ -1,3 +1,4 @@
+import { mapAppLink } from "./mapsLink";
 import type { DriverMoney } from "./orderMoney";
 
 export interface DriverOrder {
@@ -50,7 +51,7 @@ export function navigationLinks(lat?: number | null, lng?: number | null, addres
   if (!hasPoint && !address) return null;
   const place = hasPoint ? `${lat},${lng}` : address!;
   return {
-    google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}&travelmode=driving`,
+    app: mapAppLink(lat, lng, address)!,
     waze: hasPoint ? `https://waze.com/ul?ll=${place}&navigate=yes` : `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`,
   };
 }

@@ -53,6 +53,7 @@ export const Privacy: React.FC = () => {
           <ul>
             <li><strong>El restaurante</strong> ve tu nombre, tu pedido y, si es a domicilio, tu dirección y teléfono.</li>
             <li><strong>El repartidor</strong> ve tu nombre, dirección, referencias y teléfono solo mientras lleva tu pedido.</li>
+            <li><strong>Servicios de mapas abiertos</strong> (OpenFreeMap, OpenStreetMap, Photon y OSRM) reciben la zona que miras, la calle que buscas y los puntos de la ruta para mostrarte el mapa. No les enviamos tu nombre, tu teléfono ni tu pedido.</li>
             <li><strong>Servicios que usamos para funcionar:</strong> el servidor y la base de datos donde se guarda la información, Google o Facebook si entras con ellos, y Firebase, de Google, para entregar los avisos si los activas. Los avisos no llevan tu dirección, tu teléfono ni tu código de entrega.</li>
           </ul>
         </section>

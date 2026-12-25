@@ -10,7 +10,6 @@ const MAPS_LINK_HOSTS = new Set([
   "consent.google.com",
 ]);
 
-// Keep in sync with frontend/src/utils/maps.ts
 const MAPS_EMBED_HOSTS = new Set(["www.google.com", "maps.google.com"]);
 
 function parseHttpsUrl(value: string) {

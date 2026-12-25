@@ -2452,3 +2452,25 @@ Tercera y última entrega.
 
 Migración: `20261231090000_dinero_de_las_sucursales` (solo agrega columnas). Rutas nuevas: `POST /api/branches/:id/close`, `POST /api/branches/:id/open` y `GET /api/reports/branches`.
 Pruebas: `tests/api/sucursales-dinero.test.mjs`, `tests/api/suscripcion.test.mjs` y `tests/unit/restaurantPlan.test.ts`.
+
+## Mapas de código abierto con el estilo de GoEats (25/12/2026)
+
+Ninguna pantalla muestra ya un mapa de Google. Todos usan datos de OpenStreetMap, sin clave ni pago por uso.
+
+| Qué hace | Con qué | Dónde está |
+|---|---|---|
+| Dibujar el mapa | Datos de OpenFreeMap, pintados por GoEats sobre Leaflet | `frontend/src/map/` |
+| Buscar calles | Photon y Nominatim | `utils/streetSearch.ts` |
+| Calcular la ruta | OSRM | `map/goeatsMap.ts` |
+
+- **Colores**: están en `map/brandLayer.ts` (terrenos y calles) y `map/labels.ts` (nombres). No se escriben otros sitios de comida, solo referencias útiles como parques, hospitales y colegios.
+- **Pin**: el logo de GoEats. Rojo es la entrega, negro es el local y amarillo redondo es el motorizado. Se crea con `createPin` y su estilo está en `styles/map.css`.
+- **Un mapa nuevo** se crea con `createMap` de `map/goeatsMap.ts`. Así sale igual a los demás.
+- **Cómo llegar** abre la app de mapas que tenga el teléfono (`mapAppLink`). En una computadora abre OpenStreetMap. El motorizado conserva el botón de Waze.
+- Si OpenFreeMap no responde, aparece el dibujo normal de OpenStreetMap.
+- En **Ajustes, Ubicación** todavía se puede pegar un enlace de Google Maps, solo para leer el punto. También sirve uno de OpenStreetMap.
+
+**Antes de tener muchos pedidos**: el servidor público de OSRM es de demostración, y Photon y Nominatim piden un uso moderado. Conviene un servidor propio. El del mapa y el de rutas se cambian con `VITE_MAP_TILES` y `VITE_MAP_ROUTES`, sin tocar el código. OpenFreeMap permite uso comercial, pero no garantiza el servicio.
+
+Hay que conservar los créditos de la esquina del mapa: la licencia de los datos los exige.
+Pruebas: `frontend/tests/map.test.mjs`.

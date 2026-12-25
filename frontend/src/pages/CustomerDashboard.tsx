@@ -799,20 +799,15 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
             {trackingOrder.type === "DELIVERY" && trackingOrder.status === "DELIVERING" && (
               <div style={{ marginTop: "16px", marginBottom: "12px" }}>
                 <RouteMap
-                  orderId={trackingOrder.id}
                   restaurantName={trackingOrder.restaurant.name}
-                  restaurantAddress={trackingOrder.restaurant.address}
                   restaurantLat={trackingOrder.restaurant.mapLatitude}
                   restaurantLng={trackingOrder.restaurant.mapLongitude}
-                  restaurantLogo={trackingOrder.restaurant.logo}
                   deliveryAddress={trackingOrder.deliveryAddress || "Dirección de entrega"}
-                  customerName={user?.name}
+                  customerName="Tu entrega"
                   deliveryLat={trackingOrder.deliveryLat}
                   deliveryLng={trackingOrder.deliveryLng}
                   driverLat={trackingOrder.driverLat}
                   driverLng={trackingOrder.driverLng}
-                  driverName={trackingOrder.deliveryDriver?.name}
-                  status={trackingOrder.status}
                   height="300px"
                 />
               </div>
