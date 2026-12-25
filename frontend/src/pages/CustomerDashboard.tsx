@@ -14,7 +14,7 @@ import {
   Loader2, 
   MapPin, 
   X,
-  Sparkles,
+  UtensilsCrossed,
   User as UserIcon,
   HelpCircle
 } from "lucide-react";
@@ -601,7 +601,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       <div className="cd-head">
         <h1>Hola, {user?.name?.split(" ")[0]}</h1>
         <button type="button" onClick={() => setPreferencesModalOpen(true)} className="secondary-btn">
-          <Sparkles size={16} />
+          <UtensilsCrossed size={16} />
           Mis gustos
         </button>
       </div>

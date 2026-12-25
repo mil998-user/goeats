@@ -3,7 +3,7 @@ import {
   AlertTriangle, ArrowRight, Armchair, Banknote, Bell, BellRing, Bike, CakeSlice, Car, CheckCircle2, ChefHat, Circle,
   Clock, CreditCard, CupSoda, Drumstick, FlaskConical, Flame, Gift, Hand, Hourglass, KeyRound, Landmark, Leaf,
   Lightbulb, Lock, Map, MapPin, Monitor, Package, PartyPopper, Phone, Printer, Receipt, Repeat, Rocket, Salad,
-  Sandwich, Save, Search, Shield, ShoppingBag, ShoppingCart, Siren, Soup, Sparkles, Star, Store, Ticket, Timer,
+  Sandwich, Save, Search, Shield, ShoppingBag, ShoppingCart, Siren, Soup, Star, Store, Ticket, Timer,
   Trash2, Truck, UtensilsCrossed, Wallet, Wrench, XCircle, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -12,7 +12,6 @@ import {
 type IconSpec = { icon: LucideIcon; color?: string; fill?: string };
 
 const iconMap: Record<string, IconSpec> = {
-  "✨": { icon: Sparkles },
   "⚠️": { icon: AlertTriangle },
   "⚠": { icon: AlertTriangle },
   "📍": { icon: MapPin },

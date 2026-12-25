@@ -1,6 +1,7 @@
+import { BrandLogo } from "./BrandLogo";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Receipt, Sparkles, UserRound } from "lucide-react";
+import { Home, Receipt, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { canShop } from "../utils/shopper";
 import { IS_APP } from "../platform/app";
@@ -45,7 +46,7 @@ export const CustomerTabBar: React.FC = () => {
       icon: Receipt,
       active: location.pathname === "/customer/dashboard" && !profileTab,
     },
-    { to: "/plus", label: "Plus", icon: Sparkles, active: location.pathname === "/plus" },
+    { to: "/plus", label: "Plus", icon: null, active: location.pathname === "/plus" },
     {
       to: isAuthenticated ? "/customer/dashboard?tab=profile" : loginPath,
       label: isAuthenticated ? "Perfil" : "Entrar",
@@ -58,7 +59,8 @@ export const CustomerTabBar: React.FC = () => {
     <nav className="tabbar" aria-label="Navegación del cliente">
       {tabs.map(({ to, label, icon: Icon, active }) => (
         <Link key={label} to={to} className={`tabbar-item${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
-          <Icon size={20} strokeWidth={active ? 2.4 : 2} />
+          {/* Plus es de GoEats: lleva la boca de la marca */}
+          {Icon ? <Icon size={20} strokeWidth={active ? 2.4 : 2} /> : <BrandLogo iconOnly size={25} color={active ? "roja" : "negra"} />}
           <span>{label}</span>
         </Link>
       ))}

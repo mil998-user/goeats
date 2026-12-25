@@ -1,6 +1,7 @@
+import { BrandLogo } from "./BrandLogo";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { apiRequest } from "../utils/api";
 import { FOOD_PREFERENCE_CATEGORIES, normalizeFoodPreferences } from "../utils/foodPreferences";
 import { useAuth } from "../context/AuthContext";
@@ -128,7 +129,7 @@ export const FoodPreferencesModal: React.FC<FoodPreferencesModalProps> = ({
         <header className="fp-head">
           <div style={{ minWidth: 0 }}>
             <span className="fp-eyebrow">
-              <Sparkles size={14} />
+              <BrandLogo iconOnly size={18} color="amarilla" />
               Recomendaciones para ti
             </span>
             <h2 id="food-preferences-title" className="fp-title">{title}</h2>
@@ -182,7 +183,6 @@ export const FoodPreferencesModal: React.FC<FoodPreferencesModalProps> = ({
             Ahora no
           </button>
           <button type="button" className="fp-save" onClick={handleSave} disabled={isSaving}>
-            <Sparkles size={16} />
             {isSaving ? "Guardando..." : "Guardar mis gustos"}
           </button>
         </footer>

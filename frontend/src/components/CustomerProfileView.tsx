@@ -1,3 +1,4 @@
+import { BrandLogo } from "./BrandLogo";
 import React, { useState, useEffect, useCallback } from "react";
 import { BrandLoader } from "./BrandLoader";
 import { useAuth } from "../context/AuthContext";
@@ -11,7 +12,7 @@ import {
   Phone, 
   CreditCard, 
   Save, 
-  Sparkles, 
+  UtensilsCrossed,
   CheckCircle, 
   AlertCircle, 
   Loader2, 
@@ -334,7 +335,7 @@ export const CustomerProfileView: React.FC = () => {
               }}
             >
               <div style={{ color: "var(--brand-black)", fontWeight: 600, fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
-                <Sparkles size={14} /> Envíos Gratis Ilimitados
+                <BrandLogo iconOnly size={18} color="negra" /> Envíos Gratis Ilimitados
               </div>
               <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "2px" }}>Membresía activa</div>
             </div>
@@ -752,7 +753,7 @@ export const CustomerProfileView: React.FC = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              <Sparkles size={14} />
+              <UtensilsCrossed size={14} />
               Personalizar Gustos
             </button>
           </div>

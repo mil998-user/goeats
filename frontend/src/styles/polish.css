@@ -126,6 +126,8 @@
   background: var(--ink-block);
   color: var(--brand-white);
 }
+/* La boca se dibuja más grande que los iconos sin mover su texto */
+.tabbar-item img { margin: -3px 0 -2px; }
 .tabbar-item.is-active svg {
   color: var(--brand-yellow);
 }

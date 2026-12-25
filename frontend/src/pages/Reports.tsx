@@ -18,7 +18,6 @@ import {
   Clock,
   Loader2,
   Calendar,
-  Sparkles,
   ChevronRight
 } from "lucide-react";
 import {
@@ -295,7 +294,6 @@ export const Reports: React.FC = () => {
         {/* Top Products Today */}
         <div className="glass-card" style={{ padding: "25px", borderRadius: "var(--radius-md)" }}>
           <h3 style={{ fontSize: "16px", marginBottom: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
-            <Sparkles size={18} style={{ color: "var(--warning)" }} />
             Lo Más Vendido Hoy
           </h3>
           

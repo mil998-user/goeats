@@ -16,7 +16,7 @@ import {
   LogOut,
   Menu as MenuIcon,
   X as XIcon,
-  Sparkles,
+  UtensilsCrossed,
   SlidersHorizontal,
   User,
   HelpCircle,
@@ -632,7 +632,7 @@ export const Aggregator: React.FC = () => {
               transition: "all 0.2s ease"
             }}
           >
-            <Sparkles size={14} color={user?.isPlus ? "#ffca26" : "#000000"} />
+            <BrandLogo iconOnly size={18} color={user?.isPlus ? "amarilla" : "negra"} />
             {user?.isPlus ? "Miembro Plus" : "Hazte Plus"}
           </Link>
 
@@ -875,7 +875,7 @@ export const Aggregator: React.FC = () => {
                           onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                         >
                           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                            <Sparkles size={16} color="#000000" />
+                            <UtensilsCrossed size={16} color="#000000" />
                             <span>Mis Preferencias</span>
                           </div>
                           {userPreferences.length > 0 && (
@@ -1147,7 +1147,7 @@ export const Aggregator: React.FC = () => {
                   cursor: "pointer"
                 }}
               >
-                <Sparkles size={15} />
+                <UtensilsCrossed size={15} />
                 {userPreferences.length > 0 ? `Mis Preferencias (${userPreferences.length})` : "Configurar Preferencias"}
               </button>
 
