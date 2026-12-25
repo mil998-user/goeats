@@ -10,6 +10,7 @@ import {
   createVariant,
   updateVariant,
   deleteVariant,
+  restoreVariant,
   getRecipe,
   setRecipe,
 } from "./menu.controller";
@@ -40,6 +41,7 @@ router.delete("/items/:id", authorize([Role.RESTAURANT_OWNER]), deleteMenuItem);
 // Variants routes
 router.post("/variants", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), createVariant);
 router.put("/variants/:id", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), updateVariant);
+router.post("/variants/:id(\\d+)/restore", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), restoreVariant);
 router.delete("/variants/:id", authorize([Role.RESTAURANT_OWNER]), deleteVariant);
 
 // Recipe routes

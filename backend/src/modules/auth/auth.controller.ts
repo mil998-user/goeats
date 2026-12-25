@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { prisma } from "../../config/database";
+import { isClosed } from "../../utils/branches";
 import { canShop } from "../../utils/shoppers";
 import { env } from "../../config/env";
 import { isLocalDatabase } from "../../config/databaseUrl";
@@ -75,7 +76,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
     const user = await prisma.user.findUnique({
       where: { username },
-      include: { restaurant: true },
+      include: { restaurant: { include: { parent: { select: { isActive: true, status: true } } } } },
     });
 
     if (!user) {
@@ -126,7 +127,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     }
 
     // Everyone of a rejected, suspended or switched-off restaurant stays out
-    if (user.restaurant && user.role !== Role.RESTAURANT_OWNER && (!user.restaurant.isActive || ["REJECTED", "SUSPENDED", "PENDING", "UNDER_REVIEW"].includes(user.restaurant.status))) {
+    if (user.restaurant && user.role !== Role.RESTAURANT_OWNER && (isClosed(user.restaurant) || ["PENDING", "UNDER_REVIEW"].includes(user.restaurant.status))) {
       return res.status(403).json({ success: false, message: "Tu restaurante no está activo en GoEats. Pregúntale al dueño." });
     }
     if (user.role === Role.RESTAURANT_OWNER && user.restaurant && (user.restaurant.status === "SUSPENDED" || !user.restaurant.isActive) && user.restaurant.status !== "PENDING" && user.restaurant.status !== "UNDER_REVIEW") {
@@ -275,6 +276,17 @@ export async function registerOwner(req: Request, res: Response, next: NextFunct
   }
 }
 
+const STAFF: Role[] = [Role.CAJERO, Role.PRODUCCION, Role.MOZO, Role.ENCARGADO];
+// A manager runs the staff of the branch, but not the other managers
+const staffFor = (req: Request) => (req.user?.role === Role.ENCARGADO ? STAFF.filter((role) => role !== Role.ENCARGADO) : STAFF);
+
+async function getManagerError(req: Request, role: Role) {
+  if (role !== Role.ENCARGADO) return null;
+  if (req.user?.role === Role.ENCARGADO) return { status: 403, message: "Solo el dueño puede nombrar encargados." };
+  const branch = await prisma.restaurant.findFirst({ where: { id: req.restaurantId, parentId: { not: null } }, select: { id: true } });
+  return branch ? null : { status: 400, message: "Los encargados son para las sucursales." };
+}
+
 export async function registerStaff(req: Request, res: Response, next: NextFunction) {
   try {
     const { username, password, name, email, role } = req.body;
@@ -290,13 +302,15 @@ export async function registerStaff(req: Request, res: Response, next: NextFunct
     }
 
     // Restaurant staff only: drivers and customers have their own sign-up and approval
-    if (![Role.CAJERO, Role.PRODUCCION, Role.MOZO].includes(role)) {
+    if (!STAFF.includes(role)) {
       return res.status(400).json({ success: false, message: "Invalid staff role specified" });
     }
 
     if (!currentRestaurantId) {
       return res.status(400).json({ success: false, message: "Restaurant context is missing" });
     }
+    const managerError = await getManagerError(req, role);
+    if (managerError) return res.status(managerError.status).json({ success: false, message: managerError.message });
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({ where: { username } });
@@ -745,9 +759,7 @@ export async function getStaff(req: Request, res: Response, next: NextFunction) 
     const staff = await prisma.user.findMany({
       where: {
         restaurantId,
-        role: {
-          in: [Role.CAJERO, Role.PRODUCCION, Role.MOZO]
-        }
+        role: { in: staffFor(req) }
       },
       select: {
         id: true,
@@ -780,7 +792,7 @@ export async function updateStaff(req: Request, res: Response, next: NextFunctio
       where: {
         id,
         restaurantId,
-        role: { in: [Role.CAJERO, Role.PRODUCCION, Role.MOZO] }
+        role: { in: staffFor(req) }
       }
     });
 
@@ -795,9 +807,11 @@ export async function updateStaff(req: Request, res: Response, next: NextFunctio
     };
 
     if (role) {
-      if (![Role.CAJERO, Role.PRODUCCION, Role.MOZO].includes(role)) {
+      if (!STAFF.includes(role)) {
         return res.status(400).json({ success: false, message: "Invalid role for staff member" });
       }
+      const managerError = await getManagerError(req, role);
+      if (managerError) return res.status(managerError.status).json({ success: false, message: managerError.message });
       dataToUpdate.role = role;
     }
 
@@ -850,7 +864,7 @@ export async function deleteStaff(req: Request, res: Response, next: NextFunctio
       where: {
         id,
         restaurantId,
-        role: { in: [Role.CAJERO, Role.PRODUCCION, Role.MOZO] }
+        role: { in: staffFor(req) }
       }
     });
 

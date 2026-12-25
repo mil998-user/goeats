@@ -2,7 +2,7 @@ import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { useLoad } from "../../utils/useLoad";
-import type { Faq, LocalForm, SetLocal } from "../../utils/useLocalSettings";
+import type { CentralLook, Faq, LocalForm, SetLocal } from "../../utils/useLocalSettings";
 import { Block, Field, LoadError, PhotoField, SwitchRow } from "./parts";
 
 interface Category {
@@ -50,7 +50,7 @@ const FoodTypes: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form, set }) 
   );
 };
 
-export const LocalTab: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form, set }) => {
+export const LocalTab: React.FC<{ form: LocalForm; set: SetLocal; central: CentralLook | null }> = ({ form, set, central }) => {
   const setFaq = (index: number, patch: Partial<Faq>) => set({ faqs: form.faqs.map((faq, i) => (i === index ? { ...faq, ...patch } : faq)) });
 
   return (
@@ -63,15 +63,15 @@ export const LocalTab: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form, s
           <Field label="Teléfono">
             <input className="input-field" type="tel" value={form.phone} onChange={(e) => set({ phone: e.target.value })} />
           </Field>
-          <Field label="Frase corta (opcional)" wide>
-            <input className="input-field" placeholder="Los mejores bolones de la ciudad" value={form.description} onChange={(e) => set({ description: e.target.value })} />
+          <Field label="Frase corta (opcional)" wide hint={central?.description && !form.description ? "Vacía, sale la de la central." : undefined}>
+            <input className="input-field" placeholder={central?.description || "Los mejores bolones de la ciudad"} value={form.description} onChange={(e) => set({ description: e.target.value })} />
           </Field>
         </div>
       </Block>
 
       <Block title="Fotos" text="La portada sale arriba de tu carta y en la lista de restaurantes.">
-        <PhotoField label="Logo" value={form.logo} maxSide={512} allowLink onChange={(logo) => set({ logo })} />
-        <PhotoField label="Portada" value={form.coverImage} maxSide={1600} cover allowLink onChange={(coverImage) => set({ coverImage })} />
+        <PhotoField label="Logo" value={form.logo} maxSide={512} allowLink inherited={central?.logo} onChange={(logo) => set({ logo })} />
+        <PhotoField label="Portada" value={form.coverImage} maxSide={1600} cover allowLink inherited={central?.coverImage} onChange={(coverImage) => set({ coverImage })} />
       </Block>
 
       <Block title="Tipo de comida" text="Elige todos los que correspondan. Así te encuentran al buscar.">

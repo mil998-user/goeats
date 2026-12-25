@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { runsLocal } from "../utils/roles";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
@@ -30,7 +31,7 @@ export const SociosBridge = () => {
   const { user } = useAuth();
   const { socket } = useSocket();
   const { pathname } = useLocation();
-  const answers = user?.role === "RESTAURANT_OWNER" || user?.role === "CAJERO";
+  const answers = runsLocal(user?.role) || user?.role === "CAJERO";
   const [waiting, setWaiting] = useState<number[]>([]);
   const since = useRef(new Map<number, number>());
 

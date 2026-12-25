@@ -1,3 +1,4 @@
+import { isOwnPlace } from "../../utils/shoppers";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { waitsForAcceptance } from "../../utils/orderRules";
@@ -32,6 +33,8 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
             name: true,
             slug: true,
             logo: true,
+            parentId: true,
+            parent: { select: { logo: true } },
             address: true,
             phone: true,
             mapLatitude: true,
@@ -69,7 +72,8 @@ export async function getMyOrders(req: Request, res: Response, next: NextFunctio
     // When the driver was last seen, only while they carry this order
     const list = orders.map(({ deliveryDriver, ...order }) => {
       const { lastLocationAt, ...driver } = deliveryDriver ?? { lastLocationAt: null };
-      return { ...order, deliveryDriver: deliveryDriver && driver, driverSeenAt: order.status === "DELIVERING" ? lastLocationAt : null };
+      const { parent, parentId, ...restaurant } = order.restaurant;
+      return { ...order, restaurant: { ...restaurant, logo: restaurant.logo || parent?.logo || null }, isOwnPlace: isOwnPlace(req.user, { id: restaurant.id, parentId }), deliveryDriver: deliveryDriver && driver, driverSeenAt: order.status === "DELIVERING" ? lastLocationAt : null };
     });
     return res.status(200).json({ success: true, orders: list });
   } catch (error) {

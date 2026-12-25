@@ -14,6 +14,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useSocket } from "../context/SocketContext";
 import { useLive } from "../hooks/useLive";
 import { apiRequest } from "../utils/api";
+import { runsLocal } from "../utils/roles";
 import { useAuth } from "../context/AuthContext";
 import { usePrinting } from "../context/usePrinting";
 import { Link, useSearchParams } from "react-router-dom";
@@ -1490,7 +1491,7 @@ export const POS: React.FC = () => {
 
               {/* Action Buttons */}
               <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                {!hasCashSession && (user?.role === "RESTAURANT_OWNER" || user?.role === "CAJERO") && (
+                {!hasCashSession && (runsLocal(user?.role) || user?.role === "CAJERO") && (
                   <Link to="/cash" className="glow-btn" style={{
                     backgroundColor: "var(--accent-primary)",
                     padding: "8px 16px",
@@ -1499,12 +1500,12 @@ export const POS: React.FC = () => {
                     <AlertTriangle size={14} aria-hidden="true" /> Abrir Caja Primero
                   </Link>
                 )}
-                {(user?.role === "RESTAURANT_OWNER" || user?.role === "PRODUCCION") && (
+                {(runsLocal(user?.role) || user?.role === "PRODUCCION") && (
                   <Link to="/kitchen" className="secondary-btn" style={{ padding: "8px 16px", fontSize: "13px" }}>
                     Cocina
                   </Link>
                 )}
-                {(user?.role === "RESTAURANT_OWNER" || user?.role === "CAJERO") && (
+                {(runsLocal(user?.role) || user?.role === "CAJERO") && (
                   <Link to="/cash" className="secondary-btn" style={{ padding: "8px 16px", fontSize: "13px" }}>
                     Caja
                   </Link>

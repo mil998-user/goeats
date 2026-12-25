@@ -8,7 +8,7 @@ import { useAuth } from "./AuthContext";
 import { useSocket } from "./SocketContext";
 import { PrintingContext } from "./usePrinting";
 
-const STAFF = ["RESTAURANT_OWNER", "CAJERO", "MOZO", "PRODUCCION"];
+const STAFF = ["RESTAURANT_OWNER", "ENCARGADO", "CAJERO", "MOZO", "PRODUCCION"];
 const REFRESH_MS = 20 * 1000;
 const NOT_PRINTED = "La comanda no se imprimió. Vuelve a intentarlo desde \"Comandas sin imprimir\".";
 const post = (path: string, body: object = {}) => apiRequest(`/printing${path}`, { method: "POST", body: JSON.stringify(body) });

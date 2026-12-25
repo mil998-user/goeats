@@ -8,8 +8,8 @@ type OrderState = {
   payphoneTransactionId: string | null;
 };
 
-const PAYMENT_ROLES: Role[] = [Role.SUPER_ADMIN, Role.RESTAURANT_OWNER, Role.CAJERO];
-const CANCEL_ROLES: Role[] = [Role.SUPER_ADMIN, Role.RESTAURANT_OWNER, Role.CAJERO, Role.MOZO];
+const PAYMENT_ROLES: Role[] = [Role.SUPER_ADMIN, Role.RESTAURANT_OWNER, Role.ENCARGADO, Role.CAJERO];
+const CANCEL_ROLES: Role[] = [Role.SUPER_ADMIN, Role.RESTAURANT_OWNER, Role.ENCARGADO, Role.CAJERO, Role.MOZO];
 
 export function isOrderPaid(order: Pick<OrderState, "paymentStatus" | "payphoneTransactionId">) {
   return order.paymentStatus === "APPROVED" || !!order.payphoneTransactionId;

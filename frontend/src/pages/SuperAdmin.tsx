@@ -41,6 +41,8 @@ interface Restaurant {
   }>;
   // A customer who asked to open it: becomes the owner when it is approved
   applicant?: { id: number; username: string; name: string; email?: string; phone?: string } | null;
+  // It is a branch: its central, with the owner of both
+  parent?: { id: number; name: string; users: Restaurant["users"] } | null;
 }
 
 type AdminTab =
@@ -87,7 +89,7 @@ const waitText = (minutes: number) =>
 const isWaiting = (r: Restaurant) => r.status === "PENDING" || r.status === "UNDER_REVIEW";
 const isRejected = (r: Restaurant) => r.status === "REJECTED" || r.status === "SUSPENDED";
 const isApproved = (r: Restaurant) => !isWaiting(r) && !isRejected(r);
-const ownerOf = (r: Restaurant): { username: string; name: string; email?: string; phone?: string; isActive?: boolean } | undefined => r.users.find((u) => u.role === "RESTAURANT_OWNER") ?? r.applicant ?? undefined;
+const ownerOf = (r: Restaurant): { username: string; name: string; email?: string; phone?: string; isActive?: boolean } | undefined => r.users.find((u) => u.role === "RESTAURANT_OWNER") ?? r.applicant ?? r.parent?.users[0];
 const restaurantTag = (r: Restaurant): [string, string] =>
   r.status === "PENDING" ? ["Por aprobar", "is-wait"]
     : r.status === "UNDER_REVIEW" ? ["En revisión", "is-wait"]
@@ -874,7 +876,7 @@ export const SuperAdmin: React.FC = () => {
   };
   const filteredRestaurants = restaurants.filter((r) => {
     const s = searchTerm.trim().toLowerCase();
-    const matchesSearch = [r.name, r.slug, r.address, ...r.users.flatMap((u) => [u.name, u.email, u.username]), r.applicant?.name, r.applicant?.email, r.applicant?.username]
+    const matchesSearch = [r.name, r.slug, r.address, ...r.users.flatMap((u) => [u.name, u.email, u.username]), r.applicant?.name, r.applicant?.email, r.applicant?.username, r.parent?.name, ownerOf(r)?.name]
       .some((text) => text?.toLowerCase().includes(s));
     if (!matchesSearch) return false;
     if (restaurantFilter === "PENDING") return isWaiting(r);
@@ -1069,6 +1071,7 @@ export const SuperAdmin: React.FC = () => {
                       <div className="adm-row-name">
                         {restaurant.name}
                         <span className={`adm-tag ${tone}`}>{tag}</span>
+                        {restaurant.parent && <span className="adm-tag">Sucursal de {restaurant.parent.name}</span>}
                         {isApproved(restaurant) && owner?.isActive === false && <span className="adm-tag is-bad">Cuenta del dueño inactiva</span>}
                       </div>
                       <div className="adm-meta">
@@ -1506,7 +1509,7 @@ export const SuperAdmin: React.FC = () => {
         const restaurant = selectedApproveRestaurant;
         const owner = ownerOf(restaurant);
         return (
-          <AdminModal title={restaurant.name} subtitle={isRejected(restaurant) ? "Está rechazado o suspendido." : "Solicitud para vender en GoEats."} onClose={() => setSelectedApproveRestaurant(null)}>
+          <AdminModal title={restaurant.name} subtitle={isRejected(restaurant) ? "Está rechazado o suspendido." : restaurant.parent ? `Nueva sucursal de ${restaurant.parent.name}.` : "Solicitud para vender en GoEats."} onClose={() => setSelectedApproveRestaurant(null)}>
             <dl className="adm-data">
               <dt>Enlace</dt><dd>/r/{restaurant.slug}</dd>
               <dt>Dirección</dt><dd>{restaurant.address || "No la escribió"}</dd>
@@ -1515,7 +1518,7 @@ export const SuperAdmin: React.FC = () => {
               <dt>Correo</dt><dd>{owner?.email || "Sin correo"}</dd>
             </dl>
             <p className="adm-note">
-              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
+              {restaurant.applicant ? "Ya es cliente de GoEats: al aprobarlo, su misma cuenta pasa a ser la del dueño." : restaurant.parent ? "Tiene el menú de su central. Al aprobarla aparece para los clientes." : "Al aprobarlo, el local aparece para los clientes y el dueño ya puede entrar."}{owner?.email ? " Le avisamos por correo." : ""}
             </p>
             <div className="adm-modal-foot">
               {!isRejected(restaurant) && (
@@ -1532,7 +1535,7 @@ export const SuperAdmin: React.FC = () => {
                 <button type="button" className="adm-btn" disabled={approvingRestaurant} onClick={() => handleReviewRestaurant(restaurant)}>Dejar en revisión</button>
               )}
               <button type="button" className="adm-btn is-main" disabled={approvingRestaurant} onClick={() => handleApproveRestaurant(restaurant)}>
-                {approvingRestaurant ? "Aprobando..." : "Aprobar restaurante"}
+                {approvingRestaurant ? "Aprobando..." : restaurant.parent ? "Aprobar sucursal" : "Aprobar restaurante"}
               </button>
             </div>
           </AdminModal>
@@ -1542,7 +1545,7 @@ export const SuperAdmin: React.FC = () => {
       {selectedRejectRestaurant && (
         <AdminModal
           title={`${isApproved(selectedRejectRestaurant) ? "Suspender" : "Rechazar"} ${selectedRejectRestaurant.name}`}
-          subtitle={selectedRejectRestaurant.applicant ? "La persona sigue como cliente y puede enviar otra solicitud." : "Deja de aparecer para los clientes y su dueño no podrá entrar."}
+          subtitle={selectedRejectRestaurant.applicant ? "La persona sigue como cliente y puede enviar otra solicitud." : selectedRejectRestaurant.parent ? "Deja de aparecer para los clientes. Su dueño sigue trabajando en la central." : "Deja de aparecer para los clientes y su dueño no podrá entrar."}
           onClose={() => { setSelectedRejectRestaurant(null); setRejectReason(""); }}
         >
           <label className="adm-field">

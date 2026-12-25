@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/database";
 import { PUBLIC_RESTAURANT } from "../../utils/publicRestaurant";
-import { pushToStaff, pushToUser } from "../push/notices.service";
+import { pushToStaff, pushToUser, REGISTER } from "../push/notices.service";
 import { canEncryptSecrets, decryptSecret, encryptSecret } from "../../utils/secrets";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -135,7 +135,7 @@ export async function createCustomerReservation(req: Request, res: Response, nex
       select: { id: true, people: true, reservedAt: true, status: true },
     });
     notifyRestaurant(req, restaurant.id, reservation.id);
-    pushToStaff(restaurant.id, [Role.CAJERO, Role.RESTAURANT_OWNER], {
+    pushToStaff(restaurant.id, REGISTER, {
       kind: "reservation",
       key: `reservation:${reservation.id}:new`,
       title: "Reserva nueva",

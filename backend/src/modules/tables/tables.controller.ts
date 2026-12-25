@@ -106,6 +106,7 @@ export async function getDiningAreas(req: Request, res: Response, next: NextFunc
           name: true,
           slug: true,
           logo: true,
+          parent: { select: { logo: true } },
           wifiSsid: true,
           wifiPassword: true,
           qrOrderingEnabled: true,
@@ -118,7 +119,8 @@ export async function getDiningAreas(req: Request, res: Response, next: NextFunc
     return res.status(200).json({
       success: true,
       diningAreas,
-      restaurant,
+      // A branch without a logo uses the one of its central
+      restaurant: restaurant && { ...restaurant, logo: restaurant.logo || restaurant.parent?.logo || null, parent: undefined },
       serverNetwork: {
         localIp,
         frontendPort: 5173,

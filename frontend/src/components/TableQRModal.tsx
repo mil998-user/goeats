@@ -1,4 +1,5 @@
 import { IS_APP } from "../platform/app";
+import { runsLocal } from "../utils/roles";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Download, ExternalLink, Printer, RefreshCw, X } from "lucide-react";
@@ -158,7 +159,7 @@ const QRDialog: React.FC<TableQRModalProps> = ({
 
         <section>
           <h3>Al escanear, el cliente puede</h3>
-          {user?.role === "RESTAURANT_OWNER" ? (
+          {runsLocal(user?.role) ? (
             <QrOrderingChoice value={qrOrderingEnabled} onChange={changeOrdering} disabled={saving} />
           ) : (
             <p className="tq-note">{qrOrderingEnabled ? "Ver el menú y pedir desde su celular." : "Solo ver el menú. El pedido lo toma el mesero."} Lo cambia el dueño.</p>
@@ -193,7 +194,7 @@ const QRDialog: React.FC<TableQRModalProps> = ({
                 }}>
                   {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />} {copied ? "Enlace copiado" : "Copiar enlace"}
                 </button>
-                {user?.role === "RESTAURANT_OWNER" && (renewing ? (
+                {runsLocal(user?.role) && (renewing ? (
                   <div className="tq-renew" role="alert">
                     <p>El código impreso de la Mesa {table.number} dejará de servir para pedir. Tendrás que imprimir el nuevo.</p>
                     <button type="button" onClick={renewCode} disabled={saving}>Sí, cambiarlo</button>

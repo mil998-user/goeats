@@ -57,8 +57,9 @@ export const PhotoField: React.FC<{
   maxSide: number;
   cover?: boolean;
   allowLink?: boolean;
+  inherited?: string | null; // The one of the central, shown while the branch does not have its own
   onChange: (value: string) => void;
-}> = ({ label, value, maxSide, cover, allowLink, onChange }) => {
+}> = ({ label, value, maxSide, cover, allowLink, inherited, onChange }) => {
   const [busy, setBusy] = useState(false);
   const pick = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -80,7 +81,7 @@ export const PhotoField: React.FC<{
       <span>{label}</span>
       <div className="set-photo">
         <div className={`set-photo-view${cover ? " is-cover" : ""}`}>
-          {value ? <img src={value} alt={label} /> : <ImageIcon size={24} aria-hidden="true" />}
+          {value || inherited ? <img src={value || inherited || ""} alt={label} /> : <ImageIcon size={24} aria-hidden="true" />}
         </div>
         <div className="set-actions">
           <span className="adm-btn set-file">
@@ -90,6 +91,7 @@ export const PhotoField: React.FC<{
           {value && <button type="button" className="adm-btn is-danger" onClick={() => onChange("")}>Quitar</button>}
         </div>
       </div>
+      {inherited && <small>{value ? "Si la quitas, vuelve la de la central." : "Es la de la central. Sube otra si quieres cambiarla aquí."}</small>}
       {allowLink && (
         <details className="adm-more">
           <summary>Usar un enlace de internet <ChevronDown size={16} aria-hidden="true" /></summary>

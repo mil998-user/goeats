@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env";
 import { prisma } from "../config/database";
 import { Role } from "@prisma/client";
+import { isClosed, isPaused, openFields } from "../utils/branches";
 import { isTokenRevoked, passwordStamp } from "../config/session";
 import { isIdentityOverdue } from "../modules/identity/identity.service";
 import { isDeviceAlive } from "../modules/devices/deviceRules";
@@ -58,7 +59,7 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
       identityDueAt: true,
       identityIssue: true,
       password: true,
-      restaurant: { select: { isActive: true, status: true, planPausedAt: true } },
+      restaurant: { select: openFields },
       devices: { where: { id: decoded.deviceId ?? 0 } },
     },
   });
@@ -66,7 +67,7 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
   // The password changed after this session started
   if (decoded.pv !== passwordStamp(user.password)) return null;
   // A rejected, suspended or switched-off restaurant closes the sessions of all its people
-  if (user.restaurant && (!user.restaurant.isActive || user.restaurant.status === "REJECTED" || user.restaurant.status === "SUSPENDED")) {
+  if (user.restaurant && isClosed(user.restaurant)) {
     return null;
   }
 
@@ -83,7 +84,7 @@ export async function readAccount(decoded: Signed): Promise<TokenPayload | null>
     }
   }
 
-  return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId, planPaused: !!user.restaurant?.planPausedAt, identityOverdue: isIdentityOverdue(user) };
+  return { userId: user.id, username: user.username, role: user.role, restaurantId: user.restaurantId, deviceId: decoded.deviceId, planPaused: !!user.restaurant && isPaused(user.restaurant), identityOverdue: isIdentityOverdue(user) };
 }
 
 // What still works in a suspended restaurant: paying, the own account, asking for help and ordering food as a customer.

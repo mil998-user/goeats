@@ -4,8 +4,12 @@ import { claimOrderKey, DUPLICATE_ORDER_MESSAGE, itemsSignature, releaseOrderKey
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../../config/database";
 import { canShop } from "../../utils/shoppers";
+import { findContact, workingRestaurant } from "../../utils/branches";
+import { withSourceImages } from "../branches/menuMirror";
+import { publishRestaurant } from "../../config/live";
 import { keepPublicList, publicListVersion, readPublicList } from "../../config/publicList";
-import { OrderType, OrderStatus, OrderItemStatus, Prisma } from "@prisma/client";
+import { OrderType, OrderStatus, OrderItemStatus, Prisma, Role } from "@prisma/client";
+import { pushToStaff } from "../push/notices.service";
 
 // Only approved, active restaurants are visible to the public (marketplace, catalog, QR)
 import { getSessionUser } from "../../middlewares/auth";
@@ -85,6 +89,32 @@ export const TAX_RATES = [0, 5, 12, 15] as const;
 // The customer who asked to open the restaurant; until it is approved, still a customer
 const APPLICANT = { id: true, username: true, name: true, email: true, phone: true } as const;
 
+// A branch: its central and the owner of it
+const PARENT = {
+  id: true, name: true,
+  users: { where: { role: Role.RESTAURANT_OWNER }, orderBy: { id: "asc" }, take: 1, select: { id: true, username: true, name: true, role: true, email: true, phone: true, isActive: true } },
+} satisfies Prisma.RestaurantSelect;
+
+// The answer of GoEats about a branch reaches its owner, who works from the central
+function tellCentral(req: Request, branch: { id: number; name: string; parentId: number | null }, title: string, body: string) {
+  if (!branch.parentId) return;
+  publishRestaurant(req.app.get("io"), branch.parentId, "restaurant");
+  pushToStaff(branch.parentId, [Role.RESTAURANT_OWNER], { kind: "branch", key: `branch:${branch.id}:${Date.now()}`, title, body, url: "/settings?tab=sucursales", ttlMs: 24 * 60 * 60 * 1000 });
+}
+
+// The people of a place that closes stop receiving live notices, also in its branches
+async function disconnectPlaces(req: Request, id: number) {
+  const places = await prisma.restaurant.findMany({ where: { OR: [{ id }, { parentId: id }] }, select: { id: true } });
+  for (const place of places) disconnectRestaurant(req.app.get("io"), place.id);
+}
+
+// The pictures and the description a branch leaves empty are the ones of its central
+const LOOK = { logo: true, coverImage: true, description: true } satisfies Prisma.RestaurantSelect;
+type Look = { logo: string | null; coverImage: string | null; description: string | null };
+function withCentralLook<T extends Look & { parent: Look | null }>({ parent, ...place }: T) {
+  return { ...place, logo: place.logo || parent?.logo || null, coverImage: place.coverImage || parent?.coverImage || null, description: place.description || parent?.description || null };
+}
+
 export async function getAllRestaurants(req: Request, res: Response, next: NextFunction) {
   try {
     const restaurants = await prisma.restaurant.findMany({
@@ -94,6 +124,7 @@ export async function getAllRestaurants(req: Request, res: Response, next: NextF
           select: { id: true, username: true, name: true, role: true, email: true, phone: true, isActive: true },
         },
         applicant: { select: APPLICANT },
+        parent: { select: PARENT },
         issuer: true,
       },
     });
@@ -112,7 +143,7 @@ export async function getRestaurantById(req: Request, res: Response, next: NextF
     }
 
     // Tenant check: staff can only view their own restaurant
-    if (req.user && req.user.role !== "SUPER_ADMIN" && req.user.restaurantId !== id) {
+    if (req.user && req.user.role !== "SUPER_ADMIN" && !(await workingRestaurant(req.user, id))) {
       return res.status(403).json({ success: false, message: "Forbidden: Access denied to this restaurant" });
     }
 
@@ -122,6 +153,7 @@ export async function getRestaurantById(req: Request, res: Response, next: NextF
         issuer: true,
         categories: true,
         subcategories: true,
+        parent: { select: { id: true, name: true, ...LOOK } },
       },
     });
 
@@ -143,7 +175,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     }
 
     // Tenant check
-    if (req.user && req.user.role !== "SUPER_ADMIN" && req.user.restaurantId !== id) {
+    if (req.user && req.user.role !== "SUPER_ADMIN" && !(await workingRestaurant(req.user, id))) {
       return res.status(403).json({ success: false, message: "Forbidden: Access denied to this restaurant" });
     }
 
@@ -294,7 +326,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     }
     // Local apagado, rechazado o suspendido: su personal deja de recibir avisos en tiempo real
     if (!restaurant.isActive || restaurant.status === "REJECTED" || restaurant.status === "SUSPENDED") {
-      disconnectRestaurant(req.app.get("io"), restaurant.id);
+      await disconnectPlaces(req, restaurant.id);
     }
     if (req.body.status && restaurant.users.length > 0) {
       const owner = restaurant.users[0];
@@ -336,9 +368,10 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
 export async function getPublicRestaurantCatalog(req: Request, res: Response, next: NextFunction) {
   try {
     const { slug } = req.params;
-    const restaurant = await prisma.restaurant.findUnique({
+    const found = await prisma.restaurant.findUnique({
       where: { slug: slug.toLowerCase().trim(), ...PUBLIC_RESTAURANT },
       select: {
+        parent: { select: LOOK },
         id: true,
         name: true,
         slug: true,
@@ -370,13 +403,14 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
       },
     });
 
-    if (!restaurant) {
+    if (!found) {
       return res.status(404).json({ success: false, message: "Restaurant not found or inactive" });
     }
+    const restaurant = withCentralLook(found);
 
     // The four lookups below do not depend on each other, so they run together:
     // with a remote database each one costs a full round trip
-    const [diningAreas, menuCategories, deliveryRate, ratings] = await Promise.all([
+    const [diningAreas, savedMenu, deliveryRate, ratings] = await Promise.all([
     // Load active dining areas & tables
     prisma.diningArea.findMany({
       where: { restaurantId: restaurant.id },
@@ -404,6 +438,8 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
       getActiveDeliveryRate(),
       getRestaurantAverages([restaurant.id]),
     ]);
+
+    const menuCategories = await withSourceImages(savedMenu);
 
     // The Wi-Fi password is only for people at a table of this restaurant
     const tableId = Number(req.query.tableId);
@@ -459,6 +495,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       where: { ...PUBLIC_RESTAURANT, needsFirstPromo: false },
       orderBy: { createdAt: "desc" },
       select: {
+        parent: { select: LOOK },
         id: true,
         name: true,
         slug: true,
@@ -514,7 +551,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       promoDishes.filter((dish) => isPromoActive(dish, now)).map((dish) => dish.menuItem.category.restaurantId)
     );
 
-    const list = restaurants.map((restaurant) => ({
+    const list = restaurants.map(withCentralLook).map((restaurant) => ({
       ...restaurant,
       ratingAverage: ratings.get(restaurant.id)?.average ?? null,
       ratingCount: ratings.get(restaurant.id)?.count ?? 0,
@@ -1071,10 +1108,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         }
 
         // Notificar al dueño del restaurante
-        const owner = await prisma.user.findFirst({
-          where: { restaurantId: restaurant.id, role: "RESTAURANT_OWNER" },
-          select: { id: true, name: true, email: true },
-        });
+        const owner = await findContact(restaurant.id);
         if (owner && owner.email) {
           NotificationService.notifyRestaurantNewOrder(
             { id: restaurant.id, name: restaurant.name },
@@ -1399,6 +1433,7 @@ export async function approveRestaurant(req: Request, res: Response, next: NextF
       data: {
         status: "APPROVED",
         isActive: true,
+        reviewNote: null,
       },
       include: {
         users: {
@@ -1415,8 +1450,10 @@ export async function approveRestaurant(req: Request, res: Response, next: NextF
     });
     await startRestaurantPlan(id);
 
+    tellCentral(req, restaurant, "Tu sucursal fue aprobada", `${restaurant.name} ya sale en GoEats.`);
+
     // Enviar correo de aprobación si el dueño tiene email
-    const owner = restaurant.users[0];
+    const owner = restaurant.users[0] ?? (await findContact(id));
     if (owner && owner.email) {
       NotificationService.notifyRestaurantApproved(
         { id: restaurant.id, name: restaurant.name },
@@ -1466,6 +1503,7 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       data: {
         status: "REJECTED",
         isActive: false,
+        reviewNote: restaurant.parentId ? reason.slice(0, 300) : undefined,
       },
       include: {
         users: {
@@ -1486,10 +1524,11 @@ export async function rejectRestaurant(req: Request, res: Response, next: NextFu
       await prisma.user.update({ where: { id: restaurant.applicant.id }, data: { requestNote: reason.slice(0, 300) } });
       notifyAccount(req.app.get("io"), restaurant.applicant.id);
     }
-    disconnectRestaurant(req.app.get("io"), id);
+    tellCentral(req, restaurant, "Revisa tu sucursal", `${restaurant.name}: ${reason}`.slice(0, 200));
+    await disconnectPlaces(req, id);
 
     // Enviar correo de rechazo con el motivo
-    const owner = restaurant.users[0] ?? restaurant.applicant;
+    const owner = restaurant.users[0] ?? restaurant.applicant ?? (await findContact(id));
     if (owner && owner.email) {
       NotificationService.notifyRestaurantRejected(
         { id: restaurant.id, name: restaurant.name },
@@ -1534,6 +1573,7 @@ export async function reviewRestaurant(req: Request, res: Response, next: NextFu
       where: { id },
       data: {
         status: "UNDER_REVIEW",
+        reviewNote: null,
       },
       include: {
         users: {
@@ -1544,7 +1584,7 @@ export async function reviewRestaurant(req: Request, res: Response, next: NextFu
       },
     });
 
-    const owner = restaurant.users[0] ?? restaurant.applicant;
+    const owner = restaurant.users[0] ?? restaurant.applicant ?? (await findContact(id));
     if (owner && owner.email) {
       NotificationService.notifyRestaurantUnderReview(
         { id: restaurant.id, name: restaurant.name },

@@ -19,7 +19,8 @@ export const RESTAURANT_PLAN = "RESTAURANT_PLAN";
 type Db = Prisma.TransactionClient;
 
 export const planFields = { planStartedAt: true, planFreeUntil: true, planPaidUntil: true, planCreditDays: true, planPausedAt: true } satisfies Prisma.RestaurantSelect;
-const IN_SERVICE = { isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } };
+// The branches go with the subscription of their central
+const IN_SERVICE = { parentId: null, isActive: true, status: { in: [RestaurantStatus.APPROVED, RestaurantStatus.ACTIVE] } };
 
 export async function getPlanSettings(db: Db = prisma): Promise<PlatformSetting> {
   return (await db.platformSetting.findUnique({ where: { id: 1 } })) ?? db.platformSetting.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
@@ -51,6 +52,10 @@ async function lockPlan(tx: Db, restaurantId: number): Promise<RestaurantPlan | 
 
 function announcePlan(io: Server | null | undefined, restaurantId: number) {
   publishRestaurant(io, restaurantId, "restaurant");
+  // Its branches are suspended and open with it
+  prisma.restaurant.findMany({ where: { parentId: restaurantId }, select: { id: true } })
+    .then((branches) => branches.forEach(({ id }) => publishRestaurant(io, id, "restaurant")))
+    .catch((error) => console.error("[Plan] Could not tell the branches:", error));
   publishAdmin(io, "accounts");
 }
 
@@ -58,7 +63,7 @@ function announcePlan(io: Server | null | undefined, restaurantId: number) {
 export async function startRestaurantPlan(restaurantId: number, now = new Date()) {
   await prisma.$transaction(async (tx) => {
     const plan = await lockPlan(tx, restaurantId);
-    if (!plan || plan.planStartedAt) return;
+    if (!plan || plan.planStartedAt || (await tx.restaurant.count({ where: { id: restaurantId, parentId: { not: null } } }))) return;
     const rule = ruleOf(await getPlanSettings(tx));
     await tx.restaurant.update({ where: { id: restaurantId }, data: { planStartedAt: now, ...applyFreeRule({ ...plan, planStartedAt: now }, rule, now) } });
   });

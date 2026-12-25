@@ -6,17 +6,27 @@ interface NewRestaurant {
   address?: string | null;
   phone?: string | null;
   applicantId?: number;
+  reference?: string | null;
+  mapLatitude?: number;
+  mapLongitude?: number;
+  // A branch starts with the settings and the kitchen areas of its central; its menu comes from there
+  branch?: { parentId: number; settings: Partial<Prisma.RestaurantCreateInput>; areas: string[] };
 }
 
 // A new restaurant waits for approval with what it needs to start: tables, register, final consumer and kitchen
-export async function createPendingRestaurant(tx: Prisma.TransactionClient, { name, slug, address, phone, applicantId }: NewRestaurant) {
+export async function createPendingRestaurant(tx: Prisma.TransactionClient, { name, slug, address, phone, applicantId, reference, mapLatitude, mapLongitude, branch }: NewRestaurant) {
   const restaurant = await tx.restaurant.create({
     data: {
+      ...branch?.settings,
+      ...(branch && { parent: { connect: { id: branch.parentId } } }),
+      ...(applicantId && { applicant: { connect: { id: applicantId } } }),
       name,
       slug,
       address: address || null,
       phone: phone || null,
-      applicantId,
+      reference,
+      mapLatitude,
+      mapLongitude,
       status: "PENDING", // Queda pendiente de aprobación por el SuperAdmin
       needsFirstPromo: true,
     },
@@ -62,11 +72,9 @@ export async function createPendingRestaurant(tx: Prisma.TransactionClient, { na
 
   // 4. Create Production Areas (Cocina, Bar)
   await tx.productionArea.createMany({
-    data: [
-      { name: "Cocina", restaurantId: restaurant.id },
-      { name: "Bar", restaurantId: restaurant.id },
-    ],
+    data: (branch?.areas.length ? branch.areas : ["Cocina", "Bar"]).map((area) => ({ name: area, restaurantId: restaurant.id })),
   });
+  if (branch) return restaurant;
 
   // 5. Create default menu categories
   await tx.menuCategory.create({

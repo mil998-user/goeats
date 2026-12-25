@@ -64,11 +64,12 @@ export const PlanGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
 export const PlanNotice: React.FC = () => {
   const [plan, setPlan] = useState<PlanState | null>(null);
   const now = useNow();
+  const isOwner = useAuth().user?.role === "RESTAURANT_OWNER"; // The subscription is not a matter of a manager
   const load = () => apiRequest("/restaurant-plan/mine").then(setPlan).catch(() => undefined);
   useEffect(() => {
-    load();
-  }, []);
-  useLive({ topics: ["restaurant", "plans"] }, load);
+    if (isOwner) load();
+  }, [isOwner]);
+  useLive({ topics: ["restaurant", "plans"], enabled: isOwner }, load);
   if (!plan || !needsNotice(plan, now)) return null;
   const { title, text, tone } = describePlan(plan, now);
   return (

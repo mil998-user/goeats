@@ -41,6 +41,11 @@ interface MenuItemVariant {
   promoEndsAt?: string | null;
   stockLimit: number | null;
   recipeIngredients?: RecipeIngredient[];
+  // In a branch: copied from its central, and what was changed here
+  sourceId?: number | null;
+  source?: { price: number } | null;
+  ownPrice?: boolean;
+  ownPromo?: boolean;
 }
 
 interface MenuItem {
@@ -49,6 +54,8 @@ interface MenuItem {
   description: string | null;
   productionAreaId: number | null;
   isActive?: boolean;
+  sourceId?: number | null;
+  source?: { isActive: boolean } | null;
   variants: MenuItemVariant[];
 }
 
@@ -56,6 +63,7 @@ interface MenuCategory {
   id: number;
   name: string;
   description: string | null;
+  sourceId?: number | null;
   items: MenuItem[];
 }
 
@@ -73,7 +81,7 @@ export const Menu: React.FC = () => {
   // Precio y porcion del plato nuevo: se crea con su primera porcion para que aparezca en la carta
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemPortion, setNewItemPortion] = useState("Normal");
-  const [editingVariant, setEditingVariant] = useState<Partial<MenuItemVariant> & { menuItemId: number } | null>(null);
+  const [editingVariant, setEditingVariant] = useState<Partial<MenuItemVariant> & { menuItemId: number; promoBefore?: string } | null>(null);
   
   // Recipe editing drawer state
   const [activeRecipeVariant, setActiveRecipeVariant] = useState<MenuItemVariant | null>(null);
@@ -148,6 +156,17 @@ export const Menu: React.FC = () => {
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem?.name || !editingItem.categoryId) return;
+    // Inherited from the central: here only the kitchen area is chosen
+    if (editingItem.id && editingItem.sourceId) {
+      try {
+        await apiRequest(`/menu/items/${editingItem.id}`, { method: "PUT", body: JSON.stringify({ productionAreaId: editingItem.productionAreaId ?? null }) });
+        setEditingItem(null);
+        await loadMenuData();
+      } catch (error) {
+        alert(error instanceof Error ? error.message : "Error al guardar plato");
+      }
+      return;
+    }
     const { removableText, allowNotes, groups: groupDrafts, ...rest } = editingItem;
     const groups = draftToGroups(groupDrafts || []);
     if (typeof groups === "string") {
@@ -238,10 +257,13 @@ export const Menu: React.FC = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
 
+  const promoKey = (v: Partial<MenuItemVariant>) => JSON.stringify([v.promoPrice || null, v.plusPromoPrice || null, v.promoEndsAt || null]);
+
   const openVariantEditor = (variant: MenuItemVariant, menuItemId: number) => {
     // An expired promotion opens empty so it can be set again
     const active = promoIsActive(variant);
-    setEditingVariant({ ...variant, menuItemId, promoPrice: active ? variant.promoPrice : null, plusPromoPrice: active ? variant.plusPromoPrice : null, promoEndsAt: active ? toDateInput(variant.promoEndsAt) : null });
+    const draft = { ...variant, menuItemId, promoPrice: active ? variant.promoPrice : null, plusPromoPrice: active ? variant.plusPromoPrice : null, promoEndsAt: active ? toDateInput(variant.promoEndsAt) : null };
+    setEditingVariant({ ...draft, promoBefore: promoKey(draft) });
   };
 
   // VARIANT OPERATIONS
@@ -256,9 +278,12 @@ export const Menu: React.FC = () => {
         stockLimit: editingVariant.stockLimit ? parseInt(editingVariant.stockLimit.toString(), 10) : null,
         menuItemId: editingVariant.menuItemId,
         // The promotion lasts until the end of the chosen day
-        promoPrice: editingVariant.promoPrice || null,
-        plusPromoPrice: editingVariant.plusPromoPrice || null,
-        promoEndsAt: editingVariant.promoEndsAt ? new Date(`${editingVariant.promoEndsAt}T23:59:59`).toISOString() : null,
+        // A promotion of the central that nobody touched here goes on following it
+        ...(editingVariant.sourceId && editingVariant.promoBefore === promoKey(editingVariant) ? {} : {
+          promoPrice: editingVariant.promoPrice || null,
+          plusPromoPrice: editingVariant.plusPromoPrice || null,
+          promoEndsAt: editingVariant.promoEndsAt ? new Date(`${editingVariant.promoEndsAt}T23:59:59`).toISOString() : null,
+        }),
       };
 
       if (editingVariant.id) {
@@ -276,6 +301,15 @@ export const Menu: React.FC = () => {
       await loadMenuData();
     } catch (error: any) {
       alert(error.message || "Error al guardar presentación");
+    }
+  };
+
+  const handleRestoreVariant = async (variantId: number) => {
+    try {
+      await apiRequest(`/menu/variants/${variantId}/restore`, { method: "POST" });
+      await loadMenuData(true);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "No se pudo volver al precio de la central");
     }
   };
 
@@ -359,11 +393,13 @@ export const Menu: React.FC = () => {
   return (
     <div style={{ padding: "30px", minHeight: "100vh", backgroundColor: "var(--bg-primary)" }}>
       {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "30px" }}>
-        <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px", marginBottom: "30px" }}>
+        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
           <h1 style={{ fontSize: "28px" }}>Configuración del Menú</h1>
           <p style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
-            Administre categorías, platos, precios y recetas de insumos.
+            {categories.some((category) => category.sourceId)
+              ? "Los platos marcados como “De la central” se cambian allá. Aquí decides su precio, su promoción y si se venden."
+              : "Administre categorías, platos, precios y recetas de insumos."}
           </p>
         </div>
         <button
@@ -407,12 +443,16 @@ export const Menu: React.FC = () => {
               >
                 <span style={{ fontWeight: 500 }}>{cat.name}</span>
                 <div style={{ display: "flex", gap: "8px" }} onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => setEditingCategory(cat)} style={{ color: "var(--text-muted)", cursor: "pointer" }}>
-                    <Edit size={14} />
-                  </button>
-                  <button onClick={() => handleDeleteCategory(cat.id)} style={{ color: "var(--danger)", cursor: "pointer" }}>
-                    <Trash2 size={14} />
-                  </button>
+                  {!cat.sourceId && (
+                    <>
+                      <button onClick={() => setEditingCategory(cat)} aria-label={`Editar ${cat.name}`} style={{ color: "var(--text-muted)", cursor: "pointer" }}>
+                        <Edit size={14} />
+                      </button>
+                      <button onClick={() => handleDeleteCategory(cat.id)} aria-label={`Eliminar ${cat.name}`} style={{ color: "var(--danger)", cursor: "pointer" }}>
+                        <Trash2 size={14} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -463,32 +503,37 @@ export const Menu: React.FC = () => {
                             {item.name}
                             {item.isActive === false && (
                               <span style={{ marginLeft: "8px", fontSize: "13px", fontWeight: 600, padding: "2px 8px", borderRadius: "var(--r-tag)", border: "1px solid var(--text-muted)", color: "var(--text-secondary)" }}>
-                                Oculto
+                                {item.source?.isActive === false ? "Oculto en la central" : "Oculto"}
                               </span>
                             )}
+                            {item.sourceId && <span className="menu-central">De la central</span>}
                           </h3>
                           <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
                             {item.description}
                           </p>
                         </div>
                         <div style={{ display: "flex", gap: "10px" }}>
-                          <button
-                            onClick={() => setEditingVariant({ name: "", price: 0, menuItemId: item.id })}
-                            className="secondary-btn"
-                            style={{ padding: "6px 12px", fontSize: "13px" }}
-                          >
-                            + Variación
-                          </button>
+                          {!item.sourceId && (
+                            <button
+                              onClick={() => setEditingVariant({ name: "", price: 0, menuItemId: item.id })}
+                              className="secondary-btn"
+                              style={{ padding: "6px 12px", fontSize: "13px" }}
+                            >
+                              + Variación
+                            </button>
+                          )}
                           <button
                             onClick={() => {
                               const dish = readDishOptions(item.variants[0]?.options);
                               setEditingItem({ ...item, categoryId: selectedCategory.id, removableText: dish.removable.join(", "), allowNotes: dish.allowNotes, groups: groupsToDraft(item.variants[0]?.options) });
                             }}
+                            aria-label={item.sourceId ? `Elegir el área de cocina de ${item.name}` : `Editar ${item.name}`}
                             style={{ color: "var(--text-muted)", cursor: "pointer", padding: "4px" }}
                           >
                             <Edit size={16} />
                           </button>
                           <button
+                            hidden={item.source?.isActive === false}
                             onClick={() => handleToggleItemVisibility(item.id, item.isActive === false)}
                             title={item.isActive === false ? "Mostrar en el menú" : "Ocultar del menú"}
                             aria-label={item.isActive === false ? "Mostrar en el menú" : "Ocultar del menú"}
@@ -497,6 +542,8 @@ export const Menu: React.FC = () => {
                             {item.isActive === false ? <Eye size={16} /> : <EyeOff size={16} />}
                           </button>
                           <button
+                            hidden={!!item.sourceId}
+                            aria-label={`Eliminar ${item.name}`}
                             onClick={() => handleDeleteItem(item.id)}
                             style={{ color: "var(--danger)", cursor: "pointer", padding: "4px" }}
                           >
@@ -533,6 +580,12 @@ export const Menu: React.FC = () => {
                                   Promo ${variant.promoPrice!.toFixed(2)}{variant.plusPromoPrice ? ` · Plus $${variant.plusPromoPrice.toFixed(2)}` : " · falta el precio Plus"} hasta {new Date(variant.promoEndsAt!).toLocaleDateString("es-EC")}
                                 </span>
                               )}
+                              {(variant.ownPrice || variant.ownPromo) && (
+                                <span className="menu-own" data-testid="menu-own">
+                                  {variant.ownPrice ? `Precio propio${variant.source ? ` (central $${variant.source.price.toFixed(2)})` : ""}` : "Promoción propia"}
+                                  <button type="button" onClick={() => handleRestoreVariant(variant.id)}>Volver a lo de la central</button>
+                                </span>
+                              )}
                               <div style={{ display: "flex", gap: "6px", marginLeft: "10px" }}>
                                 <button
                                   onClick={() => handleOpenRecipe(variant)}
@@ -549,6 +602,8 @@ export const Menu: React.FC = () => {
                                   <Edit size={12} />
                                 </button>
                                 <button
+                                  hidden={!!variant.sourceId}
+                                  aria-label={`Eliminar ${variant.name} de ${item.name}`}
                                   onClick={() => handleDeleteVariant(variant.id)}
                                   style={{ color: "var(--danger)", cursor: "pointer" }}
                                 >
@@ -610,8 +665,9 @@ export const Menu: React.FC = () => {
       {editingItem && (
         <div className="global-modal-overlay">
           <div className="global-modal-card" style={{ maxWidth: "560px" }}>
-            <h2 style={{ marginBottom: "20px" }}>{editingItem.id ? "Editar Plato" : "Nuevo Plato"}</h2>
+            <h2 style={{ marginBottom: "20px" }}>{editingItem.sourceId ? editingItem.name : editingItem.id ? "Editar Plato" : "Nuevo Plato"}</h2>
             <form onSubmit={handleSaveItem}>
+              {!editingItem.sourceId && (<>
               <div className="input-group">
                 <label>Nombre del Plato</label>
                 <input
@@ -705,6 +761,7 @@ export const Menu: React.FC = () => {
                   </div>
                 </div>
               )}
+              </>)}
               <div className="input-group" style={{ marginBottom: "25px" }}>
                 <label htmlFor="dish-area">Área de cocina</label>
                 <select
@@ -744,6 +801,7 @@ export const Menu: React.FC = () => {
                   type="text"
                   className="input-field"
                   placeholder="Ej. Familiar"
+                  disabled={!!editingVariant.sourceId}
                   value={editingVariant.name || ""}
                   onChange={(e) => setEditingVariant({ ...editingVariant, name: e.target.value })}
                   required
@@ -764,6 +822,11 @@ export const Menu: React.FC = () => {
                     required
                   />
                 </div>
+                {editingVariant.source && (
+                  <small style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "4px" }}>
+                    En la central cuesta ${editingVariant.source.price.toFixed(2)}. Si lo cambias, aquí deja de seguir a la central.
+                  </small>
+                )}
               </div>
               <fieldset style={{ border: "1px solid var(--border-light)", borderRadius: "var(--radius-sm)", padding: "12px 14px", marginBottom: "16px" }}>
                 <legend style={{ fontSize: "14px", fontWeight: 600, padding: "0 6px" }}>Promoción (opcional)</legend>

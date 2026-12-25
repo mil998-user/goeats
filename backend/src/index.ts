@@ -119,6 +119,7 @@ app.get("/health", async (req, res) => {
 
 import authRouter from "./modules/auth/auth.routes";
 import restaurantsRouter from "./modules/restaurants/restaurants.routes";
+import branchesRouter from "./modules/branches/branches.routes";
 import tablesRouter from "./modules/tables/tables.routes";
 import menuRouter from "./modules/menu/menu.routes";
 import ordersRouter from "./modules/orders/orders.routes";
@@ -150,6 +151,7 @@ import siteRouter from "./modules/site/site.routes";
 // API routes
 app.use("/api/auth", authRouter);
 app.use("/api/restaurants", restaurantsRouter);
+app.use("/api/branches", branchesRouter);
 app.use("/api/tables", tablesRouter);
 app.use("/api/menu", menuRouter);
 app.use("/api/orders/customer", customerOrdersRouter);

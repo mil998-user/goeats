@@ -21,7 +21,7 @@ let names = 0;
 
 // ---- fake SRI: keeps what it received and answers what each test asks
 const received = new Map();
-const sri = { reception: "RECIBIDA", authorization: "AUTORIZADO", receptions: 0 };
+const sri = { reception: "RECIBIDA", authorization: "AUTORIZADO", receptions: 0, keys: [] };
 const tag = (xml, name) => xml.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1];
 const tags = (xml, name) => [...xml.matchAll(new RegExp(`<${name}>([^<]*)</${name}>`, "g"))].map((m) => m[1]);
 const message = (id, text) => `<mensajes><mensaje><identificador>${id}</identificador><mensaje>${text}</mensaje><tipo>ERROR</tipo></mensaje></mensajes>`;
@@ -33,6 +33,7 @@ function answer(url, body) {
     if (sri.reception === "CAIDO") return null;
     const xml = Buffer.from(tag(body, "xml"), "base64").toString("utf8");
     const key = tag(xml, "claveAcceso");
+    sri.keys.push(key);
     let state = "RECIBIDA";
     let messages = "";
     if (sri.reception === "DEVUELTA") {
@@ -244,13 +245,14 @@ test("devuelta y rechazada muestran el motivo y se reintentan con el mismo núme
 test("facturas pedidas a la vez reciben números seguidos y distintos", opts, async () => {
   const sales = [];
   for (let i = 0; i < 4; i++) sales.push(await sell(1));
-  const before = sri.receptions;
   // The first one is asked for twice at the same time
   const answers = await Promise.all([sales[0], ...sales].map((s) => invoice(s.id)));
   answers.forEach((res) => assert.ok(res.status === 200 || res.status === 409, res.text));
-  const numbers = (await Promise.all(sales.map((s) => waitFor(s.id, "AUTORIZADA")))).map((i) => Number(i.secuencial)).sort((a, b) => a - b);
+  const done = await Promise.all(sales.map((s) => waitFor(s.id, "AUTORIZADA")));
+  const numbers = done.map((i) => Number(i.secuencial)).sort((a, b) => a - b);
   assert.deepEqual(numbers, [0, 1, 2, 3].map((i) => numbers[0] + i));
-  assert.equal(sri.receptions - before, 4, "cada factura se envía una sola vez");
+  // Only these: the queue may be sending an older one at the same time
+  for (const { claveAcceso } of done) assert.equal(sri.keys.filter((key) => key === claveAcceso).length, 1, "cada factura se envía una sola vez");
 });
 
 test("una venta de la app se factura a nombre del cliente", opts, async () => {

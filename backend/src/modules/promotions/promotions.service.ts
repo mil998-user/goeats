@@ -1,5 +1,5 @@
-import { Role } from "@prisma/client";
 import { prisma } from "../../config/database";
+import { findContact } from "../../utils/branches";
 import { SHOPPERS } from "../../utils/shoppers";
 import { env } from "../../config/env";
 import { countPromoDishes, isPromoComplete } from "../../utils/promotions";
@@ -111,7 +111,7 @@ export async function sendEndingNotices(now = new Date()) {
     const ending = dropsAt && dropsAt.getTime() <= soon;
     const ended = active < min && lastEnd && lastEnd <= now && now.getTime() - lastEnd.getTime() < DAY_MS;
     if (!ending && !ended) continue;
-    const owner = await prisma.user.findFirst({ where: { restaurantId: id, role: Role.RESTAURANT_OWNER, isActive: true }, select: { id: true, name: true, email: true } });
+    const owner = await findContact(id);
     if (!owner || !hasRealEmail(owner.email)) continue;
     const at = (ending ? dropsAt : lastEnd) as Date;
     await NotificationService.dispatch({

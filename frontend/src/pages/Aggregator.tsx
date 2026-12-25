@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
+import { runsLocal } from "../utils/roles";
 import { OpenBadge } from "../components/OpenBadge";
 import { StarAverage } from "../components/Stars";
 import { BrandLogo } from "../components/BrandLogo";
@@ -265,6 +266,7 @@ export const Aggregator: React.FC = () => {
       case "CUSTOMER": return "Cliente";
       case "MOTORIZADO": return "Repartidor";
       case "RESTAURANT_OWNER": return "Restaurante";
+      case "ENCARGADO": return "Encargado";
       case "CAJERO": return "Cajero";
       case "MOZO": return "Mozo";
       case "PRODUCCION": return "Cocina";
@@ -1606,7 +1608,7 @@ export const Aggregator: React.FC = () => {
         defaultRole={
           user?.role === "MOTORIZADO" 
             ? "MOTORIZADO" 
-            : (user?.role === "RESTAURANT_OWNER" || user?.role === "CAJERO" || user?.role === "MOZO" || user?.role === "PRODUCCION")
+            : (runsLocal(user?.role) || user?.role === "CAJERO" || user?.role === "MOZO" || user?.role === "PRODUCCION")
               ? "RESTAURANT" 
               : "CUSTOMER"
         }

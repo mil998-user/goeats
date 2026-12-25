@@ -3,6 +3,7 @@ import { Request } from "express";
 import type { Server } from "socket.io";
 import { prisma } from "../../config/database";
 import { env } from "../../config/env";
+import { isClosed, openFields } from "../../utils/branches";
 import { deviceRoom } from "../../config/realtime";
 import { passwordStamp, signSessionToken } from "../../config/session";
 import { deviceLabel, hashKey, isDeviceAlive, newKey, nextKey, readRefresh } from "./deviceRules";
@@ -63,8 +64,7 @@ export async function keepOnlyThisDevice(req: Request, user: Account) {
   return tokenFor(user, device);
 }
 
-const isOpenAccount = (user: { isActive: boolean; restaurant: { isActive: boolean; status: string } | null }) =>
-  user.isActive && (!user.restaurant || (user.restaurant.isActive && !["REJECTED", "SUSPENDED"].includes(user.restaurant.status)));
+const isOpenAccount = (user: { isActive: boolean; restaurant: Parameters<typeof isClosed>[0] | null }) => user.isActive && (!user.restaurant || !isClosed(user.restaurant));
 
 export async function refreshSession(io: Server | null | undefined, refreshToken: unknown) {
   const [, rawId, key] = (typeof refreshToken === "string" && refreshToken.length < 200 && /^(\d{1,9})\.([\w-]+)$/.exec(refreshToken)) || [];
@@ -72,7 +72,7 @@ export async function refreshSession(io: Server | null | undefined, refreshToken
   const id = Number(rawId);
   // Twice at most: if another request renewed in between, this one gets the same new key
   for (let round = 0; round < 2; round++) {
-    const device = await prisma.device.findUnique({ where: { id }, include: { user: { include: { restaurant: { select: { isActive: true, status: true } } } } } });
+    const device = await prisma.device.findUnique({ where: { id }, include: { user: { include: { restaurant: { select: openFields } } } } });
     if (!device || device.passwordStamp !== passwordStamp(device.user.password) || !isOpenAccount(device.user)) return null;
     const answer = readRefresh(device, key);
     if (answer === "refuse") return null;

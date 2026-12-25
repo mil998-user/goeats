@@ -2,6 +2,7 @@ import { Role } from "@prisma/client";
 import { NextFunction, Request, Response, Router } from "express";
 import { announceAdmin } from "../../config/live";
 import { authMiddleware } from "../../middlewares/auth";
+import { tenantMiddleware } from "../../middlewares/tenant";
 import { authorize } from "../../middlewares/rbac";
 import { getAllPromoStatus, getPromoStatus, MAX_MIN_PROMOS, setMinPromoDishes } from "./promotions.service";
 
@@ -16,7 +17,7 @@ const answer = (read: (req: Request) => Promise<object>) => async (req: Request,
   }
 };
 
-router.get("/mine", authorize([Role.RESTAURANT_OWNER]), answer((req) => getPromoStatus(req.user!.restaurantId as number)));
+router.get("/mine", authorize([Role.RESTAURANT_OWNER]), tenantMiddleware, answer((req) => getPromoStatus(req.restaurantId as number)));
 router.get("/", authorize([Role.SUPER_ADMIN]), answer(() => getAllPromoStatus()));
 router.put("/settings", announceAdmin("promotions"), authorize([Role.SUPER_ADMIN]), async (req: Request, res: Response, next: NextFunction) => {
   try {

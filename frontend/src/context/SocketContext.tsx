@@ -31,6 +31,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
+  const restaurantId = user?.restaurantId ?? undefined; // An owner follows the place they are working in
   useEffect(() => {
     // Without an account the server only lets it follow what is public (menus, list, own table)
     const envSocketUrl = (import.meta as any).env?.VITE_SOCKET_URL;
@@ -48,7 +49,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     const newSocket = io(socketUrl, {
       transports: ["websocket", "polling"],
-      auth: (cb) => void (isAuthenticated ? freshToken() : Promise.resolve(null)).then((token) => cb(token ? { token } : {})),
+      auth: (cb) => void (isAuthenticated ? freshToken() : Promise.resolve(null)).then((token) => cb(token ? { token, restaurantId } : {})),
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -84,7 +85,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setWasConnected(false);
       newSocket.disconnect();
     };
-  }, [isAuthenticated, user?.id]);
+  }, [isAuthenticated, user?.id, restaurantId]);
 
   return (
     <SocketContext.Provider value={{ socket, isConnected, lostConnection: !online || (wasConnected && !isConnected) }}>

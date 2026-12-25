@@ -10,6 +10,7 @@ export const canShop = (role?: string) => !!role && SHOPPERS.includes(role) && !
 
 const WORK: Record<string, { to: string; label: string; short: string }> = {
   RESTAURANT_OWNER: { to: "/reports", label: "Volver a mi local", short: "Mi local" },
+  ENCARGADO: { to: "/reports", label: "Volver a mi local", short: "Mi local" },
   MOTORIZADO: { to: "/delivery", label: "Volver a mis entregas", short: "Entregas" },
 };
 // Where someone who is ordering goes back to work

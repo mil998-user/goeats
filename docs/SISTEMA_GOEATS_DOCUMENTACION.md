@@ -2396,3 +2396,19 @@ La portada, la lista de restaurantes y los platos en promoción muestran solo lo
 - **Local sin punto en el mapa:** no aparece a quien ya eligió ubicación. El dueño ve un aviso en su inicio y en Menú, con el botón para marcarlo.
 - El enlace propio y los códigos QR de cada local abren siempre, sin importar la distancia.
 - **Más adelante:** la lista descarga los locales de todo el país. Con miles de locales habrá que pedirlos por zona.
+
+## Sucursales: crear y manejar (25/12/2026)
+
+Primera de tres entregas. El plan completo está en `PLAN_SUCURSALES.md`.
+
+- El dueño crea sucursales en **Ajustes, Sucursales** y GoEats las aprueba en **Restaurantes**. Si se rechaza una, el dueño ve el motivo, la corrige y la vuelve a enviar.
+- Con dos o más locales, el dueño elige en el menú lateral en cuál trabaja. Todo el panel (pedidos, caja, mesas, menú, reportes) pasa a ese local.
+- La sucursal recibe el menú, los precios y las promociones de la central, y sigue sus cambios al instante. Puede poner su propio precio o promoción, ocultar un plato, volver a lo de la central y crear platos solo suyos.
+- El logo, la portada y la frase salen de la central mientras la sucursal no ponga los suyos.
+- Puesto nuevo, **Encargado** (`ENCARGADO`): maneja una sola sucursal. No ve las otras, no nombra encargados y no ve la suscripción.
+- Un pedido de una sucursal avisa a su caja y a su encargado. Si no tiene a nadie, avisa al dueño, y el aviso abre ese local.
+- Si la central se suspende o no paga, sus sucursales se cierran con ella.
+- Servidor: `modules/branches`, `utils/branches.ts`. Pantallas: `BranchesTab`, `BranchSwitcher`, `utils/workplace.ts`. Migración: `20261229090000_sucursales` (solo agrega).
+- Pruebas: `tests/api/sucursales.test.mjs` y `frontend/tests/workplace.test.mjs`.
+
+Pendiente: que el cliente vea una sola tarjeta de la marca y le atienda la sucursal más cercana (segunda entrega); cobro, facturas y reportes juntos (tercera). Hasta entonces cada sucursal sale con su propia tarjeta y no se cobra.

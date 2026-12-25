@@ -54,6 +54,9 @@ import "./styles/polish.css"; // Pulido final: va despues de los estilos de cada
 import "./styles/modern.css"; // Paneles modernos: menu, segmentos, tarjetas
 import "./styles/theme.css"; // Modo claro y oscuro: va al final
 import { canShop, isShopPath, SHOPPERS, workPlace } from "./utils/shopper";
+import { canEnter, runsLocal } from "./utils/roles";
+import { BranchSwitcher } from "./components/BranchSwitcher";
+import { useBranches } from "./hooks/useBranches";
 import { useThemeSync } from "./utils/theme";
 import { APP, IS_APP } from "./platform/app";
 import { DeleteAccount } from "./pages/DeleteAccount";
@@ -75,7 +78,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+  if (allowedRoles && user && !canEnter(user.role, allowedRoles)) {
     return <Navigate to={homeForRole(user.role)} replace />;
   }
 
@@ -86,6 +89,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "Administrador GoEats",
   RESTAURANT_OWNER: "Dueño del local",
+  ENCARGADO: "Encargado",
   CAJERO: "Caja",
   MOZO: "Mesero",
   PRODUCCION: "Cocina",
@@ -93,11 +97,13 @@ const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: "Cliente",
 };
 
+const isOwner = (role?: string) => role === "RESTAURANT_OWNER";
+
 const homeForRole = (role?: string) => {
   if (role === "SUPER_ADMIN") return "/admin/restaurants";
   if (role === "PRODUCCION") return "/kitchen";
   if (role === "MOTORIZADO") return "/delivery";
-  if (role === "RESTAURANT_OWNER") return "/reports";
+  if (runsLocal(role)) return "/reports";
   if (role === "CAJERO" || role === "MOZO") return "/pos";
   return "/restaurants";
 };
@@ -127,7 +133,7 @@ const WorkNotices: React.FC = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const inPanel = pathname.startsWith("/customer/") && pathname !== "/customer/location-setup";
-  return user?.role === "RESTAURANT_OWNER" && isShopPath(pathname) && !inPanel ? <KitchenNotificationManager onlyNotices /> : null;
+  return isOwner(user?.role) && isShopPath(pathname) && !inPanel ? <KitchenNotificationManager onlyNotices /> : null;
 };
 
 // Main Layout with Navbar for Auth Users
@@ -142,15 +148,17 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // The owner and the courier also order: on those pages the panel is the one of a customer
   const shopping = role === "CUSTOMER" || (canShop(role) && isShopPath(location.pathname));
   const work = workPlace(role);
-  const seesOrders = role === "RESTAURANT_OWNER" || role === "CAJERO" || role === "MOZO";
+  const owner = isOwner(role);
+  const { branches } = useBranches(owner ? user?.id : undefined);
+  const seesOrders = runsLocal(role) || role === "CAJERO" || role === "MOZO";
   // Until it is known how the kitchen works, its count is not asked for
-  const seesKitchen = !!printing && !usesTickets && (role === "RESTAURANT_OWNER" || role === "PRODUCCION");
+  const seesKitchen = !!printing && !usesTickets && (runsLocal(role) || role === "PRODUCCION");
 
   // Contador de pedidos por atender junto a "Pedidos" y "Cocina KDS"
   // Ajustes has ten entries: the open one must be visible in the menu
   React.useEffect(() => {
     document.querySelectorAll(".pos-sidebar-sublink.active").forEach((link) => link.scrollIntoView({ block: "nearest" }));
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, branches]);
 
   const loadCounts = React.useCallback(async () => {
     if (!seesOrders && !seesKitchen) return;
@@ -187,7 +195,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       to: "/reports",
       label: "Reportes",
       icon: TrendingUp,
-      visible: user.role === "RESTAURANT_OWNER",
+      visible: runsLocal(user.role),
     },
     {
       to: "/pos",
@@ -199,49 +207,49 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       to: "/orders",
       label: "Pedidos",
       icon: ClipboardList,
-      visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO",
+      visible: runsLocal(user.role) || user.role === "CAJERO" || user.role === "MOZO",
     },
     {
       to: "/tables",
       label: "Mesas",
       icon: Utensils,
-      visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO",
+      visible: runsLocal(user.role) || user.role === "CAJERO" || user.role === "MOZO",
     },
     {
       to: "/reservations",
       label: "Reservas",
       icon: CalendarDays,
-      visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO" || user.role === "MOZO",
+      visible: runsLocal(user.role) || user.role === "CAJERO" || user.role === "MOZO",
     },
     {
       to: "/kitchen",
       label: "Cocina",
       icon: ChefHat,
-      visible: user.role === "PRODUCCION" || (user.role === "RESTAURANT_OWNER" && !usesTickets),
+      visible: user.role === "PRODUCCION" || (runsLocal(user.role) && !usesTickets),
     },
     {
       to: "/cash",
       label: "Caja",
       icon: Wallet,
-      visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO",
+      visible: runsLocal(user.role) || user.role === "CAJERO",
     },
     {
       to: "/sales",
       label: "Ventas",
       icon: Receipt,
-      visible: user.role === "RESTAURANT_OWNER" || user.role === "CAJERO",
+      visible: runsLocal(user.role) || user.role === "CAJERO",
     },
     {
       to: "/menu",
       label: "Menú (Carta)",
       icon: BookOpen,
-      visible: user.role === "RESTAURANT_OWNER",
+      visible: runsLocal(user.role),
     },
     {
       to: "/settings",
       label: "Ajustes",
       icon: Settings,
-      visible: user.role === "RESTAURANT_OWNER",
+      visible: runsLocal(user.role),
       subLinks: [
         { to: "/settings?tab=general", label: "Mi local" },
         { to: "/settings?tab=ubicacion", label: "Ubicación y horario" },
@@ -254,7 +262,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         { to: "/settings?tab=facturacion", label: "Facturación" },
         { to: "/settings?tab=clientes", label: "Clientes" },
         { to: "/settings?tab=inventario", label: "Inventario" },
-        { to: "/settings?tab=suscripcion", label: "Suscripción" },
+        ...(owner ? [{ to: "/settings?tab=sucursales", label: "Sucursales" }, { to: "/settings?tab=suscripcion", label: "Suscripción" }] : []),
       ]
     },
     {
@@ -338,6 +346,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             {place}
           </span>
         </div>
+
+        {owner && !shopping && <BranchSwitcher branches={branches} current={user.restaurantId} />}
 
         {/* Navigation Items */}
         <div className="pos-sidebar-menu">

@@ -93,6 +93,7 @@ function getHomeForRole(account: User) {
     case "CUSTOMER":
       return getCustomerHome(user.deliveryAddress);
     case "RESTAURANT_OWNER":
+    case "ENCARGADO":
       return "/reports";
     default:
       return "/pos";

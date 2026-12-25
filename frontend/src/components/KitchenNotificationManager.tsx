@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { runsLocal } from "../utils/roles";
 import { IS_APP } from "../platform/app";
 import { createPortal } from "react-dom";
 import { useSocket } from "../context/SocketContext";
@@ -304,7 +305,7 @@ export const KitchenNotificationManager: React.FC<{ onlyNotices?: boolean }> = (
   };
 
   // Only render for roles that attend tables or supervise (waiter, cashier, owner)
-  const isRelevantRole = user && (user.role === "MOZO" || user.role === "CAJERO" || user.role === "RESTAURANT_OWNER");
+  const isRelevantRole = user && (user.role === "MOZO" || user.role === "CAJERO" || runsLocal(user.role));
   if (!isRelevantRole) return null;
 
   return (

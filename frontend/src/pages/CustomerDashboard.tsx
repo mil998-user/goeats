@@ -61,6 +61,7 @@ interface RestaurantInfo {
 }
 
 interface Order {
+  isOwnPlace?: boolean; // The owner bought in one of their own restaurants
   id: number;
   type: "DELIVERY" | "TAKEOUT" | "DINE_IN";
   status: "PENDING" | "PREPARING" | "READY" | "DELIVERING" | "DELIVERED" | "CANCELLED";
@@ -582,7 +583,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
         </div>
       </div>
 
-      {order.status === "DELIVERED" && order.restaurant.id !== user?.restaurantId && (
+      {order.status === "DELIVERED" && !order.isOwnPlace && (
         <OrderRatingBox
           orderId={order.id}
           hasDriver={order.type === "DELIVERY" && !!order.deliveryDriver}

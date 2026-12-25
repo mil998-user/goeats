@@ -92,10 +92,18 @@ const toForm = (r: any): LocalForm => ({
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+// What a branch shows while it does not have its own
+export interface CentralLook {
+  logo: string | null;
+  coverImage: string | null;
+  description: string | null;
+}
+
 export function useLocalSettings(restaurantId: number | null | undefined) {
   const [saved, setSaved] = useState<LocalForm | null>(null);
   const [form, setForm] = useState<LocalForm | null>(null);
   const [slug, setSlug] = useState("");
+  const [central, setCentral] = useState<CentralLook | null>(null);
   const [hasPayphoneToken, setHasPayphoneToken] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [error, setError] = useState("");
@@ -114,6 +122,7 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
         setSaved(loaded);
         setForm(loaded);
         setSlug(restaurant.slug || "");
+        setCentral(restaurant.parent ?? null);
         setHasPayphoneToken(Boolean(restaurant.hasPayphoneToken));
         setBankAccounts(readList<BankAccount>(restaurant.bankAccountsJson));
         setError("");
@@ -183,7 +192,7 @@ export function useLocalSettings(restaurantId: number | null | undefined) {
   };
 
   return {
-    form, slug, hasPayphoneToken, bankAccounts, error, saving, dirty, conflict: conflict && dirty, save, saveBankAccounts,
+    form, slug, central, hasPayphoneToken, bankAccounts, error, saving, dirty, conflict: conflict && dirty, save, saveBankAccounts,
     set: (patch: Partial<LocalForm>) => setForm((current) => current && { ...current, ...patch }),
     discard: () => {
       setForm(saved);

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { InvoicingSettings } from "../components/InvoicingSettings";
+import { BranchesTab } from "../components/settings/BranchesTab";
 import { CustomersTab } from "../components/settings/CustomersTab";
 import { InventoryTab } from "../components/settings/InventoryTab";
 import { KitchenTab } from "../components/settings/KitchenTab";
@@ -31,15 +32,17 @@ const SECTIONS = {
   facturacion: ["Facturación", "Tus datos del RUC y tu firma electrónica."],
   clientes: ["Clientes", "Quiénes te compraron y qué pidieron."],
   inventario: ["Inventario", "Tus insumos, compras y proveedores."],
+  sucursales: ["Sucursales", "Tus otros locales, unidos a esta cuenta."],
   suscripcion: ["Suscripción", "Hasta cuándo está al día tu local y cómo pagar."],
 } as const;
 type Section = keyof typeof SECTIONS;
+const ONLY_OWNER = ["sucursales", "suscripcion"];
 
 export const Settings: React.FC = () => {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const wanted = params.get("tab") ?? "";
-  const tab: Section = wanted in SECTIONS ? (wanted as Section) : "general";
+  const tab: Section = wanted in SECTIONS && (user?.role === "RESTAURANT_OWNER" || !ONLY_OWNER.includes(wanted)) ? (wanted as Section) : "general";
   const local = useLocalSettings(user?.restaurantId);
   const { form, set } = local;
   const [done, setDone] = useState<{ text: string } | null>(null);
@@ -86,6 +89,7 @@ export const Settings: React.FC = () => {
     if (tab === "clientes") return <CustomersTab />;
     if (tab === "inventario") return <InventoryTab onDone={onDone} />;
     if (tab === "cocina") return <KitchenTab onDone={onDone} />;
+    if (tab === "sucursales") return <BranchesTab onDone={onDone} />;
     if (tab === "suscripcion") return <PlanTab />;
     // The rest needs the data of the local. Without it nothing can be edited, so nothing is overwritten
     if (!user?.restaurantId) return <p className="adm-empty">Tu cuenta no tiene un restaurante asignado.</p>;
@@ -97,7 +101,7 @@ export const Settings: React.FC = () => {
     if (tab === "tables") {
       return <TablesTab slug={local.slug} restaurantName={form.name} wifiSsid={form.wifiSsid} wifiPassword={form.wifiPassword} qrOrderingEnabled={form.qrOrderingEnabled} onOrderingChange={local.orderingSaved} onDone={onDone} />;
     }
-    return <LocalTab form={form} set={set} />;
+    return <LocalTab form={form} set={set} central={local.central} />;
   };
 
   const [title, text] = SECTIONS[tab];

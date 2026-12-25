@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, Plus } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 import { usePrinting } from "../../context/usePrinting";
 import { apiRequest } from "../../utils/api";
+import { inBranch } from "../../utils/workplace";
 import { errorText, useLoad } from "../../utils/useLoad";
 import { AdminModal } from "../admin/AdminModal";
 import { appConfirm } from "../AppDialogs";
@@ -26,6 +28,7 @@ interface Register {
 const ROLES = [
   { value: "MOZO", label: "Mesero", text: "Toma pedidos en las mesas." },
   { value: "CAJERO", label: "Cajero", text: "Cobra y maneja la caja." },
+  { value: "ENCARGADO", label: "Encargado", text: "Maneja toda esta sucursal, pero no las otras." },
   { value: "PRODUCCION", label: "Cocina", text: "Ve los pedidos que hay que preparar." },
 ];
 const roleOf = (value: string) => ROLES.find((role) => role.value === value);
@@ -37,6 +40,7 @@ const loadRegisters = async () => {
 
 export const StaffTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone }) => {
   const { usesTickets } = usePrinting();
+  const { user } = useAuth();
   const { data, error, reload } = useLoad(loadStaff, ["staff"]);
   const [member, setMember] = useState<{ id?: number; name: string; username: string; email: string; role: string; isActive: boolean; password: string } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -110,7 +114,7 @@ export const StaffTab: React.FC<{ onDone: (text: string) => void }> = ({ onDone 
               </Field>
               <Field label="Qué hace en el local" hint={roleOf(member.role)?.text}>
                 <select className="input-field" value={member.role} onChange={(e) => setMember({ ...member, role: e.target.value })}>
-                  {ROLES.filter((role) => role.value !== "PRODUCCION" || !usesTickets || member.role === "PRODUCCION").map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
+                  {ROLES.filter((role) => role.value !== "ENCARGADO" || (inBranch(user) && user?.role === "RESTAURANT_OWNER")).filter((role) => role.value !== "PRODUCCION" || !usesTickets || member.role === "PRODUCCION").map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
                 </select>
               </Field>
               {!member.id && (

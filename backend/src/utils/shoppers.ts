@@ -6,4 +6,5 @@ export const SHOPPERS: Role[] = [Role.CUSTOMER, Role.RESTAURANT_OWNER, Role.MOTO
 export const canShop = (role: Role | undefined) => !!role && SHOPPERS.includes(role);
 
 // An owner can order at their own restaurant, but their stars there would not be the opinion of a customer
-export const isOwnPlace = (customer: { restaurantId: number | null } | null | undefined, restaurantId: number) => customer?.restaurantId === restaurantId;
+export const isOwnPlace = (customer: { restaurantId: number | null } | null | undefined, restaurant: { id: number; parentId: number | null }) =>
+  !!customer?.restaurantId && [restaurant.id, restaurant.parentId].includes(customer.restaurantId);

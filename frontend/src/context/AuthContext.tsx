@@ -4,6 +4,7 @@ import { normalizeFoodPreferences } from "../utils/foodPreferences";
 import { IS_APP } from "../platform/app";
 import { dropToken, getToken, saveToken } from "../platform/session";
 import { canShop, forThisApp } from "../utils/shopper";
+import type { Place } from "../utils/workplace";
 
 // Seguridad: la sesion se cierra sola tras 1 hora sin usar la app, y el servidor la vence a las 8 horas
 const IDLE_LIMIT_MS = 60 * 60 * 1000;
@@ -68,7 +69,7 @@ function clearStoredSession() {
 // Una sesion vieja guardada en el equipo no debe abrirse sola
 if (isSessionStale(getToken())) clearStoredSession();
 
-export type Role = "SUPER_ADMIN" | "RESTAURANT_OWNER" | "CAJERO" | "PRODUCCION" | "MOZO" | "CUSTOMER" | "MOTORIZADO";
+export type Role = "SUPER_ADMIN" | "RESTAURANT_OWNER" | "ENCARGADO" | "CAJERO" | "PRODUCCION" | "MOZO" | "CUSTOMER" | "MOTORIZADO";
 
 export interface User {
   id: number;
@@ -83,6 +84,7 @@ export interface User {
   restaurantId: number | null;
   restaurantName?: string | null;
   restaurantSlug?: string | null;
+  home?: Place; // The central, once an owner has worked in a branch
   isPlus?: boolean;
   walletBalance?: number;
   createdAt?: string;
@@ -140,6 +142,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.storageArea !== localStorage) return;
+      // The owner moved to another of their places
+      const placeOf = (saved: string | null) => JSON.parse(saved || "null")?.restaurantId;
+      if (e.key === "goeats_user" && e.newValue && placeOf(e.oldValue) !== placeOf(e.newValue)) return window.location.reload();
       if (e.key !== null && e.key !== "goeats_token") return;
       if (e.key === "goeats_token" && e.oldValue === e.newValue) return;
       window.location.reload();

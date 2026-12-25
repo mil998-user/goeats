@@ -15,6 +15,7 @@ enum Role {
   MOZO
   CUSTOMER
   MOTORIZADO
+  ENCARGADO // Maneja una sucursal. Cuenta de trabajo: no pide comida ni necesita cédula
 }
 
 enum OrderType {
@@ -103,6 +104,11 @@ model Restaurant {
   planPausedAt                 DateTime? // Suspendido por no pagar. Es distinto de SUSPENDED, que lo decide GoEats
   createdAt                    DateTime         @default(now())
   updatedAt                    DateTime         @updatedAt
+
+  parentId   Int? // Sucursal: su central. Un solo nivel
+  parent     Restaurant?  @relation("RestaurantBranches", fields: [parentId], references: [id], onDelete: Restrict)
+  branches   Restaurant[] @relation("RestaurantBranches")
+  reviewNote String?      @db.VarChar(300) // Sucursal rechazada: el motivo, para el dueño
 
   applicantId Int?  @unique // El cliente que pidió abrir este local; al aprobarlo pasa a ser su dueño
   applicant   User? @relation("RestaurantApplicant", fields: [applicantId], references: [id], onDelete: SetNull)
@@ -267,6 +273,12 @@ model MenuCategory {
   restaurantId Int
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   items        MenuItem[]
+
+  sourceId Int? // En una sucursal: la categoría de la central que copia
+  source   MenuCategory?  @relation("CategoryCopies", fields: [sourceId], references: [id], onDelete: Cascade)
+  copies   MenuCategory[] @relation("CategoryCopies")
+
+  @@unique([restaurantId, sourceId])
 }
 
 model MenuItem {
@@ -280,6 +292,11 @@ model MenuItem {
   productionArea   ProductionArea?   @relation(fields: [productionAreaId], references: [id])
   isActive         Boolean           @default(true) // false: hidden from the menu, kept for past orders
   variants         MenuItemVariant[]
+
+  sourceId   Int? // En una sucursal: el plato de la central que copia. Su foto se lee de allí
+  source     MenuItem?  @relation("DishCopies", fields: [sourceId], references: [id], onDelete: Cascade)
+  copies     MenuItem[] @relation("DishCopies")
+  hiddenHere Boolean    @default(false) // La sucursal lo ocultó, aunque la central lo venda
 }
 
 model MenuItemVariant {
@@ -297,6 +314,14 @@ model MenuItemVariant {
 
   recipeIngredients RecipeIngredient[]
   orderItems        OrderItem[]
+
+  sourceId Int? // En una sucursal: la presentación de la central que copia
+  source   MenuItemVariant?  @relation("VariantCopies", fields: [sourceId], references: [id], onDelete: Cascade)
+  copies   MenuItemVariant[] @relation("VariantCopies")
+  ownPrice Boolean           @default(false) // La sucursal puso su precio: ya no sigue al de la central
+  ownPromo Boolean           @default(false) // Lo mismo con la promoción
+
+  @@unique([menuItemId, sourceId])
 }
 
 model RecipeIngredient {
@@ -809,21 +834,21 @@ model WalletTransaction {
 }
 
 model SaaSOrder {
-  id                    Int      @id @default(autoincrement())
+  id                    Int       @id @default(autoincrement())
   userId                Int
-  user                  User     @relation("SaaSUserOrders", fields: [userId], references: [id], onDelete: Cascade)
+  user                  User      @relation("SaaSUserOrders", fields: [userId], references: [id], onDelete: Cascade)
   type                  String // "RECHARGE" or "PLUS_SUBSCRIPTION"
   planName              String // e.g. "Tarjeta Recarga $10", "Plan Plus Mensual"
   amount                Float
   paymentMethod         String // "CARD" or "TRANSFER"
-  paymentReceipt        String?  @db.LongText // Imagen base64 del comprobante
+  paymentReceipt        String?   @db.LongText // Imagen base64 del comprobante
   payphoneTransactionId String?
   status                String // "PENDING", "APPROVED", "REJECTED"
   restaurantId          Int? // Suscripción de un local (RESTAURANT_PLAN)
   coversFrom            DateTime? // Desde y hasta cuándo cubre
   coversUntil           DateTime?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   @@index([restaurantId, status])
 }
@@ -869,8 +894,8 @@ model ClosedAccountEntry {
 
 // Reglas de GoEats para todos los locales: una sola fila
 model PlatformSetting {
-  id             Int      @id @default(1)
-  minPromoDishes Int      @default(1) // Platos en promoción que debe tener cada local
+  id             Int @id @default(1)
+  minPromoDishes Int @default(1) // Platos en promoción que debe tener cada local
 
   // Suscripción de los restaurantes
   restaurantMonthlyPrice Float     @default(10)
@@ -883,7 +908,7 @@ model PlatformSetting {
   restaurantFreeSince    DateTime? // MONTHS: cuándo empezó esta regla
   restaurantGraceDays    Int       @default(5) // Días de espera antes de suspender
 
-  updatedAt      DateTime @updatedAt
+  updatedAt DateTime @updatedAt
 }
 
 model SaaSCategory {

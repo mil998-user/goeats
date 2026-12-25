@@ -2,6 +2,7 @@ import { Role } from "@prisma/client";
 import { canShop } from "../utils/shoppers";
 import { Server, Socket } from "socket.io";
 import { prisma } from "./database";
+import { workingRestaurant } from "../utils/branches";
 import { getSessionUser, TokenPayload } from "../middlewares/auth";
 import { ADMIN_ROOM } from "../modules/delivery/dispatch";
 import { deviceRoom, DRIVERS_ROOM, userRoom } from "./realtime";
@@ -94,7 +95,10 @@ export function setupSocket(io: Server) {
       if (!user) {
         return next(new Error("Unauthorized"));
       }
-      socket.data.user = user;
+      // An owner follows the branch they are working in; anything else stays in its own restaurant
+      const wanted = Number(socket.handshake.auth?.restaurantId);
+      const restaurantId = wanted ? ((await workingRestaurant(user, wanted)) ?? user.restaurantId) : user.restaurantId;
+      socket.data.user = { ...user, restaurantId };
       next();
     } catch (error) {
       next(new Error("Unauthorized"));

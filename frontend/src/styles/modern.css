@@ -1038,3 +1038,16 @@
 .admin-actions > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+/* El dueño con sucursales elige en que local trabaja */
+.pos-sidebar-place { position: relative; display: flex; align-items: center; margin: 0 0 10px; color: var(--text-primary); }
+.pos-sidebar-place svg { position: absolute; left: 12px; pointer-events: none; }
+.pos-sidebar-place svg:last-child { left: auto; right: 12px; }
+.pos-sidebar-place select { appearance: none; width: 100%; min-width: 0; min-height: 44px; padding: 0 34px 0 40px; border: 1px solid var(--md-line-strong); border-radius: var(--r-ctl); background: var(--surface); color: inherit; font: inherit; font-size: 14px; font-weight: 650; text-overflow: ellipsis; cursor: pointer; }
+.pos-sidebar-place select:hover { border-color: var(--text-primary); }
+.pos-sidebar-place select:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
+
+/* Menu de una sucursal: lo que viene de la central y lo que cambio aqui */
+.menu-central { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-tag); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 13px; font-weight: 600; vertical-align: 2px; }
+.menu-own { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-weight: 600; }
+.menu-own button { min-height: 32px; padding: 0; color: var(--text-primary); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -4,6 +4,7 @@ import { TableGlyph } from "../components/TableGlyph";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
+import { runsLocal } from "../utils/roles";
 import { useLive } from "../hooks/useLive";
 import { useAuth } from "../context/AuthContext";
 import { usePrinting } from "../context/usePrinting";
@@ -132,7 +133,7 @@ export const TablesPage: React.FC = () => {
       }
     }
     if (table.status === "FREE") {
-      if (user?.role === "RESTAURANT_OWNER") {
+      if (runsLocal(user?.role)) {
         alert("Los pedidos en mesa los toma un mesero. Si aún no tienes uno, créalo en Ajustes → Personal.");
         return;
       }
@@ -623,7 +624,7 @@ export const TablesPage: React.FC = () => {
                   </button>
                 )}
 
-                {(user?.role === "RESTAURANT_OWNER" || user?.role === "PRODUCCION") && (
+                {(runsLocal(user?.role) || user?.role === "PRODUCCION") && (
                   <div style={{ backgroundColor: "rgba(0, 0, 0, 0.05)", borderRadius: "var(--radius-md)", padding: "10px", border: "1px solid var(--accent-glow)", marginBottom: "8px" }}>
                     <p style={{ fontSize: "13px", color: "var(--text-secondary)", textAlign: "center" }}>
                       Acceso de lectura. Las modificaciones y el cobro deben realizarse desde la cuenta del personal autorizado.

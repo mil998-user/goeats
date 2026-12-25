@@ -4,7 +4,7 @@ import { announceAdmin } from "../../config/live";
 import { prisma } from "../../config/database";
 import { notifySaasOrder } from "../../config/realtime";
 import { authMiddleware } from "../../middlewares/auth";
-import { authorize } from "../../middlewares/rbac";
+import { authorize, ownerOnly } from "../../middlewares/rbac";
 import { limitRequests } from "../../utils/rateLimit";
 import { getReceiptError } from "../../utils/validation";
 import { openCardPayment } from "../payments/payments.controller";
@@ -15,7 +15,7 @@ import { getAllPlans, getMyPlan, getPlanOffer, getPlanSettings, giftDays, RESTAU
 const router = Router();
 router.use(authMiddleware);
 
-const OWNER = authorize([Role.RESTAURANT_OWNER]);
+const OWNER = ownerOnly;
 const ADMIN = authorize([Role.SUPER_ADMIN]);
 const MAX_GIFT_DAYS = 365;
 const run = (handler: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => handler(req, res).catch(next);

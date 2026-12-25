@@ -2,9 +2,14 @@ import { getLeftToday, readStockLimit } from "../../utils/dailyLimit";
 import { Request, Response, NextFunction } from "express";
 import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
-import { getPictureError, parseAmount } from "../../utils/validation";
-import { readPromo, toSaleVariant } from "../../utils/promotions";
-import { openWithFirstPromo } from "../promotions/promotions.service";
+import { getPictureError, parseAmount, roundMoney } from "../../utils/validation";
+import { isPromoActive, readPromo, toSaleVariant } from "../../utils/promotions";
+import { afterMenuChange, keepOwnDishes, syncBranches, withSourceImages } from "../branches/menuMirror";
+
+// What a branch copies from its central is changed there; the branch only decides its price, its promotion and whether to sell it
+const FROM_CENTRAL = "Esto viene de la central. Aquí puedes cambiar el precio y la promoción, u ocultar el plato.";
+const fromCentral = (res: Response, message = FROM_CENTRAL) => res.status(409).json({ success: false, code: "FROM_CENTRAL", message });
+const menuChanged = (req: Request) => afterMenuChange(req.app.get("io"), req.restaurantId as number);
 
 // CATEGORIES
 
@@ -17,14 +22,16 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
 
     // The menu editor asks for hidden dishes too; the POS only gets what can be sold
     const includeHidden = req.query.includeHidden === "true";
-    const categories = await prisma.menuCategory.findMany({
+    const saved = await prisma.menuCategory.findMany({
       where: { restaurantId },
       include: {
         items: {
           where: includeHidden ? undefined : { isActive: true },
           include: {
+            source: includeHidden && { select: { isActive: true } },
             variants: {
               include: {
+                source: includeHidden && { select: { price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true } },
                 recipeIngredients: {
                   include: { supply: true },
                 },
@@ -35,6 +42,8 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
         },
       },
     });
+
+    const categories = await withSourceImages(saved);
 
     if (includeHidden) {
       return res.status(200).json({ success: true, categories });
@@ -76,6 +85,7 @@ export async function createMenuCategory(req: Request, res: Response, next: Next
       },
     });
 
+    await menuChanged(req);
     return res.status(201).json({ success: true, message: "Menu category created successfully", category });
   } catch (error) {
     next(error);
@@ -97,28 +107,29 @@ export async function updateMenuCategory(req: Request, res: Response, next: Next
       return res.status(404).json({ success: false, message: "Menu category not found" });
     }
 
+    if (category.sourceId) return fromCentral(res, "Esta categoría viene de la central y se cambia allí.");
+
     const updatedCategory = await prisma.menuCategory.update({
       where: { id },
       data: { name, description },
     });
 
+    await menuChanged(req);
     return res.status(200).json({ success: true, message: "Menu category updated", category: updatedCategory });
   } catch (error) {
     next(error);
   }
 }
 
-// Deleting a dish erases it from every past order (A13), so dishes already ordered stay
+// Deleting a dish erases it from every past order (A13), so dishes already ordered stay.
+// It would also leave the branches, so their orders count too
 async function hasOrderHistory(where: { variantId?: number; menuItemId?: number; categoryId?: number }) {
-  const count = await prisma.orderItem.count({
-    where: {
-      variant: where.variantId
-        ? { id: where.variantId }
-        : where.menuItemId
-        ? { menuItemId: where.menuItemId }
-        : { menuItem: { categoryId: where.categoryId } },
-    },
-  });
+  const variant = where.variantId
+    ? { id: where.variantId }
+    : where.menuItemId
+    ? { menuItemId: where.menuItemId }
+    : { menuItem: { categoryId: where.categoryId } };
+  const count = await prisma.orderItem.count({ where: { variant: { OR: [variant, { source: variant }] } } });
   return count > 0;
 }
 
@@ -139,11 +150,15 @@ export async function deleteMenuCategory(req: Request, res: Response, next: Next
       return res.status(404).json({ success: false, message: "Menu category not found" });
     }
 
+    if (category.sourceId) return fromCentral(res, "Esta categoría viene de la central y se cambia allí.");
+
     if (await hasOrderHistory({ categoryId: id })) {
       return res.status(409).json({ success: false, message: "Esta categoría tiene platos que ya se pidieron y no se puede borrar." });
     }
 
+    await keepOwnDishes(id);
     await prisma.menuCategory.delete({ where: { id } });
+    await menuChanged(req);
 
     return res.status(200).json({ success: true, message: "Menu category and all its items deleted" });
   } catch (error) {
@@ -197,6 +212,7 @@ export async function createMenuItem(req: Request, res: Response, next: NextFunc
       },
     });
 
+    await menuChanged(req);
     return res.status(201).json({ success: true, message: "Menu item created successfully", menuItem: item });
   } catch (error) {
     next(error);
@@ -236,6 +252,11 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       return res.status(404).json({ success: false, message: "Menu item not found" });
     }
 
+    if (item.sourceId) {
+      const others = [name, description, image, categoryId, removable, allowNotes, groups];
+      if (others.some((value) => value !== undefined)) return fromCentral(res);
+    }
+
     if (categoryId) {
       const category = await prisma.menuCategory.findFirst({
         where: { id: parseInt(categoryId, 10), restaurantId },
@@ -254,6 +275,12 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       }
     }
 
+    // In a branch, hiding is its own decision; showing needs the central to sell it
+    if (item.sourceId && isActive) {
+      const source = await prisma.menuItem.findUnique({ where: { id: item.sourceId }, select: { isActive: true } });
+      if (!source?.isActive) return fromCentral(res, "La central tiene oculto este plato. Se puede mostrar cuando lo vuelva a vender.");
+    }
+
     const updatedItem = await prisma.menuItem.update({
       where: { id },
       data: {
@@ -263,6 +290,7 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
         categoryId: categoryId ? parseInt(categoryId, 10) : undefined,
         productionAreaId: productionAreaId !== undefined ? (productionAreaId ? parseInt(productionAreaId, 10) : null) : undefined,
         isActive,
+        hiddenHere: item.sourceId && isActive !== undefined ? !isActive : undefined,
       },
     });
 
@@ -278,7 +306,7 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
       );
     }
 
-    await openWithFirstPromo(restaurantId);
+    await menuChanged(req);
     return res.status(200).json({ success: true, message: "Menu item updated successfully", menuItem: updatedItem });
   } catch (error) {
     next(error);
@@ -301,11 +329,14 @@ export async function deleteMenuItem(req: Request, res: Response, next: NextFunc
       return res.status(404).json({ success: false, message: "Menu item not found" });
     }
 
+    if (item.sourceId) return fromCentral(res, "Este plato viene de la central. Usa \"Ocultar\" para no venderlo aquí.");
+
     if (await hasOrderHistory({ menuItemId: id })) {
       return res.status(409).json({ success: false, message: ORDER_HISTORY_MESSAGE });
     }
 
     await prisma.menuItem.delete({ where: { id } });
+    await menuChanged(req);
 
     return res.status(200).json({ success: true, message: "Menu item deleted successfully" });
   } catch (error) {
@@ -353,6 +384,8 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
       return res.status(404).json({ success: false, message: "Menu item not found" });
     }
 
+    if (item.sourceId) return fromCentral(res, "Las presentaciones de este plato las pone la central.");
+
     if (readStockLimit(stockLimit) === undefined) {
       return res.status(400).json({ success: false, message: "El límite diario debe ser un número entero, de 1 a 9999." });
     }
@@ -378,7 +411,7 @@ export async function createVariant(req: Request, res: Response, next: NextFunct
       },
     });
 
-    await openWithFirstPromo(restaurantId);
+    await menuChanged(req);
     return res.status(201).json({ success: true, message: "Variant created successfully", variant });
   } catch (error) {
     next(error);
@@ -420,6 +453,15 @@ export async function updateVariant(req: Request, res: Response, next: NextFunct
       return res.status(400).json({ success: false, message: promo.error });
     }
 
+    // What is different from the central stops following it
+    let own: { ownPrice?: boolean; ownPromo?: boolean } = {};
+    if (variant.sourceId) {
+      if ((name !== undefined && name !== variant.name) || (code !== undefined && code !== variant.code) || options !== undefined) return fromCentral(res);
+      const live = isPromoActive(variant) ? variant : { promoPrice: null, plusPromoPrice: null, promoEndsAt: null };
+      const samePromo = !promo || (promo.promoPrice === live.promoPrice && promo.plusPromoPrice === live.plusPromoPrice && promo.promoEndsAt?.getTime() === live.promoEndsAt?.getTime());
+      own = { ownPrice: roundMoney(newPrice) !== roundMoney(variant.price) || undefined, ownPromo: !samePromo || undefined };
+    }
+
     const updatedVariant = await prisma.menuItemVariant.update({
       where: { id },
       data: {
@@ -429,13 +471,34 @@ export async function updateVariant(req: Request, res: Response, next: NextFunct
         promoPrice: promo ? promo.promoPrice : undefined,
         plusPromoPrice: promo ? promo.plusPromoPrice : undefined,
         promoEndsAt: promo ? promo.promoEndsAt : undefined,
+        ...own,
         stockLimit: stockLimit !== undefined ? readStockLimit(stockLimit) : undefined,
         options: options !== undefined ? (options ? (typeof options === "string" ? options : JSON.stringify(options)) : null) : undefined,
       },
     });
 
-    await openWithFirstPromo(restaurantId);
+    await menuChanged(req);
     return res.status(200).json({ success: true, message: "Variant updated successfully", variant: updatedVariant });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// A branch leaves its own price and promotion and follows the central again
+export async function restoreVariant(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { restaurantId } = req;
+    const variant = await prisma.menuItemVariant.findFirst({
+      where: { id: Number(req.params.id), sourceId: { not: null }, menuItem: { category: { restaurantId } } },
+      select: { id: true, menuItem: { select: { category: { select: { restaurant: { select: { parentId: true } } } } } } },
+    });
+    const centralId = variant?.menuItem.category.restaurant.parentId;
+    if (!restaurantId || !variant || !centralId) {
+      return res.status(404).json({ success: false, message: "Este plato no viene de la central." });
+    }
+    await prisma.menuItemVariant.update({ where: { id: variant.id }, data: { ownPrice: false, ownPromo: false } });
+    await syncBranches(centralId, restaurantId);
+    return res.status(200).json({ success: true });
   } catch (error) {
     next(error);
   }
@@ -457,11 +520,14 @@ export async function deleteVariant(req: Request, res: Response, next: NextFunct
       return res.status(404).json({ success: false, message: "Variant not found" });
     }
 
+    if (variant.sourceId) return fromCentral(res, "Esta presentación viene de la central.");
+
     if (await hasOrderHistory({ variantId: id })) {
       return res.status(409).json({ success: false, message: ORDER_HISTORY_MESSAGE });
     }
 
     await prisma.menuItemVariant.delete({ where: { id } });
+    await menuChanged(req);
 
     return res.status(200).json({ success: true, message: "Variant deleted successfully" });
   } catch (error) {

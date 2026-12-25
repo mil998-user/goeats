@@ -1,5 +1,6 @@
 import { IS_APP } from "../platform/app";
 import { freshToken, getToken, renewSession } from "../platform/session";
+import { leaveClosedBranch } from "./workplace";
 
 export function getBaseApiUrl(): string {
   const envApiUrl = import.meta.env.VITE_API_URL as string | undefined;
@@ -28,21 +29,18 @@ interface RequestOptions extends RequestInit {
 
 export const OFFLINE_MESSAGE = "No hay conexión con GoEats. Revisa tu internet e inténtalo de nuevo.";
 
+// The restaurant the person is working in
+function currentRestaurant(): string | null {
+  try {
+    return JSON.parse(localStorage.getItem("goeats_user") || "null")?.restaurantId?.toString() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function apiRequest(endpoint: string, options: RequestOptions = {}, again = false): Promise<any> {
   const token = await freshToken();
-  const storedUser = localStorage.getItem("goeats_user");
-  let restaurantId: string | null = null;
-
-  if (storedUser) {
-    try {
-      const user = JSON.parse(storedUser);
-      if (user.restaurantId) {
-        restaurantId = user.restaurantId.toString();
-      }
-    } catch (e) {
-      // ignore
-    }
-  }
+  const restaurantId = currentRestaurant();
 
   const headers = new Headers(options.headers || {});
   headers.set("Content-Type", "application/json");
@@ -81,6 +79,8 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {},
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
 
+    // The branch open here was closed: back to the central
+    if (data.code === "NOT_YOUR_RESTAURANT") leaveClosedBranch();
     if (data.code === "PLAN_PAUSED") window.dispatchEvent(new Event(PLAN_PAUSED_EVENT));
 
     if (!response.ok) {
@@ -106,8 +106,9 @@ export async function apiRequest(endpoint: string, options: RequestOptions = {},
 
 // Files need the session too, so they can't be a plain link
 export async function downloadFile(endpoint: string, fileName: string) {
+  const restaurantId = currentRestaurant();
   const response = await fetch(`${getBaseApiUrl()}${endpoint}`, {
-    headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+    headers: { Authorization: `Bearer ${getToken() ?? ""}`, ...(restaurantId && { "x-restaurant-id": restaurantId }) },
   }).catch(() => {
     throw new Error(OFFLINE_MESSAGE);
   });

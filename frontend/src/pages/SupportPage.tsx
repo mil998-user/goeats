@@ -1,4 +1,5 @@
 import React from "react";
+import { runsLocal } from "../utils/roles";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -10,7 +11,7 @@ export const SupportPage: React.FC = () => {
 
   const defaultRole = user?.role === "MOTORIZADO"
     ? "MOTORIZADO"
-    : (user?.role === "RESTAURANT_OWNER" || user?.role === "CAJERO" || user?.role === "MOZO" || user?.role === "PRODUCCION")
+    : (runsLocal(user?.role) || user?.role === "CAJERO" || user?.role === "MOZO" || user?.role === "PRODUCCION")
       ? "RESTAURANT"
       : "CUSTOMER";
 

@@ -60,8 +60,8 @@ async function findPromoDishes(now: Date, only?: number[]) {
     perRestaurant.set(restaurantId, count + 1);
     return count < MAX_PER_RESTAURANT;
   }).slice(0, MAX_DISHES);
-  const images = await prisma.menuItem.findMany({ where: { id: { in: chosen.map((v) => v.menuItem.id) } }, select: { id: true, image: true } });
-  const imageById = new Map(images.map((dish) => [dish.id, dish.image]));
+  const images = await prisma.menuItem.findMany({ where: { id: { in: chosen.map((v) => v.menuItem.id) } }, select: { id: true, image: true, source: { select: { image: true } } } });
+  const imageById = new Map(images.map((dish) => [dish.id, dish.image ?? dish.source?.image]));
 
   return chosen.map((variant) => {
     const dish = byId.get(variant.menuItem.id)!;
