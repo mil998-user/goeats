@@ -2373,3 +2373,14 @@ Cliente, motorizado y dueño se identifican con su cédula o, si vienen de otro 
 - **Código:** reglas en `backend/src/utils/identity.ts` y `frontend/src/utils/identity.ts` (la misma lista de países, revisada por una prueba); rutas en `backend/src/modules/identity/`; pantallas en `IdentityFields.tsx`, `AccountGate.tsx`, `WorkWithUs.tsx` e `IdentityModal.tsx`.
 - **Base de datos:** migración `20261228090000_identidad_unica`; solo agrega columnas y una tabla.
 - **Pruebas:** `backend/tests/api/identidad.test.mjs` (necesita `DATABASE_URL` de una base de prueba en el mismo equipo), `backend/tests/unit/identity.test.ts` y `frontend/tests/identity.test.mjs`.
+
+## Para todas las ciudades (25/12/2026)
+
+GoEats es para todo el Ecuador y después para otros países. Ningún texto, título ni imagen del sistema nombra una ciudad; se habla de "tu ciudad" o "cerca de ti". Los datos que escribe cada local (dirección, platos, logo) son suyos y no se tocan.
+
+- **Mapa para elegir un punto** (`MapPicker.tsx`): sin un punto previo abre en todo el país. De lejos, el primer toque acerca el mapa; el punto se marca solo cuando se ven las calles. Se puede buscar "calle y ciudad".
+- **Mapa del pedido** (`RouteMap.tsx`): solo se dibuja con los puntos reales del local y del cliente.
+- **Cómo llegar:** sin punto en el mapa busca la dirección escrita, sin agregarle una ciudad.
+- **Categoría "Comida típica":** su código interno sigue siendo `lojana` porque está guardado en los gustos de los clientes.
+
+**Todavía depende del Ecuador:** hora (`America/Guayaquil`), dólares, IVA y facturas del SRI, cédula y RUC, celulares, PayPhone y el buscador de calles (`streetSearch.ts`). Hay que resolverlo antes de abrir otro país.

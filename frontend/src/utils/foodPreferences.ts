@@ -9,7 +9,7 @@ export interface FoodCategoryOption {
 }
 
 export const FOOD_PREFERENCE_CATEGORIES: FoodCategoryOption[] = [
-  { id: "lojana", name: "Comida Típica y Tradicional Lojana", icon: Utensils, description: "Sabores tradicionales y platos lojanos." },
+  { id: "lojana", name: "Comida Típica y Tradicional", icon: Utensils, description: "Sabores tradicionales y platos de cada región." },
   { id: "pizzerias", name: "Pizzerías y Bares", icon: Pizza, description: "Pizza, bares y propuestas para compartir." },
   { id: "international", name: "Cocina Internacional y Latinoamericana", icon: Globe2, description: "Cocinas del mundo y sabores de Latinoamérica." },
   { id: "grill", name: "Carnes, Parrillas y Asados", icon: Flame, description: "Carnes, parrilladas, pollo y asados." },

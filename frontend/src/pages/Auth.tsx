@@ -113,7 +113,7 @@ type StepId = "role" | "identity" | "personal" | "vehicle" | "business" | "accou
 
 const ROLE_INFO: Record<Role, { label: string; desc: string; icon: React.ElementType }> = {
   customer: { label: "Cliente", desc: "Pide comida a domicilio o para retirar.", icon: ShoppingBag },
-  driver: { label: "Repartidor", desc: "Lleva pedidos por Loja cuando tú quieras.", icon: Bike },
+  driver: { label: "Repartidor", desc: "Lleva pedidos cuando tú quieras.", icon: Bike },
   restaurant: { label: "Restaurante", desc: "Recibe y gestiona los pedidos de tu local.", icon: Store },
 };
 

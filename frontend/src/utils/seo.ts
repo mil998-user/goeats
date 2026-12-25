@@ -1,9 +1,9 @@
 // SEO de cada página: título, descripción, dirección canónica, tarjeta al compartir y si Google la indexa.
 // index.html trae los valores de la portada; aquí se cambian al navegar.
 export const SITE_URL = "https://goeats.onrender.com";
-export const DEFAULT_TITLE = "GoEats Loja | Pide comida local";
+export const DEFAULT_TITLE = "GoEats | Pide comida a domicilio";
 export const DEFAULT_DESCRIPTION =
-  "Pide comida de los restaurantes de Loja: a domicilio, para llevar o en la mesa. Mira los platos en promoción de hoy y sigue tu pedido en el mapa.";
+  "Pide comida de tus restaurantes favoritos: a domicilio, para llevar o en la mesa. Mira los platos en promoción de hoy y sigue tu pedido en el mapa.";
 export const DEFAULT_IMAGE = `${SITE_URL}/og/goeats-og.jpg`;
 
 export interface PageMeta {
@@ -66,19 +66,19 @@ export function setStructuredData(id: string, data: object | null) {
 const PUBLIC_PAGES: Record<string, PageMeta> = {
   "/": { title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
   "/restaurants": {
-    title: "Restaurantes en Loja a domicilio | GoEats",
-    description: "Elige entre los restaurantes de Loja: comida típica lojana, pizzerías, parrillas y más. Pide a domicilio, para llevar o en la mesa con GoEats.",
+    title: "Restaurantes a domicilio | GoEats",
+    description: "Elige entre los restaurantes cerca de ti: comida típica, pizzerías, parrillas y más. Pide a domicilio, para llevar o en la mesa con GoEats.",
   },
   "/plus": {
     title: "GoEats Plus: envío $0 en tus pedidos | GoEats",
-    description: "Con GoEats Plus pagas $0 de envío en tus pedidos a domicilio en Loja. Conoce los planes y sus beneficios.",
+    description: "Con GoEats Plus pagas $0 de envío en tus pedidos a domicilio. Conoce los planes y sus beneficios.",
   },
   "/para-restaurantes": {
-    title: "Sistema para restaurantes en Loja, sin comisión | GoEats",
+    title: "Sistema para restaurantes, sin comisión | GoEats",
     description: "Pedidos a domicilio, mesas con QR, cocina, caja, inventario y facturas en un solo sistema. El restaurante recibe el 100 % de la comida. Mira el precio y registra tu local.",
   },
   "/para-motorizados": {
-    title: "Trabaja como repartidor en Loja | GoEats",
+    title: "Trabaja como repartidor | GoEats",
     description: "Reparte en moto, auto o bicicleta y cobra el envío en la puerta. Calcula cuánto ganas por entrega y mira los requisitos para unirte.",
   },
   "/support": {

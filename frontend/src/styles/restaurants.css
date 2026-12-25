@@ -283,17 +283,6 @@
   line-height: 1.55;
   color: var(--brand-black-80);
 }
-.rx-footer-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 600;
-}
-.rx-footer-chip svg { color: var(--brand-red); }
 .rx-footer-cols {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

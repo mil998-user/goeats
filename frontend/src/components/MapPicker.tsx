@@ -20,8 +20,10 @@ interface Props {
   height?: string;
 }
 
-// Loja, only to open the map somewhere
-const START: [number, number] = [-3.99313, -79.20422];
+// Without any point the map opens on the whole country, never on one city
+const START: [number, number] = [-1.45, -78.6];
+const START_ZOOM = 6;
+const EXACT_ZOOM = 14; // Farther than this a touch would mark a point blocks away
 const COORDS_EPSILON = 0.000001;
 
 const createPin = (label: string, className = "") => {
@@ -65,7 +67,7 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
   // The point counts at once and the street name comes a moment later. Only the last move is named
   const place = async (point: { lat: number; lng: number }, knownName?: string) => {
     const move = ++moveRef.current;
-    markerRef.current?.setLatLng(point);
+    markerRef.current?.setLatLng(point).setOpacity(1);
     setResults(null);
     onSelect(point.lat, point.lng, knownName);
     if (knownName) return setStatus({ text: `Punto en: ${knownName}` });
@@ -123,8 +125,9 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
     const box = boxRef.current;
     if (!box) return;
     const start = startRef.current;
+    const known = (start.lat !== null && start.lng !== null) || !!start.from;
     const center: [number, number] = start.lat !== null && start.lng !== null ? [start.lat, start.lng] : start.from ? [start.from.lat, start.from.lng] : START;
-    const map = L.map(box, { center, zoom: 16, zoomControl: false });
+    const map = L.map(box, { center, zoom: known ? 16 : START_ZOOM, zoomControl: false });
     L.control.zoom({ position: "bottomright", zoomInTitle: "Acercar", zoomOutTitle: "Alejar" }).addTo(map);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -132,9 +135,13 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
     }).addTo(map);
     if (start.from) L.marker([start.from.lat, start.from.lng], { icon: createPin(start.from.name, "is-restaurant"), interactive: false }).addTo(map);
 
-    const marker = L.marker(center, { icon: createPin(start.label), draggable: true, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+    const marker = L.marker(center, { icon: createPin(start.label), draggable: true, keyboard: false, zIndexOffset: 1000, opacity: known ? 1 : 0 }).addTo(map);
     marker.on("dragend", () => void placeRef.current(marker.getLatLng()));
-    map.on("click", (event: L.LeafletMouseEvent) => void placeRef.current(event.latlng));
+    map.on("click", (event: L.LeafletMouseEvent) => {
+      if (map.getZoom() >= EXACT_ZOOM) return void placeRef.current(event.latlng);
+      map.setView(event.latlng, Math.min(map.getZoom() + 4, 16));
+      setStatus({ text: "Acércate hasta ver tu calle y toca la puerta de entrada." });
+    });
     map.on("dragstart", () => setResults(null));
     mapRef.current = map;
     markerRef.current = marker;
@@ -163,7 +170,7 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
     const now = marker.getLatLng();
     if (Math.abs(now.lat - lat) < COORDS_EPSILON && Math.abs(now.lng - lng) < COORDS_EPSILON) return;
     moveRef.current++;
-    marker.setLatLng([lat, lng]);
+    marker.setLatLng([lat, lng]).setOpacity(1);
     mapRef.current?.setView([lat, lng], 16);
   }, [lat, lng]);
 
@@ -194,8 +201,8 @@ export const MapPicker: React.FC<Props> = ({ lat, lng, label, onSelect, restaura
           <input
             className="input-field"
             type="search"
-            placeholder="Busca tu calle o barrio"
-            aria-label="Buscar una calle o un barrio"
+            placeholder="Busca tu calle y ciudad"
+            aria-label="Buscar una calle, un barrio o una ciudad"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);

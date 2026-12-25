@@ -128,7 +128,7 @@ export const ForRestaurants: React.FC = () => {
       <main id="contenido">
         <section className="st-wrap st-hero">
           <div className="st-hero-text">
-            <h1>El sistema para tu restaurante en Loja</h1>
+            <h1>El sistema completo para tu restaurante</h1>
             <p className="st-lead">Pedidos a domicilio, mesas, cocina, caja y facturas en un solo lugar. {free ? `${free} y sin` : "Sin"} comisión por la comida que vendes.</p>
             <div className="st-actions">
               <Link to={REGISTER.restaurant} className="st-btn is-main">Registrar mi restaurante</Link>

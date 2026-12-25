@@ -80,7 +80,7 @@ export const SiteFooter: React.FC = () => {
         <nav className="st-footer-cols" aria-label="Enlaces del sitio">
           <div className="st-footer-brand">
             <BrandLogo size={44} color="roja" />
-            <p>Comida de Loja, a domicilio, para llevar y en la mesa.</p>
+            <p>Comida a domicilio, para llevar y en la mesa.</p>
           </div>
           <div>
             <h3>Pedir</h3>
@@ -101,7 +101,7 @@ export const SiteFooter: React.FC = () => {
             <Link to="/eliminar-cuenta">Eliminar mi cuenta</Link>
           </div>
         </nav>
-        <p className="st-footer-end">© {new Date().getFullYear()} GoEats. Hecho en Loja, Ecuador.</p>
+        <p className="st-footer-end">© {new Date().getFullYear()} GoEats.</p>
       </div>
     </footer>
   );

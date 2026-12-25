@@ -1,7 +1,7 @@
 {
-  "name": "GoEats Loja",
+  "name": "GoEats",
   "short_name": "GoEats",
-  "description": "Pide comida de restaurantes de Loja, a domicilio o en la mesa.",
+  "description": "Pide comida de tus restaurantes favoritos, a domicilio o en la mesa.",
   "lang": "es-EC",
   "start_url": "/",
   "scope": "/",

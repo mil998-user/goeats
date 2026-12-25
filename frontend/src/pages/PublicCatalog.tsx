@@ -387,9 +387,9 @@ export const PublicCatalog: React.FC = () => {
   useEffect(() => {
     if (!restaurant || !/^\/r\/[^/]+\/?$/.test(window.location.pathname)) return;
     const path = `/r/${restaurant.slug}`;
-    const description = restaurant.description || `Mira la carta de ${restaurant.name} y pide a domicilio, para llevar o en la mesa en Loja con GoEats.`;
+    const description = restaurant.description || `Mira la carta de ${restaurant.name} y pide a domicilio, para llevar o en la mesa con GoEats.`;
     setPageMeta({
-      title: `${restaurant.name}: carta y pedidos en Loja | GoEats`,
+      title: `${restaurant.name}: carta y pedidos | GoEats`,
       description,
       path,
       image: restaurant.coverImage || undefined,
@@ -405,7 +405,6 @@ export const PublicCatalog: React.FC = () => {
       address: {
         "@type": "PostalAddress",
         ...(restaurant.address ? { streetAddress: restaurant.address } : {}),
-        addressLocality: "Loja",
         addressCountry: "EC",
       },
       ...(restaurant.mapLatitude != null && restaurant.mapLongitude != null

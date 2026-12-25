@@ -44,11 +44,11 @@ export interface DriverOrder {
 export const hasRoutePoints = (order: DriverOrder) =>
   order.restaurant.mapLatitude != null && order.restaurant.mapLongitude != null && order.deliveryLat != null && order.deliveryLng != null;
 
-// Opens the navigation app from where the driver is. Without a map point it searches the written address
+// Opens the navigation app from where the driver is. Without a map point it searches the written address near the courier
 export function navigationLinks(lat?: number | null, lng?: number | null, address?: string | null) {
   const hasPoint = lat != null && lng != null;
   if (!hasPoint && !address) return null;
-  const place = hasPoint ? `${lat},${lng}` : `${address}, Loja, Ecuador`;
+  const place = hasPoint ? `${lat},${lng}` : address!;
   return {
     google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}&travelmode=driving`,
     waze: hasPoint ? `https://waze.com/ul?ll=${place}&navigate=yes` : `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`,

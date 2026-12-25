@@ -8,7 +8,7 @@ Borrador del 10 de noviembre de 2026. Reúne en un solo lugar lo que pidieron lo
 
 ## 1. Alcance
 
-GoEats es una plataforma para restaurantes de Loja con cuatro partes:
+GoEats es una plataforma para restaurantes de todo el Ecuador, y después de otros países, con cuatro partes:
 
 - **Cliente:** pide a domicilio, para recoger o en la mesa, paga y sigue su pedido.
 - **Restaurante:** atiende mesas, cocina, cobra en caja y administra su menú, personal y promociones.

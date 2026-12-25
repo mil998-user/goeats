@@ -30,7 +30,6 @@ import {
   Flame,
   Fish,
   Coffee,
-  MapPin,
   ArrowUp,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -87,9 +86,9 @@ const mainCategories: Array<{
 }> = [
   {
     id: "lojana",
-    name: "Típica lojana",
+    name: "Comida típica",
     icon: Utensils,
-    keywords: ["lojana", "lojano", "tradicional", "tipica", "ecuatoriana", "ecuatoriano", "cecina", "repe", "humita", "tamale", "cuy", "gallina criolla"],
+    keywords: ["lojana", "lojano", "tradicional", "tipica", "ecuatoriana", "ecuatoriano", "cecina", "repe", "humita", "tamale", "cuy", "gallina criolla", "hornado", "fritada", "guatita", "llapingacho", "seco de chivo", "bolon"],
   },
   {
     id: "pizzerias",
@@ -562,7 +561,7 @@ export const Aggregator: React.FC = () => {
 
   return (
     <div className="rx-page" style={{ minHeight: "100vh" }}>
-      <h1 className="sr-only">Restaurantes en Loja a domicilio, para llevar y en la mesa</h1>
+      <h1 className="sr-only">Restaurantes a domicilio, para llevar y en la mesa</h1>
       
       {/* Stick Header Navigation style UberEats */}
       <nav className="aggregator-navbar" style={{
@@ -1544,10 +1543,7 @@ export const Aggregator: React.FC = () => {
           <div className="rx-footer-top">
             <div className="rx-footer-brand">
               <BrandLogo size={30} />
-              <p>Comida de los restaurantes de Loja, a domicilio o para retirar en el local.</p>
-              <span className="rx-footer-chip">
-                <MapPin size={14} /> Loja, Ecuador
-              </span>
+              <p>Comida de tus restaurantes favoritos, a domicilio o para retirar en el local.</p>
             </div>
 
             <nav className="rx-footer-cols" aria-label="Enlaces del sitio">
@@ -1574,7 +1570,7 @@ export const Aggregator: React.FC = () => {
 
           <div className="rx-footer-bottom">
             <p>
-              © {new Date().getFullYear()} GoEats · Hecho en Loja con
+              © {new Date().getFullYear()} GoEats · Hecho con
               <img src="/brand/boca-roja.png" alt="cariño" />
             </p>
             <button type="button" className="rx-footer-up" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>

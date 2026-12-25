@@ -50,7 +50,7 @@ export const ForDrivers: React.FC = () => {
       <main id="contenido">
         <section className="st-wrap st-hero">
           <div className="st-hero-text">
-            <h1>Reparte en Loja y cobra el envío en la puerta</h1>
+            <h1>Reparte en tu ciudad y cobra el envío en la puerta</h1>
             <p className="st-lead">Te conectas cuando quieras, ves cuánto ganas antes de tomar cada pedido y el cliente te paga el envío a ti.</p>
             <div className="st-actions">
               <Link to={REGISTER.driver} className="st-btn is-main">Quiero repartir</Link>

@@ -28,21 +28,26 @@ interface RouteMapProps {
   height?: string;
 }
 
-// Default center: Loja, Ecuador
-const DEFAULT_LAT = -3.99313;
-const DEFAULT_LNG = -79.20422;
+type RoutePoints = Record<"restaurantLat" | "restaurantLng" | "deliveryLat" | "deliveryLng", number>;
 
-export const RouteMap: React.FC<RouteMapProps> = ({
+// Only with the real points of both ends: a missing one is never replaced by a guess
+export const RouteMap: React.FC<RouteMapProps> = (props) => {
+  const { restaurantLat, restaurantLng, deliveryLat, deliveryLng } = props;
+  if (restaurantLat == null || restaurantLng == null || deliveryLat == null || deliveryLng == null) return null;
+  return <RouteMapView {...props} {...{ restaurantLat, restaurantLng, deliveryLat, deliveryLng }} />;
+};
+
+const RouteMapView: React.FC<RouteMapProps & RoutePoints> = ({
   orderId: _orderId,
   restaurantName,
   restaurantAddress,
-  restaurantLat = -3.992677,
-  restaurantLng = -79.202349,
+  restaurantLat: restL,
+  restaurantLng: restG,
   restaurantLogo: _restaurantLogo,
   deliveryAddress,
   customerName,
-  deliveryLat = -3.968596,
-  deliveryLng = -79.215325,
+  deliveryLat: delivL,
+  deliveryLng: delivG,
   driverLat,
   driverLng,
   driverName,
@@ -62,11 +67,6 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   const onUpdateRef = useRef(onDriverLocationUpdate);
   const [simState, setSimState] = useState<"IDLE" | "RUNNING" | "ARRIVED">("IDLE");
   const [simProgress, setSimProgress] = useState(0);
-
-  const restL = restaurantLat || DEFAULT_LAT;
-  const restG = restaurantLng || DEFAULT_LNG;
-  const delivL = deliveryLat || DEFAULT_LAT + 0.006;
-  const delivG = deliveryLng || DEFAULT_LNG + 0.006;
 
   const [distanceKm, setDistanceKm] = useState<number>(0);
   const [etaMinutes, setEtaMinutes] = useState<number>(10);
@@ -107,7 +107,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
     `;
   };
 
-  // Fetch vehicular street route through Loja streets from OSRM
+  // Fetch vehicular street route from OSRM
   const fetchStreetRoute = async (
     startLat: number,
     startLng: number,

@@ -9,10 +9,14 @@ import { MapPicker } from "../MapPicker";
 import { Block, Field } from "./parts";
 
 const CITIES = [
-  { name: "Loja", lat: -3.99313, lng: -79.20422 },
   { name: "Quito", lat: -0.1807, lng: -78.4842 },
   { name: "Guayaquil", lat: -2.1894, lng: -79.8891 },
   { name: "Cuenca", lat: -2.9001, lng: -79.0059 },
+  { name: "Santo Domingo", lat: -0.253, lng: -79.1754 },
+  { name: "Ambato", lat: -1.2491, lng: -78.6168 },
+  { name: "Machala", lat: -3.2581, lng: -79.9554 },
+  { name: "Manta", lat: -0.9677, lng: -80.7089 },
+  { name: "Loja", lat: -3.99313, lng: -79.20422 },
 ];
 
 const round = (value: number) => Number(value.toFixed(6));
@@ -64,7 +68,7 @@ export const LocationTab: React.FC<{ form: LocalForm; set: SetLocal }> = ({ form
       <Block title="Punto en el mapa" text="Ponlo en la puerta de tu local. De aquí sale el motorizado y con esta distancia se calcula el envío.">
         {!hasPoint && (
           <>
-            <p className="adm-note is-bad" style={{ margin: 0 }}>Todavía no marcas tu local en el mapa. Empieza en tu ciudad:</p>
+            <p className="adm-note is-bad" style={{ margin: 0 }}>Todavía no marcas tu local en el mapa. Busca tu calle en el mapa o empieza en una ciudad:</p>
             <div className="set-picks" role="group" aria-label="Empezar en una ciudad">
               {CITIES.map((city) => (
                 <button key={city.name} type="button" className="set-pick" onClick={() => place(city.lat, city.lng)}>{city.name}</button>

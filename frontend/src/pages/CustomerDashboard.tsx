@@ -704,7 +704,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
       {orders.length === 0 ? (
         <EmptyState
           title="¡Tu primera comida te espera!"
-          message="Aún no has hecho ningún pedido. Elige un restaurante de Loja y pide lo que se te antoje."
+          message="Aún no has hecho ningún pedido. Elige un restaurante y pide lo que se te antoje."
           action={<button type="button" className="glow-btn" onClick={() => navigate("/restaurants")}>Ver restaurantes</button>}
         />
       ) : (
@@ -801,13 +801,13 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ defaultTab
                   orderId={trackingOrder.id}
                   restaurantName={trackingOrder.restaurant.name}
                   restaurantAddress={trackingOrder.restaurant.address}
-                  restaurantLat={trackingOrder.restaurant.mapLatitude || -3.9965}
-                  restaurantLng={trackingOrder.restaurant.mapLongitude || -79.2030}
+                  restaurantLat={trackingOrder.restaurant.mapLatitude}
+                  restaurantLng={trackingOrder.restaurant.mapLongitude}
                   restaurantLogo={trackingOrder.restaurant.logo}
                   deliveryAddress={trackingOrder.deliveryAddress || "Dirección de entrega"}
                   customerName={user?.name}
-                  deliveryLat={trackingOrder.deliveryLat || -3.99313}
-                  deliveryLng={trackingOrder.deliveryLng || -79.20422}
+                  deliveryLat={trackingOrder.deliveryLat}
+                  deliveryLng={trackingOrder.deliveryLng}
                   driverLat={trackingOrder.driverLat}
                   driverLng={trackingOrder.driverLng}
                   driverName={trackingOrder.deliveryDriver?.name}

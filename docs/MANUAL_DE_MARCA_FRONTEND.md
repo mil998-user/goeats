@@ -199,7 +199,7 @@ Hoja `frontend/src/styles/anim.css`, cargada después de `panel.css`. Efectos co
 Reemplaza las secciones anteriores sobre la landing. Código: `pages/Home.tsx`, `ForRestaurants.tsx`, `ForDrivers.tsx`, `PlusPromo.tsx`, `components/site/` y `styles/site.css` (clases `.st-*`).
 
 - Todo va sobre blanco, sin secciones de color. El color lo ponen las fotos, el rojo de la acción principal y el amarillo del dinero y los destacados.
-- Titular de la portada: "La comida de Loja, a tu puerta" con la boca como "o".
+- Titular de la portada: "La comida que te gusta, a tu puerta" con la boca como "o".
 - Letra: Manrope 800 en los títulos, sin mayúsculas sostenidas.
 - Botón rojo: la acción principal de cada página. Los demás son negros o blancos con línea.
 - Nunca se inventan ofertas, reseñas ni cifras. Los precios salen del servidor.

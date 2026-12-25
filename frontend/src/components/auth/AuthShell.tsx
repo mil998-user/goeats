@@ -20,7 +20,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ backLabel, onBack, intro, 
       <BrandLogo size={34} />
       <div className="au-side-copy">
         <h2>Pide, cocina y reparte en <span className="ge-mark">un solo lugar.</span></h2>
-        <p>Una sola cuenta de GoEats para clientes, restaurantes y repartidores de Loja.</p>
+        <p>Una sola cuenta de GoEats para clientes, restaurantes y repartidores.</p>
       </div>
       <div className="au-side-art has-photo">
         <Photo name="repartidor-moto" alt="Repartidor en moto llevando un pedido por la ciudad" priority />
@@ -40,7 +40,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ backLabel, onBack, intro, 
         </span>
       </div>
 
-      {intro && <p className="au-mobile-intro">Lo mejor de Loja, más cerca de ti.</p>}
+      {intro && <p className="au-mobile-intro">Lo mejor de tu ciudad, más cerca de ti.</p>}
 
       <div className={`au-card${intro ? "" : " is-alone"}`} ref={cardRef}>
         {children}

@@ -21,7 +21,7 @@ export const Privacy: React.FC = () => {
         <p className="lg-kicker">Última actualización: 24 de diciembre de 2026</p>
         <h1>Política de privacidad</h1>
         <p className="lg-lead">
-          GoEats es una app de pedidos de comida de Loja, Ecuador. Aquí explicamos qué datos guardamos, para qué los usamos
+          GoEats es una app de pedidos de comida. Aquí explicamos qué datos guardamos, para qué los usamos
           y cómo puedes pedir que los borremos. Tratamos tus datos según la Ley Orgánica de Protección de Datos Personales del Ecuador.
         </p>
 

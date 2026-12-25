@@ -112,7 +112,7 @@ export const Home: React.FC = () => {
       <main id="contenido">
         <section className="st-wrap st-hero">
           <div className="st-hero-text">
-            <h1>La c<img className="st-mouth" src="/brand/boca-roja.png" alt="o" />mida de Loja, a tu puerta</h1>
+            <h1>La c<img className="st-mouth" src="/brand/boca-roja.png" alt="o" />mida que te gusta, a tu puerta</h1>
             <SearchBox value={wanted} onSearch={search} />
             <DeliverTo />
             <ul className="st-perks">
@@ -165,7 +165,7 @@ export const Home: React.FC = () => {
         <section className="st-section is-tight" id="locales" ref={listRef}>
           <div className="st-wrap">
             <div className="st-head">
-              <h2>{wanted ? `Resultados para “${wanted}”` : "Restaurantes de Loja"}</h2>
+              <h2>{wanted ? `Resultados para “${wanted}”` : "Restaurantes"}</h2>
               <Link to="/restaurants" className="st-link">Ver por categorías <ArrowRight size={18} aria-hidden="true" /></Link>
             </div>
             <div className="st-chips" role="group" aria-label="Filtrar restaurantes">
