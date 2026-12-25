@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
-import { getMissingGroup, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { Flame, Minus, Plus, X } from "lucide-react";
+import { pictureUrl } from "../utils/api";
+import { getMissingGroup, readGroups, sumChoices, sumUnits, type DishChoice, type GroupChoice, type OptionGroup } from "../utils/dishOptions";
 import "../styles/dish-options.css";
 
 export interface DishPortion {
@@ -18,14 +19,78 @@ interface DishOptionsDialogProps {
   choices?: DishChoice[];
   quantity?: number;
   confirmLabel?: string;
+  viewOnly?: boolean; // the menu without ordering: only what can be chosen
   onConfirm: (portion: DishPortion, choices: DishChoice[], quantity: number) => void;
   onClose: () => void;
 }
 
 const money = (value: number) => `$${value.toFixed(2)}`;
+const lastSoldOut = (choices: GroupChoice[]) => [...choices].sort((a, b) => Number(!!a.soldOut) - Number(!!b.soldOut));
+const SPICY = "Picantes";
 
-// Choose the options of a dish: type of bean, drink, extra ingredients
-export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, portions, choices = [], quantity = 1, confirmLabel = "Agregar", onConfirm, onClose }) => {
+const ChoiceInfo: React.FC<{ choice: GroupChoice }> = ({ choice }) => (
+  <>
+    {choice.picture && <img src={pictureUrl(choice.picture)} alt="" loading="lazy" />}
+    <span>
+      {choice.name}
+      {choice.isSpicy && <Flame size={16} aria-label="Picante" />}
+      {choice.description && <small>{choice.description}</small>}
+    </span>
+  </>
+);
+
+// Bites to share out among the varieties: "20 bocados, hasta 3 variedades"
+const BiteGroup: React.FC<{ group: OptionGroup; picked: DishChoice[]; viewOnly?: boolean; onSet: (choice: GroupChoice, units: number) => void }> = ({ group, picked, viewOnly, onSet }) => {
+  const [filter, setFilter] = useState("");
+  const { units: total = 0, step = 1, max } = group;
+  const mine = picked.filter((choice) => choice.group === group.name);
+  const left = total - sumUnits(group, picked);
+  const kinds = [...new Set(group.choices.flatMap((choice) => choice.kind || []))];
+  const filters = [...(kinds.length > 1 ? kinds : []), ...(group.choices.some((choice) => choice.isSpicy) ? [SPICY] : [])];
+  const shown = lastSoldOut(group.choices).filter((choice) => !filter || (filter === SPICY ? choice.isSpicy : choice.kind === filter));
+  // A single choice that takes everything: touching another one changes it
+  const single = total === step;
+  return (
+    <>
+      {filters.length > 0 && group.choices.length > 6 && (
+        <div className="dop-kinds" role="group" aria-label="Filtrar">
+          {["", ...filters].map((name) => <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}>{name || "Todas"}</button>)}
+        </div>
+      )}
+      <ul className="dop-bites">
+        {shown.map((choice) => {
+          const units = mine.find((entry) => entry.name === choice.name)?.units ?? 0;
+          const canAdd = !choice.soldOut && (single ? units === 0 : left >= step && (units > 0 || mine.length < max));
+          return (
+            <li key={choice.name} className={choice.soldOut ? "is-out" : units > 0 ? "is-on" : undefined}>
+              {choice.picture && <img src={pictureUrl(choice.picture)} alt="" loading="lazy" />}
+              <strong>
+                {choice.name}
+                {choice.isSpicy && <Flame size={16} aria-label="Picante" />}
+                {choice.price > 0 && <em>+{money(choice.price)}</em>}
+              </strong>
+              {choice.description && <p>{choice.description}</p>}
+              {choice.soldOut ? <b>Agotado</b> : !viewOnly && (
+                <div className="dop-qty" role="group" aria-label={choice.name}>
+                  {units > 0 && (
+                    <>
+                      <button type="button" onClick={() => onSet(choice, units - step)} aria-label={`Quitar ${step} de ${choice.name}`}><Minus size={18} /></button>
+                      <span aria-live="polite">{units}</span>
+                    </>
+                  )}
+                  <button type="button" disabled={!canAdd} onClick={() => onSet(choice, units + step)} aria-label={`Agregar ${step} de ${choice.name}`}><Plus size={18} /></button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+};
+
+// Choose the options of a dish: type of bean, drink, extra ingredients, the varieties of a roll
+export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, portions, choices = [], quantity = 1, confirmLabel = "Agregar", viewOnly, onConfirm, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [portion, setPortion] = useState(portions.find((p) => p.leftToday !== 0) ?? portions[0]);
   const [picked, setPicked] = useState<DishChoice[]>(choices);
@@ -41,33 +106,57 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
   const groups = useMemo(() => readGroups(portion.options, portion.id), [portion]);
   // Only what this portion offers, always with the price of the menu
   const valid = groups.flatMap((group) =>
-    group.choices
-      .filter((choice) => picked.some((p) => p.group === group.name && p.name === choice.name))
-      .map((choice) => ({ group: group.name, ...choice }))
+    group.choices.flatMap(({ name, price, soldOut }) => {
+      const saved = soldOut ? undefined : picked.find((p) => p.group === group.name && p.name === name);
+      if (!saved || !!saved.units !== !!group.units) return [];
+      return [{ group: group.name, name, price, ...(saved.units ? { units: saved.units } : {}) }];
+    })
   );
   const unitPrice = portion.price + sumChoices(valid);
+  const sharing = groups.find((group) => group.units);
+  const left = sharing ? (sharing.units ?? 0) - sumUnits(sharing, valid) : 0;
 
-  const toggle = (group: string, max: number, choice: { name: string; price: number }) => {
+  const toggle = (group: string, max: number, choice: GroupChoice) => {
     setMissing(null);
     setPicked((current) => {
       const isOn = current.some((p) => p.group === group && p.name === choice.name);
       if (isOn) return current.filter((p) => p.group !== group || p.name !== choice.name);
       const kept = max === 1 ? current.filter((p) => p.group !== group) : current;
-      return [...kept, { group, ...choice }];
+      return [...kept, { group, name: choice.name, price: choice.price }];
     });
+  };
+
+  const setUnits = (group: OptionGroup, { name, price }: GroupChoice, units: number) => {
+    setMissing(null);
+    setPicked((current) => {
+      const others = current.filter((p) => p.group !== group.name || (p.name !== name && group.units !== group.step));
+      return units > 0 ? [...others, { group: group.name, name, price, units }] : others;
+    });
+  };
+
+  // Another size has other bites: they are shared out again
+  const changePortion = (option: DishPortion) => {
+    setPortion(option);
+    setPicked((current) => current.filter((choice) => !choice.units));
+    setMissing(null);
   };
 
   const confirm = () => {
     const lacking = getMissingGroup(groups, valid);
     if (!lacking) return onConfirm(portion, valid, count);
     setMissing(lacking);
-    dialogRef.current?.querySelector<HTMLElement>(`[data-group="${groups.findIndex((g) => g.name === lacking)}"]`)?.scrollIntoView({ block: "center" });
+    dialogRef.current?.querySelector<HTMLElement>(`[data-group="${groups.findIndex((g) => g.name === lacking)}"]`)?.scrollIntoView({ block: "start" });
+  };
+
+  const rule = (group: OptionGroup) => {
+    if (group.units) return `${group.units} ${group.unitName}, ${group.max === 1 ? "de 1 sola" : `hasta ${group.max} distintas`}`;
+    return `${group.max === 1 ? "Elige 1" : `Elige hasta ${group.max}`}${group.required ? "" : " (opcional)"}`;
   };
 
   return (
     <dialog
       ref={dialogRef}
-      className="dop"
+      className={sharing ? "dop is-wide" : "dop"}
       aria-labelledby="dop-title"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -76,7 +165,7 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
         <header className="dop-head">
           <div>
             <h2 id="dop-title">{dishName}</h2>
-            <p>{portions.length === 1 && portion.name !== "Unidad" ? `${portion.name} · ` : ""}{money(portion.price)}</p>
+            {!viewOnly && <p>{portions.length === 1 && portion.name !== "Unidad" ? `${portion.name} · ` : ""}{money(portion.price)}</p>}
           </div>
           <button type="button" className="dop-close" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
         </header>
@@ -87,7 +176,7 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
               <legend>Porción</legend>
               {portions.map((option) => (
                 <label key={option.id}>
-                  <input type="radio" name="dop-portion" checked={option.id === portion.id} disabled={option.leftToday === 0} onChange={() => { setPortion(option); setMissing(null); }} />
+                  <input type="radio" name="dop-portion" checked={option.id === portion.id} disabled={option.leftToday === 0} onChange={() => changePortion(option)} />
                   <span>{option.name}</span>
                   <span>{option.leftToday === 0 ? "Agotado" : money(option.price)}</span>
                 </label>
@@ -101,11 +190,14 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
             return (
               <fieldset key={group.name} data-group={index} className={isMissing ? "is-missing" : undefined}>
                 <legend>{group.name}</legend>
-                <p className="dop-rule" role={isMissing ? "alert" : undefined}>
-                  {isMissing ? "Falta elegir aquí" : group.max === 1 ? "Elige 1" : `Elige hasta ${group.max}`}
-                  {!isMissing && !group.required && " (opcional)"}
-                </p>
-                {group.choices.map((choice) => {
+                {!viewOnly && (
+                  <p className="dop-rule" role={isMissing ? "alert" : undefined}>
+                    {!isMissing ? rule(group) : group.units ? `Te faltan ${left} ${group.unitName} por elegir` : "Falta elegir aquí"}
+                  </p>
+                )}
+                {group.units || viewOnly ? (
+                  <BiteGroup group={group} picked={valid} viewOnly={viewOnly} onSet={(choice, units) => setUnits(group, choice, units)} />
+                ) : lastSoldOut(group.choices).map((choice) => {
                   const isOn = valid.some((p) => p.group === group.name && p.name === choice.name);
                   return (
                     <label key={choice.name}>
@@ -113,11 +205,11 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
                         type={single ? "radio" : "checkbox"}
                         name={`dop-${index}`}
                         checked={isOn}
-                        disabled={!isOn && group.max > 1 && used >= group.max}
+                        disabled={choice.soldOut || (!isOn && group.max > 1 && used >= group.max)}
                         onChange={() => toggle(group.name, group.max, choice)}
                       />
-                      <span>{choice.name}</span>
-                      {choice.price > 0 && <span>+{money(choice.price)}</span>}
+                      <ChoiceInfo choice={choice} />
+                      {choice.soldOut ? <em>Agotado</em> : choice.price > 0 && <em>+{money(choice.price)}</em>}
                     </label>
                   );
                 })}
@@ -126,17 +218,25 @@ export const DishOptionsDialog: React.FC<DishOptionsDialogProps> = ({ dishName, 
           })}
         </div>
 
-        <footer className="dop-foot">
-          <div className="dop-qty" role="group" aria-label="Cantidad">
-            <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} disabled={count === 1} aria-label="Uno menos"><Minus size={18} /></button>
-            <span aria-live="polite">{count}</span>
-            <button type="button" onClick={() => setCount((n) => Math.min(99, n + 1))} aria-label="Uno más"><Plus size={18} /></button>
-          </div>
-          <button type="button" className="dop-add" onClick={confirm}>
-            <span>{confirmLabel}</span>
-            <span>{money(unitPrice * count)}</span>
-          </button>
-        </footer>
+        {!viewOnly && (
+          <footer className="dop-foot">
+            {sharing && (
+              <div className="dop-progress" role="status">
+                <span>Llevas {(sharing.units ?? 0) - left} de {sharing.units} {sharing.unitName}</span>
+                <progress max={sharing.units} value={(sharing.units ?? 0) - left} aria-hidden="true" />
+              </div>
+            )}
+            <div className="dop-qty" role="group" aria-label="Cantidad">
+              <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} disabled={count === 1} aria-label="Uno menos"><Minus size={18} /></button>
+              <span aria-live="polite">{count}</span>
+              <button type="button" onClick={() => setCount((n) => Math.min(99, n + 1))} aria-label="Uno más"><Plus size={18} /></button>
+            </div>
+            <button type="button" className="dop-add" onClick={confirm}>
+              <span>{confirmLabel}</span>
+              <span>{money(unitPrice * count)}</span>
+            </button>
+          </footer>
+        )}
       </div>
     </dialog>
   );

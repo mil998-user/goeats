@@ -1,5 +1,6 @@
 import { getLeftToday, readStockLimit } from "../../utils/dailyLimit";
 import { Request, Response, NextFunction } from "express";
+import { expandMenu, findList } from "../../utils/choiceLists";
 import { DISH_OPTIONS_MESSAGE, cleanGroups, cleanRemovable, mergeDishOptions, readDishOptions } from "../../utils/dishOptions";
 import { prisma } from "../../config/database";
 import { getPictureError, parseAmount, roundMoney } from "../../utils/validation";
@@ -52,7 +53,7 @@ export async function getMenuCategories(req: Request, res: Response, next: NextF
     // The POS sells at the price of today, promotion included
     const now = new Date();
     const leftToday = await getLeftToday(prisma, categories.flatMap((c) => c.items).flatMap((i) => i.variants));
-    const forSale = categories.map((category) => ({
+    const forSale = (await expandMenu(restaurantId, categories)).map((category) => ({
       ...category,
       items: category.items.map((item) => ({
         ...item,
@@ -242,6 +243,9 @@ export async function updateMenuItem(req: Request, res: Response, next: NextFunc
     const optionGroups = groups === undefined ? undefined : cleanGroups(groups);
     if (typeof optionGroups === "string") {
       return res.status(400).json({ success: false, message: optionGroups });
+    }
+    for (const { listId, name: group } of optionGroups ?? []) {
+      if (listId && !(await findList(restaurantId, listId))) return res.status(400).json({ success: false, message: `La lista de "${group}" ya no existe. Elige otra.` });
     }
 
     // Verify item belongs to restaurant

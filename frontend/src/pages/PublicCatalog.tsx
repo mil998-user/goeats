@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
-import { composeKitchenNote, describeChoices, getMissingGroup, lineKey, readDishOptions, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { choiceText, composeKitchenNote, describeChoices, getMissingGroup, lineKey, readDishOptions, readGroups, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
@@ -309,7 +309,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
   const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega${byHand ? `&local=${slug}` : ""}`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
   // Dish whose options are being chosen; `editing` is the cart line that will be replaced
-  const [choosing, setChoosing] = useState<{ dishName: string; portion: DishPortion; editing?: CartItem } | null>(null);
+  const [choosing, setChoosing] = useState<{ dishName: string; portion: DishPortion; editing?: CartItem; viewOnly?: boolean } | null>(null);
   // Logging out on this page also empties the cart shown on screen
   const wasAuthenticated = React.useRef(isAuthenticated);
   useEffect(() => {
@@ -961,7 +961,7 @@ const Catalog: React.FC<{ home: string }> = ({ home }) => {
         items: cart.map((i) => ({
           variantId: i.variantId,
           quantity: i.quantity,
-          choices: (i.choices || []).map(({ group, name }) => ({ group, name })),
+          choices: sentChoices(i.choices),
           comments: composeKitchenNote(i.removed, i.allowNotes === false ? "" : i.comments) || null,
         })),
         restaurantId: restaurant?.id,
@@ -1203,7 +1203,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                 <li key={item.uid} className="pc-cart-item">
                   <div style={{ minWidth: 0 }}>
                     <div className="pc-cart-item-name">{item.itemName}</div>
-                    <div className="pc-cart-item-variant">{[item.name !== "Unidad" && item.name, ...(item.choices || []).map((c) => c.name)].filter(Boolean).join(", ")}</div>
+                    <div className="pc-cart-item-variant">{[item.name !== "Unidad" && item.name, ...(item.choices || []).map(choiceText)].filter(Boolean).join(", ")}</div>
                   </div>
                   {quantityStepper(item)}
                   <strong className="pc-cart-item-total">${(item.price * item.quantity).toFixed(2)}</strong>
@@ -1224,6 +1224,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       portions={[choosing.portion]}
       choices={choosing.editing?.choices}
       quantity={choosing.editing?.quantity}
+      viewOnly={choosing.viewOnly}
       confirmLabel={choosing.editing ? "Guardar" : "Agregar"}
       onConfirm={confirmChoices}
       onClose={() => setChoosing(null)}
@@ -2032,7 +2033,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                           <div className="pc-dish-prices">
                             {menuOnly ? item.variants.map((v) => (
                               <p key={v.id} className="pc-price">
-                                <span>{v.name === "Unidad" ? "Precio" : v.name}{readGroups(v.options, v.id).map((group) => <small key={group.name}>{group.name}: {group.choices.map((choice) => choice.name).join(", ")}</small>)}</span>
+                                <span>{v.name === "Unidad" ? "Precio" : v.name}{readGroups(v.options, v.id).map((group) => <small key={group.name}>{group.units ? `${group.name}: ${group.max === 1 ? "1 a tu elección" : `hasta ${group.max} a tu elección`}` : `${group.name}: ${group.choices.filter((choice) => !choice.soldOut).map((choice) => choice.name).join(", ")}`}</small>)}</span>
                                 <strong>{v.regularPrice && <s>${v.regularPrice.toFixed(2)}</s>} ${v.price.toFixed(2)}{v.plusPrice && <small>Con Plus ${v.plusPrice.toFixed(2)}</small>}</strong>
                               </p>
                             )) : item.variants.map((v) => (
@@ -2048,6 +2049,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
                                 )}
                               </button>
                             ))}
+                            {menuOnly && item.variants.some((v) => readGroups(v.options, v.id).some((group) => group.choices.some((choice) => choice.picture || choice.description))) && (
+                              <button type="button" className="pc-choose" onClick={() => setChoosing({ dishName: item.name, portion: item.variants[item.variants.length - 1], viewOnly: true })}>Ver qué puedes elegir</button>
+                            )}
                             {!menuOnly && item.variants.some((v) => v.plusPrice) && (
                               <p className="pc-plus" data-testid="plus-price">
                                 Con Plus: {item.variants.filter((v) => v.plusPrice).map((v) => (item.variants.length > 1 ? `${v.name} ` : "") + `$${v.plusPrice!.toFixed(2)}`).join(", ")}

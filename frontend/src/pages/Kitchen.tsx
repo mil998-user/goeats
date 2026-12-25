@@ -1,5 +1,5 @@
 import { showQuantity } from "../utils/quantity";
-import { describeChoices } from "../utils/dishOptions";
+import { choiceLines } from "../utils/dishOptions";
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
 import { usePrinting } from "../context/usePrinting";
@@ -287,7 +287,7 @@ const KitchenScreen: React.FC = () => {
                         <div>
                           <strong>{item.variant.menuItem.name}</strong>
                           <span>{item.variant.name}</span>
-                          {item.choices && <p className="kit-choices">{describeChoices(item.choices)}</p>}
+                          {item.choices && choiceLines(item.choices).map((line) => <p key={line} className="kit-choices">{line}</p>)}
                           {item.forTable && <em>Mesa {item.forTable}</em>}
                           {takeAway && order.type === "DINE_IN" && <em>Para llevar</em>}
                           {note && <p className="kit-note">{note}</p>}

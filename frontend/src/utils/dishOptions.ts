@@ -8,19 +8,48 @@ export interface DishOptions {
 export interface DishChoice {
   group: string;
   name: string;
-  price: number; // added to the price of the dish
+  price: number; // added once to the price of the dish
+  units?: number; // how many bites of it, in the groups that are shared out
+}
+
+// A choice. The ones of a list of the restaurant (varieties, drinks) carry more than name and price
+export interface GroupChoice {
+  name: string;
+  price: number;
+  description?: string | null;
+  kind?: string | null;
+  isSpicy?: boolean;
+  soldOut?: boolean;
+  picture?: string | null;
+}
+export interface ListedChoice extends GroupChoice {
+  id: number;
+}
+export interface ChoiceList {
+  id: number;
+  name: string;
+  fromCentral: boolean;
+  choices: ListedChoice[];
 }
 
 export interface OptionGroup {
   name: string;
   required: boolean;
   max: number;
-  choices: { name: string; price: number }[];
+  choices: GroupChoice[];
   portions?: number[]; // variants that offer it; without it, all of them
+  // As saved in the menu: the choices come from a list of the restaurant, and the bites of each portion
+  listId?: number;
+  sizes?: { portion: number; units: number; max: number }[];
+  step?: number; // chosen five by five
+  unitName?: string;
+  // As it comes to sell: the bites of this portion
+  units?: number;
 }
 
 // A group while it is being written in Menú: the prices are still text
-export interface GroupDraft extends Omit<OptionGroup, "choices"> {
+export interface GroupDraft extends Omit<OptionGroup, "choices" | "sizes"> {
+  sizes?: { portion: number; units: string; max: string }[];
   choices: { name: string; price: string }[];
 }
 
@@ -39,13 +68,16 @@ export const readGroups = (raw: string | null | undefined, variantId: number) =>
 
 export const sumChoices = (choices: DishChoice[] | undefined) => (choices || []).reduce((sum, choice) => sum + choice.price, 0);
 
-// Name of the first required group without a choice
+export const sumUnits = (group: OptionGroup, choices: DishChoice[] | undefined) =>
+  (choices || []).reduce((sum, choice) => sum + (choice.group === group.name ? choice.units ?? 0 : 0), 0);
+
+// Name of the first group that is not complete: a required one without a choice, or bites left to share out
 export const getMissingGroup = (groups: OptionGroup[], choices: DishChoice[] | undefined) =>
-  groups.find((group) => group.required && !(choices || []).some((choice) => choice.group === group.name))?.name ?? null;
+  groups.find((group) => (group.units ? sumUnits(group, choices) !== group.units : group.required && !(choices || []).some((choice) => choice.group === group.name)))?.name ?? null;
 
 // Two lines of the cart are the same only with the same portion and the same choices
 export const lineKey = (variantId: number, choices?: DishChoice[]) =>
-  `${variantId}:${(choices || []).map((choice) => `${choice.group}=${choice.name}`).sort().join("|")}`;
+  `${variantId}:${(choices || []).map((choice) => `${choice.group}=${choice.name}${choice.units ? `x${choice.units}` : ""}`).sort().join("|")}`;
 
 // Choices saved in an order (JSON text from the server)
 export function parseChoices(raw: string | null | undefined): DishChoice[] {
@@ -57,25 +89,45 @@ export function parseChoices(raw: string | null | undefined): DishChoice[] {
   }
 }
 
+// "10 Dorime", "Cola"
+export const choiceText = ({ name, units }: DishChoice) => (units ? `${units} ${name}` : name);
+
+// What is sent with an order. The server puts the prices
+export const sentChoices = (choices: DishChoice[] | undefined) => (choices || []).map(({ group, name, units }) => ({ group, name, units }));
+
 // "Tipo de fréjol: Rojo. Extras: Tocino, Queso"
 export function describeChoices(value: DishChoice[] | string | null | undefined) {
   const choices = Array.isArray(value) ? value : parseChoices(value);
   const names = new Map<string, string[]>();
-  for (const choice of choices) names.set(choice.group, [...(names.get(choice.group) || []), choice.name]);
+  for (const choice of choices) names.set(choice.group, [...(names.get(choice.group) || []), choiceText(choice)]);
   return [...names].map(([group, list]) => `${group}: ${list.join(", ")}`).join(". ");
+}
+
+// For the kitchen: each variety with its bites on its own line, then the rest
+export function choiceLines(value: DishChoice[] | string | null | undefined) {
+  const choices = Array.isArray(value) ? value : parseChoices(value);
+  const rest = describeChoices(choices.filter((choice) => !choice.units));
+  return [...choices.filter((choice) => choice.units).map(choiceText), ...(rest ? [rest] : [])];
 }
 
 // Choices still offered in the menu, with the price of today
 export const refreshChoices = (groups: OptionGroup[], choices: DishChoice[] | undefined): DishChoice[] =>
   groups.flatMap((group) =>
     group.choices
-      .filter((choice) => (choices || []).some((saved) => saved.group === group.name && saved.name === choice.name))
+      .flatMap(({ name, price, soldOut }) => {
+        const saved = soldOut ? undefined : (choices || []).find((choice) => choice.group === group.name && choice.name === name);
+        if (!saved || !!saved.units !== !!group.units) return [];
+        return [{ group: group.name, name, price, ...(saved.units ? { units: saved.units } : {}) }];
+      })
       .slice(0, group.max)
-      .map((choice) => ({ group: group.name, ...choice }))
   );
 
 export const groupsToDraft = (raw: string | null | undefined): GroupDraft[] =>
-  readAllGroups(raw).map((group) => ({ ...group, choices: group.choices.map((choice) => ({ name: choice.name, price: choice.price > 0 ? choice.price.toFixed(2) : "" })) }));
+  readAllGroups(raw).map((group) => ({
+    ...group,
+    sizes: group.sizes?.map(({ portion, units, max }) => ({ portion, units: String(units), max: String(max) })),
+    choices: group.choices.map((choice) => ({ name: choice.name, price: choice.price > 0 ? choice.price.toFixed(2) : "" })),
+  }));
 
 // What is saved from the form, or the message with what is wrong. Empty lines are ignored
 export function draftToGroups(drafts: GroupDraft[]): OptionGroup[] | string {
@@ -86,6 +138,12 @@ export function draftToGroups(drafts: GroupDraft[]): OptionGroup[] | string {
     if (!name && written.length === 0) continue;
     if (!name) return "Escribe el nombre de cada grupo de opciones.";
     if (groups.some((group) => group.name.toLowerCase() === name.toLowerCase())) return `El grupo "${name}" está repetido.`;
+    if (draft.listId) {
+      // A portion left empty does not ask for bites
+      const sizes = draft.sizes?.filter((size) => size.units.trim()).map((size) => ({ portion: size.portion, units: Number(size.units), max: Number(size.max) || 1 }));
+      groups.push({ ...draft, name, choices: [], sizes });
+      continue;
+    }
     if (written.length === 0) return `Escribe al menos una opción en "${name}", o quita ese grupo.`;
     const choices: OptionGroup["choices"] = [];
     for (const choice of written) {
@@ -96,7 +154,7 @@ export function draftToGroups(drafts: GroupDraft[]): OptionGroup[] | string {
       if (!Number.isFinite(price) || price < 0 || price > 100) return `Revisa el precio extra de "${choiceName}" (de 0 a 100).`;
       choices.push({ name: choiceName, price });
     }
-    groups.push({ ...draft, name, choices, max: Math.min(draft.max, choices.length) });
+    groups.push({ ...draft, sizes: undefined, name, choices, max: Math.min(draft.max, choices.length) });
   }
   return groups;
 }

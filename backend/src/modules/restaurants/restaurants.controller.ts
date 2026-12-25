@@ -28,6 +28,7 @@ import { getGroupNumbers, lockOpenBills, resolveOrderTable, tableWithGroup } fro
 import { canEncryptSecrets, encryptSecret } from "../../utils/secrets";
 import { buildMapIframe, getMapEmbedUrl, isGoogleMapsLink } from "../../utils/maps";
 import { getOpenStatus, normalizeOpeningHours, parseWeeklyHours } from "../../utils/openingHours";
+import { expandMenu, fillOptions } from "../../utils/choiceLists";
 import { resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { ORDER_NOTE_MAX, readItemComments, readOrderNote } from "../../utils/takeAway";
 import { disconnectRestaurant, notifyAccount, notifyDeliveryBoard } from "../../config/realtime";
@@ -467,7 +468,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
       req.query.tableId ? null : findBrand(found),
     ]);
 
-    const menuCategories = await withSourceImages(savedMenu);
+    const menuCategories = await expandMenu(restaurant.id, await withSourceImages(savedMenu));
 
     // The Wi-Fi password is only for people at a table of this restaurant
     const tableId = Number(req.query.tableId);
@@ -857,7 +858,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
             include: { menuItem: { select: { name: true } } },
           });
           if (!variant) throw new Error("Uno de los platos ya no está disponible. Actualiza el menú e inténtalo de nuevo.");
-          const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+          const chosen = resolveChoices(await fillOptions(tx, restaurant.id, variant), variant.id, variant.menuItem.name, item.choices);
           const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
           added += price * quantity;
           newItems.push({ variantId, quantity, price, comments: readItemComments(item, false), choices: stringifyChoices(chosen.choices), status: OrderItemStatus.PENDING });
@@ -958,7 +959,7 @@ export async function createPublicOrder(req: Request, res: Response, next: NextF
         }
 
         // The server charges the promotion while it lasts
-        const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+        const chosen = resolveChoices(await fillOptions(tx, restaurant.id, variant), variant.id, variant.menuItem.name, item.choices);
         const price = roundMoney(getEffectivePrice(variant, { isPlus: isPlusClient }) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;

@@ -19,7 +19,32 @@
 .dop label { clear: both; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 0; border-bottom: 1px solid var(--po-line); font-size: 16px; cursor: pointer; }
 .dop fieldset > label:last-child { border-bottom: none; }
 .dop label > span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.dop label > span + span { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.dop label > :is(span + span, em) { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-style: normal; }
+.dop :is(label, .dop-bites) img { flex: none; width: 60px; height: 60px; object-fit: contain; }
+.dop :is(label > span, .dop-bites strong) svg { margin-left: 6px; vertical-align: -2px; color: var(--brand-red); }
+.dop label > span small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--text-secondary); }
+
+/* Repartir los bocados entre las variedades */
+.dop-kinds { clear: both; display: flex; gap: 8px; margin: 8px -20px 4px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; }
+.dop-kinds button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: #ffffff; color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.dop-kinds button[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: #ffffff; }
+.dop-bites { clear: both; margin: 0; padding: 0; list-style: none; }
+.dop-bites li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 0; row-gap: 2px; min-height: 80px; padding: 10px 0; border-bottom: 1px solid var(--po-line); font-size: 16px; }
+.dop-bites img { grid-column: 1; grid-row: 1 / span 2; margin-right: 12px; }
+.dop-bites strong { grid-column: 2; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.dop-bites p { grid-column: 2; margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.dop-bites :is(b, .dop-qty) { grid-column: 3; grid-row: 1 / span 2; margin-left: 12px; }
+.dop-bites em { display: inline-block; margin-left: 8px; white-space: nowrap; font-size: 14px; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dop-bites b { font-size: 14px; color: var(--text-secondary); }
+.dop-bites .is-out > :is(img, strong, p) { opacity: 0.45; }
+.dop-bites .is-on .dop-qty { border-color: var(--text-primary); }
+.dop-bites .dop-qty button { height: 44px; }
+.dop-progress { flex: 1 0 100%; display: grid; gap: 6px; font-size: 15px; font-weight: 700; }
+.dop-progress progress { width: 100%; height: 6px; border: none; border-radius: 3px; overflow: hidden; appearance: none; background: var(--po-line); }
+.dop-progress progress::-webkit-progress-bar { background: var(--po-line); }
+.dop-progress progress::-webkit-progress-value { background: var(--brand-yellow, #ffc928); transition: width 0.2s ease-out; }
+.dop-progress progress::-moz-progress-bar { background: var(--brand-yellow, #ffc928); }
+.dop-foot:has(.dop-progress) { flex-wrap: wrap; }
 .dop label input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--text-primary); }
 .dop label:has(input:checked) > span:first-of-type { font-weight: 700; }
 .dop label:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
@@ -34,6 +59,7 @@
 
 @media (min-width: 640px) {
   .dop { width: 480px; margin: auto; border-radius: var(--r-sheet); max-height: 86dvh; }
+  .dop.is-wide { width: 620px; }
   .dop-box { max-height: 86dvh; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -69,3 +95,23 @@
   .dge-row .dge-price { width: 74px; }
   .dge-del { width: 34px; }
 }
+
+@media (max-width: 480px) {
+  /* The name shares its line with the amount and the description takes the whole width */
+  .dop-bites img { width: 52px; height: 52px; }
+  .dop-bites :is(b, .dop-qty) { grid-row: 1; }
+  .dop-bites p { grid-column: 2 / -1; }
+}
+@media (max-width: 360px) {
+  .dop-foot .dop-qty span { min-width: 20px; }
+  .dop-add { padding-inline: 12px; gap: 8px; }
+}
+
+/* Un grupo que sale de una lista, y los bocados de cada presentación */
+.dge-set .input-field { width: auto; min-height: 42px; margin: 0; padding: 0 10px; }
+.dge .dge-unit { width: 120px; }
+.dge .dge-num { width: 60px; min-height: 42px; margin: 0; padding: 0 10px; text-align: center; }
+.dge-size { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 0; border-top: 1px solid var(--po-line); font-size: 14px; }
+.dge-size strong { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+.dge-size label { display: flex; align-items: center; gap: 8px; }
+.menu-warn { font-weight: 700; color: var(--brand-red); }

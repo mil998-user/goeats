@@ -12,15 +12,35 @@ export interface DishOptions {
 export interface DishChoice {
   group: string;
   name: string;
-  price: number; // added to the price of the dish
+  price: number; // added once to the price of the dish
+  units?: number; // how many bites of it, in the groups that are shared out
+}
+
+// A choice. The ones of a list of the restaurant (varieties, drinks) carry more than name and price
+export interface GroupChoice {
+  name: string;
+  price: number;
+  description?: string | null;
+  kind?: string | null;
+  isSpicy?: boolean;
+  soldOut?: boolean;
+  picture?: string | null; // path of the API
 }
 
 export interface OptionGroup {
   name: string;
   required: boolean;
   max: number;
-  choices: { name: string; price: number }[];
+  choices: GroupChoice[];
   portions?: number[]; // variants that offer it; without it, all of them
+  // As saved in the menu: the choices come from a list of the restaurant
+  listId?: number;
+  // Bites to share out, by portion: "20 bocados, hasta 3 variedades"
+  sizes?: { portion: number; units: number; max: number }[];
+  step?: number; // they are chosen five by five
+  unitName?: string;
+  // As sent to the screens: the bites of this portion
+  units?: number;
 }
 
 const MAX_INGREDIENTS = 12;
@@ -28,6 +48,8 @@ const MAX_NAME = 30;
 const MAX_GROUPS = 8;
 const MAX_CHOICES = 20;
 const MAX_EXTRA_PRICE = 100;
+const MAX_UNITS = 500;
+const MAX_UNIT_NAME = 15;
 
 function parse(raw: string | null | undefined): Record<string, unknown> {
   if (!raw) return {};
@@ -75,6 +97,24 @@ const cleanName = (value: unknown) => {
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
 
+// How many bites each portion brings, how many varieties fit and how they are counted
+function cleanSizes(entry: any, name: string): Pick<OptionGroup, "sizes" | "step" | "unitName"> | string {
+  const step = Number(entry.step);
+  const unitName = typeof entry.unitName === "string" ? entry.unitName.trim().toLowerCase() : "";
+  if (!Number.isInteger(step) || step < 1 || step > 50) return `En "${name}", escribe de cuántos en cuántos se elige (de 1 a 50).`;
+  if (!unitName || unitName.length > MAX_UNIT_NAME) return `En "${name}", escribe qué se reparte: bocados, piezas (hasta ${MAX_UNIT_NAME} letras).`;
+  if (!Array.isArray(entry.sizes) || entry.sizes.length === 0) return `En "${name}", escribe cuántos ${unitName} trae cada presentación.`;
+  const sizes: NonNullable<OptionGroup["sizes"]> = [];
+  for (const size of entry.sizes) {
+    const [portion, units, max] = [Number(size?.portion), Number(size?.units), Number(size?.max)];
+    if (!Number.isInteger(portion) || portion <= 0) return `Una presentación de "${name}" no es válida.`;
+    if (!Number.isInteger(units) || units < step || units > MAX_UNITS || units % step !== 0) return `En "${name}", los ${unitName} de cada presentación van de ${step} en ${step}, hasta ${MAX_UNITS}.`;
+    if (!Number.isInteger(max) || max < 1 || max > units / step) return `En "${name}", con ${units} ${unitName} de ${step} en ${step} se pueden elegir de 1 a ${units / step} opciones.`;
+    sizes.push({ portion, units, max });
+  }
+  return { sizes, step, unitName };
+}
+
 // Option groups from the menu form. Returns the message to show when something is wrong
 export function cleanGroups(value: unknown): OptionGroup[] | string {
   if (!Array.isArray(value) || value.length > MAX_GROUPS) return `Un plato puede tener hasta ${MAX_GROUPS} grupos de opciones.`;
@@ -83,6 +123,21 @@ export function cleanGroups(value: unknown): OptionGroup[] | string {
     const name = cleanName(entry?.name);
     if (!name || name.length > MAX_NAME) return `Escribe el nombre de cada grupo de opciones (hasta ${MAX_NAME} letras).`;
     if (groups.some((group) => group.name.toLowerCase() === name.toLowerCase())) return `El grupo "${name}" está repetido.`;
+    const portions = Array.isArray(entry.portions) ? entry.portions.map(Number).filter((id: number) => Number.isInteger(id) && id > 0) : [];
+    const only = portions.length > 0 ? { portions } : {};
+    if (entry.listId !== undefined && entry.listId !== null) {
+      const listId = Number(entry.listId);
+      if (!Number.isInteger(listId) || listId <= 0) return `Elige la lista de "${name}".`;
+      const max = Math.min(Math.max(Math.trunc(Number(entry.max)) || 1, 1), MAX_CHOICES);
+      const group: OptionGroup = { name, required: entry.required === true, max, choices: [], listId, ...only };
+      if (entry.sizes !== undefined) {
+        const sizes = cleanSizes(entry, name);
+        if (typeof sizes === "string") return sizes;
+        Object.assign(group, sizes, { required: true });
+      }
+      groups.push(group);
+      continue;
+    }
     if (!Array.isArray(entry.choices) || entry.choices.length === 0 || entry.choices.length > MAX_CHOICES) {
       return `"${name}" necesita de 1 a ${MAX_CHOICES} opciones.`;
     }
@@ -96,8 +151,7 @@ export function cleanGroups(value: unknown): OptionGroup[] | string {
       choices.push({ name: choiceName, price: Math.round(price * 100) / 100 });
     }
     const max = Math.min(Math.max(Math.trunc(Number(entry.max)) || 1, 1), choices.length);
-    const portions = Array.isArray(entry.portions) ? entry.portions.map(Number).filter((id: number) => Number.isInteger(id) && id > 0) : [];
-    groups.push({ name, required: entry.required === true, max, choices, ...(portions.length > 0 ? { portions } : {}) });
+    groups.push({ name, required: entry.required === true, max, choices, ...only });
   }
   return groups;
 }
@@ -105,6 +159,24 @@ export function cleanGroups(value: unknown): OptionGroup[] | string {
 // Groups that apply to one portion of the dish
 export function readGroups(raw: string | null | undefined, variantId: number) {
   return readDishOptions(raw).groups.filter((group) => !group.portions || group.portions.includes(variantId));
+}
+
+// The options of one portion, ready to choose from: only its groups, with the choices of the lists filled in.
+// `portionId` is the one of the central: a branch copies its options as they are
+export function expandOptions(raw: string | null | undefined, portionId: number, lists: Map<number, GroupChoice[]>): string | null {
+  if (!raw) return null;
+  const groups: OptionGroup[] = [];
+  for (const { portions: _portions, listId, sizes, ...group } of readGroups(raw, portionId)) {
+    const size = sizes?.find((entry) => entry.portion === portionId);
+    if (sizes && !size) continue;
+    if (!listId) {
+      groups.push(group);
+      continue;
+    }
+    const choices = lists.get(listId);
+    if (choices?.length) groups.push({ ...group, choices, ...(size && { units: size.units, max: size.max }) });
+  }
+  return mergeDishOptions(raw, { groups });
 }
 
 const choiceKey = (choice: { group: string; name: string }) => `${choice.group}\u0000${choice.name}`.toLowerCase();
@@ -115,27 +187,47 @@ function readChosen(value: unknown) {
   if (!Array.isArray(value) || value.some((c) => typeof c?.group !== "string" || typeof c?.name !== "string")) {
     throw new Error("Las opciones del plato no son válidas.");
   }
-  return value as { group: string; name: string }[];
+  return value as { group: string; name: string; units?: unknown }[];
 }
 
 // Same choices, in any order, give the same text
 export const choicesSignature = (value: unknown) =>
-  Array.isArray(value) ? value.map((c) => choiceKey({ group: String(c?.group), name: String(c?.name) })).sort().join("|") : "";
+  Array.isArray(value) ? value.map((c) => choiceKey({ group: String(c?.group), name: String(c?.name) }) + (c?.units ? `x${Number(c.units)}` : "")).sort().join("|") : "";
 
 // Checks the choices against the menu and gives them back with the price the restaurant set
 export function resolveChoices(raw: string | null | undefined, variantId: number, dish: string, value: unknown): { choices: DishChoice[]; extra: number } {
-  const pending = new Set(readChosen(value).map(choiceKey));
+  const pending = new Map<string, number>();
+  for (const choice of readChosen(value)) pending.set(choiceKey(choice), (pending.get(choiceKey(choice)) ?? 0) + Number(choice.units ?? 0));
   const choices: DishChoice[] = [];
   let missing = "";
   for (const group of readGroups(raw, variantId)) {
-    const picked = group.choices.filter((choice) => pending.delete(choiceKey({ group: group.name, name: choice.name })));
+    const picked: (GroupChoice & { units: number })[] = [];
+    for (const choice of group.choices) {
+      const key = choiceKey({ group: group.name, name: choice.name });
+      const units = pending.get(key);
+      if (units === undefined) continue;
+      pending.delete(key);
+      picked.push({ ...choice, units });
+    }
+    const gone = picked.find((choice) => choice.soldOut);
+    if (gone) throw new Error(`${gone.name} se agotó. Elige otra opción en ${dish}.`);
     if (picked.length > group.max) throw new Error(`En "${group.name}" de ${dish} puedes elegir hasta ${group.max}.`);
     if (group.required && picked.length === 0) missing ||= group.name;
-    choices.push(...picked.map((choice) => ({ group: group.name, name: choice.name, price: choice.price })));
+    if (group.units && picked.length > 0) checkUnits(group, picked, dish);
+    choices.push(...picked.map(({ name, price, units }) => ({ group: group.name, name, price, ...(group.units ? { units } : {}) })));
   }
   if (pending.size > 0) throw new Error(`Una opción de ${dish} ya no está disponible. Vuelve a elegirla.`);
   if (missing) throw new Error(`Elige "${missing}" en ${dish}.`);
   return { choices, extra: sumChoices(choices) };
+}
+
+// The bites have to add up to the ones of the portion, five by five
+function checkUnits({ units: total = 0, step = 1, unitName = "unidades" }: OptionGroup, picked: { units: number }[], dish: string) {
+  if (picked.some(({ units }) => !Number.isInteger(units) || units <= 0 || units % step !== 0)) {
+    throw new Error(`En ${dish}, los ${unitName} se eligen de ${step} en ${step}.`);
+  }
+  const sum = picked.reduce((all, { units }) => all + units, 0);
+  if (sum !== total) throw new Error(`${dish} trae ${total} ${unitName} y elegiste ${sum}.`);
 }
 
 const sumChoices = (choices: DishChoice[]) => Math.round(choices.reduce((sum, choice) => sum + choice.price, 0) * 100) / 100;

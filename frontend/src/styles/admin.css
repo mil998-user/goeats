@@ -89,6 +89,7 @@
 /* ---------- Avisos, filtros y formularios ---------- */
 .adm-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 20px; padding: 12px 16px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--brand-yellow) 28%, var(--surface)); color: var(--text-primary); font-size: 15px; line-height: 1.45; }
 .adm-note.is-bad { background: color-mix(in srgb, var(--brand-red) 8%, var(--surface)); color: #a81c12; font-weight: 600; }
+.adm-note.is-bad > span { flex: 1 1 200px; }
 .adm-note.is-good { background: color-mix(in srgb, var(--success) 10%, var(--surface)); color: #17713d; font-weight: 600; }
 .adm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .adm-search { position: relative; flex: 1 1 260px; }

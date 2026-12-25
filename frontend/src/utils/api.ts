@@ -16,6 +16,9 @@ export function getBaseApiUrl(): string {
   return "/api";
 }
 
+// A picture the API serves by its address, for <img>
+export const pictureUrl = (path: string) => `${getBaseApiUrl()}${path}`;
+
 export const SESSION_EXPIRED_EVENT = "goeats:session-expired";
 export const PLAN_PAUSED_EVENT = "goeats:plan-paused"; // The restaurant is suspended for not paying
 

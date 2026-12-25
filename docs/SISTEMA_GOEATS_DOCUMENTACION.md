@@ -2485,3 +2485,18 @@ Pruebas: `frontend/tests/map.test.mjs`.
 
 Los campos de una ubicación son una sola pieza (`PlaceFields`): registro, ventana y pago del pedido.
 Pruebas: `backend/tests/api/registro.test.mjs`.
+
+## Listas de variedades y bebidas, y armador de rollos (25/12/2026)
+
+Primera de cuatro entregas para restaurantes de sushi. El primero es Maku Sushi.
+
+- **Listas del restaurante** (Menú, "Variedades y bebidas"): se escribe una sola vez lo que varios platos dejan elegir. Cada opción tiene nombre, descripción, tipo, picante, precio extra y foto. Hasta 20 listas de 60 opciones. Tablas `ChoiceList` y `ListChoice`, migración `20270102090000_listas_de_opciones`.
+- **Agotado**: lo marca cada local (`ChoiceSoldOut`) y dura hasta que alguien lo quita. La sucursal usa las listas de la central: no las edita, solo marca lo que se le terminó.
+- **En el plato**, un grupo puede salir de una lista (`listId`). Si trae bocados, cada porción dice cuántos trae y cuántas opciones distintas acepta (`sizes`), y de cuántos en cuántos se eligen (`step`). Se admiten menos variedades que el máximo.
+- **El precio extra se suma una sola vez** por variedad especial, sin importar los bocados.
+- **El cliente reparte los bocados** en `DishOptionsDialog`: es el mismo cuadro en la carta, la mesa, la caja y el mesero. En la carta sin pedido se ve con "Ver qué puedes elegir".
+- **El servidor revisa** cada pedido: total de bocados, máximo de variedades, de cuántos en cuántos y agotados (`utils/dishOptions.ts` y `utils/choiceLists.ts`). Lo elegido se guarda en `OrderItem.choices` con `units`.
+- **Cocina y comanda** muestran una variedad por línea: "10 Dorime", "5 Golden Sake".
+- **Corregido**: en las sucursales desaparecían los grupos que valían solo para algunas porciones.
+
+Pruebas: `backend/tests/unit/bites.test.ts`, `backend/tests/api/variedades.test.mjs` y `frontend/tests/bites.test.mjs`.

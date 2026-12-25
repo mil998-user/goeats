@@ -1,7 +1,7 @@
 import { IS_APP } from "../platform/app";
 import { ORDER_TYPE_LABEL, orderStatusLabel } from "../utils/orderLabels";
 import { DishOptionsDialog, type DishPortion } from "../components/DishOptionsDialog";
-import { describeChoices, lineKey, parseChoices, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { describeChoices, lineKey, parseChoices, readGroups, sentChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { appConfirm, appPrompt } from "../components/AppDialogs";
 import { CheckoutDialog } from "../components/CheckoutDialog";
 import { SplitBillDialog, type BillPart } from "../components/SplitBillDialog";
@@ -905,7 +905,7 @@ export const POS: React.FC = () => {
           variantId: i.variantId.toString(),
           quantity: i.quantity.toString(),
           comments: i.comments,
-          choices: (i.choices || []).map(({ group, name }) => ({ group, name })),
+          choices: sentChoices(i.choices),
           takeAway: i.takeAway,
           forTable: i.forTable || undefined
         }))

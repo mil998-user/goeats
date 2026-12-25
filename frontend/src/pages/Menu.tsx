@@ -1,7 +1,8 @@
 import { PromoNotice } from "../components/PromoNotice";
 import { appConfirm } from "../components/AppDialogs";
 import { DishGroupsEditor } from "../components/DishGroupsEditor";
-import { draftToGroups, groupsToDraft, readDishOptions, splitIngredients, type GroupDraft } from "../utils/dishOptions";
+import { ChoiceLists } from "../components/menu/ChoiceLists";
+import { draftToGroups, groupsToDraft, readDishOptions, readGroups, splitIngredients, type ChoiceList, type GroupDraft } from "../utils/dishOptions";
 import React, { useEffect, useState } from "react";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
@@ -67,11 +68,17 @@ interface MenuCategory {
   items: MenuItem[];
 }
 
+// A portion added later to a dish that shares out bites: the customer would not be asked for them
+const needsBites = (item: MenuItem, variant: MenuItemVariant) =>
+  !item.sourceId && readGroups(variant.options, variant.id).find((group) => group.sizes && !group.sizes.some((size) => size.portion === variant.id))?.unitName;
+
 export const Menu: React.FC = () => {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [supplies, setSupplies] = useState<Supply[]>([]);
   const [productionAreas, setProductionAreas] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<"dishes" | "lists">("dishes");
+  const [lists, setLists] = useState<ChoiceList[]>([]);
 
   // Active view states
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
@@ -94,6 +101,7 @@ export const Menu: React.FC = () => {
       if (!quiet) setLoading(true);
       const catRes = await apiRequest("/menu/categories?includeHidden=true");
       setCategories(catRes.categories || []);
+      setLists((await apiRequest("/menu/lists")).lists);
       if (catRes.categories && catRes.categories.length > 0 && !selectedCategoryId) {
         setSelectedCategoryId(catRes.categories[0].id);
       }
@@ -195,7 +203,9 @@ export const Menu: React.FC = () => {
         });
         const itemId = res?.menuItem?.id;
         if (itemId) {
-          await apiRequest("/menu/variants", {
+          // The bites belong to a portion, and this one has no number until it is saved
+          const waits = groups.some((group) => group.sizes);
+          const { variant } = await apiRequest("/menu/variants", {
             method: "POST",
             body: JSON.stringify({
               name: newItemPortion.trim() || "Normal",
@@ -205,9 +215,13 @@ export const Menu: React.FC = () => {
               promoPrice: null,
               plusPromoPrice: null,
               promoEndsAt: null,
-              options: dishOptions,
+              options: waits ? { ...dishOptions, groups: [] } : dishOptions,
             }),
           });
+          if (waits) {
+            const sized = groups.map((group) => (group.sizes ? { ...group, sizes: group.sizes.map((size) => ({ ...size, portion: variant.id })) } : group));
+            await apiRequest(`/menu/items/${itemId}`, { method: "PUT", body: JSON.stringify({ groups: sized }) });
+          }
         }
         setNewItemPrice("");
         setNewItemPortion("Normal");
@@ -402,20 +416,26 @@ export const Menu: React.FC = () => {
               : "Administre categorías, platos, precios y recetas de insumos."}
           </p>
         </div>
-        <button
+        {view === "dishes" && <button
           onClick={() => setEditingCategory({ name: "", description: "" })}
           className="glow-btn"
           style={{ whiteSpace: "nowrap", flexShrink: 0 }}
         >
           <FolderPlus size={16} />
           Nueva Categoría
-        </button>
+        </button>}
       </div>
 
       <PromoNotice inMenu />
 
+      <div className="menu-views" role="group" aria-label="Qué quieres ver">
+        <button type="button" aria-pressed={view === "dishes"} onClick={() => setView("dishes")}>Platos</button>
+        <button type="button" aria-pressed={view === "lists"} onClick={() => setView("lists")}>Variedades y bebidas</button>
+      </div>
+      {view === "lists" && <ChoiceLists onChange={() => loadMenuData(true)} />}
+
       <div className="menu-layout" style={{
-        display: "grid",
+        display: view === "lists" ? "none" : "grid",
         gridTemplateColumns: "260px 1fr",
         gap: "30px",
         alignItems: "start"
@@ -575,6 +595,7 @@ export const Menu: React.FC = () => {
                               }}
                             >
                               <span>{variant.name}: <strong style={{ color: "var(--text-primary)" }}>${variant.price.toFixed(2)}</strong></span>
+                              {needsBites(item, variant) && <span className="menu-warn">Falta decir cuántos {needsBites(item, variant)} trae</span>}
                               {promoIsActive(variant) && (
                                 <span data-testid="menu-promo" style={{ background: "#d42518", color: "var(--surface)", borderRadius: "6px", padding: "2px 8px", fontWeight: 600 }}>
                                   Promo ${variant.promoPrice!.toFixed(2)}{variant.plusPromoPrice ? ` · Plus $${variant.plusPromoPrice.toFixed(2)}` : " · falta el precio Plus"} hasta {new Date(variant.promoEndsAt!).toLocaleDateString("es-EC")}
@@ -724,10 +745,11 @@ export const Menu: React.FC = () => {
               </label>
               <DishGroupsEditor
                 groups={editingItem.groups || []}
-                portions={editingItem.variants || []}
+                portions={editingItem.id ? editingItem.variants || [] : [{ id: 0, name: newItemPortion.trim() || "Normal" }]}
+                lists={lists}
                 copyFrom={categories
                   .flatMap((category) => category.items)
-                  .map((dish) => ({ id: dish.id, name: dish.name, groups: groupsToDraft(dish.variants[0]?.options).map((group) => ({ ...group, portions: undefined })) }))
+                  .map((dish) => ({ id: dish.id, name: dish.name, groups: groupsToDraft(dish.variants[0]?.options).map((group) => ({ ...group, portions: undefined, sizes: group.sizes && [] })) }))
                   .filter((dish) => dish.groups.length > 0 && dish.id !== editingItem.id)}
                 onChange={(groups) => setEditingItem({ ...editingItem, groups })}
               />

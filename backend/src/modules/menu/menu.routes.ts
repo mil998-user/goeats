@@ -14,6 +14,7 @@ import {
   getRecipe,
   setRecipe,
 } from "./menu.controller";
+import { addChoice, createList, deleteChoice, deleteList, getChoicePicture, getLists, setSoldOut, updateChoice, updateList } from "./choiceLists.controller";
 import { authMiddleware } from "../../middlewares/auth";
 import { announce } from "../../config/live";
 import { tenantMiddleware } from "../../middlewares/tenant";
@@ -21,6 +22,9 @@ import { authorize } from "../../middlewares/rbac";
 import { Role } from "@prisma/client";
 
 const router = Router();
+
+// The picture of a variety: <img> cannot send the session
+router.get("/choices/:id(\\d+)/picture", getChoicePicture);
 
 // Apply auth and tenant middlewares to all routes
 router.use(authMiddleware);
@@ -43,6 +47,17 @@ router.post("/variants", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), create
 router.put("/variants/:id", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), updateVariant);
 router.post("/variants/:id(\\d+)/restore", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), restoreVariant);
 router.delete("/variants/:id", authorize([Role.RESTAURANT_OWNER]), deleteVariant);
+
+// Lists of choices: varieties, drinks
+const MENU_STAFF = authorize([Role.RESTAURANT_OWNER, Role.CAJERO]);
+router.get("/lists", MENU_STAFF, getLists);
+router.post("/lists", MENU_STAFF, createList);
+router.put("/lists/:id(\\d+)", MENU_STAFF, updateList);
+router.delete("/lists/:id(\\d+)", authorize([Role.RESTAURANT_OWNER]), deleteList);
+router.post("/lists/:id(\\d+)/choices", MENU_STAFF, addChoice);
+router.put("/choices/:id(\\d+)", MENU_STAFF, updateChoice);
+router.delete("/choices/:id(\\d+)", MENU_STAFF, deleteChoice);
+router.put("/choices/:id(\\d+)/sold-out", MENU_STAFF, setSoldOut);
 
 // Recipe routes
 router.get("/variants/:variantId/recipe", authorize([Role.RESTAURANT_OWNER, Role.CAJERO]), getRecipe);

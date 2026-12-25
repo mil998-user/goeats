@@ -126,6 +126,8 @@ model Restaurant {
   users           User[]
   diningAreas     DiningArea[]
   menuCategories  MenuCategory[]
+  choiceLists     ChoiceList[]
+  choicesSoldOut  ChoiceSoldOut[]
   supplies        Supply[]
   cashRegisters   CashRegister[]
   clients         Client[]
@@ -332,6 +334,40 @@ model MenuItemVariant {
   ownPromo Boolean           @default(false) // Lo mismo con la promoción
 
   @@unique([menuItemId, sourceId])
+}
+
+// Lo que un plato deja elegir, escrito una sola vez: las variedades de sushi, las gaseosas.
+// Un grupo de opciones del plato la usa con su id (listId). Una sucursal usa las listas de su central
+model ChoiceList {
+  id           Int          @id @default(autoincrement())
+  name         String       @db.VarChar(40)
+  restaurantId Int
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  choices      ListChoice[]
+}
+
+model ListChoice {
+  id          Int             @id @default(autoincrement())
+  listId      Int
+  list        ChoiceList      @relation(fields: [listId], references: [id], onDelete: Cascade)
+  name        String          @db.VarChar(40)
+  description String?         @db.VarChar(200)
+  image       String?         @db.LongText
+  kind        String?         @db.VarChar(30) // Tempura, Fríos, Clásicos: sirve para filtrar
+  isSpicy     Boolean         @default(false)
+  price       Float           @default(0) // Se suma una vez al plato, sin importar cuántos bocados lleve
+  updatedAt   DateTime        @updatedAt
+  soldOut     ChoiceSoldOut[]
+}
+
+// Agotado en un local. Los demás lo siguen vendiendo
+model ChoiceSoldOut {
+  choiceId     Int
+  choice       ListChoice @relation(fields: [choiceId], references: [id], onDelete: Cascade)
+  restaurantId Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([choiceId, restaurantId])
 }
 
 model RecipeIngredient {

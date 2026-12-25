@@ -14,6 +14,7 @@ import { getGroupNumbers, lockOpenBills, OPEN_TABLE_STATUSES, readForTable, rele
 import { notifyDeliveryBoard } from "../../config/realtime";
 import { closeOrder, lockRestaurant } from "../sales/closeOrder";
 import { getActiveDeliveryRate } from "../delivery/delivery.controller";
+import { fillOptions } from "../../utils/choiceLists";
 import { keepChoices, parseChoices, resolveChoices, stringifyChoices } from "../../utils/dishOptions";
 import { addMoveTicket, announceTickets, syncKitchenTicket } from "../kitchen/kitchenTickets";
 import { checkDailyLimits } from "../../utils/dailyLimit";
@@ -106,7 +107,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
         }
 
         // The server charges the promotion while it lasts
-        const chosen = resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+        const chosen = resolveChoices(await fillOptions(tx, restaurantId, variant), variant.id, variant.menuItem.name, item.choices);
         const price = roundMoney(getEffectivePrice(variant) + chosen.extra);
         const subtotal = price * quantity;
         calculatedTotal += subtotal;
@@ -846,7 +847,7 @@ export async function updateOrder(req: Request, res: Response, next: NextFunctio
         const wantsTakeAway = item.takeAway === true || splitTakeAway(item.comments).takeAway;
         const hadTakeAway = previousItems.some((previous) => previous.variantId === variantId && splitTakeAway(previous.comments).takeAway);
         const comments = readItemComments(item, canTakeAway || (wantsTakeAway && hadTakeAway));
-        const chosen = keepChoices(savedItems, item.choices) ?? resolveChoices(variant.options, variant.id, variant.menuItem.name, item.choices);
+        const chosen = keepChoices(savedItems, item.choices) ?? resolveChoices(await fillOptions(tx, restaurantId, variant), variant.id, variant.menuItem.name, item.choices);
         const choices = stringifyChoices(chosen.choices);
         const forTable = readForTable(item.forTable, forTables);
         const isSame = (previous: (typeof previousItems)[number]) =>

@@ -3,7 +3,7 @@
 import { IS_APP } from "../platform/app";
 import { escapeHtml } from "./html";
 import { showQuantity } from "./quantity";
-import { describeChoices, type DishChoice } from "./dishOptions";
+import { choiceLines, type DishChoice } from "./dishOptions";
 import { tableName } from "./tableName";
 import { splitTakeAway } from "./takeAway";
 
@@ -66,7 +66,7 @@ const dishList = (items: ComandaItem[], data: ComandaData, tag = "") => {
     return `<li>
       <div class="dish"><span class="qty">${showQuantity(item.quantity)}×</span><span class="name">${escapeHtml(item.name)}${variant}</span></div>
       ${tag ? `<div class="tag">${tag}</div>` : ""}
-      ${describeChoices(item.choices) ? `<div class="note">${escapeHtml(describeChoices(item.choices))}</div>` : ""}
+      ${choiceLines(item.choices).map((line) => `<div class="note">${escapeHtml(line)}</div>`).join("")}
       ${item.forTable ? `<div class="tag">MESA ${escapeHtml(item.forTable)}</div>` : ""}
       ${isTakeAway ? `<div class="tag">PARA LLEVAR</div>` : ""}
       ${note ? `<div class="note">→ ${escapeHtml(note)}</div>` : ""}

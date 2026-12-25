@@ -1,11 +1,13 @@
 import React from "react";
 import { Trash2 } from "lucide-react";
-import type { GroupDraft } from "../utils/dishOptions";
+import type { ChoiceList, GroupDraft } from "../utils/dishOptions";
 import "../styles/dish-options.css";
 
 interface DishGroupsEditorProps {
   groups: GroupDraft[];
   portions: { id: number; name: string }[];
+  // Lists of the restaurant to choose from: varieties, drinks
+  lists: ChoiceList[];
   // Other dishes that already have options, to copy them
   copyFrom: { id: number; name: string; groups: GroupDraft[] }[];
   onChange: (groups: GroupDraft[]) => void;
@@ -20,7 +22,7 @@ const STARTERS: { label: string; group: GroupDraft }[] = [
 ];
 
 // What the customer must or can choose in a dish
-export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, portions, copyFrom, onChange }) => {
+export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, portions, lists, copyFrom, onChange }) => {
   const patch = (index: number, change: Partial<GroupDraft>) => onChange(groups.map((group, i) => (i === index ? { ...group, ...change } : group)));
   const patchChoice = (index: number, choiceIndex: number, change: Partial<GroupDraft["choices"][number]>) =>
     patch(index, { choices: groups[index].choices.map((choice, i) => (i === choiceIndex ? { ...choice, ...change } : choice)) });
@@ -32,6 +34,19 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
     if (next.length === 0) return;
     patch(index, { portions: next.length === all.length ? undefined : next });
   };
+
+  const listGroup = (list: ChoiceList): GroupDraft => ({ name: list.name.slice(0, 30), required: true, max: 1, choices: [], listId: list.id });
+  // "20 bocados" already says how many it brings
+  const guessUnits = (name: string) => /\d+/.exec(name)?.[0] ?? "";
+  const shareOut = (index: number, on: boolean) =>
+    patch(index, on ? { step: 5, unitName: "bocados", portions: undefined, sizes: portions.map(({ id, name }) => ({ portion: id, units: guessUnits(name), max: "1" })) } : { step: undefined, unitName: undefined, sizes: undefined });
+  const patchSize = (index: number, portion: number, change: { units?: string; max?: string }) => {
+    const sizes = groups[index].sizes ?? [];
+    const size = { portion, units: "", max: "1", ...sizes.find((entry) => entry.portion === portion), ...change };
+    patch(index, { sizes: [...sizes.filter((entry) => entry.portion !== portion), size] });
+  };
+  const countOf = (group: GroupDraft) => (group.listId ? listOf(group)?.choices.length ?? 0 : group.choices.length);
+  const listOf = (group: GroupDraft) => lists.find((list) => list.id === group.listId);
 
   return (
     <fieldset className="dge">
@@ -52,20 +67,54 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
             />
             <button type="button" className="dge-del" onClick={() => onChange(groups.filter((_, i) => i !== index))} aria-label={`Quitar el grupo ${group.name || index + 1}`}><Trash2 size={18} /></button>
           </div>
-          <div className="dge-set">
+          {group.listId && (
+            <div className="dge-set">
+              <span>Se elige de tu lista <strong>{listOf(group)?.name ?? "(borrada)"}</strong>{listOf(group) && `, con ${listOf(group)!.choices.length} opciones`}.</span>
+              <label>
+                <input type="checkbox" checked={!!group.sizes} onChange={(e) => shareOut(index, e.target.checked)} />
+                Trae varios bocados y el cliente los reparte
+              </label>
+            </div>
+          )}
+          {group.sizes && (
+            <>
+              <div className="dge-set">
+                <label>
+                  Se reparten
+                  <input type="text" className="input-field dge-unit" aria-label="Qué se reparte" maxLength={15} value={group.unitName ?? ""} onChange={(e) => patch(index, { unitName: e.target.value })} />
+                </label>
+                <label>
+                  de
+                  <input type="text" inputMode="numeric" className="input-field dge-num" aria-label="De cuántos en cuántos" maxLength={2} value={group.step || ""} onChange={(e) => patch(index, { step: Number(e.target.value.replace(/\D/g, "")) })} />
+                  en {group.step || "…"}
+                </label>
+              </div>
+              {portions.map((portion) => {
+                const size = group.sizes?.find((entry) => entry.portion === portion.id);
+                return (
+                  <div key={portion.id} className="dge-size" role="group" aria-label={portion.name}>
+                    <strong>{portion.name}</strong>
+                    <label>trae <input type="text" inputMode="numeric" className="input-field dge-num" aria-label={`Cuántos trae ${portion.name}`} maxLength={3} value={size?.units ?? ""} onChange={(e) => patchSize(index, portion.id, { units: e.target.value.replace(/\D/g, "") })} /></label>
+                    <label>hasta <input type="text" inputMode="numeric" className="input-field dge-num" aria-label={`Cuántas opciones como máximo en ${portion.name}`} maxLength={2} value={size?.max ?? ""} onChange={(e) => patchSize(index, portion.id, { max: e.target.value.replace(/\D/g, "") })} /> distintas</label>
+                  </div>
+                );
+              })}
+            </>
+          )}
+          {!group.sizes && <div className="dge-set">
             <label>
               <input type="checkbox" checked={group.required} onChange={(e) => patch(index, { required: e.target.checked })} />
               Es obligatorio elegir
             </label>
             <label>
               Puede elegir
-              <select value={Math.min(group.max, Math.max(group.choices.length, 1))} onChange={(e) => patch(index, { max: Number(e.target.value) })}>
-                {group.choices.map((_, i) => <option key={i} value={i + 1}>{i === 0 ? "solo 1" : `hasta ${i + 1}`}</option>)}
-                {group.choices.length === 0 && <option value={1}>solo 1</option>}
+              <select value={Math.min(group.max, Math.max(countOf(group), 1))} onChange={(e) => patch(index, { max: Number(e.target.value) })}>
+                {Array.from({ length: Math.min(countOf(group), 20) }, (_, i) => <option key={i} value={i + 1}>{i === 0 ? "solo 1" : `hasta ${i + 1}`}</option>)}
+                {countOf(group) === 0 && <option value={1}>solo 1</option>}
               </select>
             </label>
-          </div>
-          {portions.length > 1 && (
+          </div>}
+          {!group.sizes && portions.length > 1 && (
             <div className="dge-set" role="group" aria-label={`Porciones con ${group.name || "este grupo"}`}>
               <span>En:</span>
               {portions.map((portion) => (
@@ -83,7 +132,7 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
               <button type="button" className="dge-del" onClick={() => patch(index, { choices: group.choices.filter((_, k) => k !== i) })} aria-label={`Quitar ${choice.name || `la opción ${i + 1}`}`}><Trash2 size={18} /></button>
             </div>
           ))}
-          {group.choices.length < 20 && (
+          {!group.listId && group.choices.length < 20 && (
             <button type="button" className="dge-more" onClick={() => patch(index, { choices: [...group.choices, emptyChoice] })}>Agregar opción</button>
           )}
         </div>
@@ -91,6 +140,9 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
 
       {groups.length < 8 && (
         <div className="dge-adds">
+          {lists.map((list) => (
+            <button key={list.id} type="button" onClick={() => onChange([...groups, listGroup(list)])}>+ De tu lista {list.name}</button>
+          ))}
           {STARTERS.filter(({ group }) => !group.name || !groups.some((g) => g.name === group.name)).map(({ label, group }) => (
             <button key={label} type="button" onClick={() => onChange([...groups, group])}>+ {label}</button>
           ))}
