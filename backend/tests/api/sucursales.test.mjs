@@ -292,3 +292,55 @@ test("el dueño no califica su sucursal", opts, async () => {
   const { order } = ok(await api("POST", `/api/restaurants/public/catalog/${north.slug}/order`, { from: "10.77.1.1", token: owner.token, body: { type: "TAKEOUT", paymentMethodString: "CASH", customerName: "Dueño", deliveryPhone: "0991234567", items: [{ variantId, quantity: 1 }] } }), 201);
   assert.equal((await api("POST", `/api/ratings/orders/${order.id}`, { token: owner.token, body: { restaurantStars: 5 } })).status, 403);
 });
+
+const listedNow = async (id) => ok(await api("GET", "/api/restaurants/public/list")).restaurants.find((r) => r.id === id);
+const pageOf = async (slug) => ok(await api("GET", `/api/restaurants/public/catalog/${slug}`));
+const showAs = (id, ownListing, who = owner) => api("PATCH", `/api/branches/${id}/listing`, { token: who.token, body: { ownListing } });
+
+test("junto a la marca: la sucursal dice de quién es y la carta trae los otros locales", opts, async () => {
+  const [mother, branch] = [await listedNow(central), await listedNow(north.id)];
+  assert.deepEqual([mother.brandId, branch.brandId], [central, central]);
+  assert.equal(branch.brandName, mother.name);
+  const page = await pageOf(north.slug);
+  assert.equal(page.brand.name, mother.name);
+  assert.deepEqual(page.brand.places.map((p) => p.id), [central, north.id], "solo los que un cliente puede ver");
+  assert.deepEqual([page.brand.places[1].mapLatitude, page.brand.places[1].slug], [NORTH.mapLatitude, north.slug]);
+  assert.ok(page.maxDeliveryKm > 0);
+});
+
+test("el mismo plato se reconoce en todos los locales de la marca", opts, async () => {
+  const category = ok(await at(central, "POST", "/api/menu/categories", { name: "Compartidos" }), 201).category;
+  const item = ok(await at(central, "POST", "/api/menu/items", { name: "Picada", categoryId: category.id }), 201).menuItem;
+  ok(await at(central, "POST", "/api/menu/variants", { menuItemId: item.id, name: "Normal", price: 20, promoPrice: 10, plusPromoPrice: 9, promoEndsAt: inDays(5) }), 201);
+  const [mine, copy] = [await publicDish(ok(await api("GET", "/api/branches", { token: owner.token })).branches[0].slug, "Picada"), await publicDish(north.slug, "Picada")];
+  assert.notEqual(copy.variants[0].id, mine.variants[0].id);
+  assert.deepEqual([mine.variants[0].baseId, copy.variants[0].baseId], [mine.variants[0].id, mine.variants[0].id]);
+});
+
+test("el dueño la muestra como local independiente, y vuelve a unirla", opts, async () => {
+  const picadas = async () => ok(await api("GET", `/api/site/promos?locales=${central},${north.id}`)).dishes.filter((d) => d.name === "Picada");
+  const mother = await listedNow(central);
+  const together = await picadas();
+  assert.equal(together.length, 1, "una marca no repite su plato");
+  assert.equal(together[0].restaurant.name, mother.name);
+
+  assert.equal((await showAs(north.id, "si")).status, 400);
+  assert.equal((await showAs(central, true)).status, 404, "la central no es una sucursal");
+  assert.equal((await showAs(north.id, true, other)).status, 404);
+  assert.equal((await showAs(north.id, true, customer)).status, 403);
+  assert.equal(ok(await showAs(north.id, true)).branch.ownListing, true);
+
+  const alone = await listedNow(north.id);
+  assert.deepEqual([alone.brandId, alone.brandName], [north.id, null]);
+  assert.equal((await pageOf(north.slug)).brand, null);
+  assert.equal((await pageOf(mother.slug)).brand, null);
+  assert.equal((await picadas()).length, 2);
+
+  ok(await showAs(north.id, false));
+  assert.equal((await listedNow(north.id)).brandId, central);
+});
+
+test("la carta de una mesa no ofrece otros locales", opts, async () => {
+  const page = ok(await api("GET", `/api/restaurants/public/catalog/${north.slug}?tableId=1`));
+  assert.equal(page.brand, null);
+});

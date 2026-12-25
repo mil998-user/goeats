@@ -24,8 +24,8 @@ GoEats aprueba cada sucursal nueva, igual que un restaurante.
 
 ## Entregas
 
-1. **Crear y manejar sucursales** (hecha): herencia, platos propios, selector, encargado y aprobación. Cada sucursal aprobada sale en GoEats con su propia tarjeta y su propio enlace.
-2. **El pedido del cliente**: el dueño elige si la sucursal sale "junto a la marca" (una sola tarjeta y GoEats abre la sucursal abierta más cercana que llega al cliente) o "como local independiente". El cliente siempre ve qué sucursal le atiende y puede cambiarla. Si cambia la dirección, el carrito se conserva y se avisa qué platos faltan o cambian de precio. El QR de una mesa siempre pide en su sucursal.
+1. **Crear y manejar sucursales** (hecha): herencia, platos propios, selector, encargado y aprobación. Cada sucursal aprobada tiene su propio enlace.
+2. **El pedido del cliente** (hecha): el dueño elige si la sucursal sale "junto a la marca" (una sola tarjeta y GoEats abre la sucursal abierta más cercana que llega al cliente) o "como local independiente". El cliente siempre ve qué sucursal le atiende y puede cambiarla. Si cambia la dirección, el carrito se conserva y se avisa qué platos faltan o cambian de precio. El QR de una mesa siempre pide en su sucursal.
 3. **El dinero**: un solo pago del dueño (central más un precio por sucursal, que edita el super administrador), factura con el mismo RUC y un establecimiento por sucursal (por confirmar con el contador) y reportes de cada una y del total.
 
 Quedan fuera por ahora las franquicias (otro dueño u otro RUC).
@@ -38,4 +38,8 @@ Quedan fuera por ahora las franquicias (otro dueño u otro RUC).
 - Las fotos de los platos no se copian: se leen de la central.
 - El dueño elige el local con la cabecera `x-restaurant-id`; el servidor comprueba que sea una sucursal suya (`utils/branches.ts`).
 - Si la central se suspende o no paga, sus sucursales también se cierran.
+- `Restaurant.ownListing`: la sucursal sale como local independiente. En `false` (al crearla) sale junto a la marca.
+- El local que atiende lo elige el teléfono del cliente (`pickPlace` en `frontend/src/utils/nearby.ts`), para no enviar al servidor la ubicación de quien solo mira. Regla: el abierto más cercano que llega; si todos están cerrados, el más cercano.
+- `?local=` en el enlace de la carta es el local que el cliente eligió a mano. Se respeta mientras llegue a su dirección.
+- `baseId` en cada presentación de la carta pública es el mismo plato en todos los locales de la marca. Con él `fitCart` pasa el carrito de un local a otro.
 - Hasta la Entrega 3 una sucursal no tiene suscripción propia ni se cobra.

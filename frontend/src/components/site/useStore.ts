@@ -3,7 +3,7 @@ import { useLive } from "../../hooks/useLive";
 import { useNow } from "../../hooks/useNow";
 import { usePlace } from "../../hooks/usePlace";
 import { apiRequest } from "../../utils/api";
-import { nearbyOnly } from "../../utils/nearby";
+import { onePerBrand } from "../../utils/nearby";
 import { getOpenStatus, parseWeeklyHours } from "../../utils/openingHours";
 import type { PlanOffer } from "../../utils/restaurantPlan";
 import type { PlusPlan } from "../PlusCheckout";
@@ -63,7 +63,8 @@ export function useStore() {
     load();
   }, []);
 
-  const restaurants = useMemo(() => (everywhere ? nearbyOnly(everywhere.list, place, everywhere.maxKm) : null), [everywhere, place]);
+  const now = useNow(); // Opens and closes by itself at its hour
+  const restaurants = useMemo(() => (everywhere ? onePerBrand(everywhere.list, place, everywhere.maxKm, now) : null), [everywhere, place, now]);
   // The dishes of the same restaurants. null: it is not known yet which ones reach
   const asked = !place ? "" : restaurants && restaurants.slice(0, MAX_ASKED).map((r) => r.id).join(",");
   const noneNear = !!place && asked === "";
@@ -82,7 +83,6 @@ export function useStore() {
     setRound((n) => n + 1); // Same restaurants, maybe other dishes
   });
 
-  const now = useNow(); // Opens and closes by itself at its hour
   const listed = useMemo(() => withStatus(restaurants || [], now), [restaurants, now]);
   // A dish of a closed restaurant, or one whose promotion just ended, cannot be ordered now
   const reach = useMemo(() => (place ? new Set(restaurants?.map((r) => r.id)) : null), [place, restaurants]);

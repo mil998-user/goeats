@@ -192,6 +192,7 @@
 .gx-logo img { width: 100%; height: 100%; object-fit: contain; }
 .gx-body { padding: 12px 2px 0; }
 .gx-name-row,
+.gx-served { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
 .gx-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
 .gx-name {
   margin: 0;

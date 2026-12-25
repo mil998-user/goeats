@@ -19,7 +19,7 @@ const limitCreation = limitRequests(20, 60 * 60 * 1000, "Creaste muchas sucursal
 const fail = (res: Response, status: number, message: string) => res.status(status).json({ success: false, message });
 
 const fields = {
-  id: true, name: true, slug: true, address: true, phone: true, status: true, isActive: true, reviewNote: true, needsFirstPromo: true, parentId: true,
+  id: true, name: true, slug: true, address: true, phone: true, status: true, isActive: true, reviewNote: true, needsFirstPromo: true, parentId: true, ownListing: true,
   mapLatitude: true, mapLongitude: true, reference: true, users: { where: { role: Role.ENCARGADO, isActive: true }, orderBy: { name: "asc" }, select: { name: true } },
 } satisfies Prisma.RestaurantSelect;
 const show = ({ parentId, users, needsFirstPromo, ...place }: Prisma.RestaurantGetPayload<{ select: typeof fields }>) => ({
@@ -98,6 +98,19 @@ router.post("/:id(\\d+)/resubmit", limitCreation, announceAdmin("accounts"), run
   const { count } = await prisma.restaurant.updateMany({ where: { ...where, status: RestaurantStatus.REJECTED }, data: { ...read.data, status: RestaurantStatus.PENDING, isActive: true, reviewNote: null } });
   if (count === 0) return fail(res, 409, "Esta sucursal no está rechazada.");
   publishRestaurant(req.app.get("io"), where.parentId, "restaurant");
+  return res.json({ success: true, branch: show(await prisma.restaurant.findUniqueOrThrow({ where: { id: where.id }, select: fields })) });
+}));
+
+// How customers find it: together with the brand, or as a place of its own
+router.patch("/:id(\\d+)/listing", run(async (req, res) => {
+  const ownListing = req.body?.ownListing;
+  if (typeof ownListing !== "boolean") return fail(res, 400, "Elige cómo la ven los clientes.");
+  const where = { id: Number(req.params.id), parentId: req.user!.restaurantId as number };
+  const { count } = await prisma.restaurant.updateMany({ where, data: { ownListing } });
+  if (count === 0) return fail(res, 404, "No encontramos esa sucursal.");
+  // The menu of any place of the brand names the others
+  const family = await prisma.restaurant.findMany({ where: { OR: [{ id: where.parentId }, { parentId: where.parentId }] }, select: { id: true } });
+  for (const { id } of family) publishRestaurant(req.app.get("io"), id, "restaurant");
   return res.json({ success: true, branch: show(await prisma.restaurant.findUniqueOrThrow({ where: { id: where.id }, select: fields })) });
 }));
 

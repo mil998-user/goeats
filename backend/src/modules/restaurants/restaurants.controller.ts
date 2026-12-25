@@ -115,6 +115,23 @@ function withCentralLook<T extends Look & { parent: Look | null }>({ parent, ...
   return { ...place, logo: place.logo || parent?.logo || null, coverImage: place.coverImage || parent?.coverImage || null, description: place.description || parent?.description || null };
 }
 
+// A branch shown together with its brand belongs to the card of the central. Any other place is its own brand
+type InBrand = { id: number; parentId: number | null; ownListing: boolean; parent: { name: string } | null };
+const brandOf = ({ id, parentId, ownListing, parent }: InBrand) =>
+  parentId && !ownListing ? { brandId: parentId, brandName: parent?.name ?? null } : { brandId: id, brandName: null };
+
+// The places of the brand a customer can choose from. null: there is only this one
+async function findBrand(place: InBrand & { name: string }) {
+  if (place.parentId && place.ownListing) return null;
+  const { brandId, brandName } = brandOf(place);
+  const places = await prisma.restaurant.findMany({
+    where: { AND: [PUBLIC_RESTAURANT, { OR: [{ id: brandId }, { parentId: brandId, ownListing: false }] }, { OR: [{ needsFirstPromo: false }, { id: place.id }] }] },
+    orderBy: { id: "asc" },
+    select: { id: true, slug: true, name: true, address: true, mapLatitude: true, mapLongitude: true, openingHours: true },
+  });
+  return places.length > 1 ? { name: brandName ?? place.name, places } : null;
+}
+
 export async function getAllRestaurants(req: Request, res: Response, next: NextFunction) {
   try {
     const restaurants = await prisma.restaurant.findMany({
@@ -371,7 +388,9 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     const found = await prisma.restaurant.findUnique({
       where: { slug: slug.toLowerCase().trim(), ...PUBLIC_RESTAURANT },
       select: {
-        parent: { select: LOOK },
+        parent: { select: { ...LOOK, name: true } },
+        parentId: true,
+        ownListing: true,
         id: true,
         name: true,
         slug: true,
@@ -410,7 +429,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
 
     // The four lookups below do not depend on each other, so they run together:
     // with a remote database each one costs a full round trip
-    const [diningAreas, savedMenu, deliveryRate, ratings] = await Promise.all([
+    const [diningAreas, savedMenu, deliveryRate, ratings, brand] = await Promise.all([
     // Load active dining areas & tables
     prisma.diningArea.findMany({
       where: { restaurantId: restaurant.id },
@@ -429,7 +448,7 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
           where: { isActive: true },
           include: {
             variants: {
-              select: { id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true, options: true },
+              select: { id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true, options: true, sourceId: true },
             },
           },
         },
@@ -437,6 +456,8 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
     }),
       getActiveDeliveryRate(),
       getRestaurantAverages([restaurant.id]),
+      // Whoever is at a table orders there, never from another place
+      req.query.tableId ? null : findBrand(found),
     ]);
 
     const menuCategories = await withSourceImages(savedMenu);
@@ -470,10 +491,13 @@ export async function getPublicRestaurantCatalog(req: Request, res: Response, ne
           .filter((item) => item.variants.length > 0)
           .map((item) => ({
             ...item,
-            variants: item.variants.map((variant) => ({ ...toSaleVariant(variant, { isPlus, now }), leftToday: leftToday.get(variant.id) ?? null })),
+            // baseId: the same dish in every place of the brand
+            variants: item.variants.map(({ sourceId, ...variant }) => ({ ...toSaleVariant(variant, { isPlus, now }), baseId: sourceId ?? variant.id, leftToday: leftToday.get(variant.id) ?? null })),
           })),
       })),
       deliveryRate: { basePrice, pricePerKm },
+      brand,
+      maxDeliveryKm: MAX_DELIVERY_KM,
     });
   } catch (error) {
     next(error);
@@ -495,7 +519,9 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       where: { ...PUBLIC_RESTAURANT, needsFirstPromo: false },
       orderBy: { createdAt: "desc" },
       select: {
-        parent: { select: LOOK },
+        parent: { select: { ...LOOK, name: true } },
+        parentId: true,
+        ownListing: true,
         id: true,
         name: true,
         slug: true,
@@ -551,7 +577,7 @@ export async function getPublicRestaurantList(req: Request, res: Response, next:
       promoDishes.filter((dish) => isPromoActive(dish, now)).map((dish) => dish.menuItem.category.restaurantId)
     );
 
-    const list = restaurants.map(withCentralLook).map((restaurant) => ({
+    const list = restaurants.map((found) => ({ ...withCentralLook(found), ...brandOf(found) })).map((restaurant) => ({
       ...restaurant,
       ratingAverage: ratings.get(restaurant.id)?.average ?? null,
       ratingCount: ratings.get(restaurant.id)?.count ?? 0,

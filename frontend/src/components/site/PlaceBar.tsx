@@ -41,7 +41,14 @@ export const NoneNearby: React.FC = () => {
   );
 };
 
-const PlaceDialog: React.FC<{ place: Place | null; onClose: () => void }> = ({ place, onClose }) => {
+interface DialogProps {
+  place: Place | null;
+  onClose: () => void;
+  note?: string;
+  action?: string;
+  onPicked?: (address?: SavedAddress) => void; // With an account, one of its saved places
+}
+export const PlaceDialog: React.FC<DialogProps> = ({ place, onClose, note = "Verás los restaurantes que llegan ahí.", action = "Ver restaurantes", onPicked }) => {
   const { user } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -55,17 +62,17 @@ const PlaceDialog: React.FC<{ place: Place | null; onClose: () => void }> = ({ p
         <div className="dop-head">
           <div>
             <h2 id="plc-title">¿Dónde te entregamos?</h2>
-            <p>Verás los restaurantes que llegan ahí.</p>
+            <p>{note}</p>
           </div>
           <button type="button" className="dop-close" aria-label="Cerrar" onClick={onClose}><X size={20} aria-hidden="true" /></button>
         </div>
-        {canShop(user?.role) ? <SavedPlaces onDone={onClose} /> : <PointOnMap start={place} onDone={onClose} />}
+        {canShop(user?.role) ? <SavedPlaces onDone={onClose} onPicked={onPicked} /> : <PointOnMap start={place} action={action} onDone={(changed) => { if (changed) onPicked?.(); onClose(); }} />}
       </div>
     </dialog>
   );
 };
 
-const PointOnMap: React.FC<{ start: Place | null; onDone: () => void }> = ({ start, onDone }) => {
+const PointOnMap: React.FC<{ start: Place | null; action: string; onDone: (changed: boolean) => void }> = ({ start, action, onDone }) => {
   const [point, setPoint] = useState<Place | null>(start);
   return (
     <>
@@ -79,8 +86,8 @@ const PointOnMap: React.FC<{ start: Place | null; onDone: () => void }> = ({ sta
         />
       </div>
       <div className="dop-foot">
-        <button type="button" className="dop-add plc-ok" disabled={!point} onClick={() => { if (point) saveDevicePlace(point); onDone(); }}>
-          {point ? "Ver restaurantes" : "Marca un punto en el mapa"}
+        <button type="button" className="dop-add plc-ok" disabled={!point} onClick={() => { if (point) saveDevicePlace(point); onDone(!!point); }}>
+          {point ? action : "Marca un punto en el mapa"}
         </button>
       </div>
     </>
@@ -88,7 +95,7 @@ const PointOnMap: React.FC<{ start: Place | null; onDone: () => void }> = ({ sta
 };
 
 // With an account the place is one of the saved ones, the same that the order will use
-const SavedPlaces: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+const SavedPlaces: React.FC<{ onDone: () => void; onPicked?: (address: SavedAddress) => void }> = ({ onDone, onPicked }) => {
   const { updateUser } = useAuth();
   const { pathname } = useLocation();
   const [list, setList] = useState<SavedAddress[] | null>(null);
@@ -102,12 +109,14 @@ const SavedPlaces: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       .catch((err) => setError(errorText(err, "No pudimos cargar tus ubicaciones.")));
   }, []);
 
-  const choose = async (id: number) => {
+  const choose = async (address: SavedAddress) => {
+    const { id } = address;
     setBusy(true);
     setError("");
     try {
       const res = await apiRequest(`/orders/customer/addresses/${id}/default`, { method: "POST" });
       updateUser(res.profile);
+      onPicked?.(address);
       onDone();
     } catch (err) {
       setError(errorText(err, "No se pudo cambiar la ubicación."));
@@ -126,7 +135,7 @@ const SavedPlaces: React.FC<{ onDone: () => void }> = ({ onDone }) => {
               {a.latitude === null || a.longitude === null ? (
                 <Link to={`/customer/location-setup?edit=${a.id}&${back}`}><strong>{a.label}</strong><span>{a.address}</span><u>Marcar en el mapa</u></Link>
               ) : (
-                <button type="button" disabled={busy} aria-pressed={a.isDefault} onClick={() => (a.isDefault ? onDone() : choose(a.id))}>
+                <button type="button" disabled={busy} aria-pressed={a.isDefault} onClick={() => { if (!a.isDefault) return choose(a); onPicked?.(a); onDone(); }}>
                   <strong>{a.label}</strong><span>{a.address}</span>
                 </button>
               )}

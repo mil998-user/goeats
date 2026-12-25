@@ -24,6 +24,12 @@ const toDraft = (branch: Branch): Draft => ({
   id: branch.id, name: branch.name, address: branch.address ?? "", phone: branch.phone ?? "", reference: branch.reference ?? "", mapLatitude: branch.mapLatitude, mapLongitude: branch.mapLongitude,
 });
 
+// How customers find a branch
+const LISTINGS = [
+  { own: false, name: "Junto a la marca", text: "Tu marca sale una sola vez. GoEats abre el local abierto más cercano al cliente, y el cliente puede cambiarlo." },
+  { own: true, name: "Como local independiente", text: "Sale aparte, con su propio nombre y enlace. El cliente la elige y pide directamente ahí." },
+];
+
 const tagOf = ({ isCentral, status, isActive }: Branch): [string, string] =>
   isCentral ? ["Central", ""]
     : status === "REJECTED" ? ["Rechazada", "is-bad"]
@@ -37,6 +43,7 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState("");
   const [saving, setSaving] = useState(false);
+  const [listing, setListing] = useState<Branch | null>(null);
 
   const open = (next: Draft | null) => {
     setProblem("");
@@ -54,6 +61,24 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
       open(null);
       onDone(id ? "Sucursal enviada otra vez" : "Sucursal creada");
       await reload();
+    } catch (err) {
+      setProblem(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveListing = async (ownListing: boolean) => {
+    if (!listing) return;
+    setSaving(true);
+    setProblem("");
+    try {
+      if (ownListing !== listing.ownListing) {
+        await apiRequest(`/branches/${listing.id}/listing`, { method: "PATCH", body: JSON.stringify({ ownListing }) });
+        onDone(ownListing ? "Ahora sale como local independiente" : "Ahora sale junto a la marca");
+        await reload();
+      }
+      setListing(null);
     } catch (err) {
       setProblem(errorText(err));
     } finally {
@@ -88,13 +113,15 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
                     {branch.address && <span>{branch.address}</span>}
                     {!branch.isCentral && <span>{branch.managers.length > 0 ? `Encargado: ${branch.managers.join(", ")}` : "Sin encargado: la manejas tú"}</span>}
                   </p>
+                  {!branch.isCentral && <p className="adm-meta"><span>Los clientes la ven: {branch.ownListing ? "como local independiente" : "junto a la marca"}</span></p>}
                   {branch.reviewNote && <p className="adm-meta"><span>GoEats respondió: {branch.reviewNote}</span></p>}
                   {!branch.isCentral && tag === "En revisión" && <p className="adm-meta"><span>Puedes ir preparándola. Los clientes la ven cuando GoEats la apruebe.</span></p>}
                   {!branch.isCentral && isPublic && branch.withoutPromo && <p className="adm-meta"><span>Aún no sale en la lista: le falta un plato en promoción.</span></p>}
                 </div>
                 <div className="adm-row-end">
                   {branch.status === "REJECTED" && !branch.isCentral && <button type="button" className="adm-btn is-dark" onClick={() => open(toDraft(branch))}>Corregir y enviar</button>}
-                  {isPublic && <a className="adm-btn" href={`/r/${branch.slug}`} target="_blank" rel="noreferrer">Ver carta <ExternalLink size={15} aria-hidden="true" /></a>}
+                  {!branch.isCentral && branch.status !== "REJECTED" && <button type="button" className="adm-btn" onClick={() => { setProblem(""); setListing(branch); }}>Cómo se muestra</button>}
+                  {isPublic && <a className="adm-btn" href={`/r/${branch.slug}?local=${branch.slug}`} target="_blank" rel="noreferrer">Ver carta <ExternalLink size={15} aria-hidden="true" /></a>}
                   {branch.id === user?.restaurantId
                     ? <span className="adm-tag">Estás aquí</span>
                     : canOpenBranch(branch) && <button type="button" className="adm-btn" onClick={() => openPlace(branch, "/settings")}>Trabajar aquí</button>}
@@ -103,6 +130,20 @@ export const BranchesTab: React.FC<{ onDone: (text: string) => void }> = ({ onDo
             );
           })}
         </ul>
+      )}
+
+      {listing && (
+        <AdminModal title="Cómo la ven los clientes" subtitle={listing.name} width={560} onClose={() => setListing(null)}>
+          <div className="adm-form">
+            {LISTINGS.map(({ own, name, text }) => (
+              <button key={name} type="button" className="brs-look" aria-pressed={listing.ownListing === own} disabled={saving} onClick={() => saveListing(own)}>
+                <strong>{name}</strong>
+                <span>{text}</span>
+              </button>
+            ))}
+            {problem && <p className="adm-note is-bad" role="alert" style={{ margin: 0 }}>{problem}</p>}
+          </div>
+        </AdminModal>
       )}
 
       {draft && (

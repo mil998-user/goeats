@@ -81,7 +81,7 @@
 
 @media (max-width: 768px) {
   .set .adm-row-main { flex-basis: 150px; }
-  .set .adm-row-end { flex: 0 0 auto; margin-left: auto; }
+  .set .adm-row-end { flex: 0 0 auto; max-width: 100%; margin-left: auto; }
   .set-block { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
   .set-add { grid-template-columns: 1fr 1fr; }
   .set-add > :first-child, .set-add > .adm-btn { grid-column: 1 / -1; }

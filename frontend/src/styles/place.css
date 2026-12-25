@@ -29,3 +29,11 @@
 .plc-list > .plc-error { margin: 0 0 12px; font-weight: 700; color: var(--brand-red); }
 .plc-new { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 8px; color: inherit; font-weight: 700; }
 @media (min-width: 640px) { .plc-box { width: 560px; } }
+
+/* A brand with several places: who serves, and the list to choose from */
+.brp-bar { margin: 0 0 20px; }
+.plc-list > .brp-place { width: 100%; margin-bottom: 12px; }
+.brp-place span { flex: 1; font-weight: 700; }
+.brp-or { margin: 24px 0 12px; font-size: 17px; font-weight: 800; }
+.plc-list > .plc-ok { width: 100%; }
+.brp-bar span { white-space: normal; }

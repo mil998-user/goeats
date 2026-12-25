@@ -112,6 +112,7 @@ a.st-offer:hover { transform: translateY(-2px); }
 .st-rate { display: inline-flex; flex: none; align-items: center; gap: 4px; font-weight: 700; }
 .st-price { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
 .st-price b { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+.st-served { font-size: 16px; font-weight: 600; }
 .st-price s { color: var(--st-soft); }
 .st-plus-price { align-self: flex-start; margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: var(--brand-yellow); font-size: 15px; font-weight: 700; }
 .st-status { color: var(--st-soft); font-size: 16px; font-weight: 600; }

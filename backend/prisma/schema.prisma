@@ -109,6 +109,7 @@ model Restaurant {
   parent     Restaurant?  @relation("RestaurantBranches", fields: [parentId], references: [id], onDelete: Restrict)
   branches   Restaurant[] @relation("RestaurantBranches")
   reviewNote String?      @db.VarChar(300) // Sucursal rechazada: el motivo, para el dueño
+  ownListing Boolean      @default(false) // Sucursal: sale como local independiente y no junto a la marca
 
   applicantId Int?  @unique // El cliente que pidió abrir este local; al aprobarlo pasa a ser su dueño
   applicant   User? @relation("RestaurantApplicant", fields: [applicantId], references: [id], onDelete: SetNull)

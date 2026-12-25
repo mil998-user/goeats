@@ -2411,4 +2411,19 @@ Primera de tres entregas. El plan completo está en `PLAN_SUCURSALES.md`.
 - Servidor: `modules/branches`, `utils/branches.ts`. Pantallas: `BranchesTab`, `BranchSwitcher`, `utils/workplace.ts`. Migración: `20261229090000_sucursales` (solo agrega).
 - Pruebas: `tests/api/sucursales.test.mjs` y `frontend/tests/workplace.test.mjs`.
 
-Pendiente: que el cliente vea una sola tarjeta de la marca y le atienda la sucursal más cercana (segunda entrega); cobro, facturas y reportes juntos (tercera). Hasta entonces cada sucursal sale con su propia tarjeta y no se cobra.
+Pendiente: cobro, facturas y reportes juntos (tercera entrega). Hasta entonces las sucursales no se cobran.
+
+## Sucursales: el pedido va al local más cercano (25/12/2026)
+
+Segunda de tres entregas.
+
+- En **Ajustes, Sucursales, Cómo se muestra**, el dueño elige para cada sucursal: **junto a la marca** (una sola tarjeta para todos los locales) o **como local independiente** (su propia tarjeta y nombre). Al crearla sale junto a la marca.
+- Junto a la marca, al cliente le atiende el local abierto más cercano que llega a su ubicación. La carta siempre dice "Te atiende" y a cuántos kilómetros está, con un botón para cambiarlo.
+- Sin ubicación, la carta la pregunta primero, o deja elegir el local a mano.
+- Un local que no llega a la dirección se puede elegir para retirar el pedido.
+- Si el cliente cambia la dirección y le toca otro local, el carrito se conserva y un aviso dice qué platos no hay allí y cuáles cambiaron de precio.
+- El QR de una mesa siempre pide en su local. Al agregar platos a un pedido ya hecho, el local no cambia.
+- Un mismo plato en promoción no se repite por cada sucursal de la marca.
+- Si ningún local llega, el paso de entrega lo dice con los kilómetros.
+- Migración: `20261230090000_sucursal_junto_a_la_marca` (solo agrega `ownListing`). Ruta: `PATCH /api/branches/:id/listing`.
+- Pruebas: `tests/api/sucursales.test.mjs` y `frontend/tests/branches.test.mjs`.

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
-import { composeKitchenNote, describeChoices, getMissingGroup, lineKey, readDishOptions, readGroups, refreshChoices, sumChoices, type DishChoice } from "../utils/dishOptions";
+import { composeKitchenNote, describeChoices, getMissingGroup, lineKey, readDishOptions, readGroups, sumChoices, type DishChoice } from "../utils/dishOptions";
 import { EmptyState } from "../components/EmptyState";
 import { useParams, useSearchParams, useNavigate, Link } from "react-router-dom";
 import { setPageMeta, setStructuredData, SITE_URL } from "../utils/seo";
@@ -17,6 +17,11 @@ import { useSocket } from "../context/SocketContext";
 import { useLive } from "../hooks/useLive";
 import { useNow } from "../hooks/useNow";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
+import { BranchBar, BranchDialog, type BranchPlace } from "../components/BranchPicker";
+import { PlaceDialog } from "../components/site/PlaceBar";
+import { usePlace } from "../hooks/usePlace";
+import { fitCart } from "../utils/fitCart";
+import { isOpenAt, kmTo, pickPlace } from "../utils/nearby";
 import { AddressPicker } from "../components/checkout/AddressPicker";
 import { PaymentPicker } from "../components/checkout/PaymentPicker";
 import { StepsHeader } from "../components/checkout/StepsHeader";
@@ -43,6 +48,7 @@ const CARD_PAYMENTS_ENABLED = !IS_APP && import.meta.env.VITE_CARD_PAYMENTS === 
 
 interface Variant {
   id: number;
+  baseId?: number; // The same dish in every place of the brand
   name: string;
   price: number;
   regularPrice?: number | null; // normal price while the dish is on promotion
@@ -104,11 +110,13 @@ interface RestaurantDetails {
   waiterCallEnabled?: boolean;
   reservationsEnabled?: boolean;
   payBeforeEating?: boolean;
+  bankAccountsJson?: string | null;
 }
 
 interface CartItem {
   uid: string; // the same dish can be on two lines: one plain and one with a note or other options
   variantId: number;
+  baseId?: number;
   name: string;
   itemName: string;
   price: number;
@@ -169,11 +177,56 @@ function readSavedCart(key: string): CartItem[] {
   }
 }
 
+// The dishes chosen in another place of the same brand come along to the one that serves now
+function takeCartFrom(places: BranchPlace[], slug: string): CartItem[] {
+  for (const place of places) {
+    if (place.slug === slug) continue;
+    const key = `goeats_cart_${place.slug}`;
+    const items = readSavedCart(key);
+    if (items.length === 0) continue;
+    dropSavedCart(key);
+    return items;
+  }
+  return [];
+}
+function dropSavedCart(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing was saved
+  }
+}
+
+const someDishes = (names: string[]) => [...new Set(names)].join(", ");
+
+// Another restaurant starts from zero. Another place of the same brand does not: it changes inside the page
 export const PublicCatalog: React.FC = () => {
-  const { slug, tableId: urlTableId } = useParams();
+  const { slug = "" } = useParams();
+  return <Catalog key={slug} home={slug} />;
+};
+
+const Catalog: React.FC<{ home: string }> = ({ home }) => {
+  const { tableId: urlTableId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTableId = searchParams.get("tableId") || searchParams.get("table") || searchParams.get("mesa");
   const activeTableId = urlTableId || queryTableId; // Support both /qr/:slug/:tableId and query param
+  // The place that serves. ?local= is the one the customer chose by hand; without it, the nearest one serves
+  const chosen = activeTableId ? null : searchParams.get("local");
+  const [slug, setSlug] = useState(chosen || home);
+  const [byHand, setByHand] = useState(() => {
+    try {
+      return !!chosen || sessionStorage.getItem(`goeats_reorder_${home}`) === "1";
+    } catch {
+      return !!chosen;
+    }
+  });
+  const [brand, setBrand] = useState<{ name: string; places: BranchPlace[] } | null>(null);
+  const [maxKm, setMaxKm] = useState(Infinity);
+  const [servedAt, setServedAt] = useState<string | null>(null); // Location the current place was decided for
+  const [unreachable, setUnreachable] = useState<string[]>([]); // Places whose menu did not open
+  const [panel, setPanel] = useState<"branch" | "place" | null>(null);
+  const [askedPlace, setAskedPlace] = useState(false);
+  const here = usePlace();
   // Secret key of the scanned QR; without the right one the page is only a menu
   const [tableKey] = useState(() => (activeTableId ? searchParams.get("k") || readTableKey(activeTableId) : ""));
   const [atTable, setAtTable] = useState(false);
@@ -250,8 +303,8 @@ export const PublicCatalog: React.FC = () => {
   const cartKey = `goeats_cart_${slug}`;
   // After logging in, come back to this restaurant instead of the general list
   const work = workPlace(user?.role);
-  const loginPath = `/login?returnTo=${encodeURIComponent(activeTableId ? `/r/${slug}/mesa/${activeTableId}` : `/r/${slug}`)}`;
-  const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega`)}`;
+  const loginPath = `/login?returnTo=${encodeURIComponent(activeTableId ? `/r/${slug}/mesa/${activeTableId}` : `/r/${slug}${byHand ? `?local=${slug}` : ""}`)}`;
+  const orderLoginPath = `/login?returnTo=${encodeURIComponent(`/r/${slug}?paso=entrega${byHand ? `&local=${slug}` : ""}`)}`;
   const [cart, setCart] = useState<CartItem[]>(() => readSavedCart(cartKey));
   // Dish whose options are being chosen; `editing` is the cart line that will be replaced
   const [choosing, setChoosing] = useState<{ dishName: string; portion: DishPortion; editing?: CartItem } | null>(null);
@@ -283,7 +336,7 @@ export const PublicCatalog: React.FC = () => {
   const trackedKey = `goeats_table_orders_${slug}`;
   const [trackedOrders, setTrackedOrders] = useState<TrackedTableOrder[]>(() => readTrackedOrders(trackedKey));
   const [tableOrderStatus, setTableOrderStatus] = useState<Record<number, TableOrderStatus>>({});
-  const activeOrderKey = `goeats_active_order_${slug}`;
+  const activeOrderKey = `goeats_active_order_${home}`; // Of the page: a reload may start in another place of the brand
   const rememberActiveOrder = (orderId: number | null) => {
     try {
       if (orderId) sessionStorage.setItem(activeOrderKey, String(orderId));
@@ -418,24 +471,41 @@ export const PublicCatalog: React.FC = () => {
     return () => setStructuredData("restaurant", null);
   }, [restaurant]);
 
+  // Another place of the brand serves from now on. The order that is being written stays
+  const serveFrom = (next: string, hand: boolean) => {
+    dropSavedCart(cartKey);
+    setSlug(next);
+    setByHand(hand);
+    setSearchParams((params) => {
+      if (hand) params.set("local", next);
+      else params.delete("local");
+      return params;
+    }, { replace: true });
+  };
+
   // `quiet`: the restaurant changed something while the customer looks at it. Nothing jumps, and the cart says what changed
   const loadCatalog = async (quiet = false) => {
       try {
         const res = await apiRequest(`/restaurants/public/catalog/${slug}`, {
           params: activeTableId ? { tableId: activeTableId, k: tableKey } : undefined,
         });
+        if (slugRef.current !== slug) return; // Meanwhile another place of the brand was chosen
+        const movedFrom = !quiet && restaurant && restaurant.slug !== slug ? restaurant : null;
+        setBrand(res.brand || null);
+        setMaxKm(res.maxDeliveryKm || Infinity);
+        const brought = !quiet && res.brand && cart.length === 0 ? takeCartFrom(res.brand.places, slug) : [];
+        if (movedFrom) {
+          // The order is reviewed again: the shipping and maybe some price are others
+          setReached(1);
+          if (movedFrom.bankAccountsJson !== res.restaurant.bankAccountsJson) setPaymentReceipt("");
+        }
         setRestaurant(res.restaurant);
         setDeliveryRate(res.deliveryRate || null);
         setCategories(res.menuCategories || []);
         setDiningAreas(res.diningAreas || []);
 
         // A saved cart may be outdated: drop dishes no longer offered and show current prices
-        const variants = new Map<number, Variant>(
-          ((res.menuCategories || []) as Category[])
-            .flatMap((c) => c.items)
-            .flatMap((i) => i.variants)
-            .map((v) => [v.id, v])
-        );
+        const offered = ((res.menuCategories || []) as Category[]).flatMap((c) => c.items).flatMap((i) => i.variants);
         // "Pedir de nuevo": abrir el carrito y contar lo que cambio desde el pedido anterior
         const reorderKey = `goeats_reorder_${slug}`;
         let isReorder = false;
@@ -446,16 +516,17 @@ export const PublicCatalog: React.FC = () => {
           // Sin almacenamiento no hay aviso, el carrito igual funciona
         }
         setCart((saved) => {
-          const lines = saved
-            .filter((line) => variants.has(line.variantId))
-            .map((line) => {
-              const variant = variants.get(line.variantId)!;
-              const choices = refreshChoices(readGroups(variant.options, variant.id), line.choices);
-              return { before: Number(line.price), line: { ...line, choices, price: Number(variant.price) + sumChoices(choices) } };
-            });
-          const kept = lines.map(({ line }) => line);
-          const removed = saved.length - lines.length;
-          const repriced = lines.filter(({ before, line }) => Math.abs(before - line.price) > 0.001).length;
+          const before = saved.length > 0 ? saved : brought;
+          const fit = fitCart(before, offered);
+          const [removed, repriced] = [fit.removed.length, fit.repriced.length];
+          if (before.length > 0 && (movedFrom || brought.length > 0)) {
+            setReorderNotice([
+              `Ahora te atiende ${res.restaurant.name}.`,
+              removed > 0 && `Aquí no hay: ${someDishes(fit.removed)}. Lo quitamos de tu pedido.`,
+              repriced > 0 && `Cambió el precio de: ${someDishes(fit.repriced)}.`,
+              removed + repriced === 0 ? "Tu pedido sigue igual." : "Revisa tu total antes de confirmar.",
+            ].filter(Boolean).join(" "));
+          }
           if (quiet && removed + repriced > 0) {
             setReorderNotice([
               removed > 0 && (removed === 1 ? "1 plato se agotó y salió de tu pedido." : `${removed} platos se agotaron y salieron de tu pedido.`),
@@ -470,7 +541,7 @@ export const PublicCatalog: React.FC = () => {
             if (repriced > 0) notes.push(repriced === 1 ? "1 plato cambió de precio; se usa el precio actual." : `${repriced} platos cambiaron de precio; se usa el precio actual.`);
             setReorderNotice(notes.join(" "));
           }
-          return kept;
+          return fit.lines;
         });
         if (isReorder) goToStep("pedido", true);
 
@@ -489,7 +560,14 @@ export const PublicCatalog: React.FC = () => {
         }
       } catch (err: any) {
         // Without signal, the menu that was on screen stays
-        if (!quiet) setError(err.message || "Error al cargar el menú");
+        if (quiet || slugRef.current !== slug) return;
+        if (restaurant && restaurant.slug !== slug) {
+          // The other place did not open: the customer stays where they were
+          setUnreachable((list) => [...list, slug]);
+          setReorderNotice("No pudimos abrir ese local. Sigues en el mismo de antes.");
+          serveFrom(restaurant.slug, false);
+        } else if (!restaurant && slug !== home) serveFrom(home, false);
+        else setError(err.message || "Error al cargar el menú");
       } finally {
         setLoading(false);
       }
@@ -506,7 +584,35 @@ export const PublicCatalog: React.FC = () => {
     loadedFor.current = priceKey;
     loadCatalog(true);
   }, [priceKey]);
-  useNow(); // "Abierto" and "Cerrado" change at their hour
+  const now = useNow(); // "Abierto" and "Cerrado" change at their hour
+
+  // The nearest open place of the brand serves. Once decided it only changes with the location,
+  // when it closes, or when the customer chooses another. A table always orders in its own place
+  const point = deliveryLat != null && deliveryLng != null ? { lat: deliveryLat, lng: deliveryLng, address: deliveryAddress } : here;
+  const pointKey = point && `${point.lat},${point.lng}`;
+  const settled = !!activeTableId || appendToOrderId !== null || orderSuccess || submitting || orderType !== "DELIVERY";
+  const isServing = restaurant?.slug === slug;
+  const stays = byHand || (servedAt === pointKey && isOpenAt(restaurant?.openingHours, now));
+  const best = brand && point && !settled && isServing
+    ? [maxKm, Infinity].reduce<BranchPlace | null>((found, km) => found ?? pickPlace(brand.places.filter((p) => !unreachable.includes(p.slug)), point, km, now, stays ? slug : undefined), null)
+    : null;
+  const nextSlug = best && best.slug !== slug ? best.slug : null;
+  if (best && !nextSlug && servedAt !== pointKey) setServedAt(pointKey);
+  useEffect(() => {
+    if (nextSlug) serveFrom(nextSlug, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when another place has to serve
+  }, [nextSlug]);
+  // Without a location, it is asked before showing any menu as the one that serves
+  const mustAsk = !!brand && !point && !byHand && !settled && !askedPlace;
+  const shownPanel = panel ?? (mustAsk ? "branch" : null);
+  const closePanel = () => {
+    setPanel(null);
+    setAskedPlace(true);
+  };
+  const branchKm = restaurant && kmTo(restaurant, point);
+  const branchBar = brand && restaurant && !activeTableId && (
+    <BranchBar name={restaurant.name} km={branchKm} maxKm={maxKm} pickup={orderType === "TAKEOUT"} onChange={() => setPanel("branch")} />
+  );
 
   // Prefill customer name if logged in
   useEffect(() => {
@@ -706,7 +812,7 @@ export const PublicCatalog: React.FC = () => {
       if (same) return current.map((c) => (c === same ? { ...c, quantity: Math.min(99, c.quantity + quantity) } : c));
       return [
         ...current,
-        { uid: newLineId(), variantId: variant.id, name: variant.name, itemName, price: variant.price + sumChoices(choices), quantity, comments: "", removable: dish.removable, removed: [], allowNotes: dish.allowNotes, choices },
+        { uid: newLineId(), variantId: variant.id, baseId: findVariant(variant.id)?.baseId, name: variant.name, itemName, price: variant.price + sumChoices(choices), quantity, comments: "", removable: dish.removable, removed: [], allowNotes: dish.allowNotes, choices },
       ];
     });
   };
@@ -777,6 +883,7 @@ export const PublicCatalog: React.FC = () => {
 
   // What is missing in each step, or null when it is complete
   const getMissing = (which: CheckoutStep): string | null => {
+    if (!isServing) return "Estamos abriendo el menú de tu local. Intenta en un momento.";
     if (which === "pedido") {
       const item = cart.find(missingChoice);
       if (item) return `En ${item.itemName} falta elegir: ${missingChoice(item)}.`;
@@ -784,6 +891,7 @@ export const PublicCatalog: React.FC = () => {
     if (which === "entrega") {
       if (orderType === "DELIVERY") {
         if (!deliveryAddress.trim()) return "Elige o agrega la ubicación donde te entregamos.";
+        if (!addingToDelivery && branchKm != null && branchKm > maxKm) return `Tu ubicación está a ${branchKm.toFixed(1)} km. ${brand ? "Los locales de esta marca entregan" : "Este local entrega"} hasta ${maxKm} km. Puedes retirar el pedido en el local.`;
         if (needsLocation) return "A esta ubicación le falta el punto en el mapa. Toca el lápiz para marcarlo.";
       }
       if (!customerName.trim()) return orderType === "TAKEOUT" ? "Escribe el nombre de quien retira el pedido." : "Escribe el nombre de quien recibe el pedido.";
@@ -903,6 +1011,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       }
       rememberActiveOrder(data.order.type === "DINE_IN" ? null : data.order.id);
       setAppendToOrderId(null);
+      setReorderNotice(null);
 
       setCart([]);
       if (data.order.type === "DINE_IN") {
@@ -969,7 +1078,8 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     if (chip && row) row.scrollTo({ left: chip.offsetLeft - 16, behavior: "smooth" });
   }, [activeCatId]);
 
-  if (loading) {
+  // Another place serves: its menu is the first one shown
+  if (loading || (servedAt === null && restaurant && !error && (nextSlug || !isServing))) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-primary)" }}>
         <BrandLoader label="Preparando la carta..." />
@@ -1005,6 +1115,49 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         <Plus size={14} />
       </button>
     </div>
+  );
+
+  const branchPanels = brand && restaurant && (
+    <>
+      {shownPanel === "branch" && (
+        <BranchDialog
+          brand={brand.name}
+          places={brand.places}
+          current={slug}
+          point={point}
+          maxKm={maxKm}
+          now={now}
+          onPlace={() => setPanel("place")}
+          onClose={closePanel}
+          onPick={(place, reaches) => {
+            closePanel();
+            // A place that does not deliver there can still have the order ready to pick up
+            if (!reaches) chooseOrderType("TAKEOUT");
+            setUnreachable((list) => list.filter((s) => s !== place.slug));
+            serveFrom(place.slug, true);
+          }}
+        />
+      )}
+      {shownPanel === "place" && (
+        <PlaceDialog
+          place={point}
+          note={`Te atiende el local de ${brand.name} más cercano.`}
+          action="Usar esta ubicación"
+          onClose={closePanel}
+          onPicked={(address) => {
+            if (address) applySavedAddress(address);
+            chooseOrderType("DELIVERY");
+            // For the new location the nearest one is looked for again
+            setByHand(false);
+            setServedAt(null);
+            setSearchParams((params) => {
+              params.delete("local");
+              return params;
+            }, { replace: true });
+          }}
+        />
+      )}
+    </>
   );
 
   const reorderNoticeBox = reorderNotice && (
@@ -1096,6 +1249,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     return (
       <div className="ck-page">
         {choosingDialog}
+        {branchPanels}
         <header className="ck-top">
           <div className="ck-top-inner">
             <div className="ck-top-row">
@@ -1112,9 +1266,9 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           <main>
             <h1 className="ck-title" ref={stepTitleRef} tabIndex={-1}>{title}</h1>
 
+            {reorderNoticeBox}
             {step === "pedido" && (
               <>
-                {reorderNoticeBox}
                 {closedNote}
                 <ul className="pc-cart-items">
                   {cart.map((item) => (
@@ -1181,6 +1335,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
 
             {step === "entrega" && (
               <>
+                {!appending && branchBar}
                 <div className="ck-two">
                   <button type="button" className="pc-pick" aria-pressed={orderType === "DELIVERY"} onClick={() => chooseOrderType("DELIVERY")}>A domicilio</button>
                   <button type="button" className="pc-pick" aria-pressed={orderType === "TAKEOUT"} onClick={() => chooseOrderType("TAKEOUT")}>Retirar en el local</button>
@@ -1549,6 +1704,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
   return (
     <div className="pc-page" ref={pageRef} style={{ minHeight: "100vh" }}>
       {choosingDialog}
+      {branchPanels}
       {/* Barra superior: crema translucida y al ancho del contenido */}
       <nav className="pc-nav" style={{
         position: "sticky",
@@ -1742,6 +1898,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
             />
           )}
 
+          {!orderSuccess && !appending && branchBar}
           {reorderNoticeBox}
           {orderSuccess ? (
             activeOrder?.type === "DELIVERY" ? (

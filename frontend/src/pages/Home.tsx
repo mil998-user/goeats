@@ -7,7 +7,7 @@ import { Photo } from "../components/Photo";
 import { SearchBox, SiteFooter, SiteHeader } from "../components/site/SiteChrome";
 import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
 import { TrackDemo } from "../components/site/TrackDemo";
-import { foodNames, getFoods, matchesSearch, money, planMonths, safeImage } from "../components/site/storeRules";
+import { foodNames, getFoods, matchesSearch, money, planMonths, safeImage, servedText } from "../components/site/storeRules";
 import { useStore, useTerms, type Listed, type PromoDish } from "../components/site/useStore";
 import { useAuth } from "../context/AuthContext";
 import { canShop } from "../utils/shopper";
@@ -33,6 +33,7 @@ const RestaurantCard: React.FC<{ item: Listed }> = ({ item: { r, status } }) => 
         <strong>{r.name}</strong>
         {(r.ratingCount ?? 0) > 0 && r.ratingAverage != null && <span className="st-rate"><Star size={15} fill="currentColor" aria-hidden="true" /> {r.ratingAverage.toFixed(1)}</span>}
       </span>
+      {servedText(r) && <span className="st-served">{servedText(r)}</span>}
       <span className="st-soft">{foodNames(r).slice(0, 2).join(", ") || "Restaurante"}</span>
       {status && <span className={`st-status${status.isOpen ? " is-open" : ""}`}>{status.label.replace(" · ", ", ")}</span>}
     </Link>
@@ -73,7 +74,7 @@ export const Home: React.FC = () => {
   }, [dishes]);
 
   const shown = listed.filter(({ r, status }) =>
-    (only !== "open" || status?.isOpen) && (only !== "promo" || r.promoText) && matchesSearch(r, wanted, dishNames.get(r.id)));
+    (only !== "open" || status?.isOpen) && (only !== "promo" || r.promoText) && matchesSearch(r, wanted, [r.servedBy || "", ...(dishNames.get(r.id) || [])]));
   const search = (text: string) => {
     setParams(text ? { q: text } : {}, { preventScrollReset: true });
     setOnly("all");

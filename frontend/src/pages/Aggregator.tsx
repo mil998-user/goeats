@@ -8,7 +8,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../utils/api";
 import { useLive } from "../hooks/useLive";
 import { usePlace } from "../hooks/usePlace";
-import { nearbyOnly } from "../utils/nearby";
+import { servedText } from "../components/site/storeRules";
+import { useNow } from "../hooks/useNow";
+import { onePerBrand } from "../utils/nearby";
 import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
 import {
   Heart,
@@ -70,6 +72,11 @@ interface PublicRestaurant {
 }
 
 interface AugmentedRestaurant extends PublicRestaurant {
+  brandId?: number;
+  brandName?: string | null;
+  servedBy?: string;
+  places?: number;
+  km?: number | null;
   coverImage: string;
   category: string;
   categories?: Array<{ id: number; name: string }>;
@@ -166,7 +173,8 @@ export const Aggregator: React.FC = () => {
   const place = usePlace();
   const [everywhere, setEverywhere] = useState<{ list: AugmentedRestaurant[]; maxKm: number }>({ list: [], maxKm: 0 });
   // Only the ones that deliver at the place the person chose
-  const restaurants = useMemo(() => nearbyOnly(everywhere.list, place, everywhere.maxKm), [everywhere, place]);
+  const now = useNow();
+  const restaurants = useMemo(() => onePerBrand(everywhere.list, place, everywhere.maxKm, now), [everywhere, place, now]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -509,7 +517,9 @@ export const Aggregator: React.FC = () => {
 
   // Tarjeta unica de restaurante para todas las secciones: la foto manda y solo lleva datos reales
   const renderCard = (rest: AugmentedRestaurant, opts: { keyPrefix: string; badge?: string; stat?: string }) => {
-    const isFav = favorites.includes(rest.id);
+    // The brand is the favorite, whichever place serves today
+    const favId = rest.brandId ?? rest.id;
+    const isFav = favorites.includes(favId);
     const badge = opts.badge ?? rest.promoText;
     return (
       <Link to={`/r/${rest.slug}`} key={`${opts.keyPrefix}-${rest.id}`} className="gx-card">
@@ -525,7 +535,7 @@ export const Aggregator: React.FC = () => {
             <button
               type="button"
               className={`gx-fav${isFav ? " is-on" : ""}`}
-              onClick={(e) => toggleFavorite(rest.id, e)}
+              onClick={(e) => toggleFavorite(favId, e)}
               aria-label={isFav ? "Quitar de favoritos" : "Agregar a favoritos"}
             >
               <Heart size={18} fill={isFav ? "currentColor" : "none"} />
@@ -545,6 +555,7 @@ export const Aggregator: React.FC = () => {
             <h3 className="gx-name">{rest.name}</h3>
             {(rest.ratingCount ?? 0) > 0 && <StarAverage average={rest.ratingAverage} count={rest.ratingCount} />}
           </div>
+          {servedText(rest) && <p className="gx-served">{servedText(rest)}</p>}
           <div className="gx-meta-row">
             <p className="gx-meta">{opts.stat ? `${opts.stat} · ${rest.category}` : rest.category}</p>
             <OpenBadge hours={rest.openingHours} />

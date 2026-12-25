@@ -16,6 +16,7 @@ export interface Branch {
   isCentral: boolean;
   reviewNote: string | null;
   withoutPromo: boolean;
+  ownListing: boolean; // Its own card, not together with the brand
   managers: string[];
 }
 

@@ -16,6 +16,12 @@ export interface PublicRestaurant {
   mapLatitude?: number | null;
   mapLongitude?: number | null;
   openingHours?: string | null;
+  // Places of the same brand share a card, see onePerBrand
+  brandId?: number;
+  brandName?: string | null;
+  servedBy?: string;
+  places?: number;
+  km?: number | null;
   ordersThisWeek?: number;
   ratingAverage?: number | null;
   ratingCount?: number;
@@ -31,6 +37,10 @@ export interface CourierTerms {
   freeOrders: number;
   maxOrders: number;
 }
+
+// Under the name of a brand with several places: who serves this person
+export const servedText = ({ places = 1, servedBy, km }: Pick<PublicRestaurant, "places" | "servedBy" | "km">) =>
+  places < 2 ? "" : km == null ? `${places} locales` : `Te atiende: ${servedBy}, a ${km.toFixed(1)}\u00a0km`;
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 export const money = (value: number) => `$${value.toFixed(2)}`;

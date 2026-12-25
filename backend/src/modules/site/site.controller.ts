@@ -30,32 +30,36 @@ async function findPromoDishes(now: Date, only?: number[]) {
     },
     select: {
       id: true, name: true, price: true, promoPrice: true, plusPromoPrice: true, promoEndsAt: true, stockLimit: true,
-      menuItem: { select: { id: true } },
+      menuItem: { select: { id: true, sourceId: true, category: { select: { restaurant: { select: { id: true, parentId: true, ownListing: true } } } } } },
     },
+    orderBy: { id: "asc" },
   });
   const active = variants.filter((variant) => isPromoActive(variant, now));
   const left = await getLeftToday(prisma, active);
 
   // One card per dish, with its best discount; the biggest discounts go first
   const saving = (v: (typeof active)[number]) => 1 - (v.promoPrice as number) / v.price;
+  // The places shown together as one brand count as one, and so does a dish they all have
+  const brandOf = ({ menuItem: { category: { restaurant } } }: (typeof active)[number]) => (restaurant.parentId && !restaurant.ownListing ? restaurant.parentId : restaurant.id);
+  const dishOf = (variant: (typeof active)[number]) => (brandOf(variant) === variant.menuItem.category.restaurant.id ? variant.menuItem.id : variant.menuItem.sourceId ?? variant.menuItem.id);
   const best = new Map<number, (typeof active)[number]>();
   for (const variant of active) {
     if (left.get(variant.id) === 0) continue;
-    const other = best.get(variant.menuItem.id);
-    if (!other || saving(variant) > saving(other)) best.set(variant.menuItem.id, variant);
+    const other = best.get(dishOf(variant));
+    if (!other || saving(variant) > saving(other)) best.set(dishOf(variant), variant);
   }
 
   // The pictures are heavy: they are only read for the dishes that may be shown
   const ranked = [...best.values()].sort((a, b) => saving(b) - saving(a)).slice(0, MAX_DISHES * 5);
   const owners = await prisma.menuItem.findMany({
     where: { id: { in: ranked.map((v) => v.menuItem.id) } },
-    select: { id: true, name: true, category: { select: { restaurant: { select: { id: true, name: true, slug: true, openingHours: true } } } } },
+    select: { id: true, name: true, category: { select: { restaurant: { select: { id: true, name: true, slug: true, openingHours: true, ownListing: true, parent: { select: { name: true } } } } } } },
   });
   const byId = new Map(owners.map((dish) => [dish.id, dish]));
   const perRestaurant = new Map<number, number>();
   const chosen = ranked.filter((variant) => {
-    const restaurantId = byId.get(variant.menuItem.id)?.category.restaurant.id;
-    if (!restaurantId) return false;
+    if (!byId.has(variant.menuItem.id)) return false;
+    const restaurantId = brandOf(variant);
     const count = perRestaurant.get(restaurantId) ?? 0;
     perRestaurant.set(restaurantId, count + 1);
     return count < MAX_PER_RESTAURANT;
@@ -65,8 +69,9 @@ async function findPromoDishes(now: Date, only?: number[]) {
 
   return chosen.map((variant) => {
     const dish = byId.get(variant.menuItem.id)!;
+    const { parent, ownListing, ...place } = dish.category.restaurant;
     const { price, regularPrice, plusPrice, promoEndsAt } = toSaleVariant(variant, { now });
-    return { id: dish.id, name: dish.name, variantName: variant.name, image: imageById.get(dish.id) ?? null, price, regularPrice, plusPrice, promoEndsAt, restaurant: dish.category.restaurant };
+    return { id: dish.id, name: dish.name, variantName: variant.name, image: imageById.get(dish.id) ?? null, price, regularPrice, plusPrice, promoEndsAt, restaurant: { ...place, name: (!ownListing && parent?.name) || place.name } };
   });
 }
 
