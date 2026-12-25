@@ -92,6 +92,12 @@ export const LocalTab: React.FC<{ form: LocalForm; set: SetLocal; central: Centr
         </Field>
       </Block>
 
+      {!central && (
+        <Block title="Cajas y combos" text="Actívalo si vendes cajas que el cliente arma, como las de sushi, combos, o platos de ciertos días y horas.">
+          <SwitchRow title="Mostrar estas opciones en Menú" text="Si lo apagas, desaparecen de Menú. Los platos que ya las usan se siguen vendiendo igual." checked={form.menuExtras} onChange={(menuExtras) => set({ menuExtras })} />
+        </Block>
+      )}
+
       {!central && <BirthdaySettings rules={form.birthdayGift} onChange={(birthdayGift) => set({ birthdayGift })} />}
 
       <Block title="Preguntas frecuentes" text="Responde lo que siempre te preguntan: parqueo, mascotas, alergias.">

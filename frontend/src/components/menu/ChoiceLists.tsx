@@ -15,7 +15,7 @@ import "../../styles/choice-lists.css";
 type Draft = { id?: number; name: string; description: string; kind: string; isSpicy: boolean; adultsOnly: boolean; price: string; picture?: string | null; image?: string };
 const EMPTY: Draft = { name: "", description: "", kind: "", isSpicy: false, adultsOnly: false, price: "" };
 const loadLists = (): Promise<ChoiceList[]> => apiRequest("/menu/lists").then((res) => res.lists);
-const SUGGESTED = ["Variedades", "Bebidas"];
+const SUGGESTED = ["Rollos", "Bebidas"];
 
 // What the dishes let choose, written once: varieties of sushi, drinks. Each place says what it ran out of
 export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) => {
@@ -77,7 +77,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
   const missing = SUGGESTED.filter((name) => !lists.some((entry) => entry.name.toLowerCase() === name.toLowerCase()));
   return (
     <section className="adm chl">
-      <p className="chl-intro">Escribe aquí una sola vez lo que varios platos dejan elegir, como las variedades de sushi o las gaseosas. Después, en cada plato, dices de qué lista se elige.</p>
+      <p className="chl-intro">Escribe aquí una sola vez lo que varios platos dejan elegir, como los rollos de sushi o las gaseosas. Después, en cada plato, dices de qué lista se elige.</p>
       <div className="chl-tabs">
         {lists.map((entry) => (
           <button key={entry.id} type="button" className="adm-btn" aria-pressed={entry.id === list?.id} onClick={() => setOpenId(entry.id)}>{entry.name}</button>
@@ -107,7 +107,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
           {list.choices.length === 0 && <p className="adm-empty">Esta lista está vacía.</p>}
           {kinds.map((kind) => (
             <div key={kind} className="chl-kind">
-              {kinds.length > 1 && <h3>{kind || "Sin tipo"}</h3>}
+              {kinds.length > 1 && <h3>{kind || "Sin categoría"}</h3>}
               <ul>
                 {list.choices.filter((choice) => (choice.kind || "") === kind).map((choice) => (
                   <li key={choice.id} className={choice.soldOut ? "is-out" : undefined}>
@@ -153,7 +153,7 @@ export const ChoiceLists: React.FC<{ onChange: () => void }> = ({ onChange }) =>
                 <textarea className="input-field" rows={2} maxLength={200} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
               </Field>
               <div className="adm-form is-two">
-                <Field label="Tipo (opcional)" hint="Agrupa la lista: Tempura, Fríos.">
+                <Field label="Categoría (opcional)" hint="Agrupa la lista: Tempura, Fríos, Clásicos.">
                   <input className="input-field" maxLength={30} list="chl-kinds" value={draft.kind} onChange={(e) => set({ kind: e.target.value })} />
                   <datalist id="chl-kinds">{kinds.filter(Boolean).map((kind) => <option key={kind} value={kind} />)}</datalist>
                 </Field>

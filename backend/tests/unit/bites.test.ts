@@ -49,3 +49,36 @@ test("revisa lo que escribe el restaurante", () => {
   const [drink] = cleanGroups([{ name: "Bebida", required: true, max: 1, choices: [], listId: 5 }]) as unknown as Record<string, unknown>[];
   assert.deepEqual(drink, { name: "Bebida", required: true, max: 1, choices: [], listId: 5 });
 });
+
+// Boxes of sushi: every roll that is chosen brings its 5 bites, and only what is left over is repeated
+const BOX = { ...ROLLS, name: "Rollos", different: true, sizes: [{ portion: 1, units: 5, max: 1 }, { portion: 2, units: 15, max: 3 }, { portion: 3, units: 20, max: 3 }, { portion: 4, units: 50, max: 5 }] };
+const MENU = ["Dorime", "Tako", "Oni", "Matsu", "Sake"].map((name) => ({ name, price: 0 })).concat([{ name: "Golden Sake", price: 1 }]);
+const box = (portion: number, rolls: Record<string, number>, menu: { name: string; price: number; soldOut?: boolean }[] = MENU) =>
+  resolveChoices(expandOptions(JSON.stringify({ groups: [BOX] }), portion, new Map([[4, menu]])), portion, "Caja", Object.entries(rolls).map(([name, units]) => ({ group: "Rollos", name, units })));
+
+test("la caja de 15 lleva 3 rollos diferentes, con 5 bocados de cada uno", () => {
+  assert.equal(box(2, { Dorime: 5, Tako: 5, "Golden Sake": 5 }).extra, 1);
+  assert.equal(box(1, { "Golden Sake": 5 }).extra, 1);
+  for (const wrong of [{ Dorime: 15 }, { Dorime: 10, Tako: 5 }]) assert.throws(() => box(2, wrong), /elige 3 diferentes, con 5 bocados de cada elección/);
+  assert.throws(() => box(2, { Dorime: 3, Tako: 4, Oni: 8 }), /de 5 en 5/);
+});
+
+test("en las cajas grandes se eligen todos y lo que sobra se repite, con un solo recargo", () => {
+  assert.equal(box(3, { Dorime: 5, Tako: 5, "Golden Sake": 10 }).extra, 1);
+  assert.throws(() => box(3, { Dorime: 10, Tako: 10 }), /elige 3 diferentes/);
+  assert.equal(box(4, { Dorime: 10, Tako: 10, Oni: 10, Matsu: 15, Sake: 5 }).choices.length, 5);
+  assert.throws(() => box(4, { Dorime: 20, Tako: 10, Oni: 10, Matsu: 10 }), /elige 5 diferentes/);
+});
+
+test("si casi todo se agotó, basta con los rollos que quedan", () => {
+  const two = MENU.map((roll) => ({ ...roll, soldOut: !["Dorime", "Tako"].includes(roll.name) }));
+  assert.equal(box(2, { Dorime: 10, Tako: 5 }, two).choices.length, 2);
+  assert.throws(() => box(2, { Dorime: 15 }, two), /elige 2 diferentes/);
+});
+
+test("el restaurante guarda la regla solo en lo que se reparte", () => {
+  const [saved] = cleanGroups([BOX]) as { different?: boolean }[];
+  assert.equal(saved.different, true);
+  assert.equal("different" in (cleanGroups([ROLLS]) as object[])[0], false);
+  assert.equal("different" in (cleanGroups([{ name: "Bebida", required: true, max: 1, choices: [], listId: 5, different: true }]) as object[])[0], false);
+});

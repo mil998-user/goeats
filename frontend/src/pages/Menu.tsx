@@ -73,6 +73,8 @@ export const Menu: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"dishes" | "lists">("dishes");
   const [lists, setLists] = useState<ChoiceList[]>([]);
+  // Boxes, combos and hours: only for whoever switched them on in Ajustes, and in the dishes that already use them
+  const [extras, setExtras] = useState(false);
 
   // Active view states
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
@@ -91,7 +93,10 @@ export const Menu: React.FC = () => {
       if (!quiet) setLoading(true);
       const catRes = await apiRequest("/menu/categories?includeHidden=true");
       setCategories(catRes.categories || []);
-      setLists((await apiRequest("/menu/lists")).lists);
+      const own = await apiRequest("/menu/lists");
+      setLists(own.lists);
+      setExtras(own.extras === true);
+      if (!own.extras) setView("dishes");
       if (catRes.categories && catRes.categories.length > 0 && !selectedCategoryId) {
         setSelectedCategoryId((chosen) => chosen ?? catRes.categories[0].id);
       }
@@ -362,10 +367,10 @@ export const Menu: React.FC = () => {
 
       <PromoNotice inMenu />
 
-      <div className="menu-views" role="group" aria-label="Qué quieres ver">
+      {extras && <div className="menu-views" role="group" aria-label="Qué quieres ver">
         <button type="button" aria-pressed={view === "dishes"} onClick={() => setView("dishes")}>Platos</button>
-        <button type="button" aria-pressed={view === "lists"} onClick={() => setView("lists")}>Variedades y bebidas</button>
-      </div>
+        <button type="button" aria-pressed={view === "lists"} onClick={() => setView("lists")}>Listas para elegir</button>
+      </div>}
       {view === "lists" && <ChoiceLists onChange={() => loadMenuData(true)} />}
 
       <div className="menu-layout" style={{
@@ -683,29 +688,29 @@ export const Menu: React.FC = () => {
                 />
                 El cliente puede escribir una nota para cocina (apágalo en bebidas)
               </label>
-              <ComboEditor
+              {(extras || (editingItem.includes?.length ?? 0) > 0) && <ComboEditor
                 includes={editingItem.includes || []}
                 lists={lists}
                 products={categories.flatMap((category) => category.items.filter((dish) => dish.id !== editingItem.id).flatMap((dish) => dish.variants
                   .filter((variant) => readIncludes(variant.options).length === 0 && !readGroups(variant.options, variant.id).some((group) => group.required || group.sizes))
                   .map((variant) => ({ id: variant.id, category: category.name, name: ["unidad", "normal"].includes(variant.name.toLowerCase()) ? dish.name : `${dish.name} (${variant.name})` }))))}
                 onChange={(includes) => setEditingItem({ ...editingItem, includes })}
-              />
+              />}
               <DishGroupsEditor
                 groups={editingItem.groups || []}
                 portions={editingItem.id ? editingItem.variants || [] : [{ id: 0, name: newItemPortion.trim() || "Normal" }]}
-                lists={lists}
+                lists={extras || editingItem.groups?.some((group) => group.listId) ? lists : []}
                 copyFrom={categories
                   .flatMap((category) => category.items)
                   .map((dish) => ({ id: dish.id, name: dish.name, groups: groupsToDraft(dish.variants[0]?.options).map((group) => ({ ...group, portions: undefined, sizes: group.sizes && [] })) }))
                   .filter((dish) => dish.groups.length > 0 && dish.id !== editingItem.id)}
                 onChange={(groups) => setEditingItem({ ...editingItem, groups })}
               />
-              <SaleRulesEditor rules={editingItem.rules || {}} onChange={(rules) => setEditingItem({ ...editingItem, rules })} />
-              <label className="set-switch menu-adults">
+              {(extras || Object.keys(editingItem.rules || {}).length > 0) && <SaleRulesEditor rules={editingItem.rules || {}} onChange={(rules) => setEditingItem({ ...editingItem, rules })} />}
+              {(extras || editingItem.adultsOnly) && <label className="set-switch menu-adults">
                 <span>Lleva alcohol: solo para mayores de 18. Al entregar se pide la cédula.</span>
                 <input type="checkbox" role="switch" checked={!!editingItem.adultsOnly} onChange={(e) => setEditingItem({ ...editingItem, adultsOnly: e.target.checked })} />
-              </label>
+              </label>}
               {!editingItem.id && (
                 <div className="mobile-column-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div className="input-group">

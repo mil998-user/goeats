@@ -58,6 +58,7 @@ export interface OptionGroup {
   listId?: number;
   sizes?: { portion: number; units: number; max: number }[];
   step?: number; // chosen five by five
+  different?: boolean; // every choice that fits has to be made; only what is left over is repeated
   unitName?: string;
   // As it comes to sell: the bites of this portion
   units?: number;
@@ -113,9 +114,25 @@ export const sumChoices = (choices: DishChoice[] | undefined) => (choices || [])
 export const sumUnits = (group: OptionGroup, choices: DishChoice[] | undefined) =>
   (choices || []).reduce((sum, choice) => sum + (choice.group === group.name ? choice.units ?? 0 : 0), 0);
 
+// How many different ones a box takes: "3 rollos". With almost everything sold out, the ones that are left
+export const differentChoices = ({ units = 0, step = 1, max, choices }: OptionGroup) => Math.min(max, units / step, choices.filter((choice) => !choice.soldOut).length);
+
+export const countPicked = (group: OptionGroup, choices: DishChoice[] | undefined) => (choices || []).filter((choice) => choice.group === group.name).length;
+
+// The box after touching a roll: it enters with its bites or leaves. With only one to choose, it takes the whole box
+export function touchChoice(group: OptionGroup, choices: DishChoice[], { name, price }: GroupChoice): DishChoice[] {
+  const { units: total = 0, step = 1 } = group;
+  const wanted = differentChoices(group);
+  const others = choices.filter((choice) => choice.group !== group.name || choice.name !== name);
+  if (others.length < choices.length) return others;
+  const entry = { group: group.name, name, price, units: wanted === 1 ? total : step };
+  if (wanted === 1) return [...choices.filter((choice) => choice.group !== group.name), entry];
+  return countPicked(group, choices) < wanted ? [...choices, entry] : choices;
+}
+
 // Name of the first group that is not complete: a required one without a choice, or bites left to share out
 export const getMissingGroup = (groups: OptionGroup[], choices: DishChoice[] | undefined) =>
-  groups.find((group) => (group.units ? sumUnits(group, choices) !== group.units : group.required && !(choices || []).some((choice) => choice.group === group.name)))?.name ?? null;
+  groups.find((group) => (group.units ? sumUnits(group, choices) !== group.units || (!!group.different && countPicked(group, choices) < differentChoices(group)) : group.required && !(choices || []).some((choice) => choice.group === group.name)))?.name ?? null;
 
 // Two lines of the cart are the same only with the same portion and the same choices
 export const lineKey = (variantId: number, choices?: DishChoice[]) =>

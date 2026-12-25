@@ -62,6 +62,7 @@ export interface OptionGroup {
   // Bites to share out, by portion: "20 bocados, hasta 3 variedades"
   sizes?: { portion: number; units: number; max: number }[];
   step?: number; // they are chosen five by five
+  different?: boolean; // all the choices that fit have to be made, and only what is left over is repeated
   unitName?: string;
   // As sent to the screens: the bites of this portion
   units?: number;
@@ -180,7 +181,7 @@ export function cleanGroups(value: unknown): OptionGroup[] | string {
       if (entry.sizes !== undefined) {
         const sizes = cleanSizes(entry, name);
         if (typeof sizes === "string") return sizes;
-        Object.assign(group, sizes, { required: true });
+        Object.assign(group, sizes, { required: true }, entry.different === true && { different: true });
       }
       groups.push(group);
       continue;
@@ -274,13 +275,19 @@ export function resolveChoices(raw: string | null | undefined, variantId: number
 }
 
 // The bites have to add up to the ones of the portion, five by five
-function checkUnits({ units: total = 0, step = 1, unitName = "unidades" }: OptionGroup, picked: { units: number }[], dish: string) {
+function checkUnits(group: OptionGroup, picked: { units: number }[], dish: string) {
+  const { units: total = 0, step = 1, unitName = "unidades" } = group;
   if (picked.some(({ units }) => !Number.isInteger(units) || units <= 0 || units % step !== 0)) {
     throw new Error(`En ${dish}, los ${unitName} se eligen de ${step} en ${step}.`);
   }
   const sum = picked.reduce((all, { units }) => all + units, 0);
   if (sum !== total) throw new Error(`${dish} trae ${total} ${unitName} y elegiste ${sum}.`);
+  const wanted = differentChoices(group);
+  if (group.different && picked.length < wanted) throw new Error(`En ${dish} elige ${wanted} diferentes, con ${step} ${unitName} de cada elección.`);
 }
+
+// How many different ones a box takes. With almost everything sold out, the ones that are left
+export const differentChoices = ({ units = 0, step = 1, max, choices }: OptionGroup) => Math.min(max, units / step, choices.filter((choice) => !choice.soldOut).length);
 
 const sumChoices = (choices: DishChoice[]) => Math.round(choices.reduce((sum, choice) => sum + choice.price, 0) * 100) / 100;
 

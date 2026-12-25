@@ -37,8 +37,11 @@ export const getLists = handle(async (_req, res, restaurantId) => {
     select: { id: true, name: true, restaurantId: true, choices: { orderBy: { id: "asc" }, select: choiceFields(restaurantId) } },
   });
   const pictures = await withPicture(prisma, lists.map(({ id }) => id));
+  const place = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { menuExtras: true, parent: { select: { menuExtras: true } } } });
   res.json({
     success: true,
+    // The branches sell the menu of the central: its choice is theirs
+    extras: (place?.parent ?? place)?.menuExtras === true,
     lists: lists.map(({ restaurantId: owner, choices, ...list }) => ({
       ...list,
       fromCentral: owner !== restaurantId,

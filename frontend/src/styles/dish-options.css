@@ -39,6 +39,26 @@
 .dop-bites .is-out > :is(img, strong, p) { opacity: 0.45; }
 .dop-bites .is-on .dop-qty { border-color: var(--text-primary); }
 .dop-bites .dop-qty button { height: 44px; }
+/* La caja de rollos: se toca un rollo y entra con sus bocados */
+.dop-rolls { clear: both; margin: 0; padding: 0; list-style: none; }
+.dop-rolls button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 80px; padding: 10px 0; border: none; border-bottom: 1px solid var(--po-line); background: none; color: var(--text-primary); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.dop-rolls button > span { flex: 1; min-width: 0; }
+.dop-rolls strong { display: block; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.dop-rolls strong svg { margin-left: 6px; vertical-align: -2px; color: var(--brand-red); }
+.dop-rolls em { margin-left: 8px; white-space: nowrap; font-size: 14px; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dop-rolls img { flex: none; width: 60px; height: 60px; object-fit: contain; }
+.dop-rolls small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.dop-rolls b { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; }
+.dop-rolls i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--po-line); border-radius: 50%; }
+.dop-rolls button[aria-pressed="true"] i { border-color: var(--text-primary); background: var(--text-primary); color: #ffffff; }
+.dop-rolls button:disabled { cursor: not-allowed; }
+.dop-rolls button:disabled > * { opacity: 0.45; }
+.dop-rest { margin-top: 18px; padding: 14px 16px 6px; border: 1px solid var(--po-line); border-left: 4px solid var(--brand-yellow, #ffc928); border-radius: var(--r-ctl); }
+.dop-rest h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800 !important; line-height: 1.35; }
+.dop-rest ul { margin: 0; padding: 0; list-style: none; }
+.dop-rest li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 16px; }
+.dop-rest li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dop-rest .dop-qty button { height: 44px; }
 .dop-progress { flex: 1 0 100%; display: grid; gap: 6px; font-size: 15px; font-weight: 700; }
 .dop-progress progress { width: 100%; height: 6px; border: none; border-radius: 3px; overflow: hidden; appearance: none; background: var(--po-line); }
 .dop-progress progress::-webkit-progress-bar { background: var(--po-line); }

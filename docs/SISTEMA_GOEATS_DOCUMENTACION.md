@@ -2490,9 +2490,11 @@ Pruebas: `backend/tests/api/registro.test.mjs`.
 
 Primera de cuatro entregas para restaurantes de sushi. El primero es Maku Sushi.
 
-- **Listas del restaurante** (Menú, "Variedades y bebidas"): se escribe una sola vez lo que varios platos dejan elegir. Cada opción tiene nombre, descripción, tipo, picante, precio extra y foto. Hasta 20 listas de 60 opciones. Tablas `ChoiceList` y `ListChoice`, migración `20270102090000_listas_de_opciones`.
+- **Listas del restaurante** (Menú, "Listas para elegir"): se escribe una sola vez lo que varios platos dejan elegir. Cada opción tiene nombre, descripción, tipo, picante, precio extra y foto. Hasta 20 listas de 60 opciones. Tablas `ChoiceList` y `ListChoice`, migración `20270102090000_listas_de_opciones`.
 - **Agotado**: lo marca cada local (`ChoiceSoldOut`) y dura hasta que alguien lo quita. La sucursal usa las listas de la central: no las edita, solo marca lo que se le terminó.
-- **En el plato**, un grupo puede salir de una lista (`listId`). Si trae bocados, cada porción dice cuántos trae y cuántas opciones distintas acepta (`sizes`), y de cuántos en cuántos se eligen (`step`). Se admiten menos variedades que el máximo.
+- **En el plato**, un grupo puede salir de una lista (`listId`). Si trae bocados, cada porción dice cuántos trae y cuántas opciones distintas acepta (`sizes`), y de cuántos en cuántos se eligen (`step`). Un grupo normal admite menos opciones que el máximo; una caja no (ver abajo).
+- **Caja para armar** (`different` en el grupo): la categoría (Tempura, Fríos, Clásicos) se abre y se tocan sus rollos; se pueden elegir varios de la misma o mezclar. Cada rollo entra con sus 5 bocados y hay que elegir todos los que caben. Si la caja trae más bocados que rollos × 5, lo que sobra se completa repitiendo, de 5 en 5, los ya elegidos. Si se agotó casi todo, basta con los que quedan (`differentChoices`).
+- **Es un adicional** (`Restaurant.menuExtras`, Ajustes, Mi local, "Cajas y combos"): apagado, en Menú no salen listas, combos, horarios ni la marca de alcohol, salvo en los platos que ya los usan. Lo decide la central. No cambia lo que se vende. Migración `20270106090000_extras_del_menu`, que lo enciende a quien ya tenía listas.
 - **El precio extra se suma una sola vez** por variedad especial, sin importar los bocados.
 - **El cliente reparte los bocados** en `DishOptionsDialog`: es el mismo cuadro en la carta, la mesa, la caja y el mesero. En la carta sin pedido se ve con "Ver qué puedes elegir".
 - **El servidor revisa** cada pedido: total de bocados, máximo de variedades, de cuántos en cuántos y agotados (`utils/dishOptions.ts` y `utils/choiceLists.ts`). Lo elegido se guarda en `OrderItem.choices` con `units`.

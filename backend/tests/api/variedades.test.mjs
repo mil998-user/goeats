@@ -125,3 +125,32 @@ test("una lista en uso no se borra; una libre sí", opts, async () => {
   const free = ok(await mine("POST", "/menu/lists", { name: "Salsas" }), 201).list.id;
   ok(await mine("DELETE", `/menu/lists/${free}`));
 });
+
+test("en una caja cada rollo trae 5 bocados y hay que elegir todos los que caben", opts, async () => {
+  for (const [name, price] of [["Oni", 0], ["Matsu", 0], ["California Especial", 1]]) ok(await mine("POST", `/menu/lists/${rolls}/choices`, { name, price }), 201);
+  const categoryId = ok(await mine("POST", "/menu/categories", { name: "Cajas" }), 201).category.id;
+  const box = ok(await mine("POST", "/menu/items", { name: "Caja", categoryId }), 201).menuItem.id;
+  const portion = async (name, price) => ok(await mine("POST", "/menu/variants", { menuItemId: box, name, price }), 201).variant.id;
+  const [fifteen, big] = [await portion("15 bocados", 12.75), await portion("20 bocados", 14.75)];
+  ok(await mine("PUT", `/menu/items/${box}`, { groups: [{ name: "Rollos", different: true, required: true, max: 1, choices: [], listId: rolls, step: 5, unitName: "bocados", sizes: [{ portion: fifteen, units: 15, max: 3 }, { portion: big, units: 20, max: 3 }] }] }));
+  const roll = (name, units = 5) => ({ group: "Rollos", name, units });
+  const total = async (variant, ...rolls) => ok(await sell(central, variant, rolls), 201).order.total;
+  assert.equal(await total(fifteen, roll("Dorime"), roll("Tako"), roll("Oni")), 12.75);
+  assert.equal(await total(fifteen, roll("Dorime"), roll("Golden Sake"), roll("California Especial")), 14.75, "dos especiales");
+  assert.equal(await total(big, roll("Dorime"), roll("Tako"), roll("Golden Sake", 10)), 15.75, "la que se repite suma una vez");
+  const repeated = await sell(central, fifteen, [roll("Dorime", 10), roll("Tako")]);
+  assert.deepEqual([repeated.status, repeated.json.message], [400, "En Caja elige 3 diferentes, con 5 bocados de cada elección."]);
+  assert.equal((await sell(central, fifteen, [roll("Dorime", 3), roll("Tako", 4), roll("Oni", 8)])).status, 400);
+  // The branch sells with the same rule
+  const copy = ok(await at(branch.id, "GET", "/menu/categories")).categories.flatMap((c) => c.items).find((i) => i.name === "Caja").variants.find((v) => v.name === "15 bocados");
+  assert.equal((await sell(branch.id, copy.id, [roll("Dorime", 15)])).status, 400);
+  ok(await sell(branch.id, copy.id, [roll("Dorime"), roll("Tako"), roll("Matsu")]), 201);
+});
+
+test("las cajas y los combos salen en Menú solo si el restaurante los activa, y valen en sus locales", opts, async () => {
+  const shown = async (id, who = owner) => ok(await at(id, "GET", "/menu/lists", undefined, who)).extras;
+  assert.deepEqual([await shown(central), await shown(stranger.restaurantId, stranger)], [false, false]);
+  assert.equal((await mine("PUT", `/restaurants/${central}`, { menuExtras: "si" })).status, 400);
+  ok(await mine("PUT", `/restaurants/${central}`, { menuExtras: true }));
+  assert.deepEqual([await shown(central), await shown(branch.id), await shown(stranger.restaurantId, stranger)], [true, true, false]);
+});

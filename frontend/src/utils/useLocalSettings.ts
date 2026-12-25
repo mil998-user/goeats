@@ -18,6 +18,7 @@ export interface LocalForm {
   description: string;
   promoText: string;
   menuNotice: string;
+  menuExtras: boolean;
   birthdayGift: GiftRules;
   samePriceAsLocal: boolean;
   categoryIds: number[];
@@ -73,6 +74,7 @@ const toForm = (r: any): LocalForm => ({
   description: r.description || "",
   promoText: r.promoText || "",
   menuNotice: r.menuNotice || "",
+  menuExtras: r.menuExtras === true,
   birthdayGift: readGiftRules(r.birthdayGift),
   samePriceAsLocal: r.samePriceAsLocal === true,
   categoryIds: ids(r.categories),

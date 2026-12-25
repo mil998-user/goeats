@@ -89,6 +89,7 @@ model Restaurant {
   promoText                    String?          @db.VarChar(191)
   birthdayGift                 String?          @db.Text // JSON: regalo de cumpleaños y sus condiciones; vale en sus sucursales
   menuNotice                   String?          @db.VarChar(300) // Aviso de la carta: alergias
+  menuExtras                   Boolean          @default(false) // En Menú se ven las listas, las cajas para armar, los combos y los horarios; vale en sus sucursales
   deliveryCommissionPercentage Float            @default(10.0) // % de comisión pactado con el local
   taxRate                      Float            @default(15.0) // IVA que cobra el local; los precios del menú ya lo incluyen
   waiterCallEnabled            Boolean          @default(true) // La mesa puede llamar al mesero desde el QR

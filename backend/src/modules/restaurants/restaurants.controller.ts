@@ -226,6 +226,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
       samePriceAsLocal,
       promoText,
       menuNotice,
+      menuExtras,
       birthdayGift,
       taxRate,
       waiterCallEnabled,
@@ -238,7 +239,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
     } = req.body;
 
     // Restaurant options: only real booleans, and a waiter call wait from 0 to 30 minutes
-    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash]] as const) {
+    for (const [label, value] of [["pedir desde la mesa", qrOrderingEnabled], ["llamado al mesero", waiterCallEnabled], ["pagar antes de comer", payBeforeEating], ["reservas", reservationsEnabled], ["aceptar pedidos en efectivo", autoAcceptCash], ["cajas y combos", menuExtras]] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         return res.status(400).json({ success: false, message: `La opción de ${label} no es válida.` });
       }
@@ -347,6 +348,7 @@ export async function updateRestaurant(req: Request, res: Response, next: NextFu
         faqsJson,
         samePriceAsLocal: typeof samePriceAsLocal === "boolean" ? samePriceAsLocal : undefined,
         menuNotice: menuNotice === undefined ? undefined : menuNotice?.trim() || null,
+        menuExtras,
         birthdayGift: giftText,
         promoText: typeof promoText === "string" ? (promoText.trim() || null) : undefined,
         taxRate,

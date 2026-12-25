@@ -39,7 +39,7 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
   // "20 bocados" already says how many it brings
   const guessUnits = (name: string) => /\d+/.exec(name)?.[0] ?? "";
   const shareOut = (index: number, on: boolean) =>
-    patch(index, on ? { step: 5, unitName: "bocados", portions: undefined, sizes: portions.map(({ id, name }) => ({ portion: id, units: guessUnits(name), max: "1" })) } : { step: undefined, unitName: undefined, sizes: undefined });
+    patch(index, on ? { step: 5, unitName: "bocados", different: true, portions: undefined, sizes: portions.map(({ id, name }) => ({ portion: id, units: guessUnits(name), max: "1" })) } : { step: undefined, unitName: undefined, different: undefined, sizes: undefined });
   const patchSize = (index: number, portion: number, change: { units?: string; max?: string }) => {
     const sizes = groups[index].sizes ?? [];
     const size = { portion, units: "", max: "1", ...sizes.find((entry) => entry.portion === portion), ...change };
@@ -88,6 +88,10 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
                   <input type="text" inputMode="numeric" className="input-field dge-num" aria-label="De cuántos en cuántos" maxLength={2} value={group.step || ""} onChange={(e) => patch(index, { step: Number(e.target.value.replace(/\D/g, "")) })} />
                   en {group.step || "…"}
                 </label>
+                <label>
+                  <input type="checkbox" checked={!!group.different} onChange={(e) => patch(index, { different: e.target.checked || undefined })} />
+                  Debe elegir todas las que caben. Solo lo que sobra se repite
+                </label>
               </div>
               {portions.map((portion) => {
                 const size = group.sizes?.find((entry) => entry.portion === portion.id);
@@ -95,7 +99,7 @@ export const DishGroupsEditor: React.FC<DishGroupsEditorProps> = ({ groups, port
                   <div key={portion.id} className="dge-size" role="group" aria-label={portion.name}>
                     <strong>{portion.name}</strong>
                     <label>trae <input type="text" inputMode="numeric" className="input-field dge-num" aria-label={`Cuántos trae ${portion.name}`} maxLength={3} value={size?.units ?? ""} onChange={(e) => patchSize(index, portion.id, { units: e.target.value.replace(/\D/g, "") })} /></label>
-                    <label>hasta <input type="text" inputMode="numeric" className="input-field dge-num" aria-label={`Cuántas opciones como máximo en ${portion.name}`} maxLength={2} value={size?.max ?? ""} onChange={(e) => patchSize(index, portion.id, { max: e.target.value.replace(/\D/g, "") })} /> distintas</label>
+                    <label>{group.different ? "se eligen" : "hasta"} <input type="text" inputMode="numeric" className="input-field dge-num" aria-label={`Cuántas opciones como máximo en ${portion.name}`} maxLength={2} value={size?.max ?? ""} onChange={(e) => patchSize(index, portion.id, { max: e.target.value.replace(/\D/g, "") })} /> distintas</label>
                   </div>
                 );
               })}
