@@ -313,7 +313,7 @@ export const CustomerProfileView: React.FC = () => {
               )}
             </div>
             <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px" }}>
-              @{username || "usuario"} · Comensal
+              {username?.includes("@") ? username : `@${username || "usuario"}`} · Comensal
             </div>
             <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "4px", display: "flex", alignItems: "center", gap: "5px" }}>
               <Calendar size={13} />
@@ -938,7 +938,7 @@ export const CustomerProfileView: React.FC = () => {
             </div>
 
             <p style={{ fontSize: "13px", color: "var(--text-secondary)", margin: 0, lineHeight: "1.6" }}>
-              Esta acción eliminará de forma permanente tu usuario <strong>@{username}</strong>, tu perfil de cliente y tus preferencias gastronómicas. Ya no podrás iniciar sesión con este correo ni recuperar tu cuenta.
+              Esta acción eliminará de forma permanente tu usuario <strong>{username}</strong>, tu perfil de cliente y tus preferencias gastronómicas. Ya no podrás iniciar sesión con este correo ni recuperar tu cuenta.
             </p>
 
             <div style={{ backgroundColor: "var(--tint-red)", border: "1px solid #f8dedc", borderRadius: "12px", padding: "14px" }}>

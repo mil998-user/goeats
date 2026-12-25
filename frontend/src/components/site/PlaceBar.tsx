@@ -1,14 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { MapPin, Plus, X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { saveDevicePlace, usePlace } from "../../hooks/usePlace";
-import { MAX_SAVED_ADDRESSES, type SavedAddress } from "../../utils/addresses";
-import { apiRequest } from "../../utils/api";
+import type { SavedAddress } from "../../utils/addresses";
 import type { Place } from "../../utils/nearby";
 import { canShop } from "../../utils/shopper";
-import { errorText } from "../../utils/useLoad";
 import { MapPicker } from "../MapPicker";
+import { MyPlaces } from "./MyPlaces";
 import "../../styles/dish-options.css";
 import "../../styles/place.css";
 
@@ -22,6 +20,25 @@ export const PlaceBar: React.FC = () => {
         <MapPin size={20} aria-hidden="true" />
         <span>{place ? <><i>Entregar en </i><strong>{place.address || "tu punto en el mapa"}</strong></> : "¿Dónde te entregamos?"}</span>
         <u>{place ? "Cambiar" : "Elegir"}</u>
+      </button>
+      {open && <PlaceDialog place={place} onClose={() => setOpen(false)} />}
+    </>
+  );
+};
+
+// The pin of the top bars: from any page, where the order goes and the saved places.
+// The staff of a restaurant does not order, so it is not shown to them
+export const PlaceButton: React.FC<{ onOpen?: () => void }> = ({ onOpen }) => {
+  const { user } = useAuth();
+  const place = usePlace();
+  const [open, setOpen] = useState(false);
+  if (user && !canShop(user.role)) return null;
+  const text = user ? "Mis ubicaciones" : "Elegir dónde te entregamos";
+  return (
+    <>
+      <button type="button" className="plc-pin" title={place?.address ? `${text}: ${place.address}` : text} aria-label={text} onClick={onOpen ?? (() => setOpen(true))}>
+        <MapPin size={22} aria-hidden="true" />
+        {!place && <i aria-hidden="true" />}
       </button>
       {open && <PlaceDialog place={place} onClose={() => setOpen(false)} />}
     </>
@@ -47,9 +64,11 @@ interface DialogProps {
   note?: string;
   action?: string;
   onPicked?: (address?: SavedAddress) => void; // With an account, one of its saved places
+  onList?: (list: SavedAddress[]) => void; // Its saved places after a change
 }
-export const PlaceDialog: React.FC<DialogProps> = ({ place, onClose, note = "Verás los restaurantes que llegan ahí.", action = "Ver restaurantes", onPicked }) => {
+export const PlaceDialog: React.FC<DialogProps> = ({ place, onClose, note, action = "Ver restaurantes", onPicked, onList }) => {
   const { user } = useAuth();
+  const hasPlaces = canShop(user?.role);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -61,12 +80,12 @@ export const PlaceDialog: React.FC<DialogProps> = ({ place, onClose, note = "Ver
       <div className="dop-box">
         <div className="dop-head">
           <div>
-            <h2 id="plc-title">¿Dónde te entregamos?</h2>
-            <p>{note}</p>
+            <h2 id="plc-title">{hasPlaces ? "Mis ubicaciones" : "¿Dónde te entregamos?"}</h2>
+            <p>{note ?? (hasPlaces ? "Toca una y verás los restaurantes que llegan ahí." : "Verás los restaurantes que llegan ahí.")}</p>
           </div>
           <button type="button" className="dop-close" aria-label="Cerrar" onClick={onClose}><X size={20} aria-hidden="true" /></button>
         </div>
-        {canShop(user?.role) ? <SavedPlaces onDone={onClose} onPicked={onPicked} /> : <PointOnMap start={place} action={action} onDone={(changed) => { if (changed) onPicked?.(); onClose(); }} />}
+        {hasPlaces ? <MyPlaces onDone={onClose} onPicked={onPicked} onList={onList} /> : <PointOnMap start={place} action={action} onDone={(changed) => { if (changed) onPicked?.(); onClose(); }} />}
       </div>
     </dialog>
   );
@@ -91,62 +110,5 @@ const PointOnMap: React.FC<{ start: Place | null; action: string; onDone: (chang
         </button>
       </div>
     </>
-  );
-};
-
-// With an account the place is one of the saved ones, the same that the order will use
-const SavedPlaces: React.FC<{ onDone: () => void; onPicked?: (address: SavedAddress) => void }> = ({ onDone, onPicked }) => {
-  const { updateUser } = useAuth();
-  const { pathname } = useLocation();
-  const [list, setList] = useState<SavedAddress[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const back = `returnTo=${encodeURIComponent(pathname)}`;
-
-  useEffect(() => {
-    apiRequest("/orders/customer/addresses")
-      .then((res) => setList(res.addresses || []))
-      .catch((err) => setError(errorText(err, "No pudimos cargar tus ubicaciones.")));
-  }, []);
-
-  const choose = async (address: SavedAddress) => {
-    const { id } = address;
-    setBusy(true);
-    setError("");
-    try {
-      const res = await apiRequest(`/orders/customer/addresses/${id}/default`, { method: "POST" });
-      updateUser(res.profile);
-      onPicked?.(address);
-      onDone();
-    } catch (err) {
-      setError(errorText(err, "No se pudo cambiar la ubicación."));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="dop-body plc-list">
-      {error && <p className="plc-error" role="alert">{error}</p>}
-      {!list && !error && <p role="status">Cargando...</p>}
-      {list && list.length > 0 && (
-        <ul>
-          {list.map((a) => (
-            <li key={a.id}>
-              {a.latitude === null || a.longitude === null ? (
-                <Link to={`/customer/location-setup?edit=${a.id}&${back}`}><strong>{a.label}</strong><span>{a.address}</span><u>Marcar en el mapa</u></Link>
-              ) : (
-                <button type="button" disabled={busy} aria-pressed={a.isDefault} onClick={() => { if (!a.isDefault) return choose(a); onPicked?.(a); onDone(); }}>
-                  <strong>{a.label}</strong><span>{a.address}</span>
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {list && list.length < MAX_SAVED_ADDRESSES && (
-        <Link className="plc-new" to={`/customer/location-setup?new=1&${back}`}><Plus size={18} aria-hidden="true" /> Agregar ubicación</Link>
-      )}
-      {list && list.length > 1 && <p>La que elijas queda como tu ubicación principal.</p>}
-    </div>
   );
 };

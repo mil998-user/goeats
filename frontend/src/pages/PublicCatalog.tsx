@@ -18,7 +18,7 @@ import { useLive } from "../hooks/useLive";
 import { useNow } from "../hooks/useNow";
 import { calculateShippingCost, getShippingDistanceKm } from "../utils/shipping";
 import { BranchBar, BranchDialog, type BranchPlace } from "../components/BranchPicker";
-import { PlaceDialog } from "../components/site/PlaceBar";
+import { PlaceButton, PlaceDialog } from "../components/site/PlaceBar";
 import { usePlace } from "../hooks/usePlace";
 import { fitCart } from "../utils/fitCart";
 import { isOpenAt, kmTo, pickPlace } from "../utils/nearby";
@@ -1140,26 +1140,40 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
           }}
         />
       )}
-      {shownPanel === "place" && (
-        <PlaceDialog
-          place={point}
-          note={`Te atiende el local de ${brand.name} más cercano.`}
-          action="Usar esta ubicación"
-          onClose={closePanel}
-          onPicked={(address) => {
-            if (address) applySavedAddress(address);
-            chooseOrderType("DELIVERY");
-            // For the new location the nearest one is looked for again
-            setByHand(false);
-            setServedAt(null);
-            setSearchParams((params) => {
-              params.delete("local");
-              return params;
-            }, { replace: true });
-          }}
-        />
-      )}
     </>
+  );
+
+  // With several places, the location also decides which one serves
+  const placePanel = shownPanel === "place" && (
+    <PlaceDialog
+      place={point}
+      note={brand ? `Te atiende el local de ${brand.name} más cercano.` : canShop(user?.role) ? "Toca la ubicación donde quieres recibir." : "Marca dónde quieres recibir tu pedido."}
+      action="Usar esta ubicación"
+      onClose={closePanel}
+      onList={(list) => {
+        setSavedAddresses(list);
+        // The chosen one may have changed or be gone
+        const now = list.find((a) => a.id === selectedAddressId) ?? list.find((a) => a.isDefault);
+        if (now) return applySavedAddress(now);
+        setSelectedAddressId(null);
+        setDeliveryAddress("");
+        setDeliveryLat(null);
+        setDeliveryLng(null);
+        setDeliveryReference("");
+      }}
+      onPicked={(address) => {
+        if (address) applySavedAddress(address);
+        if (!brand) return;
+        chooseOrderType("DELIVERY");
+        // For the new location the nearest one is looked for again
+        setByHand(false);
+        setServedAt(null);
+        setSearchParams((params) => {
+          params.delete("local");
+          return params;
+        }, { replace: true });
+      }}
+    />
   );
 
   const reorderNoticeBox = reorderNotice && (
@@ -1252,6 +1266,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
       <div className="ck-page">
         {choosingDialog}
         {branchPanels}
+      {placePanel}
         <header className="ck-top">
           <div className="ck-top-inner">
             <div className="ck-top-row">
@@ -1692,6 +1707,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
     <div className="pc-page" ref={pageRef} style={{ minHeight: "100vh" }}>
       {choosingDialog}
       {branchPanels}
+      {placePanel}
       {/* Barra superior: crema translucida y al ancho del contenido */}
       <nav className="pc-nav" style={{
         position: "sticky",
@@ -1721,6 +1737,7 @@ Si sigues, estos platos irán en un pedido nuevo y aparte. Para cambiar el pedid
         </div>
 
         <div style={{ display: "flex", gap: isMobile ? "6px" : "12px", alignItems: "center" }}>
+          {!activeTableId && <PlaceButton onOpen={() => setPanel("place")} />}
           {!isMobile && !activeTableId && (
             <Link to="/plus" style={{
               fontSize: "13px",

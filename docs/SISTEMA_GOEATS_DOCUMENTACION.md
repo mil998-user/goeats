@@ -2474,3 +2474,14 @@ Ninguna pantalla muestra ya un mapa de Google. Todos usan datos de OpenStreetMap
 
 Hay que conservar los créditos de la esquina del mapa: la licencia de los datos los exige.
 Pruebas: `frontend/tests/map.test.mjs`.
+
+## Entrar con correo o cédula, y ubicaciones desde la barra (25/12/2026)
+
+**Registro del cliente**: ya no inventa un nombre de usuario. Son 3 pasos: identificación, datos con contraseña, y dónde recibe. La cuenta nace con esa ubicación como principal (`place` en `POST /api/auth/register-customer`), así que al entrar ya ve los restaurantes que le llegan. Quien se registra desde la mesa de un local no pasa por el paso del mapa. El motorizado y el restaurante conservan su nombre de usuario.
+
+**Ingreso**: todas las cuentas, también las de antes, entran con su correo, su cédula, su pasaporte o su usuario (`modules/auth/account.ts`). Lo mismo sirve para recuperar la contraseña. En `User.username` del cliente nuevo queda su correo. Los intentos fallidos se cuentan por cuenta: cambiar entre correo y cédula no da más intentos.
+
+**Ícono de ubicación** (`PlaceButton`): está en la barra de la portada, la lista de restaurantes, la carta y el panel del cliente. Con cuenta abre "Mis ubicaciones" (`MyPlaces`) para elegir, agregar, cambiar y borrar, hasta 5. Sin cuenta marca un punto que se guarda solo en ese aparato. El punto rojo avisa que falta elegir. El personal del restaurante no lo ve.
+
+Los campos de una ubicación son una sola pieza (`PlaceFields`): registro, ventana y pago del pedido.
+Pruebas: `backend/tests/api/registro.test.mjs`.

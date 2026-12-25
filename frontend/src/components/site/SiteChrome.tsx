@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Menu, Search, X } from "lucide-react";
 import { BrandLogo } from "../BrandLogo";
+import { PlaceButton } from "./PlaceBar";
 import { useAuth } from "../../context/AuthContext";
 import { IS_APP } from "../../platform/app";
 import { canShop, workPlace } from "../../utils/shopper";
@@ -43,7 +44,7 @@ export const SiteHeader: React.FC<HeaderProps> = ({ action }) => {
   if (IS_APP) {
     return (
       <header className="st-header">
-        <div className="st-wrap st-nav"><Link to="/restaurants" className="st-brand" aria-label="GoEats, ir a restaurantes"><BrandLogo size={32} color="roja" /></Link></div>
+        <div className="st-wrap st-nav"><Link to="/restaurants" className="st-brand" aria-label="GoEats, ir a restaurantes"><BrandLogo size={32} color="roja" /></Link><PlaceButton /></div>
       </header>
     );
   }
@@ -61,6 +62,8 @@ export const SiteHeader: React.FC<HeaderProps> = ({ action }) => {
           {/* With a session open, /login takes each role to its own screen */}
           <Link to={work?.to ?? "/login"} className="st-login" onClick={close}>{work?.label ?? (isAuthenticated ? "Mi cuenta" : "Iniciar sesión")}</Link>
         </nav>
+        {/* The pages for restaurants and couriers do not deliver */}
+        {!action && <PlaceButton />}
         <Link to={button.to} className="st-btn is-small" onClick={close}>
           <span className="st-long">{button.label}</span><span className="st-short">{button.short}</span>
         </Link>

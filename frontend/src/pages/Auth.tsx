@@ -23,6 +23,9 @@ import { roleProblem, type AppId } from "../platform/rules";
 import { thisDevice } from "../platform/session";
 import { IdentityFields } from "../components/auth/IdentityFields";
 import { EMPTY_IDENTITY, getIdentityError, identityPayload, identityParts } from "../utils/identity";
+import { PlaceFields } from "../components/checkout/PlaceFields";
+import { getDevicePlace } from "../hooks/usePlace";
+import { EMPTY_PLACE, getPlaceError, placeLabel, placePayload } from "../utils/addresses";
 import { slugFrom } from "../utils/slug";
 import {
   getEmailError,
@@ -105,12 +108,12 @@ function translateError(message?: string) {
   if (!message) return "No se pudo completar. Intenta de nuevo.";
   if (/username is already taken/i.test(message)) return "Ese nombre de usuario ya está en uso. Prueba con otro.";
   if (/slug is already taken/i.test(message)) return "Ese enlace del restaurante ya está en uso. Prueba con otro.";
-  if (/username and password are required/i.test(message)) return "Escribe tu usuario y tu contraseña.";
+  if (/username and password are required/i.test(message)) return "Escribe tu correo o tu cédula, y tu contraseña.";
   return message;
 }
 
 type Role = "customer" | "driver" | "restaurant";
-type StepId = "role" | "identity" | "personal" | "vehicle" | "business" | "account";
+type StepId = "role" | "identity" | "personal" | "vehicle" | "business" | "place" | "account";
 
 const ROLE_INFO: Record<Role, { label: string; desc: string; icon: React.ElementType }> = {
   customer: { label: "Cliente", desc: "Pide comida a domicilio o para retirar.", icon: ShoppingBag },
@@ -120,7 +123,7 @@ const ROLE_INFO: Record<Role, { label: string; desc: string; icon: React.Element
 
 // Steps of the sign up, one small group of fields at a time
 const ROLE_STEPS: Record<Role, StepId[]> = {
-  customer: ["identity", "personal", "account"],
+  customer: ["identity", "personal", "place"], // It enters with its e-mail or ID: there is no user name to invent
   driver: ["identity", "personal", "vehicle", "account"],
   restaurant: ["identity", "personal", "business", "account"],
 };
@@ -131,6 +134,7 @@ const STEP_TITLES: Record<StepId, string> = {
   personal: "Cuéntanos quién eres",
   vehicle: "Tu vehículo",
   business: "Tu restaurante",
+  place: "¿Dónde te entregamos?",
   account: "Crea tu acceso",
 };
 
@@ -189,6 +193,8 @@ export const Auth: React.FC = () => {
   const [taken, setTaken] = useState(false); // That ID already has an account
   // Google or Facebook said who they are; the ID is missing to create the account
   const [social, setSocial] = useState<SocialLogin | null>(null);
+  // The point chosen before having an account is already on the map
+  const [place, setPlace] = useState(() => ({ ...EMPTY_PLACE, ...getDevicePlace() }));
   const [restaurantName, setRestaurantName] = useState("");
   const [slug, setSlug] = useState("");
   const [address, setAddress] = useState("");
@@ -198,7 +204,9 @@ export const Auth: React.FC = () => {
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Steps of the current sign up; the role choice comes first unless the link already chose it
-  const steps: StepId[] = regRole ? [...(skipRole ? [] : (["role"] as StepId[])), ...ROLE_STEPS[regRole]] : ["role"];
+  // At a table there is no delivery, so whoever orders from it is not asked for a location
+  const atTable = !!getRestaurantReturnTo()?.includes("/mesa/");
+  const steps: StepId[] = regRole ? [...(skipRole ? [] : (["role"] as StepId[])), ...ROLE_STEPS[regRole].filter((s) => s !== "place" || !atTable)] : ["role"];
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const countedSteps = steps.filter((s) => s !== "role");
   const stepNumber = step === "role" ? 0 : countedSteps.indexOf(step) + 1;
@@ -207,7 +215,8 @@ export const Auth: React.FC = () => {
     window.scrollTo(0, 0);
     // Moving between sign up steps puts the focus on the first field, so the keyboard can keep going.
     // Not on the login screen: on a phone it would open the keyboard as soon as the page loads.
-    if (mode === "login") return;
+    // Nor on the map, whose first field is the search
+    if (mode === "login" || step === "place") return;
     const first = cardRef.current?.querySelector<HTMLInputElement>(".au-step input, .au-step button.au-choice");
     first?.focus({ preventScroll: true });
   }, [mode, step, confirming]);
@@ -394,7 +403,7 @@ export const Auth: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (!username.trim() || !password) {
-      setError("Escribe tu usuario y tu contraseña.");
+      setError("Escribe tu correo o tu cédula, y tu contraseña.");
       return;
     }
     setLoading(true);
@@ -428,7 +437,7 @@ export const Auth: React.FC = () => {
       case "identity":
         return getIdentityError(identity);
       case "personal":
-        return getNameError(name) || getEmailError(email) || (regRole === "restaurant" ? null : getPhoneError(phone));
+        return getNameError(name) || getEmailError(email) || (regRole === "restaurant" ? null : getPhoneError(phone)) || (regRole === "customer" ? getPasswordError(password) : null);
       case "vehicle":
         if (vehicleType === "BICI") return null;
         return /^[A-Z0-9-]{5,9}$/.test(vehiclePlate.trim()) ? null : "Escribe la placa del vehículo (ej. ABC-1234).";
@@ -437,6 +446,8 @@ export const Auth: React.FC = () => {
         if (address.trim().length < 5) return "Escribe la dirección del local.";
         if (getPhoneError(phone)) return getPhoneError(phone);
         return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? null : "El enlace solo puede tener letras, números y guiones.";
+      case "place":
+        return getPlaceError(place);
       case "account":
         return getUsernameError(username.trim()) || getPasswordError(password);
     }
@@ -467,6 +478,12 @@ export const Auth: React.FC = () => {
           { label: "Dirección", value: address.trim() },
           { label: "Teléfono", value: phone.trim() },
           { label: "Enlace", value: `/r/${slug}` },
+        ];
+      case "place":
+        return [
+          { label: placeLabel(place), value: place.address.trim() },
+          ...(place.reference.trim() ? [{ label: "Referencia", value: place.reference.trim() }] : []),
+          { label: "Entras con", value: `${email.trim()} o tu ${identity.kind === "cedula" ? "cédula" : "pasaporte"}` },
         ];
       case "account":
         return [{ label: "Usuario", value: username.trim() }];
@@ -506,7 +523,7 @@ export const Auth: React.FC = () => {
 
   const handleConfirm = () => {
     setError(null);
-    if (step === "account") {
+    if (step === steps[steps.length - 1]) {
       submitRegistration();
       return;
     }
@@ -554,12 +571,12 @@ export const Auth: React.FC = () => {
     setLoading(true);
     try {
       const payload: Record<string, unknown> = {
-        username: username.trim(),
         password,
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
         ...identityPayload(identity),
+        ...(regRole === "customer" ? !atTable && { place: placePayload(place) } : { username: username.trim() }),
       };
       let endpoint = "/auth/register-customer";
       if (regRole === "driver") {
@@ -578,7 +595,8 @@ export const Auth: React.FC = () => {
       if (regRole === "customer") {
         if (!res?.token || !res?.user) throw new Error("No se pudo crear la cuenta. Intenta de nuevo.");
         login(res.token, res.user, res.refreshToken);
-        navigate(getCustomerHome());
+        const home = getCustomerHome(res.user.deliveryAddress);
+        navigate(home === "/restaurants" ? `${home}?setup_preferences=true` : home);
         return;
       }
       // Drivers and restaurants wait for the team to approve them
@@ -587,6 +605,8 @@ export const Auth: React.FC = () => {
       setRegisteredRole(regRole);
     } catch (err: any) {
       setConfirming(false);
+      // The e-mail is written two screens before
+      if (err.code === "EMAIL_TAKEN") setStepIndex(steps.indexOf("personal"));
       setError(translateError(err.message));
     } finally {
       setLoading(false);
@@ -751,7 +771,22 @@ export const Auth: React.FC = () => {
                 />
               </Field>
             )}
+            {regRole === "customer" && (
+              <PasswordField
+                label="Crea tu contraseña"
+                hint={`Al menos 8 caracteres, con letras y números. Entrarás con tu correo o tu ${identity.kind === "cedula" ? "cédula" : "pasaporte"}.`}
+                autoComplete="new-password"
+                value={password}
+                onChange={setPassword}
+              />
+            )}
           </>
+        );
+      case "place":
+        return (
+          <div className="au-place">
+            <PlaceFields value={place} onChange={(fields) => { setPlace((now) => ({ ...now, ...fields })); setError(null); }} height="clamp(220px, 34dvh, 300px)" />
+          </div>
         );
       case "vehicle":
         return (
@@ -893,10 +928,10 @@ export const Auth: React.FC = () => {
       )}
 
       <form className="au-step" onSubmit={handleLogin} noValidate>
-        <Field label="Usuario" icon={UserIcon}>
+        <Field label="Correo, cédula o usuario" icon={UserIcon}>
           <input
             className="au-input"
-            placeholder="Tu usuario"
+            placeholder="tucorreo@ejemplo.com"
             autoComplete="username"
             autoCapitalize="none"
             value={username}
@@ -974,7 +1009,7 @@ export const Auth: React.FC = () => {
     }
 
     const summary = stepSummary(step);
-    const isLast = step === "account";
+    const isLast = step === steps[steps.length - 1];
 
     return (
       <>
@@ -994,6 +1029,7 @@ export const Auth: React.FC = () => {
           )}
           <h1>{confirming ? (step === "identity" ? "¿Tu identificación está bien?" : "¿Tus datos están bien?") : STEP_TITLES[step]}</h1>
           {step === "role" && <p>Elige una opción para empezar.</p>}
+          {step === "place" && !confirming && <p>Así ves de una vez los restaurantes que llegan a tu puerta.</p>}
           {confirming && <p>{step === "identity" ? "Revísala bien: después solo GoEats la puede corregir." : "Revísalos antes de seguir. Si algo está mal, puedes corregirlo."}</p>}
         </div>
 

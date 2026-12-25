@@ -3,10 +3,9 @@ import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { apiRequest } from "../../utils/api";
 import { useAuth } from "../../context/AuthContext";
 import { appConfirm } from "../AppDialogs";
-import { MapPicker } from "../MapPicker";
 import { PlaceIcon } from "./PlaceIcon";
-import { PlaceKind } from "./PlaceKind";
-import { getAddressReference, MAX_SAVED_ADDRESSES, PLACE_KINDS, type SavedAddress } from "../../utils/addresses";
+import { PlaceFields } from "./PlaceFields";
+import { draftFrom, freeKind, getAddressReference, getPlaceError, MAX_SAVED_ADDRESSES, placePayload, type PlaceDraft, type SavedAddress } from "../../utils/addresses";
 
 export interface DeliveryPlace {
   address: string;
@@ -29,11 +28,9 @@ interface Props {
   restaurant: { name: string; lat: number | null; lng: number | null };
 }
 
-interface FormState extends DeliveryPlace {
+interface FormState extends PlaceDraft {
   // null adds a new place
   editing: SavedAddress | null;
-  kind: string;
-  otherName: string;
   save: boolean;
 }
 
@@ -43,7 +40,7 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
 
   const blankForm = (from?: DeliveryPlace | null): FormState => ({
     editing: null,
-    kind: PLACE_KINDS.find((k) => !saved.some((a) => a.label === k)) || "Otra",
+    kind: freeKind(saved),
     otherName: "",
     save: canSave && !isFull,
     address: from?.address || "",
@@ -68,14 +65,9 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
   };
   const editSaved = (a: SavedAddress) =>
     openForm({
+      ...draftFrom(a),
       editing: a,
-      kind: PLACE_KINDS.includes(a.label) ? a.label : "Otra",
-      otherName: PLACE_KINDS.includes(a.label) ? "" : a.label,
       save: true,
-      address: a.address,
-      lat: a.latitude,
-      lng: a.longitude,
-      reference: a.references || "",
     });
   const patch = (fields: Partial<FormState>) => setForm((f) => (f ? { ...f, ...fields } : f));
 
@@ -105,10 +97,8 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form) return;
-    const label = form.kind === "Otra" ? form.otherName.trim() : form.kind;
-    if (form.lat == null || form.lng == null) return setError("Toca el mapa o busca tu calle para marcar dónde te entregamos.");
-    if (form.address.trim().length < 3) return setError("Escribe la dirección.");
-    if (form.save && !label) return setError("Ponle un nombre a esta ubicación, por ejemplo: Casa de mi mamá.");
+    const problem = getPlaceError(form, form.save);
+    if (problem) return setError(problem);
 
     if (!form.save) {
       onUseOnce({ address: form.address.trim(), lat: form.lat, lng: form.lng, reference: form.reference.trim() });
@@ -122,15 +112,7 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
       const { editing } = form;
       const res = await apiRequest(editing ? `/orders/customer/addresses/${editing.id}` : "/orders/customer/addresses", {
         method: editing ? "PUT" : "POST",
-        body: JSON.stringify({
-          label,
-          address: form.address.trim(),
-          latitude: form.lat,
-          longitude: form.lng,
-          floorApartment: editing?.floorApartment ?? null,
-          secondaryStreet: editing?.secondaryStreet ?? null,
-          references: form.reference.trim(),
-        }),
+        body: JSON.stringify(placePayload(form)),
       });
       const list: SavedAddress[] = res.addresses || [];
       onSavedChange(list);
@@ -150,24 +132,7 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
     return (
       <form className="ck-place-form" onSubmit={submit} noValidate>
         <h3 className="ck-sub">{form.editing ? `Cambiar "${form.editing.label}"` : "Nueva ubicación"}</h3>
-        <MapPicker
-          key={form.editing?.id ?? "nueva"}
-          lat={form.lat}
-          lng={form.lng}
-          label={form.lat == null ? "Mueve este punto" : "Aquí te entregamos"}
-          restaurant={restaurant}
-          onSelect={(lat, lng, address) => patch(address === undefined ? { lat, lng } : { lat, lng, address })}
-          height="280px"
-        />
-        <div className="input-group">
-          <label htmlFor="ck-address">Dirección</label>
-          <input id="ck-address" className="input-field" maxLength={300} value={form.address} onChange={(e) => patch({ address: e.target.value })} placeholder="Ej: 24 de Mayo y Mercadillo" />
-        </div>
-        <div className="input-group">
-          <label htmlFor="ck-reference">Referencia (opcional)</label>
-          <input id="ck-reference" className="input-field" maxLength={200} value={form.reference} onChange={(e) => patch({ reference: e.target.value })} placeholder="Ej: casa blanca, portón negro, timbre 3" />
-        </div>
-
+        <PlaceFields key={form.editing?.id ?? "nueva"} value={form} onChange={patch} restaurant={restaurant} named={form.save}>
         {canSave && !form.editing && (isFull ? (
           <p className="ck-hint">Ya tienes {MAX_SAVED_ADDRESSES} ubicaciones guardadas, el máximo. Esta se usará solo en este pedido.</p>
         ) : (
@@ -176,8 +141,7 @@ export const AddressPicker: React.FC<Props> = ({ saved, onSavedChange, selectedI
             Guardar para mis próximos pedidos
           </label>
         ))}
-
-        {form.save && <PlaceKind kind={form.kind} otherName={form.otherName} onChange={patch} />}
+        </PlaceFields>
 
         {error && <p className="ck-error" role="alert">{error}</p>}
         <div className="ck-place-actions">

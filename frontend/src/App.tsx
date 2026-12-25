@@ -46,6 +46,7 @@ import { Home } from "./pages/Home";
 import { ForRestaurants } from "./pages/ForRestaurants";
 import { ForDrivers } from "./pages/ForDrivers";
 import { MobileTableLabels } from "./components/MobileTableLabels";
+import { PlaceButton } from "./components/site/PlaceBar";
 import { CustomerTabBar } from "./components/CustomerTabBar";
 import { RateReminder } from "./components/RateReminder";
 import { CustomerOrderAlerts } from "./components/CustomerOrderAlerts";
@@ -488,6 +489,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             )}
           </div>
 
+          <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
+          {shopping && <PlaceButton />}
           <div
             onClick={() => setMenuOpen(!menuOpen)}
             style={{
@@ -507,6 +510,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           >
             {initials}
           </div>
+          </div>
         </div>
 
         {/* Barra de arriba en computadora: donde estoy y quien soy (la campanita se ubica aqui por CSS) */}
@@ -523,6 +527,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 <span className="app-topbar-date">
                   {new Date().toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" })}
                 </span>
+                {shopping && <PlaceButton />}
                 <span className="app-topbar-avatar" title={user.name}>{initials}</span>
               </div>
             </header>

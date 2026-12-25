@@ -19,7 +19,7 @@ import {
   isValidRuc,
   normalizeIdentification,
 } from "../../utils/validation";
-import { saveProfileAddressAsDefault } from "../orders/addresses.controller";
+import { deliveryFields, readAddress, saveProfileAddressAsDefault } from "../orders/addresses.controller";
 
 // One account per e-mail: someone else's address can't be used to register
 async function isEmailTaken(email: unknown) {
@@ -28,6 +28,7 @@ async function isEmailTaken(email: unknown) {
 }
 const EMAIL_TAKEN = "Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.";
 
+import { customerUsername, findAccounts } from "./account";
 import { createPendingRestaurant } from "./restaurantSignup";
 import { readIdentity } from "../../utils/identity";
 import { findIdentityHolder, IDENTITY_TAKEN } from "../identity/identity.service";
@@ -39,14 +40,16 @@ import { disconnectUser } from "../../config/realtime";
 
 export const SALT_ROUNDS = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+// Failed attempts count for the account, whatever name was typed
+const accountKey = (userId: number) => `#${userId}`;
 const loginByConnectionAndUser = new AttemptLimiter(8, LOGIN_WINDOW_MS);
 const loginByUser = new AttemptLimiter(30, LOGIN_WINDOW_MS);
 const loginByConnection = new AttemptLimiter(50, LOGIN_WINDOW_MS);
 
 // After choosing a new password by e-mail, the earlier failed attempts no longer block the person
-export function clearLoginAttempts(connectionKey: string, username: string) {
-  loginByConnectionAndUser.reset(`${connectionKey}|${username.toLowerCase()}`);
-  loginByUser.reset(username.toLowerCase());
+export function clearLoginAttempts(connectionKey: string, userId: number) {
+  loginByConnectionAndUser.reset(`${connectionKey}|${accountKey(userId)}`);
+  loginByUser.reset(accountKey(userId));
 }
 
 export async function login(req: Request, res: Response, next: NextFunction) {
@@ -58,38 +61,34 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     }
 
     const connectionKey = req.ip || "unknown";
-    const userKey = username.toLowerCase();
-    const connectionAndUserKey = `${connectionKey}|${userKey}`;
-    const retryAfter = Math.max(
-      loginByConnectionAndUser.retryAfter(connectionAndUserKey),
-      loginByUser.retryAfter(userKey),
-      loginByConnection.retryAfter(connectionKey)
-    );
-    if (retryAfter > 0) {
-      return sendTooManyAttempts(res, retryAfter, "Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.");
-    }
+    const tooMany = (seconds: number) => sendTooManyAttempts(res, seconds, "Demasiados intentos fallidos. Espera unos minutos e intenta de nuevo.");
+    const blocked = loginByConnection.retryAfter(connectionKey);
+    if (blocked > 0) return tooMany(blocked);
+
+    const accounts = await findAccounts(username.slice(0, 191));
+    const userKeys = accounts.length ? accounts.map((account) => accountKey(account.id)) : [username.trim().toLowerCase()];
+    const retryAfter = Math.max(...userKeys.flatMap((key) => [loginByConnectionAndUser.retryAfter(`${connectionKey}|${key}`), loginByUser.retryAfter(key)]));
+    if (retryAfter > 0) return tooMany(retryAfter);
 
     // Counted before checking the password, so parallel attempts can't slip through
-    loginByConnectionAndUser.hit(connectionAndUserKey);
-    loginByUser.hit(userKey);
+    for (const key of userKeys) {
+      loginByConnectionAndUser.hit(`${connectionKey}|${key}`);
+      loginByUser.hit(key);
+    }
     loginByConnection.hit(connectionKey);
 
-    const user = await prisma.user.findUnique({
-      where: { username },
-      include: { restaurant: { include: { parent: { select: { isActive: true, status: true } } } } },
-    });
-
+    let user: (typeof accounts)[number] | undefined;
+    for (const account of accounts) {
+      if (await bcrypt.compare(password, account.password)) {
+        user = account;
+        break;
+      }
+    }
     if (!user) {
-      return res.status(401).json({ success: false, message: "Usuario o contraseña incorrectos" });
+      return res.status(401).json({ success: false, message: "Los datos o la contraseña no son correctos." });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, message: "Usuario o contraseña incorrectos" });
-    }
-
-    loginByConnectionAndUser.reset(connectionAndUserKey);
-    loginByUser.reset(userKey);
+    clearLoginAttempts(connectionKey, user.id);
     loginByConnection.forgive(connectionKey);
 
     // Pending, rejected and suspended accounts each get their own message
@@ -551,42 +550,43 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
 
 export async function registerCustomer(req: Request, res: Response, next: NextFunction) {
   try {
-    const { username, password, name, email, phone } = req.body;
+    const { password, name, phone } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
+    // The web no longer asks for a user name; whoever still sends one keeps it
+    const chosen: string | undefined = req.body.username || undefined;
 
-    if (!username || !password || !name) {
-      return res.status(400).json({
-        success: false,
-        message: "El nombre de usuario, la contraseña y el nombre son requeridos.",
-      });
-    }
-
-    const accountError = getAccountError({ username, password, name, email, phone });
+    const accountError = email ? getAccountError({ username: chosen ?? "cliente", password, name, email, phone }) : "Escribe tu correo electrónico.";
     if (accountError) {
       return res.status(400).json({ success: false, message: accountError });
+    }
+    // Their first place, so that they see at once which restaurants reach them
+    const place = req.body.place ? readAddress(req.body.place) : null;
+    if (typeof place === "string" || (place && place.latitude === null)) {
+      return res.status(400).json({ success: false, message: typeof place === "string" ? place : "Marca en el mapa dónde te entregamos." });
     }
 
     const read = readIdentity(req.body);
     if ("error" in read) return res.status(400).json({ success: false, message: read.error });
     if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
 
-    const existingUser = await prisma.user.findUnique({ where: { username } });
-    if (existingUser) {
+    if (chosen && (await prisma.user.findUnique({ where: { username: chosen } }))) {
       return res.status(400).json({ success: false, message: "El nombre de usuario ya está en uso." });
     }
     if (await isEmailTaken(email)) {
-      return res.status(409).json({ success: false, message: EMAIL_TAKEN });
+      return res.status(409).json({ success: false, code: "EMAIL_TAKEN", message: EMAIL_TAKEN });
     }
 
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     const user = await prisma.user.create({
       data: {
-        username,
+        username: chosen ?? (await customerUsername(email, read.identity)),
         password: hashedPassword,
         name,
         email,
         phone: phone || null,
         ...read.identity,
+        ...(place && { ...deliveryFields(place), addresses: { create: { ...place, isDefault: true } } }),
         role: Role.CUSTOMER,
         walletBalance: 0.0,
         isActive: true, // CLIENTE: Activo inmediatamente sin requerir aprobación
@@ -972,24 +972,15 @@ export async function socialLogin(req: Request, res: Response, next: NextFunctio
       if (await findIdentityHolder(read.identity)) return res.status(409).json(IDENTITY_TAKEN);
       isNewUser = true;
 
-      // Generar nombre de usuario seguro y no predecible
-      let baseUsername = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "") || `comensal_${Date.now()}`;
-      let username = baseUsername;
-
-      const existingWithUsername = await prisma.user.findUnique({ where: { username } });
-      if (existingWithUsername) {
-        username = `${baseUsername}_${Math.floor(1000 + Math.random() * 9000)}`;
-      }
-
       // Generar contraseña criptográfica aleatoria segura (evita contraseñas predecibles)
       const randomSecret = crypto.randomBytes(32).toString("hex");
       const securePassword = await bcrypt.hash(randomSecret, SALT_ROUNDS);
 
       user = await prisma.user.create({
         data: {
-          username,
+          username: await customerUsername(email, read.identity),
           password: securePassword,
-          name: name || username,
+          name: name || email.split("@")[0],
           email,
           ...read.identity,
           role: Role.CUSTOMER,

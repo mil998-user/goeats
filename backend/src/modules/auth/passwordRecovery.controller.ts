@@ -10,6 +10,7 @@ import { closeDevices } from "../devices/devices.service";
 import { NotificationService } from "../notifications/notification.service";
 import { NotificationEvent } from "../notifications/notification.types";
 import { clearLoginAttempts, SALT_ROUNDS } from "./auth.controller";
+import { findAccounts } from "./account";
 import { createResetToken, getResetUserId, getWebBase, isResetTokenFor, RESET_MINUTES } from "./passwordReset";
 
 const MAX_ACCOUNTS_PER_EMAIL = 5;
@@ -19,12 +20,7 @@ const emailsPerAccount = new AttemptLimiter(3, 60 * 60 * 1000);
 const BAD_LINK = "El enlace venció o ya se usó. Pide uno nuevo.";
 
 async function sendResetLinks(account: string, webBase: string) {
-  const users = await prisma.user.findMany({
-    where: { isActive: true, OR: [{ username: account }, { email: account }] },
-    select: { id: true, username: true, name: true, email: true, password: true },
-    orderBy: { id: "asc" },
-    take: MAX_ACCOUNTS_PER_EMAIL,
-  });
+  const users = (await findAccounts(account)).filter((user) => user.isActive).slice(0, MAX_ACCOUNTS_PER_EMAIL);
 
   for (const user of users) {
     if (!hasRealEmail(user.email)) continue;
@@ -48,7 +44,7 @@ export async function forgotPassword(req: Request, res: Response, next: NextFunc
   try {
     const { account } = req.body;
     if (typeof account !== "string" || !account.trim() || account.length > 191) {
-      return res.status(400).json({ success: false, message: "Escribe tu usuario o tu correo." });
+      return res.status(400).json({ success: false, message: "Escribe tu correo o tu cédula." });
     }
 
     // Same answer for everyone: it says nothing about whether the account exists
@@ -109,7 +105,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
     // Sessions opened with the old password stop working by themselves; the live connection is cut here
     disconnectUser(req.app.get("io"), user.id);
     await closeDevices(req.app.get("io"), { userId: user.id });
-    clearLoginAttempts(req.ip || "unknown", user.username);
+    clearLoginAttempts(req.ip || "unknown", user.id);
     return res.status(200).json({ success: true, username: user.username });
   } catch (error) {
     next(error);

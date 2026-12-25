@@ -22,7 +22,7 @@ export const ForgotPassword: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (!account.trim()) {
-      setError("Escribe tu usuario o tu correo.");
+      setError("Escribe tu correo o tu cédula.");
       return;
     }
     setLoading(true);
@@ -69,7 +69,7 @@ export const ForgotPassword: React.FC = () => {
         <>
           <div className="au-head">
             <h1>¿Olvidaste tu contraseña?</h1>
-            <p>Escribe tu usuario o tu correo y te enviamos un enlace para elegir una nueva.</p>
+            <p>Escribe tu correo, tu cédula o tu usuario y te enviamos un enlace para elegir una nueva.</p>
           </div>
           {error && (
             <p className="au-error" role="alert">
@@ -77,10 +77,10 @@ export const ForgotPassword: React.FC = () => {
             </p>
           )}
           <form className="au-step" onSubmit={handleSubmit} noValidate>
-            <Field label="Usuario o correo" icon={UserIcon}>
+            <Field label="Correo, cédula o usuario" icon={UserIcon}>
               <input
                 className="au-input"
-                placeholder="Tu usuario o tu correo"
+                placeholder="tucorreo@ejemplo.com"
                 autoComplete="username"
                 autoCapitalize="none"
                 maxLength={191}

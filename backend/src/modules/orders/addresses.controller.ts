@@ -24,7 +24,7 @@ const optionalText = (value: unknown, max: number) => {
 };
 
 // Returns the clean fields, or the message to show
-function readAddress(body: any): AddressFields | string {
+export function readAddress(body: any): AddressFields | string {
   const label = typeof body.label === "string" ? body.label.trim() : "";
   if (!label || label.length > 40) return "Ponle un nombre corto a la dirección, por ejemplo Casa o Trabajo.";
 
@@ -59,20 +59,22 @@ function readAddress(body: any): AddressFields | string {
 }
 
 // Checkout and the driver still read the address stored on the user: keep it equal to the default one
+export const deliveryFields = (place: Omit<AddressFields, "label"> | null) => ({
+  deliveryAddress: place?.address ?? null,
+  deliveryLatitude: place?.latitude ?? null,
+  deliveryLongitude: place?.longitude ?? null,
+  deliveryFloorApartment: place?.floorApartment ?? null,
+  deliverySecondaryStreet: place?.secondaryStreet ?? null,
+  deliveryReferences: place?.references ?? null,
+});
+
 async function copyDefaultToUser(db: Db, userId: number) {
   const current = await db.customerAddress.findFirst({
     where: { userId, isDefault: true },
   });
   const user = await db.user.update({
     where: { id: userId },
-    data: {
-      deliveryAddress: current?.address ?? null,
-      deliveryLatitude: current?.latitude ?? null,
-      deliveryLongitude: current?.longitude ?? null,
-      deliveryFloorApartment: current?.floorApartment ?? null,
-      deliverySecondaryStreet: current?.secondaryStreet ?? null,
-      deliveryReferences: current?.references ?? null,
-    },
+    data: deliveryFields(current),
   });
   return {
     deliveryAddress: user.deliveryAddress,

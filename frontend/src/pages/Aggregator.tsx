@@ -11,7 +11,7 @@ import { usePlace } from "../hooks/usePlace";
 import { servedText } from "../components/site/storeRules";
 import { useNow } from "../hooks/useNow";
 import { onePerBrand } from "../utils/nearby";
-import { NoneNearby, PlaceBar } from "../components/site/PlaceBar";
+import { NoneNearby, PlaceBar, PlaceButton } from "../components/site/PlaceBar";
 import {
   Heart,
   Search,
@@ -634,6 +634,7 @@ export const Aggregator: React.FC = () => {
           </div>
         </div>
 
+        <PlaceButton />
         <div className="mobile-hide" style={{ display: "flex", gap: "12px", alignItems: "center" }}>
           <Link
             to="/plus"

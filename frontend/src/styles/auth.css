@@ -769,3 +769,12 @@
   gap: 10px;
   margin-top: 16px;
 }
+
+/* The first location, inside the sign up card */
+.au-place .input-group { margin: 16px 0 0; }
+.au-place .input-group label, .au-place .ck-kinds legend { font-size: 14px; font-weight: 700; color: var(--brand-black-80); }
+.au-place .input-field { width: 100%; min-height: 52px; border: 1.5px solid transparent; border-radius: 16px; background: var(--au-field); }
+.au-place .mp-field .input-field { min-height: 48px; border-radius: 12px; }
+.au-place .input-field:focus { border-color: var(--brand-black); background: var(--brand-white); }
+/* It is a long screen: the button stays at its end, not over the fields */
+.au-step:has(.au-place) > .au-btn-primary { position: static; }

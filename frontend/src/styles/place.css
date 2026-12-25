@@ -21,7 +21,7 @@
 .plc-ok { justify-content: center; }
 .plc-ok:disabled { background: var(--po-soft); color: var(--text-secondary); cursor: not-allowed; }
 .plc-list ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.plc-list li > :is(button, a) { display: grid; gap: 2px; width: 100%; min-height: 60px; padding: 10px 16px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: #ffffff; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.plc-list li:not(.plc-row) > :is(button, a) { display: grid; gap: 2px; width: 100%; min-height: 60px; padding: 10px 16px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: #ffffff; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .plc-list li > button[aria-pressed="true"] { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
 .plc-list li strong { font-weight: 800; }
 .plc-list li span { overflow-wrap: anywhere; font-size: 15px; color: var(--text-secondary); }
@@ -37,3 +37,40 @@
 .brp-or { margin: 24px 0 12px; font-size: 17px; font-weight: 800; }
 .plc-list > .plc-ok { width: 100%; }
 .brp-bar span { white-space: normal; }
+
+/* The pin of the top bars. The red dot: nobody has said yet where to deliver */
+.plc-pin { position: relative; display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: none; border-radius: var(--r-ctl); background: none; color: var(--text-primary); cursor: pointer; }
+/* In the list of restaurants the bar of a phone is a column: beside the menu button */
+@media (max-width: 768px) { .aggregator-navbar > .plc-pin { position: absolute; top: 9px; right: 58px; } }
+.plc-pin:hover { background: var(--po-soft); }
+.plc-pin i { position: absolute; top: 9px; right: 9px; width: 10px; height: 10px; border: 2px solid #ffffff; border-radius: 50%; background: var(--brand-red); }
+
+/* The saved places in the window: choose, change, delete and add */
+.plc-list .plc-row { display: flex; align-items: center; padding-right: 6px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: #ffffff; }
+.plc-list .plc-row.is-on { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
+.plc-list .plc-row > .plc-pick { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 72px; padding: 10px 8px 10px 16px; border: none; box-shadow: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plc-pick svg { flex: none; }
+.plc-list .plc-pick > span { display: grid; gap: 2px; min-width: 0; color: inherit; }
+.plc-pick strong { font-size: 16px; }
+.plc-pick em { font-size: 14px; font-style: normal; font-weight: 700; color: var(--success); }
+.plc-pick u { font-size: 14px; font-weight: 700; color: var(--brand-red); }
+.plc-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; min-height: 72px; padding: 10px 6px 10px 16px; }
+.plc-ask p { flex: 1 1 140px; margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.plc-btn { min-height: 48px; padding: 0 18px; border: 1px solid var(--po-line); border-radius: var(--r-ctl); background: #ffffff; color: var(--text-primary); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.plc-btn:hover { border-color: var(--text-primary); }
+.plc-btn.is-main { border-color: var(--brand-red); background: var(--brand-red); color: #ffffff; }
+.plc-btn:disabled { opacity: 0.6; cursor: wait; }
+.plc-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 8px; font-size: 14px; color: var(--text-secondary); }
+.plc-new { border: none; background: none; font-size: 16px; color: var(--text-primary); cursor: pointer; }
+.plc-list > .plc-done { margin: 0 0 12px; font-weight: 700; color: var(--success); }
+:is(.plc-pin, .plc-btn, .plc-new):focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+
+.plc-form h3 { margin: 0 0 12px; font-size: 18px; font-weight: 800 !important; }
+.plc-form .input-group { margin: 16px 0 0; }
+.dop.plc-box .input-group label { display: block; min-height: 0; margin-bottom: 6px; padding: 0; border: none; font-size: 14px; font-weight: 700; }
+.dop.plc-box .input-field { width: 100%; min-height: 48px; border: 1px solid #a6a6a6; border-radius: var(--r-ctl); background: #ffffff; }
+.dop.plc-box .ck-kinds { padding: 0; margin-top: 16px; }
+.dop.plc-box .ck-kinds legend { float: none; font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.plc-actions { position: sticky; bottom: -16px; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px; margin: 16px -20px -16px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--po-line); background: #ffffff; }
+.plc-actions .plc-btn { flex: 1 1 auto; min-height: 52px; padding: 0 10px; }
+.plc-actions .plc-error { flex: 1 0 100%; margin: 0; font-weight: 700; color: var(--brand-red); }
